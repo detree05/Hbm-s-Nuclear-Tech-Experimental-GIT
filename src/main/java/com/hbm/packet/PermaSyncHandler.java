@@ -2,7 +2,9 @@ package com.hbm.packet;
 
 import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 import com.hbm.dim.OrbitalMechanics;
 import com.hbm.dim.state.SolarSystemSavedData;
@@ -12,7 +14,10 @@ import com.hbm.handler.pollution.PollutionHandler;
 import com.hbm.handler.pollution.PollutionHandler.PollutionData;
 import com.hbm.handler.pollution.PollutionHandler.PollutionType;
 import com.hbm.potion.HbmPotion;
+import com.hbm.saveddata.SatelliteSavedData;
 import com.hbm.saveddata.TomSaveData;
+import com.hbm.saveddata.satellites.SatelliteBase;
+import com.hbm.saveddata.satellites.SatelliteOrbit;
 import com.hbm.util.AstronomyUtil;
 
 import io.netty.buffer.ByteBuf;
@@ -68,6 +73,21 @@ public class PermaSyncHandler {
 		buf.writeLong(AstronomyUtil.TIME_MULTIPLIER);
 		buf.writeLong(solarSystem != null ? solarSystem.celestialTicks : -1);
 		/// CELESTIAL TIME MULTIPLIER ///
+
+		/// SATELLITES ///
+		if(world.getTotalWorldTime() % 20 == 0) {
+			SatelliteSavedData satData = SatelliteSavedData.getData(world);
+			buf.writeBoolean(true);
+			buf.writeInt(satData.sats.size());
+			for(Integer freq : satData.sats.keySet()) {
+				SatelliteBase sat = satData.sats.get(freq);
+				buf.writeInt(freq);
+				sat.orbit.serialize(buf);
+			}
+		} else {
+			buf.writeBoolean(false);
+		}
+		/// SATELLITES ///
 	}
 	
 	public static void readPacket(ByteBuf buf, World world, EntityPlayer player) {
@@ -99,5 +119,19 @@ public class PermaSyncHandler {
 		AstronomyUtil.TIME_MULTIPLIER = buf.readLong();
 		OrbitalMechanics.serverCelestialTicks = buf.readLong();
 		/// CELESTIAL TIME MULTIPLIER ///
+
+		/// SATELLITES ///
+		if(buf.readBoolean()) {
+			int satCount = buf.readInt();
+			Map<Integer, SatelliteOrbit> orbits = new LinkedHashMap<>();
+			for(int i = 0; i < satCount; i++) {
+				int freq = buf.readInt();
+				SatelliteOrbit orbit = new SatelliteOrbit();
+				orbit.deserialize(buf);
+				orbits.put(freq, orbit);
+			}
+			SatelliteSavedData.clientOrbits = orbits;
+		}
+		/// SATELLITES ///
 	}
 }

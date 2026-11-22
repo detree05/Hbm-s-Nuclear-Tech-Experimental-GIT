@@ -49,11 +49,13 @@ public class SatelliteHorizons extends SatelliteBase {
 
 	@Override
 	public void writeToNBT(NBTTagCompound nbt) {
+		super.writeToNBT(nbt);
 		nbt.setBoolean("used", used);
 	}
 
 	@Override
 	public void readFromNBT(NBTTagCompound nbt) {
+		super.readFromNBT(nbt);
 		used = nbt.getBoolean("used");
 	}
 

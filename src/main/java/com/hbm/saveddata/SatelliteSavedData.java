@@ -1,17 +1,20 @@
 package com.hbm.saveddata;
 
 import com.hbm.saveddata.satellites.SatelliteBase;
+import com.hbm.saveddata.satellites.SatelliteOrbit;
 import com.hbm.saveddata.satellites.XSatelliteRegistry;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.world.World;
 import net.minecraft.world.WorldSavedData;
 
 import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.Map.Entry;
 
 public class SatelliteSavedData extends WorldSavedData {
 	
 	public final LinkedHashMap<Integer, SatelliteBase> sats = new LinkedHashMap();
+	public static volatile Map<Integer, SatelliteOrbit> clientOrbits = new LinkedHashMap<>();
 
 	/**
 	 * Constructor used for deserialization

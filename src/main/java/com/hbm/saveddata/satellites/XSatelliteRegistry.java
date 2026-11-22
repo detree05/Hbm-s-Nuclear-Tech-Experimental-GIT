@@ -16,6 +16,7 @@ public class XSatelliteRegistry {
 	
 	public static final HashBiMap<Integer, Class<? extends SatelliteBase>> idToClass = HashBiMap.create(20);
 	public static final HashMap<ComparableStack, Class<? extends SatelliteBase>> itemToClass = new HashMap<>();
+	private static final HashMap<Class<? extends SatelliteBase>, Integer> satelliteColors = new HashMap<>();
 	
 	public static void register() {
 
@@ -34,6 +35,22 @@ public class XSatelliteRegistry {
 		idToClass.put(11, SatelliteRayScan.class);
 		idToClass.put(12, SatelliteScience.class);
 		idToClass.put(13, SatelliteASAT.class);
+
+		// default colors per satellite class
+		registerColor(SatelliteMapper.class,					0x89FF85);
+		registerColor(SatelliteScanner.class,					0x8BADFF);
+		registerColor(SatelliteRadar.class,						0x22FF22);
+		registerColor(SatelliteDeathRay.class,					0x38A9FF);
+		registerColor(SatelliteResonator.class,					0xFFA52E);
+		registerColor(SatelliteRelay.class,						0xFF2626);
+		registerColor(SatelliteMiner.class,						0x758FAD);
+		registerColor(SatelliteLunarMiner.class,				0x6B8AD1);
+		registerColor(SatelliteHorizons.class,					0x00FF00);
+		registerColor(SatellitePrecisionLaser.class,			0x38FFA9);
+		registerColor(SatelliteDetector.class,					0x1A334D);
+		registerColor(SatelliteRayScan.class,					0x1A334D);
+		registerColor(SatelliteScience.class,					0x33A3CC);
+		registerColor(SatelliteASAT.class,						0xFF0000);
 
 		// item to sat type mapping
 		registerSatellite(SatelliteMapper.class,			new ComparableStack(ModItems.satellite, 1, EnumSatType.SPY));
@@ -79,6 +96,20 @@ public class XSatelliteRegistry {
 		}
 	}
 	
+	private static void registerColor(Class<? extends SatelliteBase> sat, int rgb) {
+		satelliteColors.put(sat, rgb);
+	}
+	
+	public static int getDefaultColor(Class<? extends SatelliteBase> satelliteClass) {
+		Integer color = satelliteClass == null ? null : satelliteColors.get(satelliteClass);
+		return color != null ? color : 0xFFFFFF;
+	}
+	
+	public static int getDefaultColor(ItemStack stack) {
+		if(stack == null || stack.getItem() == null) return 0xFFFFFF;
+		return getDefaultColor(itemToClass.get(new ComparableStack(stack).makeSingular()));
+	}
+	
 	public static void orbit(World world, ItemStack stack, int freq, double x, double y, double z) {
 		if(world.isRemote) return;
 
@@ -93,6 +124,7 @@ public class XSatelliteRegistry {
 			SatelliteBase sat = createFromItem(stack);
 			
 			if(sat != null) {
+				sat.orbit = SatelliteOrbit.fromStack(stack);
 				data.sats.put(freq, sat);
 				sat.onOrbit(world, x, y, z);
 				data.markDirty();

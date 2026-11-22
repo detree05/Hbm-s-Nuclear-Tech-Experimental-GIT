@@ -38,6 +38,8 @@ public abstract class SatelliteBase {
 	public int posY;
 	public int posZ;
 
+	public SatelliteOrbit orbit = new SatelliteOrbit();
+
 	public EnumDriveType driveInput = null;
 	public EnumDriveType driveOutput = null;
 	
@@ -63,6 +65,8 @@ public abstract class SatelliteBase {
 		nbt.setInteger("posX", posX);
 		nbt.setInteger("posY", posY);
 		nbt.setInteger("posZ", posZ);
+
+		orbit.writeToNBT(nbt);
 
 		if(driveInput != null) nbt.setInteger("driveInput", driveInput.ordinal());
 		if(driveOutput != null) nbt.setInteger("driveOutput", driveOutput.ordinal());
@@ -92,6 +96,8 @@ public abstract class SatelliteBase {
 			this.generateNewPositionInfo();
 		}
 
+		this.orbit.readFromNBT(nbt, XSatelliteRegistry.getDefaultColor(getClass()));
+
 		if(nbt.hasKey("driveInput")) this.driveInput = EnumUtil.grabEnumSafely(EnumDriveType.class, nbt.getInteger("driveInput")); else this.driveInput = null;
 		if(nbt.hasKey("driveOutput")) this.driveOutput = EnumUtil.grabEnumSafely(EnumDriveType.class, nbt.getInteger("driveOutput")); else this.driveOutput = null;
 
@@ -104,7 +110,7 @@ public abstract class SatelliteBase {
 			if(j >= 0 && j < this.requestableSlots.length) this.requestableSlots[j] = ItemStack.loadItemStackFromNBT(itemTag);
 		}
 	}
-	
+
 	/** The check for if there's data available, may also call produceData if a cooldown has elapsed */
 	public boolean hasData(World world) {
 		return this.driveInput != null && this.driveOutput != null;
