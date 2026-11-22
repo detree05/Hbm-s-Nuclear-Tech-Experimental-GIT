@@ -18,6 +18,7 @@ import com.hbm.saveddata.SatelliteSavedData;
 import com.hbm.saveddata.TomSaveData;
 import com.hbm.saveddata.satellites.SatelliteBase;
 import com.hbm.saveddata.satellites.SatelliteOrbit;
+import com.hbm.saveddata.satellites.XSatelliteRegistry;
 import com.hbm.util.AstronomyUtil;
 
 import io.netty.buffer.ByteBuf;
@@ -81,7 +82,9 @@ public class PermaSyncHandler {
 			buf.writeInt(satData.sats.size());
 			for(Integer freq : satData.sats.keySet()) {
 				SatelliteBase sat = satData.sats.get(freq);
+				Integer typeId = XSatelliteRegistry.idToClass.inverse().get(sat.getClass());
 				buf.writeInt(freq);
+				buf.writeInt(typeId != null ? typeId : -1);
 				sat.orbit.serialize(buf);
 			}
 		} else {
@@ -126,8 +129,10 @@ public class PermaSyncHandler {
 			Map<Integer, SatelliteOrbit> orbits = new LinkedHashMap<>();
 			for(int i = 0; i < satCount; i++) {
 				int freq = buf.readInt();
+				int typeId = buf.readInt();
 				SatelliteOrbit orbit = new SatelliteOrbit();
 				orbit.deserialize(buf);
+				orbit.typeId = typeId;
 				orbits.put(freq, orbit);
 			}
 			SatelliteSavedData.clientOrbits = orbits;

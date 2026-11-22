@@ -17,6 +17,7 @@ public class XSatelliteRegistry {
 	public static final HashBiMap<Integer, Class<? extends SatelliteBase>> idToClass = HashBiMap.create(20);
 	public static final HashMap<ComparableStack, Class<? extends SatelliteBase>> itemToClass = new HashMap<>();
 	private static final HashMap<Class<? extends SatelliteBase>, Integer> satelliteColors = new HashMap<>();
+	private static final HashMap<Class<? extends SatelliteBase>, ItemStack> classToItem = new HashMap<>();
 	
 	public static void register() {
 
@@ -87,12 +88,14 @@ public class XSatelliteRegistry {
 	public static void registerSatellite(Class<? extends SatelliteBase> sat, Item item) {
 		if(!itemToClass.containsKey(item) && !itemToClass.containsValue(sat)) {
 			itemToClass.put(new ComparableStack(item), sat);
+			classToItem.put(sat, new ComparableStack(item).toStack());
 		}
 	}
 
 	public static void registerSatellite(Class<? extends SatelliteBase> sat, ComparableStack item) {
 		if(!itemToClass.containsKey(item) && !itemToClass.containsValue(sat)) {
 			itemToClass.put(item, sat);
+			classToItem.put(sat, item.toStack());
 		}
 	}
 	
@@ -108,6 +111,11 @@ public class XSatelliteRegistry {
 	public static int getDefaultColor(ItemStack stack) {
 		if(stack == null || stack.getItem() == null) return 0xFFFFFF;
 		return getDefaultColor(itemToClass.get(new ComparableStack(stack).makeSingular()));
+	}
+
+	public static ItemStack getItemForId(int id) {
+		Class<? extends SatelliteBase> sat = idToClass.get(id);
+		return sat == null ? null : classToItem.get(sat);
 	}
 	
 	public static void orbit(World world, ItemStack stack, int freq, double x, double y, double z) {
