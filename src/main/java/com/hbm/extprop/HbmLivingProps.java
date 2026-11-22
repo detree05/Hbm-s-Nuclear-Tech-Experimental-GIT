@@ -54,6 +54,7 @@ public class HbmLivingProps implements IExtendedEntityProperties {
 	private float bodyHeat;
 	private float localTemperature = 20;
 	private CBT_Atmosphere atmosphere;
+	private boolean inAtmosphere;
 	public int fire;
 	public int phosphorus;
 	public int balefire;
@@ -299,7 +300,13 @@ public class HbmLivingProps implements IExtendedEntityProperties {
 	}
 
 	public static void setAtmosphere(EntityLivingBase entity, CBT_Atmosphere atmosphere) {
-		getData(entity).atmosphere = atmosphere;
+		HbmLivingProps data = getData(entity);
+		data.atmosphere = atmosphere;
+		data.inAtmosphere = atmosphere != null;
+	}
+
+	public static boolean isInAtmosphere(EntityLivingBase entity) {
+		return getData(entity).inAtmosphere;
 	}
 
 	/// BODY TEMPERATURE ///
@@ -375,6 +382,7 @@ public class HbmLivingProps implements IExtendedEntityProperties {
 		buf.writeFloat(localTemperature);
 		buf.writeFloat(bodyHeat);
 		buf.writeInt(oxygen);
+		buf.writeBoolean(inAtmosphere);
 		buf.writeInt(this.contamination.size());
 		for (ContaminationEffect contaminationEffect : this.contamination) {
 			contaminationEffect.serialize(buf); // long ass buffers? uh, yes please!
@@ -392,6 +400,7 @@ public class HbmLivingProps implements IExtendedEntityProperties {
 			localTemperature = buf.readFloat();
 			bodyHeat = buf.readFloat();
 			oxygen = buf.readInt();
+			inAtmosphere = buf.readBoolean();
 			int size = buf.readInt();
 			for (int i = 0; i < size; i++) {
 				this.contamination.add(ContaminationEffect.deserialize(buf));

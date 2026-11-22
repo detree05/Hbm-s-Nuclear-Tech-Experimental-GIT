@@ -11,7 +11,6 @@ import com.hbm.dim.CelestialBody;
 import com.hbm.dim.CelestialRegistry;
 import com.hbm.dim.OrbitalMechanics;
 import com.hbm.dim.WorldProviderCelestial;
-import com.hbm.dim.orbit.OrbitalStation;
 import com.hbm.dim.state.ClientCelestialState;
 import com.hbm.dim.trait.CBT_Temperature;
 import com.hbm.entity.mob.EntityHunterChopper;
@@ -1295,11 +1294,11 @@ public class ModEventHandlerClient {
 			}
 		}
 
-		// Station ambience, only while standing on a station with gravity
+		// Station ambience, only while standing inside an atmosphere blob
 		if(event.phase == Phase.START) {
 			EntityPlayer humPlayer = mc.thePlayer;
 
-			if(humPlayer != null && mc.theWorld != null && SpaceConfig.inOrbit(mc.theWorld) && OrbitalStation.getGravity(humPlayer) > 0) {
+			if(humPlayer != null && mc.theWorld != null && SpaceConfig.inOrbit(mc.theWorld) && HbmLivingProps.isInAtmosphere(humPlayer)) {
 				if(shipHum == null || !shipHum.isPlaying()) {
 					shipHum = MainRegistry.proxy.getLoopedSound("hbm:misc.stationhum", (float) humPlayer.posX, (float) humPlayer.posY, (float) humPlayer.posZ, ClientConfig.AUDIO_SHIP_HUM_VOLUME.get(), 5.0F, 1.0F, 10);
 					shipHum.attachTo(humPlayer);
