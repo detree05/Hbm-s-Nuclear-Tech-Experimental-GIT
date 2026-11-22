@@ -6,6 +6,7 @@ import com.hbm.dim.AtmosphereColors;
 import com.hbm.dim.CelestialBody;
 import com.hbm.dim.trait.CBT_Atmosphere;
 import com.hbm.dim.trait.CBT_Atmosphere.FluidEntry;
+import com.hbm.dim.trait.CBT_Weather;
 import com.hbm.handler.CelestialNukeShockHandler;
 import com.hbm.handler.CelestialNukeShockHandler.ShockStatus;
 import com.hbm.inventory.fluid.FluidType;
@@ -34,10 +35,25 @@ public final class AtmosphereRenderUtil {
 	private static final float DENSE_HAZE_PRESSURE = 3.0F;
 	private static final float MAX_CLOUD_TINT_STRENGTH = 0.65F;
 
+	// Full rain darkens the cloud layer by this much, a full thunderstorm by twice as much
+	private static final float RAIN_STORM_DARKNESS = 0.35F;
+	private static final float THUNDER_STORM_DARKNESS = 0.35F;
+
+	// Eve's clouds flash all the time, in sparse strikes instead of storm bursts
+	private static final String EVE_BODY_ID = "eve";
+	private static final float EVE_STRIKE_WINDOW = 8.0F;
+	private static final float EVE_STRIKE_FADE_TIME = 5.0F;
+	private static final float EVE_STRIKE_DELAY_RANGE = 2.4F;
+	private static final float EVE_STRIKE_GATE_THRESHOLD = 0.82F;
+	private static final double EVE_HASH_MULTIPLIER = 43758.5453123D;
+
 	public static final int ATMOSPHERE_STYLE_CLEAR = 0;
 	public static final int ATMOSPHERE_STYLE_CLOUDS = 1;
 	public static final int ATMOSPHERE_STYLE_HAZE = 2;
 	public static final int ATMOSPHERE_STYLE_GAS_BANDS = 3;
+
+	public static final int LIGHTNING_MODE_STANDARD = 0;
+	public static final int LIGHTNING_MODE_EVE = 1;
 
 	// atmosphere.frag uniforms
 	public static final String UNIFORM_OFFSET = "offset";
@@ -56,6 +72,11 @@ public final class AtmosphereRenderUtil {
 	public static final String UNIFORM_ATMOSPHERE_TIME = "atmosphereTime";
 	public static final String UNIFORM_ATMOSPHERE_STYLE = "atmosphereStyle";
 	public static final String UNIFORM_IMPACT_TIME = "impactTime";
+
+	// lightning.frag uniforms (shares phase/offset/bodyTex/cityMask/atmosphere uniforms with the others)
+	public static final String UNIFORM_CLOUD_LIGHTNING_STRENGTH = "cloudLightningStrength";
+	public static final String UNIFORM_EVE_FLASH_STRENGTH = "eveFlashStrength";
+	public static final String UNIFORM_LIGHTNING_MODE = "lightningMode";
 
 	// crescent.frag uniforms (phase shares offset/bodyTex/useBodyAlphaMask with atmosphere.frag)
 	public static final String UNIFORM_PHASE = "phase";
@@ -248,8 +269,77 @@ public final class AtmosphereRenderUtil {
 		return AtmosphereColors.isNeutral(fluid);
 	}
 
+	/**
+	 * How much rain and storms darken a body's clouds, 0 to 0.7. Follows the ramped weather
+	 * strengths, so it fades in and out with the weather instead of jumping when it flips.
+	 *
+	 * @param time total world time including partial ticks
+	 */
+	public static float getCloudStormDarkness(CBT_Weather weather, double time) {
+		if(weather == null) {
+			return 0.0F;
+		}
+
+		float darkness = weather.getRainStrength(time) * RAIN_STORM_DARKNESS + weather.getWeightedThunderStrength(time) * THUNDER_STORM_DARKNESS;
+		return MathHelper.clamp_float(darkness, 0.0F, 1.0F);
+	}
+
+	/**
+	 * How strongly lightning flashes in a body's clouds, 0 to 1.
+	 *
+	 * @param time total world time including partial ticks
+	 */
+	public static float getCloudLightningStrength(CelestialBody body, CBT_Atmosphere atmosphere, CBT_Weather weather, double time) {
+		if(weather == null || !weather.canSpawnLightning) {
+			return 0.0F;
+		}
+
+		float activity = CBT_Weather.getLightningActivityFactor(atmosphere);
+		if(isEveLightningBody(body)) {
+			return MathHelper.clamp_float(activity, 0.0F, 1.0F);
+		}
+
+		return MathHelper.clamp_float(weather.getWeightedThunderStrength(time) * activity, 0.0F, 1.0F);
+	}
+
+	public static int getLightningMode(CelestialBody body) {
+		return isEveLightningBody(body) ? LIGHTNING_MODE_EVE : LIGHTNING_MODE_STANDARD;
+	}
+
+	public static float getEveFlashStrength(CelestialBody body, float atmosphereTime) {
+		if(!isEveLightningBody(body)) {
+			return 0.0F;
+		}
+
+		float eventIndex = MathHelper.floor_float(atmosphereTime / EVE_STRIKE_WINDOW);
+		float eventTime = atmosphereTime - eventIndex * EVE_STRIKE_WINDOW;
+		float strikeDelay = eveHash(eventIndex, 41.9F) * EVE_STRIKE_DELAY_RANGE;
+		if(eventTime < strikeDelay || eveHash(eventIndex, 313.7F) < EVE_STRIKE_GATE_THRESHOLD) {
+			return 0.0F;
+		}
+
+		float strikeTime = eventTime - strikeDelay;
+		float strikeIntro = smoothstep(0.0F, 0.14F, strikeTime);
+		float strikeFade = 1.0F - smoothstep(0.16F, EVE_STRIKE_FADE_TIME, strikeTime);
+		return MathHelper.clamp_float(strikeIntro * strikeFade, 0.0F, 1.0F);
+	}
+
+	private static boolean isEveLightningBody(CelestialBody body) {
+		return body != null && EVE_BODY_ID.equals(body.id);
+	}
+
+	private static float eveHash(float x, float y) {
+		double value = Math.sin(x * 127.1D + y * 311.7D) * EVE_HASH_MULTIPLIER;
+		return (float) (value - Math.floor(value));
+	}
+
+	private static float smoothstep(float edge0, float edge1, float value) {
+		float t = MathHelper.clamp_float((value - edge0) / (edge1 - edge0), 0.0F, 1.0F);
+		return t * t * (3.0F - 2.0F * t);
+	}
+
 	/** Applies every non-texture uniform used by {@code atmosphere.frag}. */
-	public static void applyAtmosphereUniforms(Shader shader, CelestialBody body, CBT_Atmosphere atmosphere, float offset, float patternOffset, float atmosphereTime, float impactTime) {
+	public static void applyAtmosphereUniforms(Shader shader, CelestialBody body, CBT_Atmosphere atmosphere, float offset, float patternOffset, float atmosphereTime, float impactTime, float cloudStormDarkness) {
 		if(shader == null) {
 			return;
 		}
@@ -268,7 +358,7 @@ public final class AtmosphereRenderUtil {
 		shader.setUniform1f(UNIFORM_CLOUD_COLOR_G, cloudColor[1]);
 		shader.setUniform1f(UNIFORM_CLOUD_COLOR_B, cloudColor[2]);
 		shader.setUniform1f(UNIFORM_CLOUD_TINT_STRENGTH, getBodyCloudTintStrength(body, atmosphere));
-		shader.setUniform1f(UNIFORM_CLOUD_STORM_DARKNESS, 0.0F);
+		shader.setUniform1f(UNIFORM_CLOUD_STORM_DARKNESS, cloudStormDarkness);
 		shader.setUniform1f(UNIFORM_ATMOSPHERE_ALPHA, getAtmosphereSurfaceAlpha(body, atmosphere));
 		shader.setUniform1f(UNIFORM_ATMOSPHERE_TIME, atmosphereTime);
 		shader.setUniform1i(UNIFORM_ATMOSPHERE_STYLE, getAtmosphereStyle(body, atmosphere));

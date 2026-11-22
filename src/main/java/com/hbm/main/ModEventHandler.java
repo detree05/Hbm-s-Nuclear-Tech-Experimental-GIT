@@ -11,10 +11,13 @@ import com.hbm.config.SpaceConfig;
 import com.hbm.dim.CelestialBody;
 import com.hbm.dim.CelestialRegistry;
 import com.hbm.dim.CelestialState;
+import com.hbm.dim.WorldProviderCelestial;
 import com.hbm.dim.orbit.OrbitalStation;
 import com.hbm.dim.orbit.OrbitTeleporter;
+import com.hbm.dim.orbit.WorldProviderOrbit;
 import com.hbm.dim.trait.CBT_Lights;
 import com.hbm.dim.trait.CBT_Temperature;
+import com.hbm.dim.trait.CBT_Weather;
 import com.hbm.config.GeneralConfig;
 import com.hbm.config.MobConfig;
 import com.hbm.config.RadiationConfig;
@@ -85,9 +88,14 @@ import cpw.mods.fml.relauncher.Side;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.PooledByteBufAllocator;
 import net.minecraft.block.Block;
+import net.minecraft.command.CommandBase;
+import net.minecraft.command.CommandException;
 import net.minecraft.command.CommandGameRule;
+import net.minecraft.command.CommandToggleDownfall;
+import net.minecraft.command.CommandWeather;
 import net.minecraft.command.ICommand;
 import net.minecraft.command.ICommandSender;
+import net.minecraft.command.WrongUsageException;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityFlying;
 import net.minecraft.entity.EntityLiving;
@@ -1149,6 +1157,8 @@ public class ModEventHandler {
 			World overworld = server != null ? server.worldServerForDimension(0) : null;
 			if(overworld != null && overworld.getTotalWorldTime() % 20 == 0)
 				CBT_Temperature.updateAtmosphereBoiloff(overworld);
+			// Before the worlds tick, so their weather reads this tick's state
+			CBT_Weather.updateGlobalWeather(overworld);
 
 			// Redstone over Radio
 			RTTYSystem.updateBroadcastQueue();
@@ -1182,13 +1192,73 @@ public class ModEventHandler {
 	public void commandEvent(CommandEvent event) {
 		ICommand command = event.command;
 		ICommandSender sender = event.sender;
-		if(command instanceof CommandGameRule) {
+		if(command instanceof CommandWeather || command instanceof CommandToggleDownfall) {
+			if(handleCelestialWeatherCommand(sender, event.parameters, command)) event.setCanceled(true);
+		} else if(command instanceof CommandGameRule) {
 			if(command.canCommandSenderUseCommand(sender)) {
 				command.processCommand(sender,event.parameters);
 				RBMKDials.refresh(sender.getEntityWorld()); // Refresh RBMK gamerules.
 				event.setCanceled(true);
 			}
 		}
+	}
+
+	/**
+	 * Weather on celestial bodies lives in their {@link CBT_Weather} trait, vanilla's world info is
+	 * ignored there. In orbit this changes the weather of the body below the station.
+	 * Returns whether the command was handled, so vanilla doesn't run it as well.
+	 */
+	private static boolean handleCelestialWeatherCommand(ICommandSender sender, String[] parameters, ICommand command) {
+		World world = sender.getEntityWorld();
+		if(world == null || world.isRemote) return false;
+		if(!(world.provider instanceof WorldProviderCelestial) && !(world.provider instanceof WorldProviderOrbit)) return false;
+
+		ChunkCoordinates pos = sender.getPlayerCoordinates();
+		CelestialBody body = CBT_Temperature.getBodyAt(world, pos.posX, pos.posZ);
+		// A celestial provider without a registered body still runs vanilla weather
+		if(body == null && world.provider instanceof WorldProviderCelestial) return false;
+
+		// Let vanilla throw its usual permission error
+		if(!command.canCommandSenderUseCommand(sender)) return false;
+
+		boolean toggle = command instanceof CommandToggleDownfall;
+		if(!toggle && (parameters.length < 1 || parameters.length > 2)) {
+			throw new WrongUsageException("commands.weather.usage");
+		}
+
+		if(!CBT_Weather.supportsWeather(world, body)) {
+			throw new CommandException("commands.hbm.weather.unsupported");
+		}
+
+		long time = world.getTotalWorldTime();
+		Random rand = world.rand;
+
+		if(toggle) {
+			CelestialState.edit(world, body, CBT_Weather.class, weather -> weather.toggleDownfall(time, rand));
+			CommandBase.func_152373_a(sender, command, "commands.downfall.success");
+			return true;
+		}
+
+		int duration = (300 + rand.nextInt(600)) * 20;
+		if(parameters.length >= 2) {
+			duration = CommandBase.parseIntBounded(sender, parameters[1], 1, 1000000) * 20;
+		}
+		final int ticks = duration;
+
+		if("clear".equalsIgnoreCase(parameters[0])) {
+			CelestialState.edit(world, body, CBT_Weather.class, weather -> weather.forceClear(time, rand, ticks));
+			CommandBase.func_152373_a(sender, command, "commands.weather.clear");
+		} else if("rain".equalsIgnoreCase(parameters[0])) {
+			CelestialState.edit(world, body, CBT_Weather.class, weather -> weather.forceRain(time, rand, ticks));
+			CommandBase.func_152373_a(sender, command, "commands.weather.rain");
+		} else if("thunder".equalsIgnoreCase(parameters[0])) {
+			CelestialState.edit(world, body, CBT_Weather.class, weather -> weather.forceThunder(time, ticks));
+			CommandBase.func_152373_a(sender, command, "commands.weather.thunder");
+		} else {
+			throw new WrongUsageException("commands.weather.usage");
+		}
+
+		return true;
 	}
 
 	@SubscribeEvent

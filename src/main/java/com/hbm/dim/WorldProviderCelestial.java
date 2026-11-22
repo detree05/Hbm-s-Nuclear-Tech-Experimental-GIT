@@ -2,6 +2,9 @@ package com.hbm.dim;
 
 import com.hbm.dim.trait.CBT_Atmosphere;
 import com.hbm.dim.trait.CBT_Atmosphere.FluidEntry;
+import com.hbm.dim.trait.CBT_Liquid;
+import com.hbm.dim.trait.CBT_Weather;
+import com.hbm.inventory.fluid.Fluids;
 import com.hbm.render.world.RenderCelestialSky;
 
 import cpw.mods.fml.relauncher.Side;
@@ -16,7 +19,7 @@ import net.minecraftforge.client.IRenderHandler;
 /**
  * Base world provider for celestial bodies.
  *
- * <p>Only the client-side sky logic is ported here. Impact dust and fire are layered on by
+ * <p>Holds the client-side sky logic and the trait-driven weather cycle. Impact dust and fire are layered on by
  * {@link com.hbm.world.WorldProviderNTM}. Worlds with no registered body fall back to the
  * vanilla overworld sky.</p>
  */
@@ -25,9 +28,111 @@ public abstract class WorldProviderCelestial extends WorldProviderSurface {
 	@SideOnly(Side.CLIENT)
 	private IRenderHandler celestialRenderer;
 
+	@SideOnly(Side.CLIENT)
+	private IRenderHandler weatherRenderer;
+
 	/** Whether the celestial sky replaces the vanilla one in this world. */
 	protected boolean isCelestialSky() {
 		return CelestialRegistry.getBody(worldObj) != null;
+	}
+
+	/**
+	 * Rain and thunder come from the body's {@link CBT_Weather} trait instead of the world info, on
+	 * both sides: the strengths are a pure function of the synced trait and the shared world time.
+	 * A body without a weather cycle never rains.
+	 */
+	@Override
+	public void updateWeather() {
+		CelestialBody body = CelestialRegistry.getBody(worldObj);
+		if(body == null) {
+			super.updateWeather();
+			return;
+		}
+
+		CBT_Weather weather = CelestialState.getTrait(worldObj, body, CBT_Weather.class);
+		if(weather == null) {
+			worldObj.prevRainingStrength = 0.0F;
+			worldObj.rainingStrength = 0.0F;
+			worldObj.prevThunderingStrength = 0.0F;
+			worldObj.thunderingStrength = 0.0F;
+			return;
+		}
+
+		long time = worldObj.getTotalWorldTime();
+		worldObj.prevRainingStrength = weather.getRainStrength(time - 1);
+		worldObj.rainingStrength = weather.getRainStrength(time);
+		worldObj.prevThunderingStrength = weather.getThunderStrength(time - 1);
+		worldObj.thunderingStrength = weather.getThunderStrength(time);
+	}
+
+	/** Called once everyone has slept through the night. */
+	@Override
+	public void resetRainAndThunder() {
+		CelestialBody body = CelestialRegistry.getBody(worldObj);
+		if(body == null || worldObj.isRemote || !CelestialState.hasTrait(worldObj, body, CBT_Weather.class)) {
+			super.resetRainAndThunder();
+			return;
+		}
+
+		long time = worldObj.getTotalWorldTime();
+		int duration = worldObj.rand.nextInt(168000) + 12000;
+		CelestialState.edit(worldObj, body, CBT_Weather.class, weather -> weather.forceClear(time, worldObj.rand, duration));
+	}
+
+	@SideOnly(Side.CLIENT)
+	public Vec3 getWeatherColor() {
+		CelestialBody body = CelestialRegistry.getBody(worldObj);
+		if(body == null) return Vec3.createVectorHelper(1.0D, 1.0D, 1.0D);
+
+		CBT_Liquid liquid = CelestialState.getTrait(worldObj, body, CBT_Liquid.class);
+		if(liquid == null || liquid.fluid == null) return Vec3.createVectorHelper(1.0D, 1.0D, 1.0D);
+
+		Vec3 base = getColorFromHex(liquid.fluid.getColor());
+		double luminance = base.xCoord * 0.299D + base.yCoord * 0.587D + base.zCoord * 0.114D;
+		double saturation = 0.35D;
+
+		double desaturatedR = luminance + (base.xCoord - luminance) * saturation;
+		double desaturatedG = luminance + (base.yCoord - luminance) * saturation;
+		double desaturatedB = luminance + (base.zCoord - luminance) * saturation;
+
+		return Vec3.createVectorHelper(
+			MathHelper.clamp_double(desaturatedR, 0.0D, 1.0D),
+			MathHelper.clamp_double(desaturatedG, 0.0D, 1.0D),
+			MathHelper.clamp_double(desaturatedB, 0.0D, 1.0D)
+		);
+	}
+
+	@SideOnly(Side.CLIENT)
+	public Vec3 getSnowColor() {
+		CelestialBody body = CelestialRegistry.getBody(worldObj);
+		if(body == null) return Vec3.createVectorHelper(1.0D, 1.0D, 1.0D);
+
+		CBT_Liquid liquid = CelestialState.getTrait(worldObj, body, CBT_Liquid.class);
+		if(liquid == null || liquid.fluid == null || liquid.fluid == Fluids.WATER) {
+			return Vec3.createVectorHelper(1.0D, 1.0D, 1.0D);
+		}
+
+		return getWeatherColor();
+	}
+
+	@Override
+	@SideOnly(Side.CLIENT)
+	public IRenderHandler getWeatherRenderer() {
+		CelestialBody body = CelestialRegistry.getBody(worldObj);
+		if(body == null) return null;
+
+		CBT_Liquid liquid = CelestialState.getTrait(worldObj, body, CBT_Liquid.class);
+		if(liquid == null || liquid.fluid == null || liquid.fluid == Fluids.WATER) return null;
+
+		if(weatherRenderer == null) weatherRenderer = new WeatherProviderCelestial();
+		return weatherRenderer;
+	}
+
+	private static Vec3 getColorFromHex(int hexColor) {
+		float red = ((hexColor >> 16) & 0xFF) / 255.0F;
+		float green = ((hexColor >> 8) & 0xFF) / 255.0F;
+		float blue = (hexColor & 0xFF) / 255.0F;
+		return Vec3.createVectorHelper(red, green, blue);
 	}
 
 	@Override

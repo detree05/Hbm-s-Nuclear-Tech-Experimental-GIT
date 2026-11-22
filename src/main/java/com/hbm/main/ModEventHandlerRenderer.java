@@ -1,10 +1,19 @@
 package com.hbm.main;
 
+import java.lang.reflect.Field;
+import java.util.List;
+
 import com.hbm.blocks.BlockDummyable;
 import com.hbm.blocks.ICustomBlockHighlight;
 import com.hbm.config.ClientConfig;
 import com.hbm.config.RadiationConfig;
+import com.hbm.dim.CelestialBody;
+import com.hbm.dim.CelestialRegistry;
+import com.hbm.dim.CelestialState;
+import com.hbm.dim.WorldProviderCelestial;
+import com.hbm.dim.trait.CBT_Liquid;
 import com.hbm.handler.pollution.PollutionHandler.PollutionType;
+import com.hbm.inventory.fluid.Fluids;
 import com.hbm.items.IAnimatedItem;
 import com.hbm.items.ModItems;
 import com.hbm.items.armor.IArmorDisableModel;
@@ -20,13 +29,20 @@ import com.hbm.world.biome.BiomeGenCraterBase;
 import cpw.mods.fml.common.eventhandler.EventPriority;
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 import cpw.mods.fml.common.gameevent.TickEvent;
+import cpw.mods.fml.common.gameevent.TickEvent.ClientTickEvent;
+import cpw.mods.fml.common.gameevent.TickEvent.Phase;
 import cpw.mods.fml.common.gameevent.TickEvent.WorldTickEvent;
+import cpw.mods.fml.relauncher.ReflectionHelper;
 import net.minecraft.block.Block;
 import net.minecraft.block.material.Material;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.entity.AbstractClientPlayer;
 import net.minecraft.client.model.ModelBiped;
 import net.minecraft.client.model.ModelRenderer;
+import net.minecraft.client.particle.EffectRenderer;
+import net.minecraft.client.particle.EntityDropParticleFX;
+import net.minecraft.client.particle.EntityRainFX;
+import net.minecraft.client.particle.EntitySplashFX;
 import net.minecraft.client.renderer.RenderBlocks;
 import net.minecraft.client.renderer.entity.RenderManager;
 import net.minecraft.client.renderer.entity.RenderPlayer;
@@ -63,6 +79,97 @@ public class ModEventHandlerRenderer {
 
 	@SubscribeEvent
 	public void onRenderTickPre(TickEvent.RenderTickEvent event) { }
+
+	private static final String[] FX_LAYER_FIELDS = new String[] { "fxLayers", "field_78876_b" };
+	private static final String[] DROP_PARTICLE_MATERIAL_FIELDS = new String[] { "materialType", "field_70563_a" };
+	private static Field fxLayersField;
+	private static Field dropMaterialField;
+	private static boolean weatherFieldsResolved = false;
+
+	/** Recolours rain splashes and drips on bodies whose liquid is not water. Once per tick, after particles have moved. */
+	@SubscribeEvent
+	public void onClientTickTintWeather(ClientTickEvent event) {
+		if(event.phase != Phase.END) return;
+
+		Minecraft mc = Minecraft.getMinecraft();
+		if(mc == null || mc.theWorld == null || mc.effectRenderer == null) return;
+		if(!(mc.theWorld.provider instanceof WorldProviderCelestial)) return;
+		if(mc.theWorld.getRainStrength(1.0F) <= 0.0F) return;
+
+		CelestialBody body = CelestialRegistry.getBody(mc.theWorld);
+		if(body == null) return;
+		CBT_Liquid liquid = CelestialState.getTrait(mc.theWorld, body, CBT_Liquid.class);
+		if(liquid == null || liquid.fluid == null || liquid.fluid == Fluids.WATER) return;
+
+		resolveWeatherFields();
+		if(fxLayersField == null || dropMaterialField == null) return;
+
+		List[] fxLayers;
+		try {
+			fxLayers = (List[]) fxLayersField.get(mc.effectRenderer);
+		} catch(Exception ex) {
+			return;
+		}
+		// rain and drip particles live in the default FX layer 0
+		if(fxLayers == null || fxLayers.length == 0 || fxLayers[0] == null) return;
+
+		List layer = fxLayers[0];
+		Vec3 color = ((WorldProviderCelestial) mc.theWorld.provider).getWeatherColor();
+		float r = (float) color.xCoord;
+		float g = (float) color.yCoord;
+		float b = (float) color.zCoord;
+
+		for(int i = 0; i < layer.size(); i++) {
+			Object particle = layer.get(i);
+			if(particle instanceof EntityRainFX) {
+				EntityRainFX rain = (EntityRainFX) particle;
+				if(!(rain instanceof EntitySplashFX)) {
+					rain.setParticleTextureIndex(Math.abs(rain.getEntityId()) % 3);
+				}
+				rain.setRBGColorF(r, g, b);
+			} else if(shouldTintWaterDropParticle(particle)) {
+				((EntityDropParticleFX) particle).setRBGColorF(r, g, b);
+			}
+		}
+	}
+
+	private static void resolveWeatherFields() {
+		if(weatherFieldsResolved) return;
+		weatherFieldsResolved = true;
+
+		try {
+			fxLayersField = ReflectionHelper.findField(EffectRenderer.class, FX_LAYER_FIELDS);
+			dropMaterialField = ReflectionHelper.findField(EntityDropParticleFX.class, DROP_PARTICLE_MATERIAL_FIELDS);
+		} catch(Exception ex) {
+			fxLayersField = null;
+			dropMaterialField = null;
+		}
+	}
+
+	private boolean shouldTintWaterDropParticle(Object particle) {
+		if(!(particle instanceof EntityDropParticleFX)) return false;
+
+		EntityDropParticleFX drop = (EntityDropParticleFX) particle;
+		Material material;
+		try {
+			material = (Material) dropMaterialField.get(drop);
+		} catch(Exception ex) {
+			return false;
+		}
+		return material == Material.water && !hasWaterSourceAbove(drop);
+	}
+
+	/** Drips falling from a real water block stay untinted. */
+	private boolean hasWaterSourceAbove(EntityDropParticleFX drop) {
+		World world = drop.worldObj;
+		if(world == null) return false;
+
+		int x = MathHelper.floor_double(drop.posX);
+		int y = MathHelper.floor_double(drop.posY);
+		int z = MathHelper.floor_double(drop.posZ);
+
+		return World.doesBlockHaveSolidTopSurface(world, x, y + 1, z) && world.getBlock(x, y + 2, z).getMaterial() == Material.water;
+	}
 
 	@SubscribeEvent(priority = EventPriority.LOWEST, receiveCanceled = true)
 	public void onRenderPlayerPre(RenderPlayerEvent.Pre event) {

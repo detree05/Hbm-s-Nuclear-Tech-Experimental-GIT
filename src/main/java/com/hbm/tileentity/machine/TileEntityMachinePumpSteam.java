@@ -55,6 +55,7 @@ public class TileEntityMachinePumpSteam extends TileEntityMachinePumpBase {
 	protected void operate() {
 		steam.setFill(steam.getFill() - 100);
 		lps.setFill(lps.getFill() + 1);
-		water.setFill(Math.min(water.getFill() + steamSpeed, water.getMaxFill()));
+		int speed = water.getTankType() == Fluids.WATER ? steamSpeed : steamSpeed / nonWaterDebuff;
+		water.setFill(Math.min(water.getFill() + speed, water.getMaxFill()));
 	}
 }
