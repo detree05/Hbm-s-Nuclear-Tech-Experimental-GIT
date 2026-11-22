@@ -208,6 +208,11 @@ public final class SkyFrameState {
 		return travelSolarAngle + (float) (starAzimuth / 360.0D);
 	}
 
+	/** Orbit only: in-plane azimuth of the star as seen from the station, in degrees. */
+	public double getStarAzimuth() {
+		return starAzimuth;
+	}
+
 	public double getSunSize() {
 		return sunSize;
 	}
