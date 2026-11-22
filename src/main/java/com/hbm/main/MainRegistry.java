@@ -8,6 +8,7 @@ import com.hbm.commands.*;
 import com.hbm.config.*;
 import com.hbm.crafting.RodRecipes;
 import com.hbm.creativetabs.*;
+import com.hbm.dim.SolarSystem;
 import com.hbm.entity.EntityMappings;
 import com.hbm.entity.logic.IChunkLoader;
 import com.hbm.entity.mob.siege.SiegeTier;
@@ -264,6 +265,7 @@ public class MainRegistry {
 		Mats.MAT_STONE.getUnlocalizedName();
 		Mats.customMatsInit();
 		Fluids.init();
+		SolarSystem.init();
 		MaterialShapes.customShapesInit();
 		proxy.registerPreRenderInfo();
 		ModBlocks.mainRegistry();

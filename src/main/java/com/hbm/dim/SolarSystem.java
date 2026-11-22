@@ -1,0 +1,275 @@
+package com.hbm.dim;
+
+import com.hbm.dim.trait.CBT_Atmosphere;
+import com.hbm.inventory.fluid.Fluids;
+
+/**
+ * The Kerbol system, defined in code.
+ *
+ * <p>All orbital values are pulled directly from KSP and converted to Minecraft friendly units
+ * where needed. Only atmosphere and impact traits exist in this stage; temperature, water,
+ * processing levels, block textures and rendering shaders are intentionally absent.</p>
+ */
+public class SolarSystem {
+
+	public static CelestialBody kerbol;
+
+	// How much to scale celestial objects when rendering
+	public static final double RENDER_SCALE = 180;
+	public static final double SUN_RENDER_SCALE = 4;
+
+	public static final float MAX_APPARENT_SIZE_SURFACE = 24;
+	public static final float MAX_APPARENT_SIZE_ORBIT = 160;
+
+	private static boolean initialized = false;
+
+	public static synchronized void init() {
+		if(initialized) return;
+		initialized = true;
+
+		kerbol = CelestialBody.builder("kerbol")
+			.massRadius(1.757e28D, 261_600D)
+			.rotationalPeriod(432_000D)
+			.color(1.0F, 0.8667F, 0.0F)
+			.satellites(
+
+				CelestialBody.builder("moho")
+					.massRadius(2.526e21D, 250D)
+					.orbitalParameters(5_263_138D, 0.2D, 15.0D, 7.0D, 70.0D)
+					.rotationalPeriod(210_000D)
+					.color(0.4863F, 0.4F, 0.3456F)
+					.axialTilt(30D),
+
+				CelestialBody.builder("eve")
+					.massRadius(1.224e23D, 700D)
+					.orbitalParameters(9_832_684D, 0.01D, 0.0D, 2.1D, 15.0D)
+					.rotationalPeriod(80_500D)
+					.color(0.408F, 0.298F, 0.553F)
+					.traits(new CBT_Atmosphere(Fluids.POTASSIUMPERMANGANATE, 2.0D).and(Fluids.MERCURY, 1.75D).and(Fluids.XENON, 0.75D).and(Fluids.AMMONIA, 0.5D))
+					.satellites(
+
+						CelestialBody.builder("gilly")
+							.massRadius(1.242e17D, 13D)
+							.orbitalParameters(31_500D, 0.55D, 10.0D, 12.0D, 80.0D)
+							.rotationalPeriod(28_255D)
+							.color(0.612F, 0.494F, 0.439F)
+
+					),
+
+				CelestialBody.builder("kerbin") // overworld
+					.massRadius(5.292e22D, 600D)
+					.orbitalParameters(13_599_840D, 0.0D, 0.0D, 0.0D, 0.0D)
+					.rotationalPeriod(21_549D)
+					.color(0.608F, 0.914F, 1.0F)
+					.dimensionId(0)
+					.traits(new CBT_Atmosphere(Fluids.NITROGEN, 0.60D).and(Fluids.OXYGEN, 0.25D).and(Fluids.KRYPTON, 0.10D).and(Fluids.CARBONDIOXIDE, 0.05D))
+					.satellites(
+
+						CelestialBody.builder("mun")
+							.massRadius(9.76e20D, 200D)
+							.orbitalParameters(12_000D, 0.054D, 0.0D, 5.15D, 17.0D)
+							.rotationalPeriod(138_984D)
+							.color(0.51F, 0.51F, 0.51F)
+							.tidalLockingTo("kerbin"),
+
+						CelestialBody.builder("minmus")
+							.massRadius(2.646e19D, 60D)
+							.orbitalParameters(47_000D, 0D, 38.0D, 6.0D, 78.0D)
+							.rotationalPeriod(40_400D)
+							.color(0.6F, 0.882F, 0.764F)
+
+					),
+
+				CelestialBody.builder("duna")
+					.massRadius(4.515e21D, 320D)
+					.orbitalParameters(20_726_155D, 0.05D, 0.0D, 0.06D, 135.5D)
+					.rotationalPeriod(65_518D)
+					.tidalLockingTo("ike")
+					.color(0.6471F, 0.2824F, 0.1608F)
+					.traits(new CBT_Atmosphere(Fluids.CARBONDIOXIDE, 0.07D).and(Fluids.NITROGEN, 0.015D).and(Fluids.ARGON, 0.01D).and(Fluids.OXYGEN, 0.005D))
+					.satellites(
+
+						CelestialBody.builder("ike")
+							.massRadius(2.782e20D, 130D)
+							.orbitalParameters(3_200D, 0.03D, 0.0D, 0.2D, 0.0D)
+							.rotationalPeriod(65_518D)
+							.tidalLockingTo("duna")
+							.color(0.533F, 0.502F, 0.526F)
+
+					),
+
+				CelestialBody.builder("dres")
+					.massRadius(3.219e20D, 138D)
+					.orbitalParameters(40_839_348D, 0.145D, 90.0D, 5.0D, 280.0D)
+					.rotationalPeriod(34_800D)
+					.color(0.318F, 0.306F, 0.318F)
+					.rings(10.0D, 3D, 0.4F, 0.4F, 0.4F),
+
+				CelestialBody.builder("jool")
+					.massRadius(4.233e24D, 6_000D)
+					.orbitalParameters(68_773_560D, 0.05D, 0.0D, 1.304D, 52.0D)
+					.rotationalPeriod(36_000D)
+					.color(0.4588F, 0.6784F, 0.3059F)
+					.gasGiant()
+					.traits(new CBT_Atmosphere(Fluids.HELIUM3, 0.4D).and(Fluids.HYDROGEN, 0.3D).and(Fluids.CHLORINE, 0.2D).and(Fluids.NEON, 0.1D))
+					.atmosphereTint(150F / 255F, 181F / 255F, 150F / 255F)
+					.satellites(
+
+						CelestialBody.builder("laythe")
+							.massRadius(2.94e22D, 500D)
+							.orbitalParameters(27_184D, 0.0288D, 0.0D, 0.348D, 0.0D)
+							.rotationalPeriod(52_981D)
+							.tidalLockingTo("jool")
+							.color(0.388F, 0.384F, 0.851F)
+							.traits(new CBT_Atmosphere(Fluids.NITROGEN, 0.27D).and(Fluids.OXYGEN, 0.1125D).and(Fluids.KRYPTON, 0.045D).and(Fluids.CARBONDIOXIDE, 0.0225D).and(Fluids.XENON, 0.15D)),
+
+						CelestialBody.builder("vall")
+							.massRadius(3.109e21D, 300D)
+							.orbitalParameters(43_152D, 0.111D, 342.9D, 7.48D, 128.0D)
+							.rotationalPeriod(105_962D)
+							.color(0.773F, 0.843F, 0.855F),
+
+						CelestialBody.builder("tylo")
+							.massRadius(4.233e22D, 600D)
+							.orbitalParameters(68_500D, 0.002D, 0.0D, 0.3D, 0.0D)
+							.rotationalPeriod(211_926D)
+							.color(0.875F, 0.863F, 0.851F),
+
+						CelestialBody.builder("bop")
+							.massRadius(3.726e19D, 65D)
+							.orbitalParameters(128_500D, 0.235D, 25.0D, 15D, 10.0D)
+							.rotationalPeriod(544_507D)
+							.color(0.329F, 0.302F, 0.263F),
+
+						CelestialBody.builder("pol")
+							.massRadius(1.081e19D, 44D)
+							.orbitalParameters(179_890D, 0.171D, 15.0D, 4.25D, 2.0D)
+							.rotationalPeriod(901_902D)
+							.color(0.541F, 0.478F, 0.373F)
+
+					),
+
+				CelestialBody.builder("sarnus")
+					.massRadius(1.223e24D, 5_300D)
+					.orbitalParameters(125_798_522D, 0.0534D, 0.0D, 2.02D, 184.0D)
+					.rotationalPeriod(28_500D)
+					.color(1F, 0.6862F, 0.5882F)
+					.rings(10.0D, 3D, 0.6F, 0.4F, 0.3F)
+					.gasGiant()
+					.traits(new CBT_Atmosphere(Fluids.HYDROGEN, 0.45D).and(Fluids.HELIUM3, 0.35D).and(Fluids.GAS, 0.15D).and(Fluids.NITROGEN, 0.05D))
+					.atmosphereTint(228F / 255F, 125F / 255F, 92F / 255F)
+					.satellites(
+
+						CelestialBody.builder("hale")
+							.massRadius(1.2166e16D, 6D)
+							.orbitalParameters(10_488D, 0D, 0.0D, 1.0D, 55.0D)
+							.rotationalPeriod(23_555D)
+							.color(0.306F, 0.259F, 0.235F),
+
+						CelestialBody.builder("ovok")
+							.massRadius(4.233e17D, 26D)
+							.orbitalParameters(12_169D, 0.01D, 0.0D, 1.5D, 55.0D)
+							.rotationalPeriod(29_440D)
+							.color(0.361F, 0.361F, 0.361F),
+
+						CelestialBody.builder("eeloo")
+							.massRadius(1.115e21D, 210D)
+							.orbitalParameters(19_106D, 0.0034D, 0.0D, 2.3D, 55.0D)
+							.rotationalPeriod(57_915D)
+							.color(0.62F, 0.647F, 0.655F),
+
+						CelestialBody.builder("slate")
+							.massRadius(2.965e22D, 540D)
+							.orbitalParameters(42_593D, 0.04D, 0.0D, 2.3D, 55.0D)
+							.rotationalPeriod(192_771D)
+							.color(0.81F, 0.62F, 0.483F),
+
+						CelestialBody.builder("tekto")
+							.massRadius(2.883e21D, 480D)
+							.orbitalParameters(67_355D, 0.028D, 0.0D, 9.4D, 55.0D)
+							.rotationalPeriod(57_915D)
+							.color(0.357F, 0.47F, 0.313F)
+							.axialTilt(25D)
+
+					),
+
+				CelestialBody.builder("urlum")
+					.massRadius(1.7896e23D, 2_177D)
+					.orbitalParameters(254_317_012D, 0.045D, 0.0D, 0.64D, 61.0D)
+					.rotationalPeriod(41_000D)
+					.color(0.67F, 0.86F, 0.922F)
+					.rings(6.0D, 3D, 0.6F, 0.8F, 0.9F)
+					.satellites(
+
+						CelestialBody.builder("polta")
+							.massRadius(1.3512e21D, 220D)
+							.orbitalParameters(11_728D, 0.002D, 0.60D, 2.45D, 40.0D)
+							.rotationalPeriod(73_017D)
+							.color(0.31F, 0.377F, 0.33F),
+
+						CelestialBody.builder("priax")
+							.massRadius(5.0691e19D, 74D)
+							.orbitalParameters(11_728D, 0.002D, 0.0D, 15.5D, 40.0D)
+							.rotationalPeriod(73_017D)
+							.color(0.251F, 0.24F, 0.212F),
+
+						CelestialBody.builder("wal")
+							.massRadius(7.4427e21D, 370D)
+							.orbitalParameters(67_553D, 0.023D, 0.0D, 1.9D, 40.0D)
+							.rotationalPeriod(1_009_410D)
+							.color(0.502F, 0.42F, 0.224F)
+							.satellites(
+
+								CelestialBody.builder("tal")
+									.massRadius(3.2e18D, 22D)
+									.orbitalParameters(3_109D, 0.0D, 0.0D, 1.9D, 40.0D)
+									.rotationalPeriod(48_874D)
+									.color(0.596F, 0.51F, 0.416F)
+
+							)
+
+					),
+
+				CelestialBody.builder("neidon")
+					.massRadius(2.1228e23D, 2_145D)
+					.orbitalParameters(409_355_192D, 0.0534D, 0.0D, 2.02D, 184.0D)
+					.rotationalPeriod(40_250D)
+					.color(0.424F, 0.298F, 0.659F)
+					.satellites(
+
+						CelestialBody.builder("thatmo")
+							.massRadius(2.788e21D, 286D)
+							.orbitalParameters(32_301D, 0.0534D, 0.0D, 4.02D, 284.0D)
+							.rotationalPeriod(306_443D)
+							.color(0.757F, 0.765F, 0.773F)
+							.traits(new CBT_Atmosphere(Fluids.NITROGEN, 0.005D)),
+
+						CelestialBody.builder("nissee")
+							.massRadius(5.951e18D, 30D)
+							.orbitalParameters(487_744D, 0.0534D, 0.0D, 45.02D, 84.0D)
+							.rotationalPeriod(27_924D)
+							.color(0.173F, 0.149F, 0.118F)
+
+					),
+
+				CelestialBody.builder("plock")
+					.massRadius(7.768e20D, 189D)
+					.orbitalParameters(535_833_706D, 0.26D, 0.50D, 6.15D, 260.0D)
+					.rotationalPeriod(106_309D)
+					.color(0.737F, 0.592F, 0.443F)
+					.satellites(
+
+						CelestialBody.builder("karen")
+							.massRadius(7.014e19D, 85D)
+							.orbitalParameters(2_458D, 0.0D, 50.0D, 0.0D, 260.0D)
+							.rotationalPeriod(106_327D)
+							.color(0.483F, 0.392F, 0.341F)
+
+					)
+
+			)
+			.build();
+
+		CelestialRegistry.register(kerbol);
+	}
+}
