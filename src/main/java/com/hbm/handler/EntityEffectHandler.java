@@ -152,8 +152,10 @@ public class EntityEffectHandler {
 				if(!inRespawnGrace) handleEnvironmentalTemperature(entity, 20F);
 			}
 
+			// Atmosphere/pressure must be sampled every tick even during grace so they don't go stale after respawn
+			CBT_Atmosphere atmosphere = getAtmosphereCached(entity);
 			// Oxygen is neither consumed nor restored while the grace period is active
-			if(!inRespawnGrace) handleOxy(entity, getAtmosphereCached(entity));
+			if(!inRespawnGrace) handleOxy(entity, atmosphere);
 		}
 
 		handleContamination(entity);
@@ -203,10 +205,22 @@ public class EntityEffectHandler {
 		if(entity instanceof EntityPlayerMP || entity.ticksExisted % 20 == 0) {
 			CBT_Atmosphere atmosphere = ChunkAtmosphereManager.proxy.getAtmosphere(entity);
 			HbmLivingProps.setAtmosphere(entity, atmosphere);
+			// Sync total pressure to the client for sound muffling. Other mods' dimensions have no atmosphere
+			// to sample, but everyone breathes freely there, so treat them as normal pressure instead of vacuum.
+			if(isFreeAirDimension(entity.worldObj)) {
+				HbmLivingProps.setPressure(entity, 1.0F);
+			} else {
+				HbmLivingProps.setPressure(entity, atmosphere != null ? (float) atmosphere.getPressure() : 0);
+			}
 			return atmosphere;
 		}
 
 		return HbmLivingProps.getAtmosphere(entity);
+	}
+
+	/** Dimensions that handleOxy treats as having free air: anything that isn't an orbit or a known celestial body. */
+	private static boolean isFreeAirDimension(World world) {
+		return !(world.provider instanceof WorldProviderOrbit) && CelestialRegistry.getBody(world) == null;
 	}
 
 	private static void handleOxy(EntityLivingBase entity, CBT_Atmosphere atmosphere) {
@@ -214,7 +228,7 @@ public class EntityEffectHandler {
 		if(entity instanceof ISuffocationImmune) return;
 
 		// Only dimensions with a known atmosphere can suffocate, anywhere else (other mods) everyone breathes freely
-		if(!(entity.worldObj.provider instanceof WorldProviderOrbit) && CelestialRegistry.getBody(entity.worldObj) == null) {
+		if(isFreeAirDimension(entity.worldObj)) {
 			if(HbmLivingProps.getOxy(entity) != 100) HbmLivingProps.setOxy(entity, 100);
 			return;
 		}

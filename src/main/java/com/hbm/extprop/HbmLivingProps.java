@@ -55,6 +55,7 @@ public class HbmLivingProps implements IExtendedEntityProperties {
 	private float localTemperature = 20;
 	private CBT_Atmosphere atmosphere;
 	private boolean inAtmosphere;
+	private float pressure; // total atmospheric pressure at the entity's position, synced to client for sound muffling
 	public int fire;
 	public int phosphorus;
 	public int balefire;
@@ -309,6 +310,15 @@ public class HbmLivingProps implements IExtendedEntityProperties {
 		return getData(entity).inAtmosphere;
 	}
 
+	// Total atmospheric pressure (bar) at the entity's position. Synced to client (unlike the atmosphere object itself).
+	public static float getPressure(EntityLivingBase entity) {
+		return getData(entity).pressure;
+	}
+
+	public static void setPressure(EntityLivingBase entity, float pressure) {
+		getData(entity).pressure = pressure;
+	}
+
 	/// BODY TEMPERATURE ///
 	public static final float MAX_BODY_HEAT = 1000F;
 	public static final int RESPAWN_GRACE_TICKS = 300; // 15 seconds of post-respawn protection from temperature and oxygen
@@ -383,6 +393,7 @@ public class HbmLivingProps implements IExtendedEntityProperties {
 		buf.writeFloat(bodyHeat);
 		buf.writeInt(oxygen);
 		buf.writeBoolean(inAtmosphere);
+		buf.writeFloat(pressure);
 		buf.writeInt(this.contamination.size());
 		for (ContaminationEffect contaminationEffect : this.contamination) {
 			contaminationEffect.serialize(buf); // long ass buffers? uh, yes please!
@@ -401,6 +412,7 @@ public class HbmLivingProps implements IExtendedEntityProperties {
 			bodyHeat = buf.readFloat();
 			oxygen = buf.readInt();
 			inAtmosphere = buf.readBoolean();
+			pressure = buf.readFloat();
 			int size = buf.readInt();
 			for (int i = 0; i < size; i++) {
 				this.contamination.add(ContaminationEffect.deserialize(buf));
