@@ -68,6 +68,7 @@ public class ArmorFSB extends ItemArmor implements IArmorDisableModel {
 	public String step;
 	public String jump;
 	public String fall;
+	public boolean canSeal;
 	public double radResist = 0;
 	public double tempResist = 0;
 
@@ -147,6 +148,11 @@ public class ArmorFSB extends ItemArmor implements IArmorDisableModel {
 		return this;
 	}
 
+	public ArmorFSB setSealed(boolean canSeal) {
+		this.canSeal = canSeal;
+		return this;
+	}
+
 	public ArmorFSB setHazardClass(HazardClass... classes) {
 		ArmorUtil.external.add(new Pair(this, classes));
 		return this;
@@ -192,6 +198,7 @@ public class ArmorFSB extends ItemArmor implements IArmorDisableModel {
 		this.step = original.step;
 		this.jump = original.jump;
 		this.fall = original.fall;
+		this.canSeal = original.canSeal;
 		this.setRadResist(original.radResist);
 		this.tempResist = original.tempResist;
 		//overlay doesn't need to be copied because it's helmet exclusive
@@ -207,6 +214,10 @@ public class ArmorFSB extends ItemArmor implements IArmorDisableModel {
 	public void addInformation(ItemStack stack, EntityPlayer player, List list, boolean bool) {
 		
 		List toAdd = new ArrayList();
+
+		if(canSeal) {
+			list.add(EnumChatFormatting.BLUE + "" + I18nUtil.resolveKey("armor.canSeal"));
+		}
 
 		if(!effects.isEmpty()) {
 			List potionList = new ArrayList();

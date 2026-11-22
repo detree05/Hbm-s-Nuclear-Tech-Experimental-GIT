@@ -2,6 +2,7 @@ package com.hbm.entity.mob;
 
 import java.util.List;
 
+import api.hbm.entity.ISuffocationImmune;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityFlying;
 import net.minecraft.entity.monster.IMob;
@@ -12,7 +13,7 @@ import net.minecraft.util.Vec3;
 import net.minecraft.world.EnumDifficulty;
 import net.minecraft.world.World;
 
-public abstract class EntityUFOBase extends EntityFlying implements IMob {
+public abstract class EntityUFOBase extends EntityFlying implements IMob, ISuffocationImmune {
 
 	protected int scanCooldown;
 	protected int courseChangeCooldown;

@@ -1,5 +1,6 @@
 package com.hbm.handler.atmosphere;
 
+import java.lang.reflect.Field;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -13,8 +14,11 @@ import com.hbm.config.GeneralConfig;
 import com.hbm.dim.CelestialBody;
 import com.hbm.dim.CelestialRegistry;
 import com.hbm.dim.CelestialState;
+import com.hbm.dim.orbit.WorldProviderOrbit;
 import com.hbm.dim.trait.CBT_Atmosphere;
 import com.hbm.dim.trait.CBT_Atmosphere.FluidEntry;
+import com.hbm.dim.trait.CBT_Temperature;
+import com.hbm.handler.EntityEffectHandler;
 import com.hbm.handler.ThreeInts;
 import com.hbm.inventory.fluid.Fluids;
 import com.hbm.inventory.fluid.trait.FT_Corrosive;
@@ -23,6 +27,7 @@ import com.hbm.util.Tuple.Pair;
 
 import cpw.mods.fml.common.gameevent.TickEvent;
 import cpw.mods.fml.common.gameevent.TickEvent.Phase;
+import cpw.mods.fml.relauncher.ReflectionHelper;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockFire;
 import net.minecraft.block.BlockRedstoneTorch;
@@ -49,6 +54,19 @@ public class ChunkAtmosphereHandler {
 
 	private HashMap<Integer, HashMap<IAtmosphereProvider, AtmosphereBlob>> worldBlobs = new HashMap<>();
 	private final int MAX_BLOB_RADIUS = 256;
+
+	// The dead-world verdict is cached per dimension since it only needs to be recomputed periodically
+	private HashMap<Integer, Boolean> deadWorldCache = new HashMap<>();
+	private HashMap<Integer, Long> deadWorldCacheTime = new HashMap<>();
+	private static final int SPAWN_CACHE_INTERVAL = 100;
+
+	// Spawn flags are cleared only for the span of WorldServer.tick(), so SpawnerAnimals skips the whole
+	// spawn pass on dead worlds without iterating chunks or constructing entities. They are restored at the
+	// end of every tick, so difficulty changes and server settings are never overwritten.
+	private HashMap<Integer, boolean[]> savedSpawnFlags = new HashMap<>();
+
+	private static final Field spawnHostileMobs = ReflectionHelper.findField(World.class, "spawnHostileMobs", "field_72985_G");
+	private static final Field spawnPeacefulMobs = ReflectionHelper.findField(World.class, "spawnPeacefulMobs", "field_72992_H");
 
 	// Blob temperature eases once per this many ticks; thermal-power machines spread a cycle's worth across it
 	public static final int TEMPERATURE_INTERVAL = 20;
@@ -345,10 +363,48 @@ public class ChunkAtmosphereHandler {
 		if(event.world.isRemote) return;
 		worldBlobs.remove(event.world.provider.dimensionId);
 		growthMap.remove(event.world.provider.dimensionId);
+		deadWorldCache.remove(event.world.provider.dimensionId);
+		deadWorldCacheTime.remove(event.world.provider.dimensionId);
+		savedSpawnFlags.remove(event.world.provider.dimensionId);
+	}
+
+	private boolean isDeadWorld(World world) {
+		int dimension = world.provider.dimensionId;
+		long time = world.getTotalWorldTime();
+
+		Long cachedTime = deadWorldCacheTime.get(dimension);
+		Boolean cached = deadWorldCache.get(dimension);
+
+		if(cachedTime != null && cached != null && time >= cachedTime && time - cachedTime < SPAWN_CACHE_INTERVAL) return cached;
+
+		boolean dead = computeDeadWorld(world);
+		deadWorldCacheTime.put(dimension, time);
+		deadWorldCache.put(dimension, dead);
+		return dead;
+	}
+
+	private boolean computeDeadWorld(World world) {
+		CelestialBody body = CelestialRegistry.getBody(world);
+		if(body == null) return false;
+		if(world.provider instanceof WorldProviderOrbit) return false;
+
+		float temperature = CBT_Temperature.getCurrentTemperature(world, body, 0, 64, 0);
+		if(temperature > EntityEffectHandler.TEMP_HOT_THRESHOLD) return true;
+		if(temperature < EntityEffectHandler.TEMP_COLD_THRESHOLD) return true;
+
+		CBT_Atmosphere atmosphere = CelestialState.getTrait(world, body, CBT_Atmosphere.class);
+		return !canBreathe(atmosphere);
 	}
 
 	public void receiveWorldTick(TickEvent.WorldTickEvent tick) {
-		if(tick.world.isRemote || tick.phase != Phase.END) return;
+		if(tick.world.isRemote) return;
+
+		if(tick.phase == Phase.START) {
+			skipDeadWorldSpawning(tick.world);
+			return;
+		}
+
+		restoreSpawnFlags(tick.world);
 
 		tickTerraforming(tick.world);
 
@@ -359,6 +415,28 @@ public class ChunkAtmosphereHandler {
 			blob.checkGrowth();
 			blob.updateTemperature();
 		}
+	}
+
+	private void skipDeadWorldSpawning(World world) {
+		int dimension = world.provider.dimensionId;
+		if(savedSpawnFlags.containsKey(dimension)) return;
+		if(!isDeadWorld(world)) return;
+
+		try {
+			boolean hostile = spawnHostileMobs.getBoolean(world);
+			boolean peaceful = spawnPeacefulMobs.getBoolean(world);
+			savedSpawnFlags.put(dimension, new boolean[] { hostile, peaceful });
+			world.setAllowedSpawnTypes(false, false);
+		} catch(Exception e) {
+			MainRegistry.logger.warn("Failed to suppress natural spawning on dead world " + dimension, e);
+		}
+	}
+
+	private void restoreSpawnFlags(World world) {
+		boolean[] flags = savedSpawnFlags.remove(world.provider.dimensionId);
+		if(flags == null) return;
+
+		world.setAllowedSpawnTypes(flags[0], flags[1]);
 	}
 
 	public void receiveBlockPlaced(BlockEvent.PlaceEvent event) {

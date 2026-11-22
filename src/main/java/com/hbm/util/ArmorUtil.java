@@ -1,14 +1,21 @@
 package com.hbm.util;
 
 import api.hbm.item.IGasMask;
+import com.hbm.dim.trait.CBT_Atmosphere;
 import com.hbm.handler.ArmorModHandler;
 import com.hbm.handler.HazmatRegistry;
+import com.hbm.handler.atmosphere.ChunkAtmosphereManager;
 import com.hbm.items.ModItems;
+import com.hbm.items.armor.ArmorDNT;
+import com.hbm.items.armor.ArmorFSB;
+import com.hbm.items.armor.ItemModOxy;
 import com.hbm.lib.Library;
+import com.hbm.main.MainRegistry;
 import com.hbm.potion.HbmPotion;
 import com.hbm.util.ArmorRegistry.HazardClass;
 import com.hbm.util.Tuple.Pair;
 
+import cpw.mods.fml.common.Loader;
 import cpw.mods.fml.relauncher.ReflectionHelper;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.player.EntityPlayer;
@@ -20,6 +27,9 @@ import net.minecraft.network.NetHandlerPlayServer;
 import net.minecraft.util.EnumChatFormatting;
 import net.minecraftforge.event.ForgeEventFactory;
 
+import java.lang.invoke.MethodHandle;
+import java.lang.invoke.MethodHandles;
+import java.lang.invoke.MethodType;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -151,6 +161,115 @@ public class ArmorUtil {
 
 	public static boolean checkForAsbestos(EntityLivingBase player) {
 		if(checkArmor(player, ModItems.asbestos_helmet, ModItems.asbestos_plate, ModItems.asbestos_legs, ModItems.asbestos_boots)) return true;
+		return false;
+	}
+
+	public static boolean checkForOxy(EntityLivingBase entity, CBT_Atmosphere atmosphere) {
+		if(!(entity instanceof EntityPlayer)) return ChunkAtmosphereManager.proxy.canBreathe(atmosphere);
+		EntityPlayer player = (EntityPlayer) entity;
+
+		if(checkSpecialBreathing(player)) return true;
+		if(checkModBreathing(player)) return true;
+
+		ItemStack tank = getOxygenTank(player);
+		if(tank == null) return ChunkAtmosphereManager.proxy.canBreathe(atmosphere);
+
+		// If we have an oxygen tank, block drowning
+		boolean isInWater = entity.getAir() < 300;
+		NBTTagCompound before = tank.stackTagCompound != null ? (NBTTagCompound) tank.stackTagCompound.copy() : null;
+		boolean canBreatheTank = ((ItemModOxy) tank.getItem()).attemptBreathing(entity, tank, atmosphere, isInWater);
+
+		// pryMods hands out copies, so the tank has to be written back or it would never run dry
+		boolean changed = before == null ? tank.stackTagCompound != null : !before.equals(tank.stackTagCompound);
+		if(changed) ArmorModHandler.applyMod(player.getCurrentArmor(3), tank);
+
+		if(isInWater && canBreatheTank) {
+			entity.setAir(300);
+		}
+
+		return canBreatheTank;
+	}
+
+	public static ItemStack getOxygenTank(EntityPlayer player) {
+		// Check that all the armor pieces are sealed
+		for(int i = 0; i < 4; i++) {
+			ItemStack stack = player.getCurrentArmor(i);
+			if(stack == null || !(stack.getItem() instanceof ArmorFSB)) return null;
+			if(!((ArmorFSB) stack.getItem()).canSeal) return null;
+		}
+
+		// Check for an oxygen tank mod in the helmet
+		ItemStack helmet = player.getCurrentArmor(3);
+		if(ArmorModHandler.hasMods(helmet)) {
+			ItemStack tankMod = ArmorModHandler.pryMods(helmet)[ArmorModHandler.plate_only];
+			if(tankMod == null || !(tankMod.getItem() instanceof ItemModOxy)) return null;
+
+			return tankMod;
+		}
+
+		return null;
+	}
+
+	private static boolean checkSpecialBreathing(EntityPlayer player) {
+		if(player.capabilities.isCreativeMode) return true;
+
+		// Check DNT
+		for(int i = 0; i < 4; i++) {
+			ItemStack stack = player.getCurrentArmor(i);
+			if(stack == null || !(stack.getItem() instanceof ArmorDNT)) return false;
+		}
+
+		return true;
+	}
+
+	/**
+	 * Support for:
+	 *  - Fisk's Superheroes
+	 */
+
+	private static final MethodHandle canBreatheInSpaceFiskHandle;
+	private static final MethodHandle getHeroIterationHandle;
+
+	static {
+		MethodHandle canBreatheHandle = null;
+		MethodHandle heroIterHandle = null;
+
+		if(Loader.isModLoaded("fiskheroes")) {
+			try {
+				Class<?> worldHelper = Class.forName("com.fiskmods.heroes.util.WorldHelper");
+				Class<?> heroTracker = Class.forName("com.fiskmods.heroes.common.hero.HeroTracker");
+				Class<?> heroIteration = Class.forName("com.fiskmods.heroes.common.hero.HeroIteration");
+
+				MethodHandles.Lookup lookup = MethodHandles.publicLookup();
+
+				MethodType canBreatheType = MethodType.methodType(boolean.class, EntityLivingBase.class, heroIteration);
+				canBreatheHandle = lookup.findStatic(worldHelper, "canBreatheInSpace", canBreatheType);
+
+				MethodType heroIterationType = MethodType.methodType(heroIteration, EntityPlayer.class);
+				heroIterHandle = lookup.findStatic(heroTracker, "iter", heroIterationType);
+			} catch(Exception e) {
+				// An incompatible Fisk version must not take ArmorUtil (and every armor check) down with it
+				MainRegistry.logger.error("Fisk's Superheroes space breathing compat failed to initialize", e);
+				canBreatheHandle = null;
+				heroIterHandle = null;
+			}
+		}
+
+		canBreatheInSpaceFiskHandle = canBreatheHandle;
+		getHeroIterationHandle = heroIterHandle;
+	}
+
+	private static boolean checkModBreathing(EntityPlayer player) {
+		if(canBreatheInSpaceFiskHandle != null) {
+			try {
+				// this could have been `invokeExact` but canBreatheInSpace expects some internal armor representation
+				Object iter = getHeroIterationHandle.invoke(player);
+				if((boolean) canBreatheInSpaceFiskHandle.invoke((EntityLivingBase) player, iter)) return true;
+			} catch(Throwable e) {
+				e.printStackTrace();
+			}
+		}
+
 		return false;
 	}
 

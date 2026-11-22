@@ -9,6 +9,7 @@ import com.google.common.collect.Multimap;
 import com.hbm.extprop.HbmPlayerProps;
 import com.hbm.handler.threading.PacketThreading;
 import com.hbm.items.ModItems;
+import com.hbm.lib.ModDamageSource;
 import com.hbm.main.ResourceManager;
 import com.hbm.packet.toclient.AuxParticlePacketNT;
 import com.hbm.render.item.ItemRenderBase;
@@ -148,7 +149,9 @@ public class ArmorDNT extends ArmorFSBPowered implements IItemRendererProvider {
 				}
 
 				//e.worldObj.playSoundAtEntity(e, "random.break", 5F, 1.0F + e.getRNG().nextFloat() * 0.5F);
-				HbmPlayerProps.plink(player, "random.break", 0.5F, 1.0F + e.getRNG().nextFloat() * 0.5F);
+				if(event.source != ModDamageSource.oxyprime) {
+					HbmPlayerProps.plink(player, "random.break", 0.5F, 1.0F + e.getRNG().nextFloat() * 0.5F);
+				}
 
 				event.setCanceled(true);
 			}
