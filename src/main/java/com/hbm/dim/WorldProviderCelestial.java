@@ -6,6 +6,7 @@ import com.hbm.dim.trait.CBT_Liquid;
 import com.hbm.dim.trait.CBT_Weather;
 import com.hbm.inventory.fluid.Fluids;
 import com.hbm.render.world.RenderCelestialSky;
+import com.hbm.util.AstronomyUtil;
 
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
@@ -155,6 +156,16 @@ public abstract class WorldProviderCelestial extends WorldProviderSurface {
 		float green = ((hexColor >> 8) & 0xFF) / 255.0F;
 		float blue = (hexColor & 0xFF) / 255.0F;
 		return Vec3.createVectorHelper(red, green, blue);
+	}
+
+	@Override
+	@SideOnly(Side.CLIENT)
+	public float calculateCelestialAngle(long worldTime, float partialTicks) {
+		if(worldObj != null && worldObj.isRemote && AstronomyUtil.TIME_MULTIPLIER > 1 && OrbitalMechanics.clientDayTicks >= 0) {
+			return super.calculateCelestialAngle(OrbitalMechanics.clientDayTicks, partialTicks * AstronomyUtil.TIME_MULTIPLIER);
+		}
+
+		return super.calculateCelestialAngle(worldTime, partialTicks);
 	}
 
 	@Override

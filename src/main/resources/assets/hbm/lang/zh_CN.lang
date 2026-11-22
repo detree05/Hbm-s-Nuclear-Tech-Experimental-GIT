@@ -4143,6 +4143,7 @@ item.upgrade_template.name=机器升级模板
 item.volcanic_axe.name=熔岩斧
 item.volcanic_pickaxe.name=熔岩镐
 item.wand_d.name=调试魔杖
+item.wand_time.name=时间魔杖
 item.wand_k.name=建筑魔杖
 item.wand_s.name=结构魔杖
 item.structure_custommachine.name=自定义机器结构输出杖

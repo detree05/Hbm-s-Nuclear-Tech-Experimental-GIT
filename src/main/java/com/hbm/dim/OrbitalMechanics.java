@@ -5,6 +5,7 @@ import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
 
+import com.hbm.dim.state.SolarSystemSavedData;
 import com.hbm.util.AstronomyUtil;
 
 import net.minecraft.util.MathHelper;
@@ -18,6 +19,10 @@ public class OrbitalMechanics {
 	private static final double ECLIPSE_MIN_ARC_RATIO = 0.05D; // bodies this much smaller than the sun cannot eclipse it
 	private static final double DEFAULT_ROTATION_OFFSET = -120.0D;
 	private static final double LOCKED_ROTATION_OFFSET = 180.0D;
+
+	public static volatile long serverCelestialTicks = -1;
+	public static long clientCelestialTicks = -1;
+	public static long clientDayTicks = -1;
 
 	private static CelestialBody cachedEclipseBody;
 	private static long cachedEclipseTime = Long.MIN_VALUE;
@@ -83,6 +88,27 @@ public class OrbitalMechanics {
 		}
 	}
 
+	public static double getCelestialTicks(World world, float partialTicks) {
+		long base = -1;
+
+		if(world != null && world.isRemote) {
+			base = clientCelestialTicks;
+		} else {
+			SolarSystemSavedData data = SolarSystemSavedData.get();
+			if(data != null) base = data.celestialTicks;
+		}
+
+		if(base < 0) base = world != null ? world.getTotalWorldTime() : 0;
+
+		return (double)base + (double)partialTicks * (double)AstronomyUtil.TIME_MULTIPLIER;
+	}
+
+	public static long reconcileClock(long local, long target, long multiplier) {
+		if(target < 0) return local;
+		if(local < 0 || Math.abs(target - local) > multiplier * 40) return target;
+		return local + (target - local) / 8;
+	}
+
 	public static void calculateMetricsFromBody(World world, float partialTicks, CelestialBody body, float solarAngle, List<AstroMetric> metrics) {
 		if(body == null) throw new IllegalArgumentException("Observer body cannot be null");
 		if(metrics == null) throw new IllegalArgumentException("Destination metrics cannot be null");
@@ -94,7 +120,7 @@ public class OrbitalMechanics {
 			rotOffset += LOCKED_ROTATION_OFFSET;
 		}
 
-		double ticks = ((double)world.getTotalWorldTime() + partialTicks) * (double)AstronomyUtil.TIME_MULTIPLIER;
+		double ticks = getCelestialTicks(world, partialTicks);
 
 		int count = calculatePositionsRecursive(metrics, 0, body.getStar(), 0, 0, 0, ticks, lockBody, solarAngle * 360.0D, rotOffset, new AstroPosition());
 		trim(metrics, count);
@@ -292,7 +318,7 @@ public class OrbitalMechanics {
 		if(from == null || to == null) return 0;
 
 		List<AstroMetric> metrics = new ArrayList<AstroMetric>();
-		double ticks = (double)world.getTotalWorldTime() * (double)AstronomyUtil.TIME_MULTIPLIER;
+		double ticks = getCelestialTicks(world, 0F);
 
 		int count = calculatePositionsRecursive(metrics, 0, from.getStar(), 0, 0, 0, ticks, null, 0, 0, new AstroPosition());
 
@@ -314,7 +340,7 @@ public class OrbitalMechanics {
 	}
 
 	public static double calculateSiderealAngle(World world, float partialTicks, CelestialBody body) {
-		double ticks = ((double)world.getTotalWorldTime() + partialTicks) * (double)AstronomyUtil.TIME_MULTIPLIER;
+		double ticks = getCelestialTicks(world, partialTicks);
 
 		return calculateSiderealAngle(body, ticks);
 	}
@@ -335,7 +361,7 @@ public class OrbitalMechanics {
 	public static double calculateDistanceFromStar(World world, CelestialBody body) {
 		if(world == null || body == null || body.parent == null) return 0;
 
-		double ticks = (double)world.getTotalWorldTime() * (double)AstronomyUtil.TIME_MULTIPLIER;
+		double ticks = getCelestialTicks(world, 0F);
 
 		AstroPosition position = new AstroPosition();
 		AstroPosition offset = new AstroPosition();
@@ -429,7 +455,7 @@ public class OrbitalMechanics {
 	public static void calculateMetricsFromSatellite(World world, float partialTicks, CelestialBody orbiting, double altitude, List<AstroMetric> metrics, AstroPosition observerOut) {
 		if(world == null || orbiting == null || metrics == null) return;
 
-		double ticks = ((double)world.getTotalWorldTime() + partialTicks) * (double)AstronomyUtil.TIME_MULTIPLIER;
+		double ticks = getCelestialTicks(world, partialTicks);
 
 		int count = calculatePositionsRecursive(metrics, 0, orbiting.getStar(), 0, 0, 0, ticks, null, 0, 0, new AstroPosition());
 		trim(metrics, count);
@@ -459,7 +485,7 @@ public class OrbitalMechanics {
 	public static void calculateMetricsBetweenSatelliteOrbits(World world, float partialTicks, CelestialBody from, CelestialBody to, double fromAltitude, double toAltitude, double t, List<AstroMetric> metrics, AstroPosition observerOut) {
 		if(world == null || from == null || to == null || metrics == null) return;
 
-		double ticks = ((double)world.getTotalWorldTime() + partialTicks) * (double)AstronomyUtil.TIME_MULTIPLIER;
+		double ticks = getCelestialTicks(world, partialTicks);
 
 		int count = calculatePositionsRecursive(metrics, 0, from.getStar(), 0, 0, 0, ticks, null, 0, 0, new AstroPosition());
 		trim(metrics, count);
@@ -518,7 +544,7 @@ public class OrbitalMechanics {
 	public static double calculateSingleAngle(World world, float partialTicks, List<AstroMetric> metrics, CelestialBody orbiting, double altitude) {
 		if(world == null || orbiting == null || metrics == null) return 0;
 
-		double ticks = ((double)world.getTotalWorldTime() + partialTicks) * (double)AstronomyUtil.TIME_MULTIPLIER;
+		double ticks = getCelestialTicks(world, partialTicks);
 
 		AstroPosition from = calculatePositionSatellite(orbiting, altitude, ticks);
 		AstroPosition to = new AstroPosition();
@@ -539,7 +565,7 @@ public class OrbitalMechanics {
 	public static double calculateDistanceBetweenTwoBodies(World world, CelestialBody from, CelestialBody to) {
 		if(world == null || from == null || to == null) return 0;
 
-		double ticks = (double)world.getTotalWorldTime() * (double)AstronomyUtil.TIME_MULTIPLIER;
+		double ticks = getCelestialTicks(world, 0F);
 
 		List<AstroMetric> metrics = new ArrayList<AstroMetric>();
 		int count = calculatePositionsRecursive(metrics, 0, from.getStar(), 0, 0, 0, ticks, null, 0, 0, new AstroPosition());

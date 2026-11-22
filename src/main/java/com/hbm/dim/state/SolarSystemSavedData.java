@@ -35,6 +35,8 @@ public class SolarSystemSavedData extends WorldSavedData {
 
 	private final Map<String, BodyState> bodyStates = new LinkedHashMap<String, BodyState>();
 
+	public long celestialTicks = -1;
+
 	public SolarSystemSavedData() {
 		super(DATA_NAME);
 	}
@@ -106,6 +108,7 @@ public class SolarSystemSavedData extends WorldSavedData {
 	@Override
 	public void readFromNBT(NBTTagCompound nbt) {
 		bodyStates.clear();
+		celestialTicks = nbt.hasKey("celestialTicks") ? nbt.getLong("celestialTicks") : -1;
 
 		int version = nbt.getInteger(TAG_VERSION);
 		if(version > VERSION) {
@@ -166,6 +169,7 @@ public class SolarSystemSavedData extends WorldSavedData {
 	@Override
 	public void writeToNBT(NBTTagCompound nbt) {
 		nbt.setInteger(TAG_VERSION, VERSION);
+		nbt.setLong("celestialTicks", celestialTicks);
 
 		NBTTagCompound bodies = new NBTTagCompound();
 		for(BodyState state : bodyStates.values()) {
