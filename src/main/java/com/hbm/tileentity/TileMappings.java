@@ -116,6 +116,8 @@ public class TileMappings {
 		put(TileEntityMachineOreSlopper.class, "tileentity_ore_slopper");
 		put(TileEntityMachineAnnihilator.class, "tileentity_annihilator");
 		put(TileEntityMachineDrain.class, "tileentity_fluid_drain");
+		put(TileEntityAirPump.class, "tileentity_air_vent");
+		put(TileEntityMachineThermalRegulator.class, "tileentity_thermal_regulator");
 		put(TileEntityMachineFluidTank.class, "tileentity_fluid_tank");
 		put(TileEntityMachineTurbofan.class, "tileentity_machine_turbofan");
 		put(TileEntityMachineTurbineGas.class, "tileentity_machine_gasturbine");

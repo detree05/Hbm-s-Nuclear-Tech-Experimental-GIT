@@ -16,6 +16,7 @@ import com.hbm.entity.logic.IChunkLoader;
 import com.hbm.entity.mob.siege.SiegeTier;
 import com.hbm.handler.*;
 import com.hbm.handler.ae2.AE2CompatHandler;
+import com.hbm.handler.atmosphere.ChunkAtmosphereManager;
 import com.hbm.handler.imc.*;
 import com.hbm.handler.microblocks.MicroBlocksCompatHandler;
 import com.hbm.handler.neutron.NeutronHandler;
@@ -654,6 +655,10 @@ public class MainRegistry {
 
 		DamageResistanceHandler dmgHandler = new DamageResistanceHandler();
 		MinecraftForge.EVENT_BUS.register(dmgHandler);
+
+		ChunkAtmosphereManager atmosphere = new ChunkAtmosphereManager();
+		MinecraftForge.EVENT_BUS.register(atmosphere);
+		FMLCommonHandler.instance().bus().register(atmosphere);
 
 		NeutronHandler neutronHandler = new NeutronHandler();
 		MinecraftForge.EVENT_BUS.register(neutronHandler);

@@ -30,6 +30,9 @@ import net.minecraftforge.client.GuiIngameForge;
 public class RenderScreenOverlay {
 
 	public static final ResourceLocation misc = new ResourceLocation(RefStrings.MODID + ":textures/misc/overlay_misc.png");
+	public static final ResourceLocation thermometer = new ResourceLocation(RefStrings.MODID + ":textures/misc/overlay_thermometer.png");
+	public static final ResourceLocation hyperthermia = new ResourceLocation(RefStrings.MODID + ":textures/misc/overlay_hyperthermia.png");
+	public static final ResourceLocation hypothermia = new ResourceLocation(RefStrings.MODID + ":textures/misc/overlay_hypothermia.png");
 	public static final RenderItem itemRenderer = RenderItem.getInstance();
 	
 	private static long lastSurvey;
@@ -84,6 +87,102 @@ public class RenderScreenOverlay {
 	
 	private static int getScaled(double cur, double max, double scale) {
 		return (int) Math.min(cur / max * scale, scale);
+	}
+
+	private static final int THERMO_SLICES = 10; // 160x16 sheet, one 16px slice per 8C from -40 to +40
+
+	// Ambient temperature gauge shown right of the hotbar while a thermometer is carried.
+	public static void renderTempGauge(ScaledResolution resolution, float temperature, Gui gui) {
+		int slice = (int)Math.floor((temperature + 40F) / 8F);
+		if(slice < 0) slice = 0;
+		if(slice > THERMO_SLICES - 1) slice = THERMO_SLICES - 1;
+
+		int color = lerpTempColor(temperature);
+		drawTempGauge(resolution, slice, String.format("%.1f", temperature) + "°C", color, gui);
+	}
+
+	// Body-temperature gauge: 28C (lethal cold) .. 42C (lethal hot), neutral at 36.6C.
+	public static void renderBodyTempGauge(ScaledResolution resolution, float temperature, Gui gui) {
+		// Map the survivable band across the sheet so the mercury still animates over its narrow range.
+		int slice = (int)Math.floor((temperature - 28F) / 14F * THERMO_SLICES);
+		if(slice < 0) slice = 0;
+		if(slice > THERMO_SLICES - 1) slice = THERMO_SLICES - 1;
+
+		int color = lerpBodyTempColor(temperature);
+		drawTempGauge(resolution, slice, String.format("%.1f", temperature) + "°C", color, gui);
+	}
+
+	private static void drawTempGauge(ScaledResolution resolution, int slice, String label, int color, Gui gui) {
+		int size = 16;
+		int posX = resolution.getScaledWidth() / 2 + 91 + 4;
+		int posY = resolution.getScaledHeight() - 11 - size / 2;
+
+		GL11.glPushMatrix();
+		GL11.glEnable(GL11.GL_BLEND);
+		OpenGlHelper.glBlendFunc(770, 771, 1, 0);
+		GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
+
+		Minecraft.getMinecraft().renderEngine.bindTexture(thermometer);
+		drawTextureSlice(posX, posY, size, size, slice, THERMO_SLICES);
+
+		Minecraft.getMinecraft().fontRenderer.drawStringWithShadow(label, posX + size, posY + size / 2 - 4, color);
+
+		GL11.glPopMatrix();
+		Minecraft.getMinecraft().renderEngine.bindTexture(Gui.icons);
+	}
+
+	// Light blue at -40C, white at 0C, red at +40C.
+	private static int lerpTempColor(float temperature) {
+		if(temperature < -40F) temperature = -40F;
+		if(temperature > 40F) temperature = 40F;
+
+		int r, g, b;
+		if(temperature < 0F) {
+			float t = (temperature + 40F) / 40F; // 0 at -40C, 1 at 0C
+			r = (int)(0x88 + (0xFF - 0x88) * t);
+			g = (int)(0xCC + (0xFF - 0xCC) * t);
+			b = 0xFF;
+		} else {
+			float t = temperature / 40F; // 0 at 0C, 1 at +40C
+			r = 0xFF;
+			g = (int)(0xFF + (0x33 - 0xFF) * t);
+			b = (int)(0xFF + (0x22 - 0xFF) * t);
+		}
+		return (r << 16) | (g << 8) | b;
+	}
+
+	// Light blue at 28C (freezing to death), white at 36.6C (healthy), red at 42C (cooking to death).
+	private static int lerpBodyTempColor(float temperature) {
+		if(temperature < 28F) temperature = 28F;
+		if(temperature > 42F) temperature = 42F;
+
+		int r, g, b;
+		if(temperature < 36.6F) {
+			float t = (temperature - 28F) / (36.6F - 28F); // 0 at 28C, 1 at 36.6C
+			r = (int)(0x88 + (0xFF - 0x88) * t);
+			g = (int)(0xCC + (0xFF - 0xCC) * t);
+			b = 0xFF;
+		} else {
+			float t = (temperature - 36.6F) / (42F - 36.6F); // 0 at 36.6C, 1 at 42C
+			r = 0xFF;
+			g = (int)(0xFF + (0x33 - 0xFF) * t);
+			b = (int)(0xFF + (0x22 - 0xFF) * t);
+		}
+		return (r << 16) | (g << 8) | b;
+	}
+
+	// Draws one vertical slice out of a horizontally-tiled sheet, scaled into the target rect.
+	private static void drawTextureSlice(int x, int y, int w, int h, int slice, int slices) {
+		double u0 = (double)slice / slices;
+		double u1 = (double)(slice + 1) / slices;
+
+		Tessellator tes = Tessellator.instance;
+		tes.startDrawingQuads();
+		tes.addVertexWithUV(x, y + h, 0, u0, 1);
+		tes.addVertexWithUV(x + w, y + h, 0, u1, 1);
+		tes.addVertexWithUV(x + w, y, 0, u1, 0);
+		tes.addVertexWithUV(x, y, 0, u0, 0);
+		tes.draw();
 	}
 
 	
@@ -348,5 +447,47 @@ public class RenderScreenOverlay {
 		GL11.glEnable(GL11.GL_ALPHA_TEST);
 		GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
 		GL11.glPopMatrix();
+	}
+
+	// Solid screen tint plus a vignette texture, both scaled by opacity (0..1).
+	public static void renderThermalOverlay(ScaledResolution resolution, ResourceLocation vignette, float red, float green, float blue, float opacity) {
+		if(opacity <= 0F) return;
+		if(opacity > 1F) opacity = 1F;
+
+		int width = resolution.getScaledWidth();
+		int height = resolution.getScaledHeight();
+
+		GL11.glEnable(GL11.GL_BLEND);
+		GL11.glDisable(GL11.GL_DEPTH_TEST);
+		GL11.glDepthMask(false);
+		OpenGlHelper.glBlendFunc(770, 771, 1, 0);
+		GL11.glDisable(GL11.GL_ALPHA_TEST);
+
+		Tessellator tessellator = Tessellator.instance;
+
+		// tint capped below full so a maxed meter still leaves the world visible
+		GL11.glDisable(GL11.GL_TEXTURE_2D);
+		GL11.glColor4f(red, green, blue, opacity * 0.35F);
+		tessellator.startDrawingQuads();
+		tessellator.addVertex(0.0D, (double) height, -90.0D);
+		tessellator.addVertex((double) width, (double) height, -90.0D);
+		tessellator.addVertex((double) width, 0.0D, -90.0D);
+		tessellator.addVertex(0.0D, 0.0D, -90.0D);
+		tessellator.draw();
+		GL11.glEnable(GL11.GL_TEXTURE_2D);
+
+		Minecraft.getMinecraft().getTextureManager().bindTexture(vignette);
+		GL11.glColor4f(1.0F, 1.0F, 1.0F, opacity);
+		tessellator.startDrawingQuads();
+		tessellator.addVertexWithUV(0.0D, (double) height, -90.0D, 0.0D, 1.0D);
+		tessellator.addVertexWithUV((double) width, (double) height, -90.0D, 1.0D, 1.0D);
+		tessellator.addVertexWithUV((double) width, 0.0D, -90.0D, 1.0D, 0.0D);
+		tessellator.addVertexWithUV(0.0D, 0.0D, -90.0D, 0.0D, 0.0D);
+		tessellator.draw();
+
+		GL11.glDepthMask(true);
+		GL11.glEnable(GL11.GL_DEPTH_TEST);
+		GL11.glEnable(GL11.GL_ALPHA_TEST);
+		GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
 	}
 }

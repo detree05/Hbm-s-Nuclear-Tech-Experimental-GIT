@@ -19,6 +19,10 @@ public class OrbitalMechanics {
 	private static final double DEFAULT_ROTATION_OFFSET = -120.0D;
 	private static final double LOCKED_ROTATION_OFFSET = 180.0D;
 
+	private static CelestialBody cachedEclipseBody;
+	private static long cachedEclipseTime = Long.MIN_VALUE;
+	private static double cachedEclipseAmount;
+
 	private static final Comparator<AstroMetric> FAR_TO_NEAR = new Comparator<AstroMetric>() {
 		@Override
 		public int compare(AstroMetric a, AstroMetric b) {
@@ -299,6 +303,49 @@ public class OrbitalMechanics {
 		calculatePositionFromTime(body, ticks, scratch);
 
 		return Math.toDegrees(Math.atan2(scratch.y, scratch.x));
+	}
+
+	/** Straight line distance from the body to its star (the root of its tree), in kilometres. */
+	public static double calculateDistanceFromStar(World world, CelestialBody body) {
+		if(world == null || body == null || body.parent == null) return 0;
+
+		double ticks = (double)world.getTotalWorldTime() * (double)AstronomyUtil.TIME_MULTIPLIER;
+
+		AstroPosition position = new AstroPosition();
+		AstroPosition offset = new AstroPosition();
+
+		CelestialBody current = body;
+		while(current.parent != null) {
+			calculatePositionFromTime(current, ticks, offset);
+
+			position.x += offset.x;
+			position.y += offset.y;
+			position.z += offset.z;
+
+			current = current.parent;
+		}
+
+		return Math.sqrt(position.x * position.x + position.y * position.y + position.z * position.z);
+	}
+
+	/** Server-safe eclipse factor for an observer on the body's surface. */
+	public static double getEclipseAmount(World world, CelestialBody body) {
+		if(world == null || body == null || body.parent == null) return 0;
+
+		long time = world.getTotalWorldTime();
+		if(body == cachedEclipseBody && time == cachedEclipseTime) return cachedEclipseAmount;
+
+		List<AstroMetric> metrics = new ArrayList<AstroMetric>();
+		calculateMetricsFromBody(world, 0F, body, world.getCelestialAngle(0F), metrics);
+
+		double sunSize = calculateSunSize(body);
+		double amount = getEclipseFactor(metrics, sunSize, SolarSystem.MAX_APPARENT_SIZE_SURFACE);
+
+		cachedEclipseBody = body;
+		cachedEclipseTime = time;
+		cachedEclipseAmount = amount;
+
+		return amount;
 	}
 
 	/** Ported from the space fork: how much of the sun is obscured by other bodies. */

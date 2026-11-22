@@ -44,6 +44,9 @@ public class CelestialTraitRegistry {
 		register(1, "impact", CBT_Impact.class, new Supplier<CBT_Impact>() {
 			@Override public CBT_Impact get() { return new CBT_Impact(); }
 		});
+		register(2, "temperature", CBT_Temperature.class, new Supplier<CBT_Temperature>() {
+			@Override public CBT_Temperature get() { return new CBT_Temperature(); }
+		});
 	}
 
 	public static <T extends CelestialBodyTrait> void register(int netId, String name, Class<T> type, Supplier<? extends T> factory) {

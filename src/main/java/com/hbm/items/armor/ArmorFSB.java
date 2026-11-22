@@ -69,6 +69,7 @@ public class ArmorFSB extends ItemArmor implements IArmorDisableModel {
 	public String jump;
 	public String fall;
 	public double radResist = 0;
+	public double tempResist = 0;
 
 	public ArmorFSB(ArmorMaterial material, int slot, String texture) {
 		super(material, 0, slot);
@@ -162,6 +163,19 @@ public class ArmorFSB extends ItemArmor implements IArmorDisableModel {
 		return this;
 	}
 
+	public ArmorFSB setTempResist(double fullSet) {
+		this.tempResist = fullSet;
+		return this;
+	}
+
+	public double getTempResist() {
+		if(tempResist <= 0) return 0;
+		double mult = armorType == 0 ? HazmatRegistry.helmet :
+			armorType == 1 ? HazmatRegistry.chest :
+			armorType == 2 ? HazmatRegistry.legs : HazmatRegistry.boots;
+		return tempResist * mult;
+	}
+
 	public ArmorFSB cloneStats(ArmorFSB original) {
 
 		//lists aren't being modified after instantiation, so there's no need to dereference
@@ -179,6 +193,7 @@ public class ArmorFSB extends ItemArmor implements IArmorDisableModel {
 		this.jump = original.jump;
 		this.fall = original.fall;
 		this.setRadResist(original.radResist);
+		this.tempResist = original.tempResist;
 		//overlay doesn't need to be copied because it's helmet exclusive
 		return this;
 	}

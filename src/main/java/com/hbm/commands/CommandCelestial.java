@@ -9,12 +9,15 @@ import java.util.Map;
 import com.hbm.dim.CelestialBody;
 import com.hbm.dim.CelestialRegistry;
 import com.hbm.dim.CelestialState;
+import com.hbm.dim.OrbitalMechanics;
 import com.hbm.dim.trait.CBT_Atmosphere;
 import com.hbm.dim.trait.CBT_Impact;
+import com.hbm.dim.trait.CBT_Temperature;
 import com.hbm.dim.trait.CelestialBodyTrait;
 import com.hbm.dim.trait.CelestialTraitRegistry;
 import com.hbm.inventory.fluid.FluidType;
 import com.hbm.inventory.fluid.Fluids;
+import com.hbm.util.AstronomyUtil;
 
 import net.minecraft.command.CommandBase;
 import net.minecraft.command.CommandException;
@@ -33,7 +36,7 @@ public class CommandCelestial extends CommandBase {
 
 	@Override
 	public String getCommandUsage(ICommandSender sender) {
-		return "/ntmcelestial list | get <body> | atm <body> set|add <fluid> <atm> | atm <body> clear | impact <body> [time] | reset <body>";
+		return "/ntmcelestial list | get <body> | atm <body> set|add <fluid> <atm> | atm <body> clear | temp <body> [set <celsius>|clear] | impact <body> [time] | reset <body>";
 	}
 
 	@Override
@@ -60,6 +63,8 @@ public class CommandCelestial extends CommandBase {
 			get(sender, world, args[1]);
 		} else if(args[0].equals("atm")) {
 			atmosphere(sender, world, args);
+		} else if(args[0].equals("temp")) {
+			temperature(sender, world, args);
 		} else if(args[0].equals("impact")) {
 			impact(sender, world, args);
 		} else if(args[0].equals("reset")) {
@@ -140,6 +145,61 @@ public class CommandCelestial extends CommandBase {
 		}
 	}
 
+	private void temperature(ICommandSender sender, World world, String[] args) {
+		if(args.length < 2) {
+			usage(sender);
+			return;
+		}
+
+		CelestialBody body = body(sender, args[1]);
+		if(body == null) return;
+
+		if(args.length >= 3) {
+			String operation = args[2].toLowerCase(Locale.US);
+
+			if(operation.equals("clear")) {
+				CelestialState.removeTrait(world, body, CBT_Temperature.class);
+				message(sender, "Cleared the temperature pin of " + body.id, EnumChatFormatting.GREEN);
+				return;
+			}
+
+			if(operation.equals("set")) {
+				if(args.length < 4) {
+					usage(sender);
+					return;
+				}
+
+				float celsius = parseTemperature(args[3]);
+				CelestialState.setTrait(world, body, new CBT_Temperature(celsius));
+				message(sender, "Set the temperature pin of " + body.id + " to " + celsius + " C", EnumChatFormatting.GREEN);
+				return;
+			}
+
+			usage(sender);
+			return;
+		}
+
+		CBT_Temperature pin = CelestialState.getTrait(world, body, CBT_Temperature.class);
+		message(sender, body.id + ": " + (pin != null ? "pin " + pin.degrees + " C" : "physics"), EnumChatFormatting.GREEN);
+		message(sender, "base: " + CBT_Temperature.getBaseTemperature(world, body) + " C", EnumChatFormatting.GREEN);
+		message(sender, "greenhouse: " + CBT_Temperature.calculateGreenhouse(world, body) + " K", EnumChatFormatting.GREEN);
+		message(sender, "geothermal: " + CBT_Temperature.calculateGeothermalOffset(body) + " K", EnumChatFormatting.GREEN);
+
+		if(body.isStandalone()) {
+			message(sender, "distance: n/a (standalone)", EnumChatFormatting.GREEN);
+		} else {
+			double distanceKm = OrbitalMechanics.calculateDistanceFromStar(world, body);
+			message(sender, "distance: " + (distanceKm / AstronomyUtil.KM_IN_AU) + " AU", EnumChatFormatting.GREEN);
+		}
+
+		if(CelestialRegistry.getBody(world) == body) {
+			int x = sender.getPlayerCoordinates().posX;
+			int y = sender.getPlayerCoordinates().posY;
+			int z = sender.getPlayerCoordinates().posZ;
+			message(sender, "current: " + CBT_Temperature.getCurrentTemperature(world, body, x, y, z) + " C at your position", EnumChatFormatting.GREEN);
+		}
+	}
+
 	private void impact(ICommandSender sender, World world, String[] args) {
 		if(args.length < 2) {
 			usage(sender);
@@ -178,6 +238,10 @@ public class CommandCelestial extends CommandBase {
 			return "impact: " + ((CBT_Impact) trait).time;
 		}
 
+		if(trait instanceof CBT_Temperature) {
+			return "temperature: " + ((CBT_Temperature) trait).degrees + " C";
+		}
+
 		String name = CelestialTraitRegistry.nameOf(trait.getClass());
 		return (name != null ? name : trait.getClass().getSimpleName()) + ": " + trait;
 	}
@@ -200,6 +264,14 @@ public class CommandCelestial extends CommandBase {
 	private static double parseAtmosphere(String value) {
 		try {
 			return Double.parseDouble(value);
+		} catch(NumberFormatException ex) {
+			throw new CommandException("commands.generic.num.invalid", value);
+		}
+	}
+
+	private static float parseTemperature(String value) {
+		try {
+			return Float.parseFloat(value);
 		} catch(NumberFormatException ex) {
 			throw new CommandException("commands.generic.num.invalid", value);
 		}
@@ -241,7 +313,17 @@ public class CommandCelestial extends CommandBase {
 	@Override
 	public List addTabCompletionOptions(ICommandSender sender, String[] args) {
 		if(args.length == 1) {
-			return getListOfStringsMatchingLastWord(args, "list", "get", "atm", "impact", "reset");
+			return getListOfStringsMatchingLastWord(args, "list", "get", "atm", "temp", "impact", "reset");
+		}
+
+		if(args[0].equals("temp")) {
+			if(args.length == 2) {
+				return getListOfStringsFromIterableMatchingLastWord(args, bodyIds());
+			}
+			if(args.length == 3) {
+				return getListOfStringsMatchingLastWord(args, "set", "clear");
+			}
+			return Collections.emptyList();
 		}
 
 		if(args[0].equals("atm")) {

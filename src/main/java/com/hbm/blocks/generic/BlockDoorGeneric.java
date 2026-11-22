@@ -4,6 +4,7 @@ import java.util.List;
 
 import com.hbm.blocks.BlockDummyable;
 import com.hbm.config.ServerConfig;
+import com.hbm.handler.atmosphere.IBlockSealable;
 import com.hbm.handler.MultiblockHandlerXR;
 import com.hbm.interfaces.IBomb;
 import com.hbm.tileentity.DoorDecl;
@@ -25,7 +26,7 @@ import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
 import net.minecraftforge.common.util.ForgeDirection;
 
-public class BlockDoorGeneric extends BlockDummyable implements IBomb, IToolable {
+public class BlockDoorGeneric extends BlockDummyable implements IBomb, IBlockSealable, IToolable {
 
 	public DoorDecl type;
 	
@@ -192,6 +193,11 @@ public class BlockDoorGeneric extends BlockDummyable implements IBomb, IToolable
 		case 5: return AxisAlignedBB.getBoundingBox(x + box.minZ, y + box.minY, z + 1 - box.maxX, x + box.maxZ, y + box.maxY, z + 1 - box.minX);
 		}
 		return AxisAlignedBB.getBoundingBox(x, y, z, x + 1, y + 1, z + 1);
+	}
+
+	@Override
+	public boolean isSealed(World world, int x, int y, int z) {
+		return !getBlocksMovement(world, x, y, z);
 	}
 
 	@Override

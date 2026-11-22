@@ -39,6 +39,7 @@ public class GeneralConfig {
 	public static boolean enableSoundExtension = true;
 	public static boolean enableMekanismChanges = true;
 	public static boolean enableServerRecipeSync = false;
+	public static boolean enableThreadedAtmospheres = true;
 	public static boolean enableLoadScreenReplacement = true;
 	public static boolean enableMachineGravity = false;
 	public static int normalSoundChannels = 200;
@@ -93,6 +94,7 @@ public class GeneralConfig {
 		packetThreadingErrorBypass = config.get(CATEGORY_GENERAL, "0.04_packetThreadingErrorBypass", false, "Forces the bypassing of most packet threading errors, only enable this if directed to or if you know what you're doing.").getBoolean(false);
 
 		enableServerRecipeSync = config.get(CATEGORY_GENERAL, "0.05_enableServerRecipeSync", false, "Syncs any recipes customised via JSON to clients connecting to the server.").getBoolean(false);
+		enableThreadedAtmospheres = config.get(CATEGORY_GENERAL, "0.06_threadedAtmospheres", true, "If enabled, will run atmosphere blobbing in a separate thread for performance").getBoolean(true);
 
 		enableDebugMode = config.get(CATEGORY_GENERAL, "1.00_enableDebugMode", false, "Enable debugging mode").getBoolean(false);
 		enableMycelium = config.get(CATEGORY_GENERAL, "1.01_enableMyceliumSpread", false, "Allows glowing mycelium to spread").getBoolean(false);

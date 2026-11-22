@@ -168,6 +168,17 @@ public class AssemblyMachineRecipes extends GenericRecipes<GenericRecipe> {
 		this.register(new GenericRecipe("ass.protoreactor").setup(200, 100).outputItems(new ItemStack(ModItems.dysfunctional_reactor, 1))
 				.inputItems(new OreDictStack(STEEL.shell(), 4), new OreDictStack(PB.plateCast(), 4), new ComparableStack(ModItems.rod_quad_empty, 10), new OreDictStack(KEY_BROWN, 3)));
 
+		// armor mods
+		this.register(new GenericRecipe("ass.radiatorinsert").setup(200, 1_500).outputItems(new ItemStack(ModItems.insert_radiator, 1))
+				.inputItems(new OreDictStack(STEEL.plate(), 8), new ComparableStack(ModItems.battery_sc, 1, EnumBatterySC.TC99), new ComparableStack(ModItems.thermo_element, 4), new OreDictStack(W.bolt(), 16), new ComparableStack(ModItems.circuit, 1, EnumCircuitType.ADVANCED))
+				.inputFluids(new FluidStack(Fluids.COOLANT, 4_000)));
+		this.register(new GenericRecipe("ass.claddinginsulation").setup(200, 500).outputItems(new ItemStack(ModItems.cladding_insulation, 1))
+				.inputItems(new ComparableStack(ModItems.hazmat_cloth_grey, 8),
+						new ComparableStack(ModItems.plate_kevlar, 8),
+						new ComparableStack(ModItems.plate_aluminium, 4),
+						new ComparableStack(ModItems.ingot_rubber, 4),
+						new ComparableStack(ModItems.ducttape, 2)));
+
 		// thrusters
 		this.register(new GenericRecipe("ass.lpw2").setup(600, 100).outputItems(new ItemStack(ModBlocks.machine_lpw2, 1))
 				.inputItems(

@@ -38,6 +38,13 @@ public class WorldProviderOrbit extends WorldProvider {
 		return sunPower * (1 - (float)eclipseAmount);
 	}
 
+	// Client memoises the eclipse per frame in updateSky; the server reads it off the station, which caches per tick
+	public double getEclipseAmount(int x, int z) {
+		if(worldObj == null) return 0;
+		if(worldObj.isRemote) return eclipseAmount;
+		return OrbitalStation.getStationFromPosition(x, z).getEclipseAmount(worldObj);
+	}
+
 	@Override
 	public void registerWorldChunkManager() {
 		this.worldChunkMgr = new WorldChunkManagerHell(BiomeGenOrbit.biome, 0.0F);

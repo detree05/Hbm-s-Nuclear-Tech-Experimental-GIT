@@ -9,6 +9,7 @@ import com.hbm.blocks.generic.BlockPedestal;
 import com.hbm.config.SpaceConfig;
 import com.hbm.dim.orbit.OrbitalStation;
 import com.hbm.dim.orbit.OrbitTeleporter;
+import com.hbm.dim.trait.CBT_Temperature;
 import com.hbm.config.GeneralConfig;
 import com.hbm.config.MobConfig;
 import com.hbm.config.RadiationConfig;
@@ -104,6 +105,7 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.potion.Potion;
 import net.minecraft.potion.PotionEffect;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.tileentity.TileEntitySign;
 import net.minecraft.util.*;
 import net.minecraft.world.World;
@@ -1136,6 +1138,11 @@ public class ModEventHandler {
 	public void onServerTick(TickEvent.ServerTickEvent event) {
 
 		if(event.phase == Phase.START) {
+
+			MinecraftServer server = MinecraftServer.getServer();
+			World overworld = server != null ? server.worldServerForDimension(0) : null;
+			if(overworld != null && overworld.getTotalWorldTime() % 20 == 0)
+				CBT_Temperature.updateAtmosphereBoiloff(overworld);
 
 			// Redstone over Radio
 			RTTYSystem.updateBroadcastQueue();

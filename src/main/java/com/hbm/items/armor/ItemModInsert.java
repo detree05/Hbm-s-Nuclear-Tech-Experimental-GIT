@@ -24,6 +24,10 @@ public class ItemModInsert extends ItemArmorMod {
 	float explosionMod;
 	float speed;
 
+	public boolean radiator = false;
+
+	private static final float RADIATOR_COOLING_PER_TICK = 0.5F; // 0.5/tick * 20 = 10/s
+
 	public ItemModInsert(int durability, float damageMod, float projectileMod, float explosionMod, float speed) {
 		super(ArmorModHandler.kevlar, false, true, false, false);
 		this.damageMod = damageMod;
@@ -31,6 +35,11 @@ public class ItemModInsert extends ItemArmorMod {
 		this.explosionMod = explosionMod;
 		this.speed = speed;
 		this.setMaxDamage(durability);
+	}
+
+	public ItemModInsert withRadiator() {
+		radiator = true;
+		return this;
 	}
     
 	@Override
@@ -47,7 +56,9 @@ public class ItemModInsert extends ItemArmorMod {
 		
 		if(this == ModItems.insert_polonium)
 			list.add(EnumChatFormatting.DARK_RED + "+100 RAD/s");
-		
+		if(radiator)
+			list.add(EnumChatFormatting.AQUA + "-" + Math.round(RADIATOR_COOLING_PER_TICK * 20) + " temp/s");
+
 		list.add((stack.getMaxDamage() - stack.getItemDamage()) + "/" + stack.getMaxDamage() + "HP");
 		
 		list.add("");
@@ -70,7 +81,9 @@ public class ItemModInsert extends ItemArmorMod {
 
 		if(this == ModItems.insert_polonium)
 			desc.add("+100 RAD/s");
-		
+		if(radiator)
+			desc.add("-" + Math.round(RADIATOR_COOLING_PER_TICK * 20) + " temp/s");
+
 		String join = String.join(" / ", desc);
 		
 		list.add(EnumChatFormatting.DARK_PURPLE + "  " + stack.getDisplayName() + " (" + join + " / " + (stack.getMaxDamage() - stack.getItemDamage()) + "HP)");
@@ -110,6 +123,15 @@ public class ItemModInsert extends ItemArmorMod {
 		
 		if(!entity.worldObj.isRemote && this == ModItems.insert_polonium) {
 			HbmLivingProps.incrementRadiation(entity, 100F);
+		}
+
+		if(!entity.worldObj.isRemote && radiator) {
+			float heat = HbmLivingProps.getBodyHeat(entity);
+			if(heat > 0) {
+				HbmLivingProps.setBodyHeat(entity, Math.max(0, heat - RADIATOR_COOLING_PER_TICK));
+			} else if(heat < 0) {
+				HbmLivingProps.setBodyHeat(entity, Math.min(0, heat + RADIATOR_COOLING_PER_TICK));
+			}
 		}
 	}
 	
