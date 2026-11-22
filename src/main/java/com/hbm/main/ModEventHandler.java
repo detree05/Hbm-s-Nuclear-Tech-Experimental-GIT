@@ -6,6 +6,10 @@ import com.hbm.blocks.IStepTickReceiver;
 import com.hbm.blocks.ModBlocks;
 import com.hbm.blocks.generic.BlockAshes;
 import com.hbm.blocks.generic.BlockPedestal;
+import com.hbm.config.SpaceConfig;
+import com.hbm.dim.orbit.OrbitalStation;
+import com.hbm.dim.orbit.OrbitTeleporter;
+import com.hbm.dim.trait.CBT_Temperature;
 import com.hbm.config.GeneralConfig;
 import com.hbm.config.MobConfig;
 import com.hbm.config.RadiationConfig;
@@ -80,6 +84,7 @@ import net.minecraft.command.CommandGameRule;
 import net.minecraft.command.ICommand;
 import net.minecraft.command.ICommandSender;
 import net.minecraft.entity.Entity;
+import net.minecraft.entity.EntityFlying;
 import net.minecraft.entity.EntityLiving;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.SharedMonsterAttributes;
@@ -87,6 +92,7 @@ import net.minecraft.entity.ai.attributes.AttributeModifier;
 import net.minecraft.entity.item.EntityItem;
 import net.minecraft.entity.monster.*;
 import net.minecraft.entity.passive.EntityAnimal;
+import net.minecraft.entity.passive.EntityChicken;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.event.ClickEvent;
@@ -99,6 +105,7 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.potion.Potion;
 import net.minecraft.potion.PotionEffect;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.tileentity.TileEntitySign;
 import net.minecraft.util.*;
 import net.minecraft.world.World;
@@ -525,6 +532,9 @@ public class ModEventHandler {
 			ItemModDefuser.castrateCreeper((EntityCreeper) event.entityLiving, null, false);
 		}
 
+		if(SpaceConfig.inOrbit(event.entityLiving.worldObj)) {
+			applyOrbitMotion(event.entityLiving);
+		}
 		ItemStack[] prevArmor = event.entityLiving.previousEquipment;
 
 		if(event.entityLiving instanceof EntityPlayerMP && prevArmor != null && event.entityLiving.getHeldItem() != null
@@ -595,6 +605,40 @@ public class ModEventHandler {
 		NeutronNodeWorld.streamWorlds.remove(event.world);
 	}
 
+	/** Orbital stations have their own gravity, so remove vanilla gravity and apply the station's instead */
+	private static void applyOrbitMotion(EntityLivingBase entity) {
+		if(entity instanceof EntityPlayer && ((EntityPlayer) entity).capabilities.isFlying) return;
+		if(entity instanceof EntityFlying) return;
+
+		float gravity = OrbitalStation.getGravity(entity);
+
+		if(gravity == 0) {
+			entity.motionY /= 0.98F;
+			entity.motionY += (AstronomyUtil.STANDARD_GRAVITY / 20F);
+
+			if(entity instanceof EntityPlayer) {
+				EntityPlayer player = (EntityPlayer) entity;
+				if(player.isSneaking()) entity.motionY -= 0.01F;
+				if(player.isJumping) entity.motionY += 0.01F;
+			} else if(entity instanceof EntityChicken) {
+				entity.motionY = 0;
+			}
+
+			entity.motionY *= 0.91F;
+		} else if(!entity.isInWater() && entity.ticksExisted > 20 && (gravity < 1.5F || gravity > 1.7F)) {
+			// If gravity is basically the same as normal, do nothing
+			// Also do nothing in water, or if we've been alive less than a second (so we don't glitch into the ground)
+
+			// Undo falling, and add our intended falling speed
+			// With high gravity, only apply falling speed when descending, so we can still jump up single blocks
+			if((gravity < 1.5F || entity.motionY < 0) && !(entity instanceof EntityChicken)) {
+				entity.motionY /= 0.98F;
+				entity.motionY += (AstronomyUtil.STANDARD_GRAVITY / 20F);
+				entity.motionY -= (gravity / 20F);
+				entity.motionY *= 0.98F;
+			}
+		}
+	}
 	public static boolean didSit = false;
 	public static Field reference = null;
 
@@ -604,6 +648,16 @@ public class ModEventHandler {
 		World world = event.world;
 		long time = world.getTotalWorldTime();
 
+		if(event.phase == Phase.START && !world.isRemote && SpaceConfig.inOrbit(world)) {
+			for(Object o : world.loadedEntityList) {
+				if(o instanceof EntityItem) {
+					EntityItem item = (EntityItem) o;
+					item.motionX *= 0.9D;
+					item.motionY = 0.03999999910593033D; // when entity gravity is applied, this becomes exactly 0
+					item.motionZ *= 0.9D;
+				}
+			}
+		}
 		if(world != null && !world.isRemote) {
 
 			if(reference != null) {
@@ -636,6 +690,8 @@ public class ModEventHandler {
 				}
 
 				EntityRailCarBase.updateMotion(world);
+
+				OrbitTeleporter.runQueuedTeleport();
 			}
 			
 			if(time % 20 == 0) {
@@ -984,6 +1040,29 @@ public class ModEventHandler {
 
 		if(!player.worldObj.isRemote && event.phase == TickEvent.Phase.START) {
 
+			// Check for players attempting to cross over to another orbital grid
+			if(SpaceConfig.inOrbit(player.worldObj)) {
+				double rx = Math.abs(player.posX) % OrbitalStation.STATION_SIZE;
+				double rz = Math.abs(player.posZ) % OrbitalStation.STATION_SIZE;
+
+				int minBuffer = OrbitalStation.BUFFER_SIZE;
+				int maxBuffer = OrbitalStation.STATION_SIZE - minBuffer;
+
+				int minWarning = OrbitalStation.BUFFER_SIZE + OrbitalStation.WARNING_SIZE;
+				int maxWarning = OrbitalStation.STATION_SIZE - minWarning;
+
+				if(player instanceof EntityPlayerMP && (rx < minWarning || rx > maxWarning || rz < minWarning || rz > maxWarning)) {
+					PacketDispatcher.wrapper.sendTo(new PlayerInformPacket(ChatBuilder.start("").nextTranslation("info.orbitfall").color(EnumChatFormatting.RED).flush(), MainRegistry.proxy.ID_GAS_HAZARD, 3000), (EntityPlayerMP) player);
+				}
+
+				if(rx < minBuffer || rx > maxBuffer || rz < minBuffer || rz > maxBuffer) {
+					OrbitalStation station = OrbitalStation.getStationFromPosition((int) player.posX, (int) player.posZ);
+					int dimensionId = station.getSurfaceDimension();
+					int range = SpaceConfig.maxStationDistance;
+					OrbitTeleporter.teleport(player, dimensionId, rand.nextInt(range * 2) - range, 800, rand.nextInt(range * 2) - range, false);
+				}
+			}
+
 			/// GHOST FIX START ///
 
 			if(!Float.isFinite(player.getHealth()) || !Float.isFinite(player.getAbsorptionAmount())) {
@@ -1059,6 +1138,11 @@ public class ModEventHandler {
 	public void onServerTick(TickEvent.ServerTickEvent event) {
 
 		if(event.phase == Phase.START) {
+
+			MinecraftServer server = MinecraftServer.getServer();
+			World overworld = server != null ? server.worldServerForDimension(0) : null;
+			if(overworld != null && overworld.getTotalWorldTime() % 20 == 0)
+				CBT_Temperature.updateAtmosphereBoiloff(overworld);
 
 			// Redstone over Radio
 			RTTYSystem.updateBroadcastQueue();

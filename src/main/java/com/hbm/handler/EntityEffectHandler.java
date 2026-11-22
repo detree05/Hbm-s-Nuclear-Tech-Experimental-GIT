@@ -8,9 +8,13 @@ import com.hbm.config.GeneralConfig;
 import com.hbm.config.RadiationConfig;
 import com.hbm.config.ServerConfig;
 import com.hbm.config.WorldConfig;
+import com.hbm.dim.CelestialBody;
+import com.hbm.dim.trait.CBT_Temperature;
 import com.hbm.entity.mob.EntityCreeperNuclear;
+import com.hbm.entity.mob.EntityCyberCrab;
 import com.hbm.entity.mob.EntityDuck;
 import com.hbm.entity.mob.EntityQuackos;
+import com.hbm.entity.mob.glyphid.EntityGlyphid;
 import com.hbm.extprop.HbmLivingProps;
 import com.hbm.extprop.HbmPlayerProps;
 import com.hbm.extprop.HbmLivingProps.ContaminationEffect;
@@ -24,12 +28,15 @@ import com.hbm.items.armor.ArmorFSB;
 import com.hbm.items.weapon.sedna.factory.ConfettiUtil;
 import com.hbm.lib.ModDamageSource;
 import com.hbm.main.MainRegistry;
+import com.hbm.packet.PacketDispatcher;
 import com.hbm.packet.toclient.AuxParticlePacketNT;
 import com.hbm.packet.toclient.ExtPropPacket;
+import com.hbm.packet.toclient.PlayerInformPacket;
 import com.hbm.particle.helper.FlameCreator;
 import com.hbm.potion.HbmPotion;
 import com.hbm.util.ArmorRegistry;
 import com.hbm.util.ArmorUtil;
+import com.hbm.util.ChatBuilder;
 import com.hbm.util.ContaminationUtil;
 import com.hbm.util.ArmorRegistry.HazardClass;
 import com.hbm.util.ContaminationUtil.ContaminationType;
@@ -56,6 +63,7 @@ import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.potion.Potion;
 import net.minecraft.potion.PotionEffect;
 import net.minecraft.util.DamageSource;
+import net.minecraft.util.EnumChatFormatting;
 import net.minecraft.util.MathHelper;
 import net.minecraft.util.Vec3;
 import net.minecraft.world.World;
@@ -114,6 +122,22 @@ public class EntityEffectHandler {
 			if(radiation > 0) {
 				ContaminationUtil.contaminate(entity, HazardType.RADIATION, ContaminationType.CREATIVE, radiation / 20F);
 			}
+
+			// Sample the ambient temperature once per second (and immediately on spawn) so the per-tick
+			// body-heat balance doesn't have to redo the biome/altitude lookup every tick
+			int tx = (int)Math.floor(entity.posX);
+			int ty = (int)Math.floor(entity.posY);
+			int tz = (int)Math.floor(entity.posZ);
+			CelestialBody temperatureBody = CBT_Temperature.getBodyAt(entity.worldObj, tx, tz);
+			if(temperatureBody != null) {
+				if(entity.ticksExisted == 1 || entity.ticksExisted % 20 == 0) {
+					HbmLivingProps.setLocalTemperature(entity, CBT_Temperature.getLocalTemperature(entity.worldObj, temperatureBody, tx, ty, tz));
+				}
+				handleEnvironmentalTemperature(entity, HbmLivingProps.getLocalTemperature(entity));
+			} else {
+				// No celestial body overhead: no ambient heat source, so existing body heat just decays
+				handleEnvironmentalTemperature(entity, 20F);
+			}
 		}
 
 		handleContamination(entity);
@@ -121,6 +145,7 @@ public class EntityEffectHandler {
 		handleContagion(entity);
 		handleRadiationEffect(entity);
 		handleRadiationFX(entity);
+		handleTemperatureEffect(entity);
 		handleDigamma(entity);
 		handleLungDisease(entity);
 		handleOil(entity);
@@ -629,6 +654,95 @@ public class EntityEffectHandler {
 					entity.addPotionEffect(new PotionEffect(HbmPotion.lead.id, 100, 2));
 				}
 			}
+		}
+	}
+
+	private static final float TEMP_HOT_THRESHOLD = 40F;
+	private static final float TEMP_COLD_THRESHOLD = -40F;
+	private static final float TEMP_DECAY = 0.98F;		// per-second pull toward 0 while ambient is survivable
+	private static final float TEMP_RECOVERY_BOOST = 3.0F;	// extra push when the environment opposes the current bodyHeat, so e.g. a furnace thaws a frozen body
+	private static final float TEMP_WARN_MARK = 100F;	// |bodyHeat| must reach this before the hot/cold warning fires
+
+	// bodyHeat gained per second grows exponentially with how far the ambient temperature is past the ±40 threshold:
+	// 10/s right at the boundary, x10 for each further TEMP_ACCUM_DOUBLE degrees (so 100/s at ±80, 1000/s at ±120).
+	private static final float TEMP_ACCUM_BASE = 10.0F;		// units/second at exactly the threshold (excess == 0)
+	private static final float TEMP_ACCUM_DECADE = 40.0F;	// degrees of excess per 10x increase in accumulation rate
+
+	// Exponential accumulation curve: TEMP_ACCUM_BASE * 10^(excess / TEMP_ACCUM_DECADE), where excess is how many
+	// degrees the ambient temperature sits past the survivable threshold (always >= 0).
+	private static float temperatureAccumRate(float excess) {
+		return (float)(TEMP_ACCUM_BASE * Math.pow(10.0, excess / TEMP_ACCUM_DECADE));
+	}
+
+	// Environmental temperature drives the personal bodyHeat meter up (hot) or down (cold),
+	// scaled by cladding resistance. Runs once per tick with the ambient value sampled by the caller.
+	private static void handleEnvironmentalTemperature(EntityLivingBase entity, float temperature) {
+		if(entity instanceof EntityGlyphid) return;
+		if(entity instanceof EntityCyberCrab) return;
+		if(entity instanceof EntityPlayer && ((EntityPlayer) entity).capabilities.isCreativeMode) return;
+
+		float bodyHeat = HbmLivingProps.getBodyHeat(entity);
+
+		if(temperature > TEMP_HOT_THRESHOLD) {
+			float push = temperatureAccumRate(temperature - TEMP_HOT_THRESHOLD) * ContaminationUtil.calculateTemperatureMod(entity);
+			// If the body is currently frozen, a hot environment thaws it faster than it would heat a neutral body
+			if(bodyHeat < 0) push *= TEMP_RECOVERY_BOOST;
+			HbmLivingProps.incrementBodyHeat(entity, push);
+			float newHeat = HbmLivingProps.getBodyHeat(entity);
+			if(newHeat > bodyHeat && newHeat >= TEMP_WARN_MARK) informTemperature(entity, true);
+		} else if(temperature < TEMP_COLD_THRESHOLD) {
+			float push = temperatureAccumRate(TEMP_COLD_THRESHOLD - temperature) * ContaminationUtil.calculateTemperatureMod(entity);
+			// Likewise, a freezing environment cools an overheated body faster
+			if(bodyHeat > 0) push *= TEMP_RECOVERY_BOOST;
+			HbmLivingProps.incrementBodyHeat(entity, -push);
+			float newHeat = HbmLivingProps.getBodyHeat(entity);
+			if(newHeat < bodyHeat && newHeat <= -TEMP_WARN_MARK) informTemperature(entity, false);
+		} else {
+			HbmLivingProps.setBodyHeat(entity, bodyHeat * TEMP_DECAY);
+		}
+	}
+
+	// Warns the player once when their body heat tips into the hot/cold range, mirroring the gas-hazard notice
+	private static void informTemperature(EntityLivingBase entity, boolean hot) {
+		if(!(entity instanceof EntityPlayerMP)) return;
+
+		String key = hot ? "info.temphot" : "info.tempcold";
+		EnumChatFormatting color = hot ? EnumChatFormatting.RED : EnumChatFormatting.AQUA;
+		PacketDispatcher.wrapper.sendTo(new PlayerInformPacket(ChatBuilder.start("").nextTranslation(key).color(color).flush(), MainRegistry.proxy.ID_TEMPERATURE, 3000), (EntityPlayerMP) entity);
+	}
+
+	private static final float TEMP_DAMAGE_THRESHOLD = 200F;	// |bodyHeat| below this is harmless
+	private static final int TEMP_INTERVAL_SLOW = 100;			// ticks between hits at the damage threshold
+	private static final int TEMP_INTERVAL_FAST = 10;			// ticks between hits approaching lethal
+
+	private static void handleTemperatureEffect(EntityLivingBase entity) {
+		if(entity.isDead) return;
+		if(entity.worldObj.isRemote) return;
+		if(entity instanceof EntityPlayer && ((EntityPlayer) entity).capabilities.isCreativeMode) return;
+
+		float heat = HbmLivingProps.getBodyHeat(entity);
+		float magnitude = Math.abs(heat);
+		if(magnitude < TEMP_DAMAGE_THRESHOLD) return;
+
+		DamageSource source = heat > 0 ? ModDamageSource.hyperthermia : ModDamageSource.hypothermia;
+
+		if(magnitude >= HbmLivingProps.MAX_BODY_HEAT) {
+			entity.attackEntityFrom(source, 1000F);
+			HbmLivingProps.setBodyHeat(entity, 0);
+
+			if(entity.getHealth() > 0) {
+				entity.setHealth(0);
+				entity.onDeath(source);
+			}
+			return;
+		}
+
+		float severity = (magnitude - TEMP_DAMAGE_THRESHOLD) / (HbmLivingProps.MAX_BODY_HEAT - TEMP_DAMAGE_THRESHOLD);
+		int interval = Math.round(TEMP_INTERVAL_SLOW + (TEMP_INTERVAL_FAST - TEMP_INTERVAL_SLOW) * severity);
+		if(interval < TEMP_INTERVAL_FAST) interval = TEMP_INTERVAL_FAST;
+
+		if(entity.ticksExisted % interval == 0) {
+			entity.attackEntityFrom(source, 1);
 		}
 	}
 

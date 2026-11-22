@@ -3,6 +3,9 @@ package com.hbm.dim;
 import java.util.ArrayList;
 import java.util.List;
 
+import com.hbm.dim.orbit.OrbitalStation;
+import com.hbm.dim.orbit.OrbitalStation.StationState;
+import com.hbm.dim.orbit.WorldProviderOrbit;
 import com.hbm.dim.trait.CBT_Atmosphere;
 
 import cpw.mods.fml.relauncher.Side;
@@ -17,6 +20,12 @@ import net.minecraft.world.World;
  * times per frame. Everything is computed once for a given (world, total world time, partial
  * ticks) key and reused until that key changes. The metric list is kept allocated and refilled,
  * so steady-state rendering does not create per-body objects.</p>
+ *
+ * <p>Inside the orbit dimension ({@link WorldProviderOrbit}) the frame is filled from
+ * {@link OrbitalStation#clientStation} instead of the dimension's body. This class is the single
+ * source of truth for that: it never calls {@code world.getCelestialAngle}, and the orbit
+ * provider only mirrors {@link #getSolarAngle()} / {@link #getEclipseAmount()} into its own memo
+ * (see {@code WorldProviderOrbit#updateSky}), so there is no recursion.</p>
  */
 @SideOnly(Side.CLIENT)
 public final class SkyFrameState {
@@ -32,6 +41,8 @@ public final class SkyFrameState {
 
 	private CelestialBody body;
 	private float solarAngle;
+	private float travelSolarAngle;
+	private CelestialBody lastBody; // orbit only: the body a station left, remembered through ARRIVING
 	private double sunSize;
 	private double eclipseAmount;
 	private CBT_Atmosphere atmosphere;
@@ -56,8 +67,14 @@ public final class SkyFrameState {
 		this.partialTicks = partialTicks;
 		this.valid = true;
 
+		if(world.provider instanceof WorldProviderOrbit) {
+			updateOrbit(world, partialTicks);
+			return;
+		}
+
 		this.body = CelestialRegistry.getBody(world);
 		this.solarAngle = world.getCelestialAngle(partialTicks);
+		this.travelSolarAngle = this.solarAngle;
 
 		if(this.body == null) {
 			metrics.clear();
@@ -70,9 +87,82 @@ public final class SkyFrameState {
 		sunSize = OrbitalMechanics.calculateSunSize(body);
 
 		OrbitalMechanics.calculateMetricsFromBody(world, partialTicks, body, solarAngle, metrics);
-		eclipseAmount = getEclipseFactor(metrics, sunSize, SolarSystem.MAX_APPARENT_SIZE_SURFACE);
+		eclipseAmount = OrbitalMechanics.getEclipseFactor(metrics, sunSize, SolarSystem.MAX_APPARENT_SIZE_SURFACE);
 
 		atmosphere = CelestialState.getTrait(world, body, CBT_Atmosphere.class);
+	}
+
+	/** Fills the frame for the orbit dimension from the client's current station. */
+	private void updateOrbit(World world, float partialTicks) {
+		OrbitalStation station = OrbitalStation.clientStation;
+		atmosphere = null; // there is no atmosphere in orbit
+
+		if(station == null || station.orbiting == null || station.target == null) {
+			body = null;
+			solarAngle = 0;
+			travelSolarAngle = 0;
+			metrics.clear();
+			sunSize = 0;
+			eclipseAmount = 0;
+			return;
+		}
+
+		CelestialBody orbiting = station.orbiting;
+		double progress = station.getTransferProgress(partialTicks);
+		double fromAltitude = OrbitalMechanics.getOrbitalAltitude(orbiting);
+
+		sunSize = OrbitalMechanics.calculateSunSize(orbiting);
+
+		if(station.state == StationState.ORBIT) {
+			OrbitalMechanics.calculateMetricsFromSatellite(world, partialTicks, orbiting, fromAltitude, metrics);
+		} else {
+			double toAltitude = OrbitalMechanics.getOrbitalAltitude(station.target);
+			OrbitalMechanics.calculateMetricsBetweenSatelliteOrbits(world, partialTicks, orbiting, station.target, fromAltitude, toAltitude, progress, metrics);
+
+			double sunTargetSize = OrbitalMechanics.calculateSunSize(station.target);
+			sunSize = sunSize + (sunTargetSize - sunSize) * MathHelper.clamp_double(progress, 0, 1);
+		}
+
+		// The sun angle as seen from the station, blended between both orbits while in transfer
+		float angle = (float)OrbitalMechanics.calculateSingleAngle(world, partialTicks, metrics, orbiting, fromAltitude);
+		if(progress > 0) {
+			double toAngle = OrbitalMechanics.calculateSingleAngle(world, partialTicks, metrics, station.target, OrbitalMechanics.getOrbitalAltitude(station.target));
+			angle = (float)clerp(progress, angle, toAngle);
+		}
+
+		solarAngle = 0.5F - (angle / 360.0F);
+		eclipseAmount = OrbitalMechanics.getEclipseFactor(metrics, sunSize, SolarSystem.MAX_APPARENT_SIZE_ORBIT);
+
+		body = station.state != StationState.ORBIT && progress > 0.5 ? station.target : orbiting;
+		travelSolarAngle = calculateTravelAngle(station, partialTicks);
+	}
+
+	// All angles within are normalized to -180/180. While leaving or arriving the sun swings between
+	// its orbital position and the direction of travel, during the transfer it points along the route.
+	private float calculateTravelAngle(OrbitalStation station, float partialTicks) {
+		if(station.state == StationState.ORBIT) return solarAngle;
+
+		float orbitAngle = solarAngle * 360.0F - 180.0F;
+
+		if(station.state != StationState.ARRIVING) lastBody = station.orbiting;
+
+		double progress = station.getUnscaledProgress(partialTicks);
+		float travelAngle = -(float)OrbitalMechanics.calculateSingleAngle(metrics, lastBody, station.target);
+		travelAngle = MathHelper.wrapAngleTo180_float(travelAngle + 90.0F);
+
+		if(station.state == StationState.TRANSFER) {
+			return (travelAngle + 180.0F) / 360.0F;
+		} else if(station.state == StationState.LEAVING) {
+			return ((float)clerp(progress, orbitAngle, travelAngle) + 180.0F) / 360.0F;
+		} else {
+			return ((float)clerp(progress, travelAngle, orbitAngle) + 180.0F) / 360.0F;
+		}
+	}
+
+	/** Interpolates two angles in degrees along the shortest way round. */
+	private static double clerp(double t, double from, double to) {
+		double delta = ((to - from + 180.0D) % 360.0D + 360.0D) % 360.0D - 180.0D;
+		return from + delta * t;
 	}
 
 	public CelestialBody getBody() {
@@ -88,6 +178,14 @@ public final class SkyFrameState {
 		return solarAngle;
 	}
 
+	/**
+	 * Orbit only: the sun angle the sky is drawn with, which differs from {@link #getSolarAngle()}
+	 * while the station is leaving, travelling or arriving. Equals the solar angle elsewhere.
+	 */
+	public float getTravelSolarAngle() {
+		return travelSolarAngle;
+	}
+
 	public double getSunSize() {
 		return sunSize;
 	}
@@ -99,31 +197,5 @@ public final class SkyFrameState {
 	/** Effective atmosphere of the current body, or {@code null} when it has none. */
 	public CBT_Atmosphere getAtmosphere() {
 		return atmosphere;
-	}
-
-	/** Ported from the space fork: how much of the sun is obscured by other bodies. */
-	public static double getEclipseFactor(List<OrbitalMechanics.AstroMetric> metrics, double sunSize, double maxSize) {
-		double factor = 0;
-		double sunArc = getArc(sunSize);
-
-		for(OrbitalMechanics.AstroMetric metric : metrics) {
-			if(metric.apparentSize < 1) continue;
-
-			double planetArc = getArc(MathHelper.clamp_double(metric.apparentSize, 0, maxSize));
-			double minPhase = 1 - (planetArc + sunArc);
-			double maxPhase = 1 - (planetArc - sunArc);
-			if(metric.phaseObscure < minPhase) continue;
-
-			double thisFactor = 1 - (metric.phaseObscure - maxPhase) / (minPhase - maxPhase);
-
-			factor = Math.min(Math.max(factor, thisFactor), 1.0);
-		}
-
-		return factor;
-	}
-
-	// Rendering uses flat quads, so the on-screen arc is not exactly the apparent size.
-	private static double getArc(double apparentSize) {
-		return apparentSize * 0.0017D + Math.sqrt(apparentSize * 0.00003D);
 	}
 }

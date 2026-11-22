@@ -1,6 +1,7 @@
 package com.hbm.dim;
 
 import com.hbm.dim.trait.CBT_Atmosphere;
+import com.hbm.dim.trait.CBT_Temperature;
 import com.hbm.inventory.fluid.Fluids;
 
 /**
@@ -45,6 +46,7 @@ public class SolarSystem {
 					.rotationalPeriod(80_500D)
 					.color(0.408F, 0.298F, 0.553F)
 					.traits(new CBT_Atmosphere(Fluids.POTASSIUMPERMANGANATE, 2.0D).and(Fluids.MERCURY, 1.75D).and(Fluids.XENON, 0.75D).and(Fluids.AMMONIA, 0.5D))
+					.traits(new CBT_Temperature(146.85F))
 					.satellites(
 
 						CelestialBody.builder("gilly")
@@ -119,7 +121,8 @@ public class SolarSystem {
 							.rotationalPeriod(52_981D)
 							.tidalLockingTo("jool")
 							.color(0.388F, 0.384F, 0.851F)
-							.traits(new CBT_Atmosphere(Fluids.NITROGEN, 0.27D).and(Fluids.OXYGEN, 0.1125D).and(Fluids.KRYPTON, 0.045D).and(Fluids.CARBONDIOXIDE, 0.0225D).and(Fluids.XENON, 0.15D)),
+							.traits(new CBT_Atmosphere(Fluids.NITROGEN, 0.27D).and(Fluids.OXYGEN, 0.1125D).and(Fluids.KRYPTON, 0.045D).and(Fluids.CARBONDIOXIDE, 0.0225D).and(Fluids.XENON, 0.15D))
+							.traits(new CBT_Temperature(4F)),
 
 						CelestialBody.builder("vall")
 							.massRadius(3.109e21D, 300D)
@@ -290,5 +293,22 @@ public class SolarSystem {
 			.build();
 
 		CelestialRegistry.register(kerbol);
+
+		// Dimensions outside the star system: appended after the whole Kerbol tree so existing net ids stay stable
+		CelestialRegistry.register(CelestialBody.builder("nether")
+			.massRadius(5.0e22D, 600D)
+			.standalone()
+			.dimensionId(-1)
+			.color(0.55F, 0.12F, 0.12F)
+			.traits(new CBT_Atmosphere(Fluids.OXYGEN, 1.0D), new CBT_Temperature(30F))
+			.build());
+
+		CelestialRegistry.register(CelestialBody.builder("end")
+			.massRadius(3.0e22D, 300D)
+			.standalone()
+			.dimensionId(1)
+			.color(0.91F, 0.87F, 0.68F)
+			.traits(new CBT_Atmosphere(Fluids.OXYGEN, 1.0D), new CBT_Temperature(-20F))
+			.build());
 	}
 }

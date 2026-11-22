@@ -52,7 +52,7 @@ public class CelestialRegistry {
 		byNetId.put(netId, body);
 		netIds.put(body, netId);
 
-		if(body.dimensionId >= 0) {
+		if(body.dimensionId != CelestialBody.NO_DIMENSION) {
 			CelestialBody existing = byDimension.put(body.dimensionId, body);
 			if(existing != null) throw new IllegalStateException("Dimension " + body.dimensionId + " is used by both '" + existing.id + "' and '" + body.id + "'");
 		}

@@ -6,9 +6,13 @@ import com.hbm.blocks.generic.BlockAshes;
 import com.hbm.blocks.generic.BlockRebar;
 import com.hbm.config.ClientConfig;
 import com.hbm.config.GeneralConfig;
+import com.hbm.config.SpaceConfig;
+import com.hbm.dim.CelestialBody;
 import com.hbm.dim.CelestialRegistry;
 import com.hbm.dim.WorldProviderCelestial;
+import com.hbm.dim.orbit.OrbitalStation;
 import com.hbm.dim.state.ClientCelestialState;
+import com.hbm.dim.trait.CBT_Temperature;
 import com.hbm.entity.mob.EntityHunterChopper;
 import com.hbm.entity.projectile.EntityChopperMine;
 import com.hbm.entity.train.EntityRailCarRidable;
@@ -34,6 +38,8 @@ import com.hbm.items.armor.*;
 import com.hbm.items.machine.ItemDepletedFuel;
 import com.hbm.items.machine.ItemFluidDuct;
 import com.hbm.items.machine.ItemRBMKPellet;
+import com.hbm.items.tool.ItemThermalSensor;
+import com.hbm.items.tool.ItemThermalSensor.ReadoutMode;
 import com.hbm.items.weapon.sedna.GunConfig;
 import com.hbm.items.weapon.sedna.ItemGunBaseNT;
 import com.hbm.lib.Library;
@@ -53,6 +59,7 @@ import com.hbm.render.util.RenderScreenOverlay;
 import com.hbm.render.util.SoyuzPronter;
 import com.hbm.render.world.RenderNTMSkyboxChainloader;
 import com.hbm.render.world.RenderNTMSkyboxImpact;
+import com.hbm.sound.AudioWrapper;
 import com.hbm.sound.MovingSoundChopper;
 import com.hbm.sound.MovingSoundChopperMine;
 import com.hbm.sound.MovingSoundCrashing;
@@ -96,6 +103,7 @@ import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.client.renderer.entity.RenderPlayer;
 import net.minecraft.client.settings.GameSettings;
 import net.minecraft.entity.Entity;
+import net.minecraft.entity.item.EntityItem;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.init.Blocks;
 import net.minecraft.init.Items;
@@ -135,6 +143,49 @@ public class ModEventHandlerClient {
 	public static final int shakeDuration = 1_500;
 	public static long shakeTimestamp;
 
+	private static float hypothermiaOpacity = 0F;
+	private static float hyperthermiaOpacity = 0F;
+	private static long lastThermalOverlayTime = 0L;
+	private static final float THERMAL_FADE_PER_SECOND = 1.5F;
+	private static final float THERMAL_MIN_HEAT = 100F;
+
+	// bodyHeat 100 -> 0.1 opacity, 1000 (MAX_BODY_HEAT) -> 1.0, linear; nothing below 100.
+	private static float thermalTargetOpacity(float magnitude) {
+		if(magnitude < THERMAL_MIN_HEAT) return 0F;
+		float target = magnitude / HbmLivingProps.MAX_BODY_HEAT;
+		if(target > 1F) target = 1F;
+		return target;
+	}
+
+	private static float approachOpacity(float current, float target, float dt) {
+		float step = THERMAL_FADE_PER_SECOND * dt;
+		if(current < target) return Math.min(target, current + step);
+		if(current > target) return Math.max(target, current - step);
+		return current;
+	}
+
+	private static void renderThermalDistress(EntityPlayer player, ScaledResolution resolution) {
+		float hypoTarget = 0F;
+		float hyperTarget = 0F;
+
+		float heat = HbmLivingProps.getBodyHeat(player);
+		if(heat > 0F) hyperTarget = thermalTargetOpacity(heat);
+		else if(heat < 0F) hypoTarget = thermalTargetOpacity(-heat);
+
+		long now = Clock.get_ms();
+		float dt = lastThermalOverlayTime == 0L ? 0F : (now - lastThermalOverlayTime) / 1000F;
+		lastThermalOverlayTime = now;
+		if(dt > 0.25F) dt = 0.25F; // clamp after a pause/lag spike so the fade doesn't snap
+
+		hypothermiaOpacity = approachOpacity(hypothermiaOpacity, hypoTarget, dt);
+		hyperthermiaOpacity = approachOpacity(hyperthermiaOpacity, hyperTarget, dt);
+
+		if(hypothermiaOpacity > 0F)
+			RenderScreenOverlay.renderThermalOverlay(resolution, RenderScreenOverlay.hypothermia, 0.35F, 0.55F, 1.0F, hypothermiaOpacity);
+		if(hyperthermiaOpacity > 0F)
+			RenderScreenOverlay.renderThermalOverlay(resolution, RenderScreenOverlay.hyperthermia, 1.0F, 0.3F, 0.2F, hyperthermiaOpacity);
+	}
+
 	@SubscribeEvent
 	public void onClientDisconnect(ClientDisconnectionFromServerEvent event) {
 		ClientCelestialState.clear();
@@ -144,6 +195,12 @@ public class ModEventHandlerClient {
 	public void onOverlayRender(RenderGameOverlayEvent.Pre event) {
 
 		EntityPlayer player = Minecraft.getMinecraft().thePlayer;
+
+		// Drawn in the earliest per-element pass (the overlay projection isn't set up yet at
+		// Pre(ALL)) so the vignette sits under the gauges, bars and text that follow.
+		if(event.type == ElementType.CROSSHAIRS) {
+			renderThermalDistress(player, event.resolution);
+		}
 
 		/// NUKE FLASH ///
 		if(event.type == ElementType.CROSSHAIRS && (flashTimestamp + flashDuration - Clock.get_ms()) > 0 && ClientConfig.NUKE_HUD_FLASH.get()) {
@@ -208,6 +265,39 @@ public class ModEventHandlerClient {
 					float rads = HbmLivingProps.getRadiation(player);
 
 					RenderScreenOverlay.renderRadCounter(event.resolution, rads, Minecraft.getMinecraft().ingameGUI);
+				}
+			}
+
+			ItemStack thermometer = null;
+			for(ItemStack slot : player.inventory.mainInventory) {
+				if(slot != null && slot.getItem() == ModItems.thermal_sensor) {
+					thermometer = slot;
+					break;
+				}
+			}
+			if(thermometer != null) {
+
+				int tx = (int)player.posX;
+				int tz = (int)player.posZ;
+				ReadoutMode mode = ItemThermalSensor.getMode(thermometer);
+
+				switch(mode) {
+				case PERSONAL:
+					float bodyTemp = ItemThermalSensor.getBodyTemperature(player);
+					RenderScreenOverlay.renderBodyTempGauge(event.resolution, bodyTemp, Minecraft.getMinecraft().ingameGUI);
+					break;
+				case LOCAL:
+					// Sealed-room aware; read from the synced prop since the blob system is server-only
+					float local = HbmLivingProps.getLocalTemperature(player);
+					RenderScreenOverlay.renderTempGauge(event.resolution, local, Minecraft.getMinecraft().ingameGUI);
+					break;
+				default: // CELESTIAL: outdoor temperature read at the surface so altitude doesn't skew it
+					CelestialBody celestialBody = CBT_Temperature.getBodyAt(player.worldObj, tx, tz);
+					if(celestialBody != null) {
+						float celestial = CBT_Temperature.getCurrentTemperature(player.worldObj, celestialBody, tx, 0, tz);
+						RenderScreenOverlay.renderTempGauge(event.resolution, celestial, Minecraft.getMinecraft().ingameGUI);
+					}
+					break;
 				}
 			}
 		}
@@ -723,6 +813,10 @@ public class ModEventHandlerClient {
 		rad = ((int)(rad * 1000)) / 1000D;
 		if(rad > 0) list.add(EnumChatFormatting.YELLOW + I18nUtil.resolveKey("trait.radResistance", rad));
 
+		double thermal = HazmatRegistry.getThermalResistance(stack);
+		thermal = ((int)(thermal * 1000)) / 1000D;
+		if(thermal > 0) list.add(EnumChatFormatting.YELLOW + I18nUtil.resolveKey("trait.thermalResistance", thermal));
+
 		/// ARMOR MODS ///
 		if(stack.getItem() instanceof ItemArmor && ArmorModHandler.hasMods(stack)) {
 
@@ -1106,6 +1200,7 @@ public class ModEventHandlerClient {
 	public static long lastStarCheck = 0L;
 	public static long lastLoadScreenReplacement = 0L;
 	public static int loadingScreenReplacementRetry = 0;
+	private static AudioWrapper shipHum;
 
 	@SideOnly(Side.CLIENT)
 	@SubscribeEvent(priority = EventPriority.LOWEST)
@@ -1187,6 +1282,24 @@ public class ModEventHandlerClient {
 			}
 		}
 
+		// Station ambience, only while standing on a station with gravity
+		if(event.phase == Phase.START) {
+			EntityPlayer humPlayer = mc.thePlayer;
+
+			if(humPlayer != null && mc.theWorld != null && SpaceConfig.inOrbit(mc.theWorld) && OrbitalStation.getGravity(humPlayer) > 0) {
+				if(shipHum == null || !shipHum.isPlaying()) {
+					shipHum = MainRegistry.proxy.getLoopedSound("hbm:misc.stationhum", (float) humPlayer.posX, (float) humPlayer.posY, (float) humPlayer.posZ, ClientConfig.AUDIO_SHIP_HUM_VOLUME.get(), 5.0F, 1.0F, 10);
+					shipHum.attachTo(humPlayer);
+					shipHum.startSound();
+				}
+
+				shipHum.updateVolume(ClientConfig.AUDIO_SHIP_HUM_VOLUME.get());
+				shipHum.keepAlive();
+			} else if(shipHum != null) {
+				shipHum.stopSound();
+				shipHum = null;
+			}
+		}
 		// ???
 		/*if(event.phase == Phase.START) {
 
@@ -1478,6 +1591,17 @@ public class ModEventHandlerClient {
 
 		if(event.phase == event.phase.END) {
 			ItemCustomLore.updateSystem();
+		}
+
+		if(event.phase == Phase.START && event.world.isRemote && SpaceConfig.inOrbit(event.world)) {
+			for(Object o : event.world.loadedEntityList) {
+				if(o instanceof EntityItem) {
+					EntityItem item = (EntityItem) o;
+					item.motionX *= 0.81D; // applies twice on server it seems? 0.9 * 0.9
+					item.motionY = 0.03999999910593033D;
+					item.motionZ *= 0.81D;
+				}
+			}
 		}
 	}
 

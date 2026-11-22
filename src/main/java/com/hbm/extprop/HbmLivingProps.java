@@ -48,6 +48,8 @@ public class HbmLivingProps implements IExtendedEntityProperties {
 	private float radBuf;
 	private int contagion;
 	private int oil;
+	private float bodyHeat;
+	private float localTemperature = 20;
 	public int fire;
 	public int phosphorus;
 	public int balefire;
@@ -265,6 +267,31 @@ public class HbmLivingProps implements IExtendedEntityProperties {
 	/// OIL ///
 	public static int getOil(EntityLivingBase entity) { return getData(entity).oil; }
 	public static void setOil(EntityLivingBase entity, int oil) { getData(entity).oil = oil; }
+
+	/// BODY TEMPERATURE ///
+	public static final float MAX_BODY_HEAT = 1000F;
+
+	public static float getBodyHeat(EntityLivingBase entity) {
+		return getData(entity).bodyHeat;
+	}
+
+	public static void setBodyHeat(EntityLivingBase entity, float heat) {
+		if(heat > MAX_BODY_HEAT) heat = MAX_BODY_HEAT;
+		if(heat < -MAX_BODY_HEAT) heat = -MAX_BODY_HEAT;
+		getData(entity).bodyHeat = heat;
+	}
+
+	public static void incrementBodyHeat(EntityLivingBase entity, float heat) {
+		setBodyHeat(entity, getData(entity).bodyHeat + heat);
+	}
+
+	public static float getLocalTemperature(EntityLivingBase entity) {
+		return getData(entity).localTemperature;
+	}
+
+	public static void setLocalTemperature(EntityLivingBase entity, float temperature) {
+		getData(entity).localTemperature = temperature;
+	}
 	
 	public static void applyAnthrax(EntityLivingBase entity) {
 		HbmLivingProps data = HbmLivingProps.getData(entity);
@@ -302,6 +329,8 @@ public class HbmLivingProps implements IExtendedEntityProperties {
 		buf.writeInt(contagion);
 		buf.writeInt(blacklung);
 		buf.writeInt(oil);
+		buf.writeFloat(localTemperature);
+		buf.writeFloat(bodyHeat);
 		buf.writeInt(this.contamination.size());
 		for (ContaminationEffect contaminationEffect : this.contamination) {
 			contaminationEffect.serialize(buf); // long ass buffers? uh, yes please!
@@ -316,6 +345,8 @@ public class HbmLivingProps implements IExtendedEntityProperties {
 			contagion = buf.readInt();
 			blacklung = buf.readInt();
 			oil = buf.readInt();
+			localTemperature = buf.readFloat();
+			bodyHeat = buf.readFloat();
 			int size = buf.readInt();
 			for (int i = 0; i < size; i++) {
 				this.contamination.add(ContaminationEffect.deserialize(buf));
@@ -339,6 +370,7 @@ public class HbmLivingProps implements IExtendedEntityProperties {
 		props.setInteger("hfr_phosphorus", phosphorus);
 		props.setInteger("hfr_balefire", balefire);
 		props.setInteger("hfr_blackfire", blackFire);
+		props.setFloat("hfr_bodyheat", bodyHeat);
 		props.setInteger("hfr_anthrax", anthraxTimer);
 		props.setFloat("hfr_anthraxLast", anthraxLastHealth);
 
@@ -368,6 +400,7 @@ public class HbmLivingProps implements IExtendedEntityProperties {
 			phosphorus = props.getInteger("hfr_phosphorus");
 			balefire = props.getInteger("hfr_balefire");
 			blackFire = props.getInteger("hfr_blackfire");
+			bodyHeat = props.getFloat("hfr_bodyheat");
 			anthraxTimer = props.getInteger("hfr_anthrax");
 			anthraxLastHealth = props.getFloat("hfr_anthraxLast");
 

@@ -43,6 +43,18 @@ public class ContaminationUtil {
 		return 1;
 	}
 
+	public static float calculateTemperatureMod(EntityLivingBase entity) {
+
+		if(entity instanceof EntityPlayer) {
+			EntityPlayer player = (EntityPlayer)entity;
+
+			float koeff = 10.0F;
+			return (float) Math.pow(koeff, -HazmatRegistry.getThermalResistance(player));
+		}
+
+		return 1;
+	}
+
 	public static float getRads(Entity e) {
 
 		if(!(e instanceof EntityLivingBase))

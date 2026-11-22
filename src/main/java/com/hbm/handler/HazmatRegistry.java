@@ -15,6 +15,7 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.stream.JsonWriter;
 import com.hbm.items.ModItems;
+import com.hbm.items.armor.ArmorFSB;
 import com.hbm.items.armor.ItemModCladding;
 import com.hbm.main.MainRegistry;
 import com.hbm.potion.HbmPotion;
@@ -215,6 +216,46 @@ public class HazmatRegistry {
 		
 		return res;
 		
+	}
+
+	public static float getThermalResistance(EntityPlayer player) {
+
+		float res = 0.0F;
+
+		for(int i = 0; i < 4; i++) {
+			ItemStack stack = player.inventory.armorInventory[i];
+			if(stack == null) continue;
+
+			res += getThermalResistance(stack);
+		}
+
+		return res;
+	}
+
+	public static double getThermalResistance(ItemStack stack) {
+
+		double res = getCladdingTemp(stack);
+
+		if(stack.getItem() instanceof ArmorFSB) {
+			res += ((ArmorFSB)stack.getItem()).getTempResist();
+		}
+
+		return res;
+	}
+
+	public static double getCladdingTemp(ItemStack stack) {
+
+		if(ArmorModHandler.hasMods(stack)) {
+
+			ItemStack[] mods = ArmorModHandler.pryMods(stack);
+			ItemStack cladding = mods[ArmorModHandler.cladding];
+
+			if(cladding != null && cladding.getItem() instanceof ItemModCladding) {
+				return ((ItemModCladding)cladding.getItem()).temp;
+			}
+		}
+
+		return 0;
 	}
 
 	public static final Gson gson = new Gson();
