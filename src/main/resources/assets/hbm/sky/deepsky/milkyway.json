@@ -1,0 +1,24 @@
+{
+	"id": "milkyway",
+	"type": "skybox",
+	"right_ascension": {
+		"h": 17,
+		"m": 45,
+		"s": 37.23
+	},
+	"declination": {
+		"d": -28,
+		"m": 56,
+		"s": 10.23
+	},
+	"orientation": 58.68,
+	"magnitude": -10,
+	"textures": {
+		"pz": "hbm:textures/misc/space/deepsky/milkyway/front.png",
+		"nz": "hbm:textures/misc/space/deepsky/milkyway/back.png",
+		"py": "hbm:textures/misc/space/deepsky/milkyway/top.png",
+		"ny": "hbm:textures/misc/space/deepsky/milkyway/bottom.png",
+		"px": "hbm:textures/misc/space/deepsky/milkyway/right.png",
+		"nx": "hbm:textures/misc/space/deepsky/milkyway/left.png"
+	}
+}

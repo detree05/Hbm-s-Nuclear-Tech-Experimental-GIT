@@ -50,6 +50,9 @@ public class CelestialBody {
 	public final ResourceLocation texture;
 	public final float[] color; // When too small to render the texture
 
+	public final double albedo;
+	public final PhaseCurve phaseCurve;
+
 	// Rings
 	public final boolean hasRings;
 	public final double ringTilt;
@@ -89,6 +92,9 @@ public class CelestialBody {
 		this.texture = builder.texture != null ? builder.texture
 			: new ResourceLocation(RefStrings.MODID, "textures/misc/space/" + id + ".png");
 		this.color = builder.color.clone();
+
+		this.albedo = builder.albedo;
+		this.phaseCurve = builder.phaseCurve != null ? builder.phaseCurve : (builder.gasGiant ? PhaseCurve.CLOUDY : PhaseCurve.ROCKY);
 
 		this.hasRings = builder.hasRings;
 		this.ringTilt = builder.ringTilt;
@@ -236,6 +242,9 @@ public class CelestialBody {
 		private ResourceLocation texture = null;
 		private float[] color = new float[] { 0.4F, 0.4F, 0.4F };
 
+		private double albedo = 0.3D;
+		private PhaseCurve phaseCurve = null;
+
 		private boolean hasRings = false;
 		private double ringTilt = 0;
 		private double ringSize = 2;
@@ -289,6 +298,16 @@ public class CelestialBody {
 
 		public Builder color(float... color) {
 			this.color = color != null && color.length > 0 ? Arrays.copyOf(color, color.length) : new float[] { 0.4F, 0.4F, 0.4F };
+			return this;
+		}
+
+		public Builder albedo(double albedo) {
+			this.albedo = albedo;
+			return this;
+		}
+
+		public Builder phaseCurve(PhaseCurve phaseCurve) {
+			this.phaseCurve = phaseCurve;
 			return this;
 		}
 

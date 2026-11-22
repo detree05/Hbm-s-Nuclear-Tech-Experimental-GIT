@@ -15,7 +15,7 @@ public class OrbitalMechanics {
 	private static final int KEPLER_MAX_ITERATIONS = 10;
 	private static final double KEPLER_TOLERANCE = 1.0E-9D;
 
-	private static final double APPARENT_RADIUS_LIMIT_KM = 3_000D;
+	private static final double ECLIPSE_MIN_ARC_RATIO = 0.05D; // bodies this much smaller than the sun cannot eclipse it
 	private static final double DEFAULT_ROTATION_OFFSET = -120.0D;
 	private static final double LOCKED_ROTATION_OFFSET = 180.0D;
 
@@ -64,6 +64,10 @@ public class OrbitalMechanics {
 		public double phase;
 		public double phaseObscure;
 
+		public double magnitude; // apparent, after occultation and shadow
+		public double occulted; // 0..1 of the body hidden by a nearer body
+		public double inShadow; // 0..1 of the body in another body's shadow
+
 		public void reset() {
 			body = null;
 			position.set(0, 0, 0);
@@ -73,6 +77,9 @@ public class OrbitalMechanics {
 			apparentSize = 0;
 			phase = 0;
 			phaseObscure = 0;
+			magnitude = 0;
+			occulted = 0;
+			inShadow = 0;
 		}
 	}
 
@@ -92,12 +99,13 @@ public class OrbitalMechanics {
 		int count = calculatePositionsRecursive(metrics, 0, body.getStar(), 0, 0, 0, ticks, lockBody, solarAngle * 360.0D, rotOffset, new AstroPosition());
 		trim(metrics, count);
 
-		calculateMetricsFromBody(metrics, body);
+		AstroMetric observer = calculateMetricsFromBody(metrics, body);
 
 		Collections.sort(metrics, FAR_TO_NEAR);
+		SkyPhotometry.apply(metrics, observer.position, body.getStar());
 	}
 
-	private static void calculateMetricsFromBody(List<AstroMetric> metrics, CelestialBody body) {
+	private static AstroMetric calculateMetricsFromBody(List<AstroMetric> metrics, CelestialBody body) {
 		AstroMetric from = null;
 		for(int i = 0; i < metrics.size(); i++) {
 			AstroMetric metric = metrics.get(i);
@@ -115,11 +123,13 @@ public class OrbitalMechanics {
 
 			calculateMetric(to, from.position);
 		}
+
+		return from;
 	}
 
 	private static void calculateMetric(AstroMetric metric, AstroPosition from) {
 		metric.distance = from.distanceTo(metric.position);
-		metric.apparentSize = getApparentSize(Math.min(metric.body.radiusKm, APPARENT_RADIUS_LIMIT_KM), metric.distance);
+		metric.apparentSize = getApparentSize(metric.body.radiusKm, metric.distance);
 		metric.angle = getApparentAngleDegrees(from, metric.position);
 		metric.inclination = getApparentInclinationDegrees(from, metric.position);
 		metric.phase = getPhase(from, metric.position);
@@ -207,8 +217,10 @@ public class OrbitalMechanics {
 		return eccentricAnomaly;
 	}
 
+	/** Half-extent of a sky quad at {@link SolarSystem#SKY_DISTANCE} that subtends the sphere's real angular size. */
 	private static double getApparentSize(double radius, double distance) {
-		return 2.0D * Math.atan((2.0D * radius) / (2.0D * distance)) * SolarSystem.RENDER_SCALE;
+		double x = Math.min(radius / distance, 0.9999D);
+		return SolarSystem.SKY_DISTANCE * x / Math.sqrt(1.0D - x * x);
 	}
 
 	private static double getApparentAngleDegrees(AstroPosition from, AstroPosition to) {
@@ -328,6 +340,10 @@ public class OrbitalMechanics {
 		return Math.sqrt(position.x * position.x + position.y * position.y + position.z * position.z);
 	}
 
+	public static double getStarMagnitude(double distanceKm) {
+		return -26.74D + 5.0D * Math.log10(distanceKm / SolarSystem.AU_KM);
+	}
+
 	/** Server-safe eclipse factor for an observer on the body's surface. */
 	public static double getEclipseAmount(World world, CelestialBody body) {
 		if(world == null || body == null || body.parent == null) return 0;
@@ -354,14 +370,20 @@ public class OrbitalMechanics {
 		double sunArc = getArc(sunSize);
 
 		for(AstroMetric metric : metrics) {
-			if(metric.apparentSize < 1) continue;
-
 			double planetArc = getArc(MathHelper.clamp_double(metric.apparentSize, 0, maxSize));
+			if(planetArc < sunArc * ECLIPSE_MIN_ARC_RATIO) continue;
+
 			double minPhase = 1 - (planetArc + sunArc);
 			double maxPhase = 1 - (planetArc - sunArc);
 			if(metric.phaseObscure < minPhase) continue;
 
 			double thisFactor = 1 - (metric.phaseObscure - maxPhase) / (minPhase - maxPhase);
+
+			// A body smaller than the sun can only ever cover part of it
+			if(planetArc < sunArc) {
+				double ratio = planetArc / sunArc;
+				thisFactor = Math.min(thisFactor, ratio * ratio);
+			}
 
 			factor = Math.min(Math.max(factor, thisFactor), 1.0);
 		}
@@ -369,9 +391,9 @@ public class OrbitalMechanics {
 		return factor;
 	}
 
-	// Rendering uses flat quads, so the on-screen arc is not exactly the apparent size.
+	// Angle subtended by a quad of the given half-extent at sky distance, as a fraction of 180 degrees.
 	private static double getArc(double apparentSize) {
-		return apparentSize * 0.0017D + Math.sqrt(apparentSize * 0.00003D);
+		return Math.toDegrees(Math.atan(apparentSize / SolarSystem.SKY_DISTANCE)) / 180.0D;
 	}
 
 	public static final int ORBITAL_PERIOD = 7200;
@@ -408,6 +430,7 @@ public class OrbitalMechanics {
 		calculateMetricsFromPosition(metrics, position);
 
 		Collections.sort(metrics, FAR_TO_NEAR);
+		SkyPhotometry.apply(metrics, position, orbiting.getStar());
 	}
 
 	public static void calculateMetricsBetweenSatelliteOrbits(World world, float partialTicks, CelestialBody from, CelestialBody to, double fromAltitude, double toAltitude, double t, List<AstroMetric> metrics) {
@@ -440,6 +463,7 @@ public class OrbitalMechanics {
 		calculateMetricsFromPosition(metrics, position);
 
 		Collections.sort(metrics, FAR_TO_NEAR);
+		SkyPhotometry.apply(metrics, position, from.getStar());
 	}
 
 	// Same but for an arbitrary satellite around a body

@@ -15,9 +15,12 @@ public class SolarSystem {
 
 	public static CelestialBody kerbol;
 
-	// How much to scale celestial objects when rendering
-	public static final double RENDER_SCALE = 180;
-	public static final double SUN_RENDER_SCALE = 4;
+	// Sky quads are drawn at this distance; apparent sizes are quad half-extents at this depth
+	public static final double SKY_DISTANCE = 100;
+	public static final double SUN_RENDER_SCALE = 4; // sun texture is 4x larger than the real disk, for glow
+
+	// Kerbin's orbit receives Earth-equivalent sunlight, so it acts as 1 AU
+	public static final double AU_KM = 13_599_840.256;
 
 	public static final float MAX_APPARENT_SIZE_SURFACE = 24;
 	public static final float MAX_APPARENT_SIZE_ORBIT = 160;
@@ -38,13 +41,16 @@ public class SolarSystem {
 					.massRadius(2.526e21D, 250D)
 					.orbitalParameters(5_263_138D, 0.2D, 15.0D, 7.0D, 70.0D)
 					.rotationalPeriod(1_210_000D)
-					.color(0.4863F, 0.4F, 0.3456F),
+					.color(0.4863F, 0.4F, 0.3456F)
+					.albedo(0.14D),
 
 				CelestialBody.builder("eve")
 					.massRadius(1.224e23D, 700D)
 					.orbitalParameters(9_832_684D, 0.01D, 0.0D, 2.1D, 15.0D)
 					.rotationalPeriod(80_500D)
 					.color(0.408F, 0.298F, 0.553F)
+					.albedo(0.45D)
+					.phaseCurve(PhaseCurve.CLOUDY)
 					.traits(new CBT_Atmosphere(Fluids.POTASSIUMPERMANGANATE, 2.0D).and(Fluids.MERCURY, 1.75D).and(Fluids.XENON, 0.75D).and(Fluids.AMMONIA, 0.5D))
 					.traits(new CBT_Temperature(146.85F))
 					.satellites(
@@ -54,6 +60,7 @@ public class SolarSystem {
 							.orbitalParameters(31_500D, 0.55D, 10.0D, 12.0D, 80.0D)
 							.rotationalPeriod(28_255D)
 							.color(0.612F, 0.494F, 0.439F)
+							.albedo(0.10D)
 
 					),
 
@@ -62,6 +69,7 @@ public class SolarSystem {
 					.orbitalParameters(13_599_840D, 0.0D, 0.0D, 0.0D, 0.0D)
 					.rotationalPeriod(21_549D)
 					.color(0.608F, 0.914F, 1.0F)
+					.albedo(0.31D)
 					.dimensionId(0)
 					.traits(new CBT_Atmosphere(Fluids.NITROGEN, 0.60D).and(Fluids.OXYGEN, 0.25D).and(Fluids.KRYPTON, 0.10D).and(Fluids.CARBONDIOXIDE, 0.05D))
 					.satellites(
@@ -71,6 +79,7 @@ public class SolarSystem {
 							.orbitalParameters(12_000D, 0.0D, 0.0D, 0.0D, 0.0D)
 							.rotationalPeriod(138_984D)
 							.color(0.51F, 0.51F, 0.51F)
+							.albedo(0.12D)
 							.tidalLockingTo("kerbin"),
 
 						CelestialBody.builder("minmus")
@@ -78,6 +87,7 @@ public class SolarSystem {
 							.orbitalParameters(47_000D, 0D, 38.0D, 6.0D, 78.0D)
 							.rotationalPeriod(40_400D)
 							.color(0.6F, 0.882F, 0.764F)
+							.albedo(0.60D)
 
 					),
 
@@ -87,6 +97,7 @@ public class SolarSystem {
 					.rotationalPeriod(65_518D)
 					.tidalLockingTo("ike")
 					.color(0.6471F, 0.2824F, 0.1608F)
+					.albedo(0.25D)
 					.traits(new CBT_Atmosphere(Fluids.CARBONDIOXIDE, 0.0466D).and(Fluids.NITROGEN, 0.01D).and(Fluids.ARGON, 0.0067D).and(Fluids.OXYGEN, 0.0033D))
 					.satellites(
 
@@ -96,6 +107,7 @@ public class SolarSystem {
 							.rotationalPeriod(65_518D)
 							.tidalLockingTo("duna")
 							.color(0.533F, 0.502F, 0.526F)
+							.albedo(0.10D)
 
 					),
 
@@ -103,13 +115,15 @@ public class SolarSystem {
 					.massRadius(3.219e20D, 138D)
 					.orbitalParameters(40_839_348D, 0.145D, 90.0D, 5.0D, 280.0D)
 					.rotationalPeriod(34_800D)
-					.color(0.318F, 0.306F, 0.318F),
+					.color(0.318F, 0.306F, 0.318F)
+					.albedo(0.10D),
 
 				CelestialBody.builder("jool")
 					.massRadius(4.233e24D, 6_000D)
 					.orbitalParameters(68_773_560D, 0.05D, 0.0D, 1.304D, 52.0D)
 					.rotationalPeriod(36_000D)
 					.color(0.4588F, 0.6784F, 0.3059F)
+					.albedo(0.52D)
 					.gasGiant()
 					.traits(new CBT_Atmosphere(Fluids.HELIUM3, 6.0D).and(Fluids.HYDROGEN, 4.5D).and(Fluids.CHLORINE, 3.0D).and(Fluids.NEON, 1.5D))
 					.atmosphereTint(150F / 255F, 181F / 255F, 150F / 255F)
@@ -121,6 +135,7 @@ public class SolarSystem {
 							.rotationalPeriod(52_981D)
 							.tidalLockingTo("jool")
 							.color(0.388F, 0.384F, 0.851F)
+							.albedo(0.30D)
 							.traits(new CBT_Atmosphere(Fluids.NITROGEN, 0.27D).and(Fluids.OXYGEN, 0.1125D).and(Fluids.KRYPTON, 0.045D).and(Fluids.CARBONDIOXIDE, 0.0225D).and(Fluids.XENON, 0.15D))
 							.traits(new CBT_Temperature(4F)),
 
@@ -129,21 +144,24 @@ public class SolarSystem {
 							.orbitalParameters(43_152D, 0.0D, 0.0D, 0.0D, 0.0D)
 							.rotationalPeriod(105_962D)
 							.tidalLockingTo("jool")
-							.color(0.773F, 0.843F, 0.855F),
+							.color(0.773F, 0.843F, 0.855F)
+							.albedo(0.60D),
 
 						CelestialBody.builder("tylo")
 							.massRadius(4.233e22D, 600D)
 							.orbitalParameters(68_500D, 0.0D, 0.0D, 0.025D, 0.0D)
 							.rotationalPeriod(211_926D)
 							.tidalLockingTo("jool")
-							.color(0.875F, 0.863F, 0.851F),
+							.color(0.875F, 0.863F, 0.851F)
+							.albedo(0.40D),
 
 						CelestialBody.builder("bop")
 							.massRadius(3.726e19D, 65D)
 							.orbitalParameters(128_500D, 0.235D, 25.0D, 15D, 10.0D)
 							.rotationalPeriod(544_507D)
 							.tidalLockingTo("jool")
-							.color(0.329F, 0.302F, 0.263F),
+							.color(0.329F, 0.302F, 0.263F)
+							.albedo(0.10D),
 
 						CelestialBody.builder("pol")
 							.massRadius(1.081e19D, 44D)
@@ -151,6 +169,7 @@ public class SolarSystem {
 							.rotationalPeriod(901_902D)
 							.tidalLockingTo("jool")
 							.color(0.541F, 0.478F, 0.373F)
+							.albedo(0.40D)
 
 					),
 
@@ -159,6 +178,7 @@ public class SolarSystem {
 					.orbitalParameters(125_798_522D, 0.0534D, 0.0D, 2.02D, 184.0D)
 					.rotationalPeriod(28_500D)
 					.color(1F, 0.6862F, 0.5882F)
+					.albedo(0.50D)
 					.rings(10.0D, 3D, 0.6F, 0.4F, 0.3F)
 					.gasGiant()
 					.traits(new CBT_Atmosphere(Fluids.HYDROGEN, 6.3D).and(Fluids.HELIUM3, 4.9D).and(Fluids.GAS, 2.1D).and(Fluids.NITROGEN, 0.7D))
@@ -170,28 +190,32 @@ public class SolarSystem {
 							.orbitalParameters(10_488D, 0D, 0.0D, 1.0D, 55.0D)
 							.rotationalPeriod(23_555D)
 							.tidalLockingTo("sarnus")
-							.color(0.306F, 0.259F, 0.235F),
+							.color(0.306F, 0.259F, 0.235F)
+							.albedo(0.20D),
 
 						CelestialBody.builder("ovok")
 							.massRadius(1.9865e17D, 26D)
 							.orbitalParameters(12_169D, 0.01D, 0.0D, 1.5D, 55.0D)
 							.rotationalPeriod(29_440D)
 							.tidalLockingTo("sarnus")
-							.color(0.361F, 0.361F, 0.361F),
+							.color(0.361F, 0.361F, 0.361F)
+							.albedo(0.50D),
 
 						CelestialBody.builder("eeloo")
 							.massRadius(1.115e21D, 210D)
 							.orbitalParameters(19_106D, 0.0034D, 260.0D, 2.3D, 55.0D)
 							.rotationalPeriod(57_915D)
 							.tidalLockingTo("sarnus")
-							.color(0.62F, 0.647F, 0.655F),
+							.color(0.62F, 0.647F, 0.655F)
+							.albedo(0.60D),
 
 						CelestialBody.builder("slate")
 							.massRadius(2.965e22D, 540D)
 							.orbitalParameters(42_593D, 0.04D, 0.0D, 2.3D, 55.0D)
 							.rotationalPeriod(192_771D)
 							.tidalLockingTo("sarnus")
-							.color(0.81F, 0.62F, 0.483F),
+							.color(0.81F, 0.62F, 0.483F)
+							.albedo(0.30D),
 
 						CelestialBody.builder("tekto")
 							.massRadius(2.883e21D, 280D)
@@ -199,6 +223,8 @@ public class SolarSystem {
 							.rotationalPeriod(666_154D)
 							.tidalLockingTo("sarnus")
 							.color(0.357F, 0.47F, 0.313F)
+							.albedo(0.22D)
+							.phaseCurve(PhaseCurve.CLOUDY)
 							.traits(new CBT_Atmosphere(Fluids.NITROGEN, 1.17D).and(Fluids.GAS, 0.06D))
 
 					),
@@ -208,6 +234,7 @@ public class SolarSystem {
 					.orbitalParameters(254_317_012D, 0.045D, 0.0D, 0.64D, 61.0D)
 					.rotationalPeriod(41_000D)
 					.color(0.67F, 0.86F, 0.922F)
+					.albedo(0.50D)
 					.rings(6.0D, 3D, 0.6F, 0.8F, 0.9F)
 					.gasGiant()
 					.traits(new CBT_Atmosphere(Fluids.HYDROGEN, 5.81D).and(Fluids.HELIUM4, 1.05D).and(Fluids.GAS, 0.14D))
@@ -219,14 +246,16 @@ public class SolarSystem {
 							.orbitalParameters(11_728D, 0.002D, 60.0D, 2.45D, 40.0D)
 							.rotationalPeriod(73_017D)
 							.tidalLockingTo("urlum")
-							.color(0.31F, 0.377F, 0.33F),
+							.color(0.31F, 0.377F, 0.33F)
+							.albedo(0.30D),
 
 						CelestialBody.builder("priax")
 							.massRadius(5.0691e19D, 74D)
 							.orbitalParameters(11_728D, 0.002D, 0.0D, 2.5D, 40.0D)
 							.rotationalPeriod(73_017D)
 							.tidalLockingTo("urlum")
-							.color(0.251F, 0.24F, 0.212F),
+							.color(0.251F, 0.24F, 0.212F)
+							.albedo(0.20D),
 
 						CelestialBody.builder("wal")
 							.massRadius(7.4427e21D, 370D)
@@ -234,6 +263,7 @@ public class SolarSystem {
 							.rotationalPeriod(1_009_410D)
 							.tidalLockingTo("urlum")
 							.color(0.502F, 0.42F, 0.224F)
+							.albedo(0.20D)
 							.satellites(
 
 								CelestialBody.builder("tal")
@@ -242,6 +272,7 @@ public class SolarSystem {
 									.rotationalPeriod(48_874D)
 									.tidalLockingTo("wal")
 									.color(0.596F, 0.51F, 0.416F)
+									.albedo(0.20D)
 
 							)
 
@@ -252,6 +283,7 @@ public class SolarSystem {
 					.orbitalParameters(409_355_192D, 0.01276D, 0.0D, 1.27D, 259.0D)
 					.rotationalPeriod(40_250D)
 					.color(0.424F, 0.298F, 0.659F)
+					.albedo(0.44D)
 					.gasGiant()
 					.traits(new CBT_Atmosphere(Fluids.HYDROGEN, 4.98D).and(Fluids.HELIUM4, 0.9D).and(Fluids.GAS, 0.12D))
 					.atmosphereTint(0.424F, 0.298F, 0.659F)
@@ -263,6 +295,7 @@ public class SolarSystem {
 							.rotationalPeriod(306_443D)
 							.tidalLockingTo("neidon")
 							.color(0.757F, 0.765F, 0.773F)
+							.albedo(0.60D)
 							.traits(new CBT_Atmosphere(Fluids.NITROGEN, 0.01D)),
 
 						CelestialBody.builder("nissee")
@@ -270,6 +303,7 @@ public class SolarSystem {
 							.orbitalParameters(487_744D, 0.72D, 0.0D, 29.56D, 66.0D)
 							.rotationalPeriod(27_924D)
 							.color(0.173F, 0.149F, 0.118F)
+							.albedo(0.30D)
 
 					),
 
@@ -278,6 +312,7 @@ public class SolarSystem {
 					.orbitalParameters(535_833_706D, 0.26D, 50.0D, 6.15D, 260.0D)
 					.rotationalPeriod(106_309D)
 					.color(0.737F, 0.592F, 0.443F)
+					.albedo(0.50D)
 					.satellites(
 
 						CelestialBody.builder("karen")
@@ -286,6 +321,7 @@ public class SolarSystem {
 							.rotationalPeriod(106_327D)
 							.tidalLockingTo("plock")
 							.color(0.483F, 0.392F, 0.341F)
+							.albedo(0.38D)
 
 					)
 
