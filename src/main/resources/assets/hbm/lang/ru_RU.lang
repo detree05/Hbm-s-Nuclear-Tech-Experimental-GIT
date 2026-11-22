@@ -4186,6 +4186,7 @@ item.upgrade_template.name=Шаблон улучшения механизма
 item.volcanic_axe.name=Литой топор
 item.volcanic_pickaxe.name=Литая кирка
 item.wand_d.name=Отладочная палочка
+item.wand_time.name=Палочка контроля над временем
 item.wand_k.name=Строительная палочка
 item.wand_s.name=Структурная палочка
 item.structure_custommachine.name=Жезл обозначения кастомных машин

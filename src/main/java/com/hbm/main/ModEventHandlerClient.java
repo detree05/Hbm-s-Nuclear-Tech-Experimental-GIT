@@ -9,6 +9,7 @@ import com.hbm.config.GeneralConfig;
 import com.hbm.config.SpaceConfig;
 import com.hbm.dim.CelestialBody;
 import com.hbm.dim.CelestialRegistry;
+import com.hbm.dim.OrbitalMechanics;
 import com.hbm.dim.WorldProviderCelestial;
 import com.hbm.dim.orbit.OrbitalStation;
 import com.hbm.dim.state.ClientCelestialState;
@@ -1032,6 +1033,18 @@ public class ModEventHandlerClient {
 				//dead entities may have later insertion order than actively firing ones, so we be safe
 				ItemRenderWeaponBase.flashMap.values().removeIf(entry -> millis - entry.longValue() >= 150);
 			}
+		}
+
+		// Time Wand: speed up the day cycle
+		if(event.phase == Phase.END && !mc.isGamePaused() && mc.theWorld != null) {
+			long mult = AstronomyUtil.TIME_MULTIPLIER;
+			long extra = mult - 1;
+			if(extra > 0 && mc.theWorld.getGameRules().getGameRuleBooleanValue("doDaylightCycle")) {
+				mc.theWorld.setWorldTime(mc.theWorld.getWorldTime() + extra);
+			}
+
+			OrbitalMechanics.clientCelestialTicks = OrbitalMechanics.reconcileClock(OrbitalMechanics.clientCelestialTicks < 0 ? -1 : OrbitalMechanics.clientCelestialTicks + mult, OrbitalMechanics.serverCelestialTicks, mult);
+			OrbitalMechanics.clientDayTicks = OrbitalMechanics.reconcileClock(OrbitalMechanics.clientDayTicks < 0 ? -1 : OrbitalMechanics.clientDayTicks + mult, mc.theWorld.getWorldTime(), mult);
 		}
 
 		if(Keyboard.isKeyDown(HbmKeybinds.qmaw.getKeyCode()) && Keyboard.isKeyDown(Keyboard.KEY_LSHIFT) && Minecraft.getMinecraft().currentScreen != null) {

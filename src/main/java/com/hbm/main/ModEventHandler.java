@@ -15,6 +15,7 @@ import com.hbm.dim.WorldProviderCelestial;
 import com.hbm.dim.orbit.OrbitalStation;
 import com.hbm.dim.orbit.OrbitTeleporter;
 import com.hbm.dim.orbit.WorldProviderOrbit;
+import com.hbm.dim.state.SolarSystemSavedData;
 import com.hbm.dim.trait.CBT_Lights;
 import com.hbm.dim.trait.CBT_Temperature;
 import com.hbm.dim.trait.CBT_Weather;
@@ -715,6 +716,26 @@ public class ModEventHandler {
 			
 			if(time % 20 == 0) {
 				BlockPedestal.checkPedestalEntries(world.provider.dimensionId, time);
+			}
+		}
+
+		// Time Wand: speed up the day cycle
+		if(event.phase == Phase.END && !world.isRemote) {
+			if(world.provider.dimensionId == 0) {
+				SolarSystemSavedData solarSystem = SolarSystemSavedData.get();
+				if(solarSystem != null) {
+					if(solarSystem.celestialTicks < 0) {
+						solarSystem.celestialTicks = world.getTotalWorldTime();
+					} else {
+						solarSystem.celestialTicks += AstronomyUtil.TIME_MULTIPLIER;
+					}
+					solarSystem.markDirty();
+				}
+			}
+
+			long extra = AstronomyUtil.TIME_MULTIPLIER - 1;
+			if(extra > 0 && world.getGameRules().getGameRuleBooleanValue("doDaylightCycle")) {
+				world.setWorldTime(world.getWorldTime() + extra);
 			}
 		}
 

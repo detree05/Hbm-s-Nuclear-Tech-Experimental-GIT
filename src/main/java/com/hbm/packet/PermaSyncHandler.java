@@ -4,6 +4,8 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 
+import com.hbm.dim.OrbitalMechanics;
+import com.hbm.dim.state.SolarSystemSavedData;
 import com.hbm.handler.CelestialNukeShockHandler;
 import com.hbm.handler.ImpactWorldHandler;
 import com.hbm.handler.pollution.PollutionHandler;
@@ -11,6 +13,7 @@ import com.hbm.handler.pollution.PollutionHandler.PollutionData;
 import com.hbm.handler.pollution.PollutionHandler.PollutionType;
 import com.hbm.potion.HbmPotion;
 import com.hbm.saveddata.TomSaveData;
+import com.hbm.util.AstronomyUtil;
 
 import io.netty.buffer.ByteBuf;
 import net.minecraft.entity.player.EntityPlayer;
@@ -59,6 +62,12 @@ public class PermaSyncHandler {
 		/// CELESTIAL NUKE SHOCKS ///
 		CelestialNukeShockHandler.writeSync(buf, world);
 		/// CELESTIAL NUKE SHOCKS ///
+
+		/// CELESTIAL TIME MULTIPLIER ///
+		SolarSystemSavedData solarSystem = SolarSystemSavedData.get();
+		buf.writeLong(AstronomyUtil.TIME_MULTIPLIER);
+		buf.writeLong(solarSystem != null ? solarSystem.celestialTicks : -1);
+		/// CELESTIAL TIME MULTIPLIER ///
 	}
 	
 	public static void readPacket(ByteBuf buf, World world, EntityPlayer player) {
@@ -85,5 +94,10 @@ public class PermaSyncHandler {
 		/// CELESTIAL NUKE SHOCKS ///
 		CelestialNukeShockHandler.readSync(buf);
 		/// CELESTIAL NUKE SHOCKS ///
+
+		/// CELESTIAL TIME MULTIPLIER ///
+		AstronomyUtil.TIME_MULTIPLIER = buf.readLong();
+		OrbitalMechanics.serverCelestialTicks = buf.readLong();
+		/// CELESTIAL TIME MULTIPLIER ///
 	}
 }
