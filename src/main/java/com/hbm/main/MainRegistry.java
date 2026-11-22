@@ -9,6 +9,7 @@ import com.hbm.config.*;
 import com.hbm.crafting.RodRecipes;
 import com.hbm.creativetabs.*;
 import com.hbm.dim.SolarSystem;
+import com.hbm.dim.orbit.WorldProviderOrbit;
 import com.hbm.dim.state.CelestialSyncHandler;
 import com.hbm.entity.EntityMappings;
 import com.hbm.entity.logic.IChunkLoader;
@@ -78,6 +79,7 @@ import net.minecraft.util.WeightedRandomChestContent;
 import net.minecraft.world.World;
 import net.minecraftforge.common.AchievementPage;
 import net.minecraftforge.common.ChestGenHooks;
+import net.minecraftforge.common.DimensionManager;
 import net.minecraftforge.common.ForgeChunkManager;
 import net.minecraftforge.common.ForgeChunkManager.LoadingCallback;
 import net.minecraftforge.common.ForgeChunkManager.Ticket;
@@ -267,6 +269,12 @@ public class MainRegistry {
 		Mats.customMatsInit();
 		Fluids.init();
 		SolarSystem.init();
+
+		if(!DimensionManager.isDimensionRegistered(SpaceConfig.orbitDimension)) {
+			DimensionManager.registerProviderType(SpaceConfig.orbitDimension, WorldProviderOrbit.class, false);
+			DimensionManager.registerDimension(SpaceConfig.orbitDimension, SpaceConfig.orbitDimension);
+		}
+
 		MaterialShapes.customShapesInit();
 		proxy.registerPreRenderInfo();
 		ModBlocks.mainRegistry();
@@ -681,6 +689,7 @@ public class MainRegistry {
 		event.registerServerCommand(new CommandWikiRender()); // TODO: make this shitfuck be clientside
 		event.registerServerCommand(new CommandReapNetworks());
 		event.registerServerCommand(new CommandCelestial());
+		event.registerServerCommand(new CommandStations());
 		ArcFurnaceRecipes.registerFurnaceSmeltables(); // because we have to wait for other mods to take their merry ass time to register recipes
 	}
 
@@ -709,6 +718,7 @@ public class MainRegistry {
 		WeaponConfig.loadFromConfig(config);
 		MobConfig.loadFromConfig(config);
 		StructureConfig.loadFromConfig(config);
+		SpaceConfig.loadFromConfig(config);
 
 		config.save();
 

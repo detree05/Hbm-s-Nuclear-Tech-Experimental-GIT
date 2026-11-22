@@ -6,8 +6,10 @@ import com.hbm.blocks.generic.BlockAshes;
 import com.hbm.blocks.generic.BlockRebar;
 import com.hbm.config.ClientConfig;
 import com.hbm.config.GeneralConfig;
+import com.hbm.config.SpaceConfig;
 import com.hbm.dim.CelestialRegistry;
 import com.hbm.dim.WorldProviderCelestial;
+import com.hbm.dim.orbit.OrbitalStation;
 import com.hbm.dim.state.ClientCelestialState;
 import com.hbm.entity.mob.EntityHunterChopper;
 import com.hbm.entity.projectile.EntityChopperMine;
@@ -53,6 +55,7 @@ import com.hbm.render.util.RenderScreenOverlay;
 import com.hbm.render.util.SoyuzPronter;
 import com.hbm.render.world.RenderNTMSkyboxChainloader;
 import com.hbm.render.world.RenderNTMSkyboxImpact;
+import com.hbm.sound.AudioWrapper;
 import com.hbm.sound.MovingSoundChopper;
 import com.hbm.sound.MovingSoundChopperMine;
 import com.hbm.sound.MovingSoundCrashing;
@@ -96,6 +99,7 @@ import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.client.renderer.entity.RenderPlayer;
 import net.minecraft.client.settings.GameSettings;
 import net.minecraft.entity.Entity;
+import net.minecraft.entity.item.EntityItem;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.init.Blocks;
 import net.minecraft.init.Items;
@@ -1106,6 +1110,7 @@ public class ModEventHandlerClient {
 	public static long lastStarCheck = 0L;
 	public static long lastLoadScreenReplacement = 0L;
 	public static int loadingScreenReplacementRetry = 0;
+	private static AudioWrapper shipHum;
 
 	@SideOnly(Side.CLIENT)
 	@SubscribeEvent(priority = EventPriority.LOWEST)
@@ -1187,6 +1192,24 @@ public class ModEventHandlerClient {
 			}
 		}
 
+		// Station ambience, only while standing on a station with gravity
+		if(event.phase == Phase.START) {
+			EntityPlayer humPlayer = mc.thePlayer;
+
+			if(humPlayer != null && mc.theWorld != null && SpaceConfig.inOrbit(mc.theWorld) && OrbitalStation.getGravity(humPlayer) > 0) {
+				if(shipHum == null || !shipHum.isPlaying()) {
+					shipHum = MainRegistry.proxy.getLoopedSound("hbm:misc.stationhum", (float) humPlayer.posX, (float) humPlayer.posY, (float) humPlayer.posZ, ClientConfig.AUDIO_SHIP_HUM_VOLUME.get(), 5.0F, 1.0F, 10);
+					shipHum.attachTo(humPlayer);
+					shipHum.startSound();
+				}
+
+				shipHum.updateVolume(ClientConfig.AUDIO_SHIP_HUM_VOLUME.get());
+				shipHum.keepAlive();
+			} else if(shipHum != null) {
+				shipHum.stopSound();
+				shipHum = null;
+			}
+		}
 		// ???
 		/*if(event.phase == Phase.START) {
 
@@ -1478,6 +1501,17 @@ public class ModEventHandlerClient {
 
 		if(event.phase == event.phase.END) {
 			ItemCustomLore.updateSystem();
+		}
+
+		if(event.phase == Phase.START && event.world.isRemote && SpaceConfig.inOrbit(event.world)) {
+			for(Object o : event.world.loadedEntityList) {
+				if(o instanceof EntityItem) {
+					EntityItem item = (EntityItem) o;
+					item.motionX *= 0.81D; // applies twice on server it seems? 0.9 * 0.9
+					item.motionY = 0.03999999910593033D;
+					item.motionZ *= 0.81D;
+				}
+			}
 		}
 	}
 

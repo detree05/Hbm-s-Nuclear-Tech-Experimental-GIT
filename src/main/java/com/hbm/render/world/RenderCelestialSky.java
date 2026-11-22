@@ -275,6 +275,11 @@ public class RenderCelestialSky extends IRenderHandler {
 		GL11.glDepthMask(true);
 	}
 
+	/** Largest apparent size a body may be drawn at; the orbit sky overrides this. */
+	protected double getMaxApparentSize() {
+		return SolarSystem.MAX_APPARENT_SIZE_SURFACE;
+	}
+
 	/**
 	 * Draws every body except the one the camera is standing on, far to near: rings, atmosphere
 	 * glow, surface, atmosphere and crescent shaders, impact effects, tint and finally a point
@@ -286,7 +291,7 @@ public class RenderCelestialSky extends IRenderHandler {
 		float blendDarken = 0.1F;
 		double transitionMinSize = 0.01D;
 		double transitionMaxSize = 0.5D;
-		double maxSize = SolarSystem.MAX_APPARENT_SIZE_SURFACE;
+		double maxSize = getMaxApparentSize();
 
 		float atmosphereTime = ((float) world.getTotalWorldTime() + partialTicks) / 20.0F;
 
@@ -636,7 +641,7 @@ public class RenderCelestialSky extends IRenderHandler {
 
 		GL11.glEnable(GL11.GL_TEXTURE_2D);
 
-		float[] sunColor = provider.getSunColor();
+		float[] sunColor = provider != null ? provider.getSunColor() : new float[] { 1.0F, 1.0F, 1.0F };
 
 		GL11.glColor4f(sunColor[0], sunColor[1], sunColor[2], visibility);
 		mc.renderEngine.bindTexture(sun.texture);

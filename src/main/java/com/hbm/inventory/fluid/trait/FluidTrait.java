@@ -43,6 +43,7 @@ public abstract class FluidTrait {
 		registerTrait("noid", FT_NoID.class);
 		registerTrait("nocontainer", FT_NoContainer.class);
 		registerTrait("unsiphonable", FT_Unsiphonable.class);
+		registerTrait("rocket", FT_Rocket.class);
 	}
 	
 	private static void registerTrait(String name, Class<? extends FluidTrait> clazz) {
