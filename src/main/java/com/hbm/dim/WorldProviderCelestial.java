@@ -15,6 +15,7 @@ import net.minecraft.util.MathHelper;
 import net.minecraft.util.Vec3;
 import net.minecraft.world.WorldProviderSurface;
 import net.minecraftforge.client.IRenderHandler;
+import net.minecraftforge.client.event.EntityViewRenderEvent.FogDensity;
 
 /**
  * Base world provider for celestial bodies.
@@ -30,6 +31,9 @@ public abstract class WorldProviderCelestial extends WorldProviderSurface {
 
 	@SideOnly(Side.CLIENT)
 	private IRenderHandler weatherRenderer;
+
+	@SideOnly(Side.CLIENT)
+	private IRenderHandler cloudRenderer;
 
 	/** Whether the celestial sky replaces the vanilla one in this world. */
 	protected boolean isCelestialSky() {
@@ -77,6 +81,24 @@ public abstract class WorldProviderCelestial extends WorldProviderSurface {
 		long time = worldObj.getTotalWorldTime();
 		int duration = worldObj.rand.nextInt(168000) + 12000;
 		CelestialState.edit(worldObj, body, CBT_Weather.class, weather -> weather.forceClear(time, worldObj.rand, duration));
+	}
+
+	/**
+	 * Atmospheric fog density for high-pressure atmospheres. Subclasses may override this, for
+	 * example to add dust storm fog on top of the base atmosphere.
+	 */
+	@SideOnly(Side.CLIENT)
+	public float fogDensity(FogDensity event) {
+		if(!isCelestialSky()) return 0;
+
+		CelestialBody body = CelestialRegistry.getBody(worldObj);
+		CBT_Atmosphere atmosphere = CelestialState.getTrait(worldObj, body, CBT_Atmosphere.class);
+		if(atmosphere == null || atmosphere.isEmpty()) return 0;
+
+		float pressure = (float) atmosphere.getPressure();
+		if(pressure <= 2.0F) return 0;
+
+		return pressure * pressure * 0.002F;
 	}
 
 	@SideOnly(Side.CLIENT)
@@ -344,6 +366,49 @@ public abstract class WorldProviderCelestial extends WorldProviderSurface {
 		}
 
 		return sunColor;
+	}
+
+	public static int getCloudLayerCount(CBT_Atmosphere atmosphere) {
+		if(atmosphere == null || atmosphere.getPressure() < 0.5D) {
+			return 0;
+		}
+
+		if(atmosphere.getPressure() >= 5.0D) {
+			return 3;
+		}
+
+		if(atmosphere.getPressure() >= 2.5D) {
+			return 2;
+		}
+
+		return 1;
+	}
+
+	@SideOnly(Side.CLIENT)
+	public int getCloudLayerCount() {
+		CelestialBody body = CelestialRegistry.getBody(worldObj);
+		if(body == null) return 0;
+		return getCloudLayerCount(CelestialState.getTrait(worldObj, body, CBT_Atmosphere.class));
+	}
+
+	@Override
+	@SideOnly(Side.CLIENT)
+	public float getCloudHeight() {
+		if(isCelestialSky() && getCloudLayerCount() <= 0) return -99999.0F;
+		return super.getCloudHeight();
+	}
+
+	@Override
+	@SideOnly(Side.CLIENT)
+	public IRenderHandler getCloudRenderer() {
+		if(!isCelestialSky()) return super.getCloudRenderer();
+
+		// A renderer installed through setCloudRenderer temporarily takes priority over the cached one
+		IRenderHandler installed = super.getCloudRenderer();
+		if(installed != null) return installed;
+
+		if(cloudRenderer == null) cloudRenderer = new CloudProviderCelestial();
+		return cloudRenderer;
 	}
 
 	@Override

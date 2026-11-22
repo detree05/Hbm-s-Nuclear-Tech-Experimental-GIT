@@ -19,6 +19,7 @@ import com.hbm.handler.CelestialNukeShockHandler;
 import com.hbm.handler.CelestialNukeShockHandler.ShockStatus;
 import com.hbm.lib.RefStrings;
 import com.hbm.main.ModEventHandlerClient;
+import com.hbm.main.ModEventHandlerRenderer;
 import com.hbm.render.shader.Shader;
 import com.hbm.render.util.AtmosphereRenderUtil;
 import com.hbm.render.world.sky.MeteorRenderer;
@@ -149,7 +150,20 @@ public class RenderCelestialSky extends IRenderHandler {
 			skyB = anaglyphColor[2];
 		}
 
-		Vec3 planetTint = Vec3.createVectorHelper(skyR, skyG, skyB);
+		float planetR = skyR;
+		float planetG = skyG;
+		float planetB = skyB;
+
+		float fogIntensity = ModEventHandlerRenderer.lastFogDensity * 30.0F;
+		if(fogIntensity > 0.01F) {
+			Vec3 fogColor = world.getFogColor(partialTicks);
+			float fogBlend = MathHelper.clamp_float(fogIntensity, 0.0F, 1.0F);
+			planetR = (float) lerp(skyR, fogColor.xCoord, fogBlend);
+			planetG = (float) lerp(skyG, fogColor.yCoord, fogBlend);
+			planetB = (float) lerp(skyB, fogColor.zCoord, fogBlend);
+		}
+
+		Vec3 planetTint = Vec3.createVectorHelper(planetR, planetG, planetB);
 
 		GL11.glDepthMask(false);
 		GL11.glEnable(GL11.GL_FOG);
