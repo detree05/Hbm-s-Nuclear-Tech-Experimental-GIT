@@ -58,8 +58,10 @@ public class StarFieldRenderer {
 	private static final float DEEPSKY_BRIGHTNESS = 0.02F * 50.0F * (float)SkyCatalog.MAGNITUDE_LIMIT / 10.0F;
 	private static final double GLOBULAR_POPULATE_FROM = 12.0D;
 	private static final float SKYBOX_AREA = 64800.0F;
+	private static final double REBUILD_SCALE_RATIO = 1.2D;
 
 	private static int starDisplayList = -1;
+	private static double builtScale = 1.0D;
 
 	public static void render(float starVisibility, float deepskyVisibility) {
 		if(starVisibility <= 0.0001F && deepskyVisibility <= 0.0001F) return;
@@ -77,7 +79,13 @@ public class StarFieldRenderer {
 		}
 
 		if(starVisibility > 0.0001F) {
-			if(starDisplayList < 0) buildStarDisplayList();
+			double scale = SkyView.getScale();
+			double gain = SkyView.getMagnitudeGain();
+			double scaleRatio = scale / builtScale;
+			if(starDisplayList < 0 || scaleRatio < 1.0D / REBUILD_SCALE_RATIO || scaleRatio > REBUILD_SCALE_RATIO) {
+				if(starDisplayList >= 0) GLAllocation.deleteDisplayLists(starDisplayList);
+				buildStarDisplayList(scale, gain);
+			}
 
 			GL11.glDisable(GL11.GL_TEXTURE_2D);
 			GL14.glBlendColor(0.0F, 0.0F, 0.0F, starVisibility * STAR_OPACITY);
@@ -91,7 +99,7 @@ public class StarFieldRenderer {
 		if(cull) GL11.glEnable(GL11.GL_CULL_FACE);
 	}
 
-	private static void buildStarDisplayList() {
+	private static void buildStarDisplayList(double buildScale, double buildGain) {
 		starDisplayList = GLAllocation.generateDisplayLists(1);
 		GL11.glPushMatrix();
 		GL11.glNewList(starDisplayList, GL11.GL_COMPILE);
@@ -100,23 +108,25 @@ public class StarFieldRenderer {
 		tessellator.startDrawingQuads();
 
 		for(CatalogStar star : SkyCatalog.get().getStars()) {
-			addStar(tessellator, star.x, star.y, star.z, star.magnitude, star.r, star.g, star.b);
+			addStar(tessellator, star.x, star.y, star.z, star.magnitude, star.r, star.g, star.b, buildScale, buildGain);
 		}
 
 		for(DeepSkyObject object : SkyCatalog.get().getDeepSkyObjects()) {
 			if(!DeepSkyObject.TYPE_GLOBULAR.equals(object.type)) continue;
 
 			float[] color = StarColors.fromIndex(object.bvindex);
-			addStar(tessellator, object.x, object.y, object.z, object.magnitude, color[0], color[1], color[2]);
-			addGlobularMembers(tessellator, object);
+			addStar(tessellator, object.x, object.y, object.z, object.magnitude, color[0], color[1], color[2], buildScale, buildGain);
+			addGlobularMembers(tessellator, object, buildScale, buildGain);
 		}
 
 		tessellator.draw();
 		GL11.glEndList();
 		GL11.glPopMatrix();
+
+		builtScale = buildScale;
 	}
 
-	private static void addStar(Tessellator tessellator, float px, float py, float pz, float magnitude, float red, float green, float blue) {
+	private static void addStar(Tessellator tessellator, float px, float py, float pz, float magnitude, float red, float green, float blue, double buildScale, double buildGain) {
 		double dx = px;
 		double dy = py;
 		double dz = pz;
@@ -127,30 +137,10 @@ public class StarFieldRenderer {
 		dy /= length;
 		dz /= length;
 
-		double magn = magnitude;
-		if(magn < 0.0D) magn = -Math.log1p(-magn);
+		double magn = magnitude < 0.0D ? -Math.log1p(-magnitude) : magnitude;
 
-		float total = (float)Math.pow(BRIGHTNESS_POWER, -magn);
-		float lightRadius = BASE_RADIUS * (float)Math.sqrt(total);
-		float brightness = lightRadius / MINIMUM_RADIUS;
-		float capped = Math.min(brightness, 1.0F);
-		float purkinje = capped / (capped + 1.0F);
-
-		float baseR = lerp(BASE_R, red * (BASE_R + (1.0F - BASE_R) * purkinje), SATURATION);
-		float baseG = lerp(BASE_G, green * (BASE_G + (1.0F - BASE_G) * purkinje), SATURATION);
-		float baseB = lerp(BASE_B, blue * (BASE_B + (1.0F - BASE_B) * purkinje), SATURATION);
-
-		float renderR = baseR * capped;
-		float renderG = baseG * capped;
-		float renderB = baseB * capped;
-
-		if(renderR + renderG + renderB <= 0.0001F) return;
-
-		int passes = brightness > 1.0F ? Math.min(3, (int)Math.ceil(brightness)) : 1;
-		float passMultiplier = Math.min(1.0F, brightness / passes);
-		float colorR = baseR * passMultiplier;
-		float colorG = baseG * passMultiplier;
-		float colorB = baseB * passMultiplier;
+		StarAppearance appearance = starAppearance(magnitude - buildGain, red, green, blue);
+		if(appearance == null) return;
 
 		double[] basis = basis(dx, dy, dz);
 		double westX = basis[3];
@@ -172,13 +162,13 @@ public class StarFieldRenderer {
 		double vy = sin * westY + cos * southY;
 		double vz = sin * westZ + cos * southZ;
 
-		double extent = SKY_DISTANCE * MINIMUM_RADIUS / 90.0D * Math.PI / 2.0D;
+		double extent = SKY_DISTANCE * MINIMUM_RADIUS / 90.0D * Math.PI / 2.0D * buildScale;
 		double cx = dx * SKY_DISTANCE;
 		double cy = dy * SKY_DISTANCE;
 		double cz = dz * SKY_DISTANCE;
 
-		for(int pass = 0; pass < passes; pass++) {
-			tessellator.setColorOpaque_F(colorR, colorG, colorB);
+		for(int pass = 0; pass < appearance.passes; pass++) {
+			tessellator.setColorOpaque_F(appearance.red, appearance.green, appearance.blue);
 			tessellator.addVertex(cx + ux * extent - vx * extent, cy + uy * extent - vy * extent, cz + uz * extent - vz * extent);
 			tessellator.addVertex(cx + ux * extent + vx * extent, cy + uy * extent + vy * extent, cz + uz * extent + vz * extent);
 			tessellator.addVertex(cx - ux * extent + vx * extent, cy - uy * extent + vy * extent, cz - uz * extent + vz * extent);
@@ -186,7 +176,75 @@ public class StarFieldRenderer {
 		}
 	}
 
-	private static void addGlobularMembers(Tessellator tessellator, DeepSkyObject object) {
+	/**
+	 * Draws a single star-sized point at (0, SKY_DISTANCE, 0) in the current transform, so a body
+	 * that is too small to resolve can fade into the catalog stars. The quad is laid in the x/z
+	 * plane like the planet disk, and uses the same colours and passes a catalog star of the given
+	 * magnitude gets. The caller owns the additive blend function afterwards.
+	 */
+	public static void renderPoint(double magnitude, float red, float green, float blue, float alpha, double scale) {
+		StarAppearance appearance = starAppearance(magnitude, red, green, blue);
+		if(appearance == null) return;
+
+		double extent = SKY_DISTANCE * MINIMUM_RADIUS / 90.0D * Math.PI / 2.0D * scale;
+		float vertexAlpha = alpha * STAR_OPACITY;
+
+		Tessellator tessellator = Tessellator.instance;
+
+		GL11.glDisable(GL11.GL_TEXTURE_2D);
+		GL11.glEnable(GL11.GL_BLEND);
+		GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE);
+
+		for(int pass = 0; pass < appearance.passes; pass++) {
+			tessellator.startDrawingQuads();
+			tessellator.setColorRGBA_F(appearance.red, appearance.green, appearance.blue, vertexAlpha);
+			tessellator.addVertex(-extent, SKY_DISTANCE, -extent);
+			tessellator.addVertex(extent, SKY_DISTANCE, -extent);
+			tessellator.addVertex(extent, SKY_DISTANCE, extent);
+			tessellator.addVertex(-extent, SKY_DISTANCE, extent);
+			tessellator.draw();
+		}
+
+		GL11.glEnable(GL11.GL_TEXTURE_2D);
+	}
+
+	private static StarAppearance starAppearance(double magnitude, float red, float green, float blue) {
+		double effectiveMagnitude = magnitude;
+		if(effectiveMagnitude < 0.0D) effectiveMagnitude = -Math.log1p(-effectiveMagnitude);
+
+		float total = (float)Math.pow(BRIGHTNESS_POWER, -effectiveMagnitude);
+		float lightRadius = BASE_RADIUS * (float)Math.sqrt(total);
+		float brightness = lightRadius / MINIMUM_RADIUS;
+		float capped = Math.min(brightness, 1.0F);
+		float purkinje = capped / (capped + 1.0F);
+
+		float baseR = lerp(BASE_R, red * (BASE_R + (1.0F - BASE_R) * purkinje), SATURATION);
+		float baseG = lerp(BASE_G, green * (BASE_G + (1.0F - BASE_G) * purkinje), SATURATION);
+		float baseB = lerp(BASE_B, blue * (BASE_B + (1.0F - BASE_B) * purkinje), SATURATION);
+
+		if(baseR * capped + baseG * capped + baseB * capped <= 0.0001F) return null;
+
+		int passes = brightness > 1.0F ? Math.min(3, (int)Math.ceil(brightness)) : 1;
+		float passMultiplier = Math.min(1.0F, brightness / passes);
+
+		return new StarAppearance(baseR * passMultiplier, baseG * passMultiplier, baseB * passMultiplier, passes);
+	}
+
+	private static final class StarAppearance {
+		private final float red;
+		private final float green;
+		private final float blue;
+		private final int passes;
+
+		private StarAppearance(float red, float green, float blue, int passes) {
+			this.red = red;
+			this.green = green;
+			this.blue = blue;
+			this.passes = passes;
+		}
+	}
+
+	private static void addGlobularMembers(Tessellator tessellator, DeepSkyObject object, double buildScale, double buildGain) {
 		double dx = object.x;
 		double dy = object.y;
 		double dz = object.z;
@@ -225,7 +283,7 @@ public class StarFieldRenderer {
 			if(magn > SkyCatalog.MAGNITUDE_LIMIT) break;
 
 			float[] color = StarColors.fromIndex(object.bvindex + Math.abs(rand.nextGaussian() * 0.75D));
-			addStar(tessellator, (float)mx, (float)my, (float)mz, (float)magn, color[0], color[1], color[2]);
+			addStar(tessellator, (float)mx, (float)my, (float)mz, (float)magn, color[0], color[1], color[2], buildScale, buildGain);
 			starIndex++;
 		}
 	}

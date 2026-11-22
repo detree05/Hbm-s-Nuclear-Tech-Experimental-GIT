@@ -8,6 +8,7 @@ import com.hbm.dim.SolarSystem;
 import com.hbm.dim.orbit.OrbitalStation;
 import com.hbm.dim.orbit.WorldProviderOrbit;
 import com.hbm.lib.Library;
+import com.hbm.render.world.sky.SkyView;
 
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
@@ -51,6 +52,8 @@ public class RenderOrbitSky extends RenderCelestialSky {
 		CelestialBody body = frame.getBody();
 		OrbitalStation station = OrbitalStation.clientStation;
 		if(body == null || station == null || station.orbiting == null) return;
+
+		SkyView.update(partialTicks);
 
 		GL11.glDepthMask(false);
 		GL11.glDisable(GL11.GL_FOG);

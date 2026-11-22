@@ -377,7 +377,7 @@ public final class AtmosphereRenderUtil {
 		shader.setUniform1f(UNIFORM_OFFSET, offset);
 		shader.setUniform1f(UNIFORM_PATTERN_OFFSET, patternOffset);
 		shader.setUniform1i(UNIFORM_BODY_TEX, 0);
-		shader.setUniform1i(UNIFORM_USE_BODY_ALPHA_MASK, 0);
+		shader.setUniform1i(UNIFORM_USE_BODY_ALPHA_MASK, 1);
 		shader.setUniform1f(UNIFORM_ATMOSPHERE_COLOR_R, atmosphereColor[0]);
 		shader.setUniform1f(UNIFORM_ATMOSPHERE_COLOR_G, atmosphereColor[1]);
 		shader.setUniform1f(UNIFORM_ATMOSPHERE_COLOR_B, atmosphereColor[2]);
@@ -402,7 +402,7 @@ public final class AtmosphereRenderUtil {
 		shader.setUniform2f(UNIFORM_LIGHT_DIR, lightX, lightY);
 		shader.setUniform1f(UNIFORM_OFFSET, offset);
 		shader.setUniform1i(UNIFORM_BODY_TEX, 0);
-		shader.setUniform1i(UNIFORM_USE_BODY_ALPHA_MASK, 0);
+		shader.setUniform1i(UNIFORM_USE_BODY_ALPHA_MASK, 1);
 	}
 
 	public static void applyNukeShockUniforms(Shader shader, List<ShockStatus> shocks, double currentTime) {

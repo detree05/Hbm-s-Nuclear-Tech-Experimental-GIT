@@ -3,6 +3,7 @@ package com.hbm.render.world;
 import java.util.List;
 
 import org.lwjgl.opengl.GL11;
+import org.lwjgl.opengl.GL13;
 
 import com.hbm.dim.CelestialBody;
 import com.hbm.dim.CelestialState;
@@ -23,6 +24,7 @@ import com.hbm.main.ModEventHandlerRenderer;
 import com.hbm.render.shader.Shader;
 import com.hbm.render.util.AtmosphereRenderUtil;
 import com.hbm.render.world.sky.MeteorRenderer;
+import com.hbm.render.world.sky.SkyView;
 import com.hbm.render.world.sky.StarFieldRenderer;
 
 import cpw.mods.fml.relauncher.ReflectionHelper;
@@ -66,9 +68,8 @@ public class RenderCelestialSky extends IRenderHandler {
 	};
 	private static final ResourceLocation DEFAULT_CITY_MASK = new ResourceLocation(RefStrings.MODID, "textures/misc/space/default_mask.png");
 
-	// Smallest angular radius drawn as a textured disk
-	private static final double MIN_DISK_RADIUS_DEG = 0.1D;
-	private static final double MIN_SPRITE_RADIUS_DEG = 0.05D;
+	// Angular radius of a star-like point; bodies below this resolve into a point
+	private static final double POINT_RADIUS_DEG = 0.1D;
 
 	private static final Shader CRESCENT_SHADER = new Shader(new ResourceLocation(RefStrings.MODID, "shaders/crescent.frag"));
 	private static final Shader ATMOSPHERE_SHADER = new Shader(new ResourceLocation(RefStrings.MODID, "shaders/atmosphere.frag"));
@@ -114,6 +115,8 @@ public class RenderCelestialSky extends IRenderHandler {
 		SkyFrameState frame = SkyFrameState.get(world, partialTicks);
 		CelestialBody body = frame.getBody();
 		if(body == null) return;
+
+		SkyView.update(partialTicks);
 
 		CelestialBody sun = body.getStar();
 		CBT_Atmosphere atmosphere = frame.getAtmosphere();
@@ -353,9 +356,10 @@ public class RenderCelestialSky extends IRenderHandler {
 
 	/**
 	 * Draws every body except the one the camera is standing on, far to near: rings, atmosphere
-	 * glow, surface, atmosphere and crescent shaders, impact effects and tint. Every body is drawn
-	 * as a textured disk; bodies below 0.1 degrees are clamped to that size and dimmed. Sky
-	 * lighting controls how visible they are.
+	 * glow, surface, atmosphere and crescent shaders, impact effects and tint. A body whose real
+	 * disk is smaller than a point is drawn as a star-like additive point, sized with the screen via
+	 * {@link SkyView#getScale()}; the textured disk fades in once the real disk is larger than that
+	 * point. Sky lighting controls how visible they are.
 	 */
 	protected void renderCelestials(WorldClient world, Minecraft mc, SkyFrameState frame, float partialTicks, Vec3 planetTint, float visibility, float diskVisibility) {
 		Tessellator tessellator = Tessellator.instance;
@@ -367,10 +371,14 @@ public class RenderCelestialSky extends IRenderHandler {
 		CelestialBody orbiting = getOrbitedBody(frame);
 		double sunInclination = getSunInclination(frame);
 
+		double scale = SkyView.getScale();
+		double gain = SkyView.getMagnitudeGain();
+		double floor = POINT_RADIUS_DEG * scale;
+
 		for(AstroMetric metric : frame.getMetrics()) {
 			// Ignore the observer itself, impossible magnitudes and anything far too faint
 			if(metric.distance == 0 || metric.body == null) continue;
-			if(!Double.isFinite(metric.magnitude) || metric.magnitude > 20.0D) continue;
+			if(!Double.isFinite(metric.magnitude) || metric.magnitude - gain > 20.0D) continue;
 
 			CelestialBody body = metric.body;
 			boolean orbitingThis = body == orbiting;
@@ -379,8 +387,14 @@ public class RenderCelestialSky extends IRenderHandler {
 			float axialTilt = orbitingThis ? 0.0F : (float) body.axialTilt;
 			double size = MathHelper.clamp_double(metric.apparentSize, 0, maxSize);
 			double radiusDeg = Math.toDegrees(Math.atan(size / SolarSystem.SKY_DISTANCE));
-			double mPrime = metric.magnitude < 0.0D ? -Math.log1p(-metric.magnitude) : metric.magnitude;
-			double lightRadiusDeg = 0.3D * Math.sqrt(Math.pow(3.0D, -mPrime));
+
+			// 0 at half the point radius, 1 once the real disk has reached the point radius
+			double resolve = MathHelper.clamp_double((radiusDeg / floor - 0.5D) / 0.5D, 0.0D, 1.0D);
+
+			double lightRadiusDeg = lightRadius(metric.magnitude);
+			double x = 0.5D * Math.cbrt(lightRadiusDeg / Math.max(radiusDeg, POINT_RADIUS_DEG));
+			double diskBright = Math.min(1.0D, 2.0D * x / (x + 1.0D));
+			float bodyVisibility = (float) (visibility * diskVisibility * diskBright * resolve);
 
 			GL11.glPushMatrix();
 			{
@@ -388,72 +402,82 @@ public class RenderCelestialSky extends IRenderHandler {
 				GL11.glRotated(metric.inclination, 0.0, 0.0, 1.0);
 				GL11.glRotatef(axialTilt + 90.0F, 0.0F, 1.0F, 0.0F);
 
-				calculateLightDirection(metric.angle, metric.inclination, axialTilt + 90.0F, sunInclination, lightDirection);
-				// 3D phase angle, 0 full .. 1 new; the drawn sun only gives the orientation of the lit limb
-				float phase = (float) metric.phaseObscure;
+				if(resolve > 0.0D) {
+					calculateLightDirection(metric.angle, metric.inclination, axialTilt + 90.0F, sunInclination, lightDirection);
+					// 3D phase angle, 0 full .. 1 new; the drawn sun only gives the orientation of the lit limb
+					float phase = (float) metric.phaseObscure;
 
-				double spriteRadiusDeg = MathHelper.clamp_double(lightRadiusDeg, MIN_SPRITE_RADIUS_DEG, MIN_DISK_RADIUS_DEG);
-				double drawRadiusDeg = Math.max(radiusDeg, spriteRadiusDeg);
-				double drawSize = SolarSystem.SKY_DISTANCE * Math.tan(Math.toRadians(drawRadiusDeg));
-				double r = drawRadiusDeg;
-				double x = 0.5D * Math.cbrt(lightRadiusDeg / r);
-				double diskBright = Math.min(1.0D, 2.0D * x / (x + 1.0D));
-				if(radiusDeg < spriteRadiusDeg) {
-					double faint = MathHelper.clamp_double(lightRadiusDeg / spriteRadiusDeg, 0.0D, 1.0D);
-					diskBright *= lerp(faint, 1.0D, radiusDeg / spriteRadiusDeg);
+					// A body's traits are fetched once and reused by every pass for this body
+					CBT_Atmosphere atmosphere = CelestialState.getTrait(world, body, CBT_Atmosphere.class);
+					CBT_Impact impact = CelestialState.getTrait(world, body, CBT_Impact.class);
+					CBT_Lights light = CelestialState.getTrait(world, body, CBT_Lights.class);
+					CBT_Weather weather = CelestialState.getTrait(world, body, CBT_Weather.class);
+					List<ShockStatus> nukeShocks = CelestialNukeShockHandler.getClientShocks(body);
+					double shockTime = world.getTotalWorldTime() + partialTicks;
+
+					double drawSize = SolarSystem.SKY_DISTANCE * Math.tan(Math.toRadians(radiusDeg));
+
+					// Back half of the ring, obscured by the body
+					if(body.hasRings) renderRings(tessellator, mc, body, metric, drawSize, true, bodyVisibility);
+
+					renderAtmosphereGlow(tessellator, body, atmosphere, drawSize, bodyVisibility);
+
+					double shadow = metric.inShadow;
+					// Always blend so the texture's transparent pixels stay transparent
+					GL11.glEnable(GL11.GL_BLEND);
+					OpenGlHelper.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
+					GL11.glColor4f((float) ((1.0D - 0.5D * shadow) * resolve), (float) ((1.0D - 0.75D * shadow) * resolve), (float) ((1.0D - 0.875D * shadow) * resolve), 1.0F);
+					mc.renderEngine.bindTexture(body.texture);
+					drawPlanetQuad(tessellator, drawSize, uvOffset);
+
+					double impactTime = impact != null ? (world.getTotalWorldTime() - impact.time) + partialTicks : 0.0D;
+
+					float stormDarkness = AtmosphereRenderUtil.getCloudStormDarkness(weather, weatherTime);
+					renderAtmosphereSurface(tessellator, body, atmosphere, uvOffset, patternOffset, drawSize, atmosphereTime, impact != null ? (float) impactTime : -1.0F, stormDarkness, nukeShocks, shockTime);
+					renderCrescentShadow(tessellator, phase, lightDirection[0], lightDirection[1], uvOffset, drawSize);
+
+					// Additive city lights must fade with the daytime sky like the disk does
+					float lightsVisibility = (float) (visibility * diskVisibility * resolve);
+					int lightIntensity = light != null && impactTime < 40 ? MathHelper.clamp_int(light.getIntensity(), 0, CITYLIGHTS.length - 1) : 0;
+					int activeBlackouts = Math.min((int) (impactTime / 8), 5);
+
+					renderAtmosphereEmissive(tessellator, mc, body, atmosphere, phase, lightDirection[0], lightDirection[1], uvOffset, patternOffset, drawSize, atmosphereTime, impact != null ? (float) impactTime : -1.0F, lightIntensity, activeBlackouts, nukeShocks, shockTime, lightsVisibility);
+					renderNightLights(tessellator, mc, body, atmosphere, phase, lightDirection[0], lightDirection[1], uvOffset, patternOffset, drawSize, atmosphereTime, impact != null ? (float) impactTime : -1.0F, lightIntensity, activeBlackouts, nukeShocks, shockTime, lightsVisibility);
+
+					float lightningStrength = AtmosphereRenderUtil.getCloudLightningStrength(body, atmosphere, weather, weatherTime);
+					renderLightning(tessellator, mc, body, atmosphere, phase, lightDirection[0], lightDirection[1], uvOffset, patternOffset, drawSize, atmosphereTime, impact != null ? (float) impactTime : -1.0F, lightningStrength, nukeShocks, shockTime, lightsVisibility);
+
+					OpenGlHelper.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ONE, GL11.GL_ZERO);
+
+					if(impact != null) renderImpact(tessellator, mc, drawSize, impactTime);
+
+					// Blend the body with the sky/atmosphere on top; RGB from the tint, alpha masked by the body texture
+					GL11.glColor4d(planetTint.xCoord, planetTint.yCoord, planetTint.zCoord, 1.0D - bodyVisibility);
+					GL11.glEnable(GL11.GL_TEXTURE_2D);
+					mc.renderEngine.bindTexture(body.texture);
+					GL11.glTexEnvi(GL11.GL_TEXTURE_ENV, GL11.GL_TEXTURE_ENV_MODE, GL13.GL_COMBINE);
+					GL11.glTexEnvi(GL11.GL_TEXTURE_ENV, GL13.GL_COMBINE_RGB, GL11.GL_REPLACE);
+					GL11.glTexEnvi(GL11.GL_TEXTURE_ENV, GL13.GL_SOURCE0_RGB, GL13.GL_PRIMARY_COLOR);
+					GL11.glTexEnvi(GL11.GL_TEXTURE_ENV, GL13.GL_COMBINE_ALPHA, GL11.GL_MODULATE);
+					GL11.glTexEnvi(GL11.GL_TEXTURE_ENV, GL13.GL_SOURCE0_ALPHA, GL11.GL_TEXTURE);
+					GL11.glTexEnvi(GL11.GL_TEXTURE_ENV, GL13.GL_SOURCE1_ALPHA, GL13.GL_PRIMARY_COLOR);
+					drawPlanetQuad(tessellator, drawSize, uvOffset);
+					GL11.glTexEnvi(GL11.GL_TEXTURE_ENV, GL11.GL_TEXTURE_ENV_MODE, GL11.GL_MODULATE);
+					GL11.glDisable(GL11.GL_TEXTURE_2D);
+
+					// Front half of the ring, unobscured
+					if(body.hasRings) renderRings(tessellator, mc, body, metric, drawSize, false, bodyVisibility);
+
+					renderNukeShockOverlay(tessellator, drawSize, phase, lightDirection[0], lightDirection[1], nukeShocks, shockTime);
 				}
-				float bodyVisibility = (float) (visibility * diskVisibility * diskBright);
 
-				// A body's traits are fetched once and reused by every pass for this body
-				CBT_Atmosphere atmosphere = CelestialState.getTrait(world, body, CBT_Atmosphere.class);
-				CBT_Impact impact = CelestialState.getTrait(world, body, CBT_Impact.class);
-				CBT_Lights light = CelestialState.getTrait(world, body, CBT_Lights.class);
-				CBT_Weather weather = CelestialState.getTrait(world, body, CBT_Weather.class);
-				List<ShockStatus> nukeShocks = CelestialNukeShockHandler.getClientShocks(body);
-				double shockTime = world.getTotalWorldTime() + partialTicks;
-
-				// Back half of the ring, obscured by the body
-				if(body.hasRings) renderRings(tessellator, mc, body, metric, drawSize, true, bodyVisibility);
-
-				renderAtmosphereGlow(tessellator, body, atmosphere, drawSize, bodyVisibility);
-
-				double shadow = metric.inShadow;
-				GL11.glDisable(GL11.GL_BLEND);
-				GL11.glColor4f((float) (1.0D - 0.5D * shadow), (float) (1.0D - 0.75D * shadow), (float) (1.0D - 0.875D * shadow), visibility);
-				mc.renderEngine.bindTexture(body.texture);
-				drawPlanetQuad(tessellator, drawSize, uvOffset);
-
-				double impactTime = impact != null ? (world.getTotalWorldTime() - impact.time) + partialTicks : 0.0D;
-
-				float stormDarkness = AtmosphereRenderUtil.getCloudStormDarkness(weather, weatherTime);
-				renderAtmosphereSurface(tessellator, body, atmosphere, uvOffset, patternOffset, drawSize, atmosphereTime, impact != null ? (float) impactTime : -1.0F, stormDarkness, nukeShocks, shockTime);
-				renderCrescentShadow(tessellator, phase, lightDirection[0], lightDirection[1], uvOffset, drawSize);
-
-				// Additive city lights must fade with the daytime sky like the disk does
-				float lightsVisibility = visibility * diskVisibility;
-				int lightIntensity = light != null && impactTime < 40 ? MathHelper.clamp_int(light.getIntensity(), 0, CITYLIGHTS.length - 1) : 0;
-				int activeBlackouts = Math.min((int) (impactTime / 8), 5);
-
-				renderAtmosphereEmissive(tessellator, mc, body, atmosphere, phase, lightDirection[0], lightDirection[1], uvOffset, patternOffset, drawSize, atmosphereTime, impact != null ? (float) impactTime : -1.0F, lightIntensity, activeBlackouts, nukeShocks, shockTime, lightsVisibility);
-				renderNightLights(tessellator, mc, body, atmosphere, phase, lightDirection[0], lightDirection[1], uvOffset, patternOffset, drawSize, atmosphereTime, impact != null ? (float) impactTime : -1.0F, lightIntensity, activeBlackouts, nukeShocks, shockTime, lightsVisibility);
-
-				float lightningStrength = AtmosphereRenderUtil.getCloudLightningStrength(body, atmosphere, weather, weatherTime);
-				renderLightning(tessellator, mc, body, atmosphere, phase, lightDirection[0], lightDirection[1], uvOffset, patternOffset, drawSize, atmosphereTime, impact != null ? (float) impactTime : -1.0F, lightningStrength, nukeShocks, shockTime, lightsVisibility);
-
-				OpenGlHelper.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ONE, GL11.GL_ZERO);
-
-				if(impact != null) renderImpact(tessellator, mc, drawSize, impactTime);
-
-				// Blend the body with the sky/atmosphere on top
-				GL11.glDisable(GL11.GL_TEXTURE_2D);
-				GL11.glColor4d(planetTint.xCoord, planetTint.yCoord, planetTint.zCoord, 1.0D - bodyVisibility);
-				drawPlanetQuad(tessellator, drawSize);
-				GL11.glEnable(GL11.GL_TEXTURE_2D);
-
-				// Front half of the ring, unobscured
-				if(body.hasRings) renderRings(tessellator, mc, body, metric, drawSize, false, bodyVisibility);
-
-				renderNukeShockOverlay(tessellator, drawSize, phase, lightDirection[0], lightDirection[1], nukeShocks, shockTime);
+				// An unresolved body is just a star-like point at its sky position; drawn after the
+				// body's disk passes so the now-opaque disk cannot cover it
+				if(resolve < 1.0D) {
+					StarFieldRenderer.renderPoint(metric.magnitude - gain, body.color[0], body.color[1], body.color[2], (float) ((1.0D - resolve) * visibility * diskVisibility), scale);
+					// The remaining passes expect the additive blend function
+					OpenGlHelper.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ONE, GL11.GL_ZERO);
+				}
 			}
 			GL11.glPopMatrix();
 		}
@@ -499,6 +523,12 @@ public class RenderCelestialSky extends IRenderHandler {
 			out[0] = (float) (x / length);
 			out[1] = (float) (z / length);
 		}
+	}
+
+	// Apparent light radius of a body at the given magnitude, as seen by the naked eye
+	private static double lightRadius(double magnitude) {
+		double mPrime = magnitude < 0.0D ? -Math.log1p(-magnitude) : magnitude;
+		return 0.3D * Math.sqrt(Math.pow(3.0D, -mPrime));
 	}
 
 	private static double lerp(double from, double to, double t) {
@@ -647,15 +677,17 @@ public class RenderCelestialSky extends IRenderHandler {
 		ATMOSPHERE_EMISSIVE_SHADER.setUniform1f("impactTime", impactTime);
 		ATMOSPHERE_EMISSIVE_SHADER.setUniform1f("visibility", visibility);
 		AtmosphereRenderUtil.applyNukeShockUniforms(ATMOSPHERE_EMISSIVE_SHADER, nukeShocks, shockTime);
-		ATMOSPHERE_EMISSIVE_SHADER.setUniform1i("bodyTex", 0);
+		ATMOSPHERE_EMISSIVE_SHADER.setUniform1i("bodyTex", 2);
 		ATMOSPHERE_EMISSIVE_SHADER.setUniform1i("lights", 0);
 		ATMOSPHERE_EMISSIVE_SHADER.setUniform1i("cityMask", 1);
 		ATMOSPHERE_EMISSIVE_SHADER.setUniform1i("blackouts", activeBlackouts);
-		ATMOSPHERE_EMISSIVE_SHADER.setUniform1i("useBodyAlphaMask", 0);
+		ATMOSPHERE_EMISSIVE_SHADER.setUniform1i("useBodyAlphaMask", 1);
 
 		mc.renderEngine.bindTexture(CITYLIGHTS[lightIntensity]);
 		OpenGlHelper.setActiveTexture(OpenGlHelper.lightmapTexUnit);
 		mc.renderEngine.bindTexture(body.cityMask != null ? body.cityMask : DEFAULT_CITY_MASK);
+		OpenGlHelper.setActiveTexture(GL13.GL_TEXTURE2);
+		mc.renderEngine.bindTexture(body.texture);
 		OpenGlHelper.setActiveTexture(OpenGlHelper.defaultTexUnit);
 
 		drawPlanetQuad(tessellator, size);
@@ -684,15 +716,17 @@ public class RenderCelestialSky extends IRenderHandler {
 		NIGHT_LIGHTS_SHADER.setUniform1f("impactTime", impactTime);
 		NIGHT_LIGHTS_SHADER.setUniform1f("visibility", visibility);
 		AtmosphereRenderUtil.applyNukeShockUniforms(NIGHT_LIGHTS_SHADER, nukeShocks, shockTime);
-		NIGHT_LIGHTS_SHADER.setUniform1i("bodyTex", 0);
+		NIGHT_LIGHTS_SHADER.setUniform1i("bodyTex", 2);
 		NIGHT_LIGHTS_SHADER.setUniform1i("lights", 0);
 		NIGHT_LIGHTS_SHADER.setUniform1i("cityMask", 1);
 		NIGHT_LIGHTS_SHADER.setUniform1i("blackouts", activeBlackouts);
-		NIGHT_LIGHTS_SHADER.setUniform1i("useBodyAlphaMask", 0);
+		NIGHT_LIGHTS_SHADER.setUniform1i("useBodyAlphaMask", 1);
 
 		mc.renderEngine.bindTexture(CITYLIGHTS[lightIntensity]);
 		OpenGlHelper.setActiveTexture(OpenGlHelper.lightmapTexUnit);
 		mc.renderEngine.bindTexture(body.cityMask != null ? body.cityMask : DEFAULT_CITY_MASK);
+		OpenGlHelper.setActiveTexture(GL13.GL_TEXTURE2);
+		mc.renderEngine.bindTexture(body.texture);
 		OpenGlHelper.setActiveTexture(OpenGlHelper.defaultTexUnit);
 
 		drawPlanetQuad(tessellator, size);
@@ -720,7 +754,7 @@ public class RenderCelestialSky extends IRenderHandler {
 		LIGHTNING_SHADER.setUniform1f("patternOffset", (float) patternOffset);
 		LIGHTNING_SHADER.setUniform1i("bodyTex", 0);
 		LIGHTNING_SHADER.setUniform1i("cityMask", 1);
-		LIGHTNING_SHADER.setUniform1i("useBodyAlphaMask", 0);
+		LIGHTNING_SHADER.setUniform1i("useBodyAlphaMask", 1);
 		LIGHTNING_SHADER.setUniform1f("cloudTintStrength", AtmosphereRenderUtil.getBodyCloudTintStrength(body, atmosphere));
 		LIGHTNING_SHADER.setUniform1f(AtmosphereRenderUtil.UNIFORM_CLOUD_LIGHTNING_STRENGTH, lightningStrength);
 		LIGHTNING_SHADER.setUniform1f("atmosphereAlpha", atmosphereAlpha);
