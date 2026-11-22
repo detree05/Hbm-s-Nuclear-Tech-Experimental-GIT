@@ -59,6 +59,7 @@ import com.hbm.render.util.RenderScreenOverlay;
 import com.hbm.render.util.SoyuzPronter;
 import com.hbm.render.world.RenderNTMSkyboxChainloader;
 import com.hbm.render.world.RenderNTMSkyboxImpact;
+import com.hbm.sound.AudioDynamic;
 import com.hbm.sound.AudioWrapper;
 import com.hbm.sound.MovingSoundChopper;
 import com.hbm.sound.MovingSoundChopperMine;
@@ -80,6 +81,7 @@ import cpw.mods.fml.client.FMLClientHandler;
 import cpw.mods.fml.common.FMLCommonHandler;
 import cpw.mods.fml.common.Loader;
 import cpw.mods.fml.common.eventhandler.EventPriority;
+import cpw.mods.fml.common.eventhandler.Event.Result;
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 import cpw.mods.fml.common.gameevent.TickEvent;
 import cpw.mods.fml.common.gameevent.TickEvent.ClientTickEvent;
@@ -91,6 +93,11 @@ import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
 import net.minecraft.block.Block;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.audio.ISound;
+import net.minecraft.client.audio.SoundCategory;
+import net.minecraft.client.audio.SoundEventAccessorComposite;
+import net.minecraft.client.audio.SoundHandler;
+import net.minecraft.client.audio.SoundManager;
 import net.minecraft.client.entity.AbstractClientPlayer;
 import net.minecraft.client.entity.EntityClientPlayerMP;
 import net.minecraft.client.gui.GuiMainMenu;
@@ -728,6 +735,44 @@ public class ModEventHandlerClient {
 		}
 	}
 
+	private static boolean isVacuumMuted(EntityPlayer player) {
+		return ClientConfig.AUDIO_MUTE_IN_VACUUM.get() && player != null
+				&& HbmLivingProps.getPressure(player) < 0.05F
+				&& !ItemModHeadset.hasHeadset(player);
+	}
+
+	private static boolean isVacuumMutable(ISound sound, SoundCategory category) {
+		if(sound == null) return false;
+		if(category == SoundCategory.MUSIC) return false;
+		return sound.getAttenuationType() != ISound.AttenuationType.NONE || sound instanceof AudioDynamic;
+	}
+
+	@SuppressWarnings("unchecked")
+	private static void stopVacuumMutableSounds(Minecraft mc) {
+		if(mc == null) return;
+		try {
+			SoundManager sndManager = ReflectionHelper.getPrivateValue(SoundHandler.class, mc.getSoundHandler(), "sndManager", "field_147694_f");
+			if(sndManager == null) return;
+			Map<String, ISound> playingSounds = ReflectionHelper.getPrivateValue(SoundManager.class, sndManager, "playingSounds", "field_148629_h");
+			if(playingSounds == null) return;
+
+			for(ISound sound : new ArrayList<ISound>(playingSounds.values())) {
+				if(sound == null) continue;
+				SoundCategory category = null;
+				try {
+					SoundEventAccessorComposite accessor = mc.getSoundHandler().getSound(sound.getPositionedSoundLocation());
+					if(accessor != null) category = accessor.getSoundCategory();
+				} catch(Exception ex) { }
+				if(isVacuumMutable(sound, category)) mc.getSoundHandler().stopSound(sound);
+			}
+		} catch(Exception ex) {
+			if(!vacuumSoundReflectionFailed) {
+				vacuumSoundReflectionFailed = true;
+				if(MainRegistry.logger != null) MainRegistry.logger.error("Failed to stop sounds muted by vacuum", ex);
+			}
+		}
+	}
+
 	@Spaghetti("please get this shit out of my face")
 	@SubscribeEvent
 	public void onPlaySound(PlaySoundEvent17 e) {
@@ -735,6 +780,17 @@ public class ModEventHandlerClient {
 		Minecraft mc = Minecraft.getMinecraft();
 		ResourceLocation r = e.sound.getPositionedSoundLocation();
 		WorldClient wc = mc.theWorld;
+
+		// Sound doesn't propagate through a vacuum. When there's near-zero gas at the player's position,
+		// mute everything EXCEPT background music and non-positional UI sounds (GUI clicks/HUD, which the mod
+		// plays with AttenuationType.NONE). Everything positioned - footsteps, potion smashes, machines, music discs - is muted.
+		EntityPlayer thePlayer = mc.thePlayer;
+		if(isVacuumMuted(thePlayer) && isVacuumMutable(e.sound, e.category)) {
+
+			e.setResult(Result.DENY);
+			e.result = null;
+			return;
+		}
 
 		//Alright, alright, I give the fuck up, you've wasted my time enough with this bullshit. You win.
 		//A winner is you.
@@ -1213,6 +1269,8 @@ public class ModEventHandlerClient {
 	public static long lastLoadScreenReplacement = 0L;
 	public static int loadingScreenReplacementRetry = 0;
 	private static AudioWrapper shipHum;
+	private boolean wasVacuumMuted = false;
+	private static boolean vacuumSoundReflectionFailed = false;
 
 	@SideOnly(Side.CLIENT)
 	@SubscribeEvent(priority = EventPriority.LOWEST)
@@ -1310,6 +1368,18 @@ public class ModEventHandlerClient {
 			} else if(shipHum != null) {
 				shipHum.stopSound();
 				shipHum = null;
+			}
+		}
+
+		if(event.phase == Phase.START) {
+			EntityPlayer vacuumPlayer = mc.thePlayer;
+
+			if(vacuumPlayer == null || mc.theWorld == null) {
+				wasVacuumMuted = false;
+			} else {
+				boolean vacuumMuted = isVacuumMuted(vacuumPlayer);
+				if(vacuumMuted && !wasVacuumMuted) stopVacuumMutableSounds(mc);
+				wasVacuumMuted = vacuumMuted;
 			}
 		}
 		// ???
