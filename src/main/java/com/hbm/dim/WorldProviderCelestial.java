@@ -1,0 +1,257 @@
+package com.hbm.dim;
+
+import com.hbm.dim.trait.CBT_Atmosphere;
+import com.hbm.dim.trait.CBT_Atmosphere.FluidEntry;
+import com.hbm.render.world.RenderCelestialSky;
+
+import cpw.mods.fml.relauncher.Side;
+import cpw.mods.fml.relauncher.SideOnly;
+import net.minecraft.client.Minecraft;
+import net.minecraft.entity.Entity;
+import net.minecraft.util.MathHelper;
+import net.minecraft.util.Vec3;
+import net.minecraft.world.WorldProviderSurface;
+import net.minecraftforge.client.IRenderHandler;
+
+/**
+ * Base world provider for celestial bodies.
+ *
+ * <p>Only the client-side sky logic is ported here. Impact dust and fire are layered on by
+ * {@link com.hbm.world.WorldProviderNTM}. Worlds with no registered body fall back to the
+ * vanilla overworld sky.</p>
+ */
+public abstract class WorldProviderCelestial extends WorldProviderSurface {
+
+	@SideOnly(Side.CLIENT)
+	private IRenderHandler celestialRenderer;
+
+	/** Whether the celestial sky replaces the vanilla one in this world. */
+	protected boolean isCelestialSky() {
+		return CelestialRegistry.getBody(worldObj) != null;
+	}
+
+	@Override
+	@SideOnly(Side.CLIENT)
+	public Vec3 getSkyColor(Entity camera, float partialTicks) {
+		if(!isCelestialSky()) return super.getSkyColor(camera, partialTicks);
+
+		SkyFrameState frame = SkyFrameState.get(worldObj, partialTicks);
+		CBT_Atmosphere atmosphere = frame.getAtmosphere();
+
+		// The cold hard vacuum of space
+		if(atmosphere == null || atmosphere.isEmpty()) return Vec3.createVectorHelper(0, 0, 0);
+
+		// Use the provider's plain factor, not a subclass override that already applies dust
+		float sun = super.getSunBrightnessFactor(1.0F);
+		float pressureFactor = MathHelper.clamp_float((float)atmosphere.getPressure(), 0.0F, 1.0F);
+		// Neutral gases keep the vanilla sky (biome blend, rain and thunder darkening)
+		float neutralShare = AtmosphereColors.getNeutralShare(frame.getBody(), atmosphere);
+		float[] tint = AtmosphereColors.getAtmosphereTint(frame.getBody(), atmosphere);
+
+		Vec3 color = Vec3.createVectorHelper(tint[0] * sun, tint[1] * sun, tint[2] * sun);
+
+		if(neutralShare > 0.0F) {
+			Vec3 earth = super.getSkyColor(camera, partialTicks);
+			color.xCoord += earth.xCoord * neutralShare;
+			color.yCoord += earth.yCoord * neutralShare;
+			color.zCoord += earth.zCoord * neutralShare;
+		}
+
+		color.xCoord *= pressureFactor;
+		color.yCoord *= pressureFactor;
+		color.zCoord *= pressureFactor;
+
+		double eclipseAmount = frame.getEclipseAmount();
+		if(eclipseAmount > 0) {
+			color.xCoord *= 1 - eclipseAmount * 0.6D;
+			color.yCoord *= 1 - eclipseAmount * 0.6D;
+			color.zCoord *= 1 - eclipseAmount * 0.5D;
+		}
+
+		return color;
+	}
+
+	@Override
+	@SideOnly(Side.CLIENT)
+	public Vec3 getFogColor(float solarAngle, float partialTicks) {
+		if(!isCelestialSky()) return super.getFogColor(solarAngle, partialTicks);
+
+		SkyFrameState frame = SkyFrameState.get(worldObj, partialTicks);
+		CBT_Atmosphere atmosphere = frame.getAtmosphere();
+
+		// The cold hard vacuum of space
+		if(atmosphere == null || atmosphere.isEmpty()) return Vec3.createVectorHelper(0, 0, 0);
+
+		float sun = MathHelper.clamp_float(MathHelper.cos(solarAngle * (float)Math.PI * 2.0F) * 2.0F + 0.5F, 0.0F, 1.0F);
+		double totalPressure = atmosphere.getPressure();
+		float neutralShare = AtmosphereColors.getNeutralShare(frame.getBody(), atmosphere);
+		float[] tint = AtmosphereColors.getAtmosphereTint(frame.getBody(), atmosphere);
+
+		Vec3 color = Vec3.createVectorHelper(tint[0] * sun, tint[1] * sun, tint[2] * sun);
+
+		// Neutral gases keep the vanilla fog, the tinting gases only replace their own share of it
+		if(neutralShare > 0.0F) {
+			Vec3 earth = super.getFogColor(solarAngle, partialTicks);
+			color.xCoord += earth.xCoord * neutralShare;
+			color.yCoord += earth.yCoord * neutralShare;
+			color.zCoord += earth.zCoord * neutralShare;
+		}
+
+		// Add minimum fog colour, for night-time glow. The vanilla fog the neutral gases bring already has its own night floor
+		float nightDensity = MathHelper.clamp_float((float)totalPressure, 0.0F, 1.0F) * (1.0F - neutralShare);
+		color.xCoord += 0.06F * nightDensity;
+		color.yCoord += 0.06F * nightDensity;
+		color.zCoord += 0.09F * nightDensity;
+
+		// Fog intensity remains high to simulate a thin looking atmosphere on low pressure planets
+		float pressureFactor = MathHelper.clamp_float((float)totalPressure * 10.0F, 0.0F, 1.0F);
+		color.xCoord *= pressureFactor;
+		color.yCoord *= pressureFactor;
+		color.zCoord *= pressureFactor;
+
+		Entity view = Minecraft.getMinecraft().renderViewEntity;
+		if(view != null && view.posY > 600) {
+			double curvature = MathHelper.clamp_float((1000.0F - (float)view.posY) / 400.0F, 0.0F, 1.0F);
+			color.xCoord *= curvature;
+			color.yCoord *= curvature;
+			color.zCoord *= curvature;
+		}
+
+		double eclipseAmount = frame.getEclipseAmount();
+		if(eclipseAmount > 0) {
+			color.xCoord *= 1 - eclipseAmount * 0.3D;
+			color.yCoord *= 1 - eclipseAmount * 0.3D;
+			color.zCoord *= 1 - eclipseAmount * 0.3D;
+
+			float[] sunsetFog = calcSunriseSunsetColors(0.25F, 0.0F);
+			if(sunsetFog != null) {
+				double sunsetAmount = MathHelper.clamp_double(eclipseAmount * 0.5D - (1 - sun), 0.0D, 1.0D);
+				color.xCoord = color.xCoord * (1.0F - sunsetAmount) + sunsetFog[0] * sunsetAmount;
+				color.yCoord = color.yCoord * (1.0F - sunsetAmount) + sunsetFog[1] * sunsetAmount;
+				color.zCoord = color.zCoord * (1.0F - sunsetAmount) + sunsetFog[2] * sunsetAmount;
+			}
+		}
+
+		return color;
+	}
+
+	@Override
+	@SideOnly(Side.CLIENT)
+	public float[] calcSunriseSunsetColors(float solarAngle, float partialTicks) {
+		if(!isCelestialSky()) return super.calcSunriseSunsetColors(solarAngle, partialTicks);
+
+		CelestialBody body = CelestialRegistry.getBody(worldObj);
+		CBT_Atmosphere atmosphere = CelestialState.getTrait(worldObj, body, CBT_Atmosphere.class);
+		if(atmosphere == null || atmosphere.getPressure() < 0.05F) return null;
+
+		float[] colors = super.calcSunriseSunsetColors(solarAngle, partialTicks);
+		if(colors == null) return null;
+
+		AtmosphereColors.SunsetStyle sunsetStyle = AtmosphereColors.getSunsetStyle(atmosphere);
+
+		switch(sunsetStyle) {
+		case MARS:
+			// Mars IRL has inverted blue sunsets, which look cool as
+			float redBlue = colors[0];
+			colors[0] = colors[2];
+			colors[2] = redBlue;
+			break;
+		case EVE:
+			float f2 = 0.4F;
+			float f3 = MathHelper.cos(solarAngle * (float)Math.PI * 2.0F) - 0.0F;
+			float f4 = -0.0F;
+
+			if(f3 >= f4 - f2 && f3 <= f4 + f2) {
+				float f5 = (f3 - f4) / f2 * 0.5F + 0.5F;
+				float f6 = 1.0F - (1.0F - MathHelper.sin(f5 * (float)Math.PI)) * 0.99F;
+				f6 *= f6;
+				colors[0] = f5 * 0.01F;
+				colors[1] = f5 * f5 * 0.9F + 0.3F;
+				colors[2] = f5 * f5;
+				colors[3] = f6;
+			}
+			break;
+		case MAGENTA:
+			float greenBlue = colors[1];
+			colors[1] = colors[2];
+			colors[2] = greenBlue;
+			break;
+		default:
+			break;
+		}
+
+		return colors;
+	}
+
+	@Override
+	@SideOnly(Side.CLIENT)
+	public float getStarBrightness(float partialTicks) {
+		CelestialBody body = CelestialRegistry.getBody(worldObj);
+		if(body == null) return super.getStarBrightness(partialTicks);
+
+		// Stars become visible during the day beyond the orbit of Duna
+		// and are fully visible during the day beyond the orbit of Jool
+		float distanceStart = 20_000_000.0F;
+		float distanceEnd = 80_000_000.0F;
+
+		float semiMajorAxisKm = (float)body.getPlanet().semiMajorAxisKm;
+		float distanceFactor = MathHelper.clamp_float((semiMajorAxisKm - distanceStart) / (distanceEnd - distanceStart), 0.0F, 1.0F);
+
+		float starBrightness = super.getStarBrightness(partialTicks);
+
+		return MathHelper.clamp_float(starBrightness, distanceFactor, 1.0F);
+	}
+
+	@Override
+	@SideOnly(Side.CLIENT)
+	public float getSunBrightness(float partialTicks) {
+		CelestialBody body = CelestialRegistry.getBody(worldObj);
+		if(body == null) return super.getSunBrightness(partialTicks);
+
+		SkyFrameState frame = SkyFrameState.get(worldObj, partialTicks);
+		CBT_Atmosphere atmosphere = frame.getAtmosphere();
+
+		float sunBrightness = super.getSunBrightness(partialTicks);
+		sunBrightness *= 1 - frame.getEclipseAmount() * 0.6D;
+
+		if(atmosphere == null) return sunBrightness;
+
+		return sunBrightness * MathHelper.clamp_float(1.0F - ((float)atmosphere.getPressure() - 1.5F) * 0.2F, 0.25F, 1.0F);
+	}
+
+	@SideOnly(Side.CLIENT)
+	public float[] getSunColor() {
+		CelestialBody body = CelestialRegistry.getBody(worldObj);
+		if(body == null) return new float[] { 1.0F, 1.0F, 1.0F };
+
+		CBT_Atmosphere atmosphere = CelestialState.getTrait(worldObj, body, CBT_Atmosphere.class);
+		if(atmosphere == null) return new float[] { 1.0F, 1.0F, 1.0F };
+
+		float[] sunColor = { 1.0F, 1.0F, 1.0F };
+
+		// Chlorines and similar gases all redden the sun by absorbing blue and green
+		for(FluidEntry entry : atmosphere.fluids) {
+			if(AtmosphereColors.reddensSun(entry.fluid)) {
+				float absorption = MathHelper.clamp_float(1.0F - (float)entry.pressure * 0.5F, 0.0F, 1.0F);
+				sunColor[1] *= absorption;
+				sunColor[2] *= absorption;
+			}
+		}
+
+		return sunColor;
+	}
+
+	@Override
+	@SideOnly(Side.CLIENT)
+	public IRenderHandler getSkyRenderer() {
+		if(!isCelestialSky()) return super.getSkyRenderer();
+
+		// A renderer installed through setSkyRenderer (e.g. the Tom impact dust/fire takeover)
+		// temporarily takes priority over the cached celestial renderer
+		IRenderHandler installed = super.getSkyRenderer();
+		if(installed != null) return installed;
+
+		if(celestialRenderer == null) celestialRenderer = new RenderCelestialSky();
+		return celestialRenderer;
+	}
+}

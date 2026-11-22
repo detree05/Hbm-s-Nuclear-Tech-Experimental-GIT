@@ -194,6 +194,12 @@ public class Fluids {
 	public static FluidType TITANIUM_TETRACHLORIDE;
 	public static FluidType CONCRETE;
 	public static FluidType DHC;
+	public static FluidType NITROGEN;
+	public static FluidType AMMONIA;
+	public static FluidType NEON;
+	public static FluidType ARGON;
+	public static FluidType KRYPTON;
+	public static FluidType POTASSIUMPERMANGANATE;
 
 	/* Legacy names for compatibility purposes */
 	@Deprecated public static FluidType ACID;	//JAOPCA uses this, apparently
@@ -415,6 +421,12 @@ public class Fluids {
 		AIRBLAST =				new FluidType("AIRBLAST",			0xFFDADA, 0, 3, 0, EnumSymbol.NONE).setTemp(1_200).addTraits(GASEOUS);
 		FLUE =					new FluidType("FLUE",				0x131313, 1, 4, 1, EnumSymbol.NONE).addContainers(new CD_Gastank(0xFF4545, 0xFFE97F)).addTraits(new FT_Flammable(25_000), GASEOUS, new FT_Polluting().burn(PollutionType.SOOT, SOOT_GAS).release(PollutionType.SOOT, SOOT_GAS * 5));
 		TITANIUM_TETRACHLORIDE =new FluidType(156, "TITANIUM_TETRACHLORIDE",0xDBF796, 3, 0, 2, EnumSymbol.NOWATER).addContainers(new CD_Canister(0xE1E549)).addTraits(LIQUID);
+		NITROGEN =				new FluidType("NITROGEN",			0xB3C6D2, 1, 0, 0, EnumSymbol.CROYGENIC).setTemp(-90).addTraits(LIQUID, EVAP);
+		AMMONIA =				new FluidType("AMMONIA",			0x00A0F7, 2, 0, 1, EnumSymbol.ASPHYXIANT).addTraits(new FT_Poison(true, 4), GASEOUS);
+		NEON =					new FluidType("NEON",				0xF1F600, 0, 0, 0, EnumSymbol.CROYGENIC).addContainers(new CD_Gastank(0xF1F600, 0x303030)).addTraits(GASEOUS);
+		ARGON =					new FluidType("ARGON",				0xFD70D0, 0, 0, 0, EnumSymbol.CROYGENIC).addContainers(new CD_Gastank(0xFD70D0, 0x303030)).addTraits(GASEOUS);
+		KRYPTON =				new FluidType("KRYPTON",			0x9AC6E6, 0, 0, 0, EnumSymbol.CROYGENIC).addContainers(new CD_Gastank(0x9AC6E6, 0x303030)).addTraits(GASEOUS);
+		POTASSIUMPERMANGANATE =	new FluidType("POTASSIUMPERMANGANATE",	0x560046, 4, 0, 0, EnumSymbol.ACID).addTraits(LIQUID, new FT_Corrosive(15), new FT_Poison(true, 1));
 		
 		// ^ ^ ^ ^ ^ ^ ^ ^
 		//ADD NEW FLUIDS HERE
@@ -471,6 +483,13 @@ public class Fluids {
 		metaOrder.add(HELIUM4);
 		metaOrder.add(OXYGEN);
 		metaOrder.add(XENON);
+		//atmosphere gasses
+		metaOrder.add(NITROGEN);
+		metaOrder.add(AMMONIA);
+		metaOrder.add(NEON);
+		metaOrder.add(ARGON);
+		metaOrder.add(KRYPTON);
+		metaOrder.add(POTASSIUMPERMANGANATE);
 		metaOrder.add(CHLORINE);
 		metaOrder.add(MERCURY);
 		//oils, fuels

@@ -8,6 +8,8 @@ import com.hbm.commands.*;
 import com.hbm.config.*;
 import com.hbm.crafting.RodRecipes;
 import com.hbm.creativetabs.*;
+import com.hbm.dim.SolarSystem;
+import com.hbm.dim.state.CelestialSyncHandler;
 import com.hbm.entity.EntityMappings;
 import com.hbm.entity.logic.IChunkLoader;
 import com.hbm.entity.mob.siege.SiegeTier;
@@ -264,6 +266,7 @@ public class MainRegistry {
 		Mats.MAT_STONE.getUnlocalizedName();
 		Mats.customMatsInit();
 		Fluids.init();
+		SolarSystem.init();
 		MaterialShapes.customShapesInit();
 		proxy.registerPreRenderInfo();
 		ModBlocks.mainRegistry();
@@ -652,6 +655,9 @@ public class MainRegistry {
 		MinecraftForge.EVENT_BUS.register(migrations);
 		FMLCommonHandler.instance().bus().register(migrations);
 
+		CelestialSyncHandler celestialSync = new CelestialSyncHandler();
+		FMLCommonHandler.instance().bus().register(celestialSync);
+
 		if(event.getSide() == Side.CLIENT) {
 			HbmKeybinds.register();
 			HbmKeybinds keyHandler = new HbmKeybinds();
@@ -674,6 +680,7 @@ public class MainRegistry {
 		event.registerServerCommand(new CommandCustomize());
 		event.registerServerCommand(new CommandWikiRender()); // TODO: make this shitfuck be clientside
 		event.registerServerCommand(new CommandReapNetworks());
+		event.registerServerCommand(new CommandCelestial());
 		ArcFurnaceRecipes.registerFurnaceSmeltables(); // because we have to wait for other mods to take their merry ass time to register recipes
 	}
 

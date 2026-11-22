@@ -1,7 +1,6 @@
 package com.hbm.main;
 
 import com.hbm.blocks.ModBlocks;
-import com.hbm.config.GeneralConfig;
 import com.hbm.handler.ImpactWorldHandler;
 import com.hbm.saveddata.TomSaveData;
 import com.hbm.world.WorldProviderNTM;
@@ -136,10 +135,8 @@ public class ModEventHandlerImpact {
 
 		TomSaveData.resetLastCached();
 
-		if(GeneralConfig.enableImpactWorldProvider) {
-			DimensionManager.unregisterProviderType(0);
-			DimensionManager.registerProviderType(0, WorldProviderNTM.class, true);
-		}
+		DimensionManager.unregisterProviderType(0);
+		DimensionManager.registerProviderType(0, WorldProviderNTM.class, true);
 	}
 
 	@SubscribeEvent

@@ -1,18 +1,16 @@
 package com.hbm.world;
 
+import com.hbm.config.GeneralConfig;
+import com.hbm.dim.WorldProviderCelestial;
 import com.hbm.handler.ImpactWorldHandler;
 import com.hbm.main.MainRegistry;
 
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
 import net.minecraft.entity.Entity;
-import net.minecraft.util.MathHelper;
 import net.minecraft.util.Vec3;
-import net.minecraft.world.WorldProviderSurface;
 
-public class WorldProviderNTM extends WorldProviderSurface {
-	
-	private float[] colorsSunriseSunset = new float[4];
+public class WorldProviderNTM extends WorldProviderCelestial {
 
 	public WorldProviderNTM() {
 	}
@@ -25,53 +23,52 @@ public class WorldProviderNTM extends WorldProviderSurface {
 	@Override
 	@SideOnly(Side.CLIENT)
 	public float[] calcSunriseSunsetColors(float par1, float par2) {
-		float f2 = 0.4F;
-		float f3 = MathHelper.cos(par1 * (float) Math.PI * 2.0F) - 0.0F;
-		float f4 = -0.0F;
+		float[] colors = super.calcSunriseSunsetColors(par1, par2);
+		if(!GeneralConfig.enableImpactWorldProvider) return colors;
 		float dust = MainRegistry.proxy.getImpactDust(worldObj);
 
-		if(f3 >= f4 - f2 && f3 <= f4 + f2) {
-			float f5 = (f3 - f4) / f2 * 0.5F + 0.5F;
-			float f6 = 1.0F - (1.0F - MathHelper.sin(f5 * (float) Math.PI)) * 0.99F;
-			f6 *= f6;
-			this.colorsSunriseSunset[0] = (f5 * 0.3F + 0.7F) * (1 - dust);
-			this.colorsSunriseSunset[1] = (f5 * f5 * 0.7F + 0.2F) * (1 - dust);
-			this.colorsSunriseSunset[2] = (f5 * f5 * 0.0F + 0.2F) * (1 - dust);
-			this.colorsSunriseSunset[3] = f6 * (1 - dust);
-			return this.colorsSunriseSunset;
-		} else {
-			return null;
+		if(colors != null) {
+			float dustFactor = 1 - dust;
+			colors[0] *= dustFactor;
+			colors[1] *= dustFactor;
+			colors[2] *= dustFactor;
+			colors[3] *= dustFactor;
 		}
+
+		return colors;
 	}
 
 	@Override
 	@SideOnly(Side.CLIENT)
 	public float getStarBrightness(float par1) {
-		float starBr = worldObj.getStarBrightnessBody(par1);
+		float starBr = super.getStarBrightness(par1);
+		if(!GeneralConfig.enableImpactWorldProvider) return starBr;
 		float dust = MainRegistry.proxy.getImpactDust(worldObj);
-		float f1 = worldObj.getCelestialAngle(par1);
-		float f2 = 1.0F - (MathHelper.cos(f1 * (float) Math.PI * 2.0F) * 2.0F + 0.25F);
-
-		if(f2 < 0.0F) {
-			f2 = 0.0F;
-		}
-
-		if(f2 > 1.0F) {
-			f2 = 1.0F;
-		}
 		return starBr * (1 - dust);
 	}
 
 	@Override
 	@SideOnly(Side.CLIENT)
 	public float getSunBrightness(float par1) {
+		float sunBr;
+
+		if(isCelestialSky()) {
+			sunBr = super.getSunBrightness(par1);
+		} else {
+			// unchanged overworld behaviour: derived from the plain sun brightness factor
+			sunBr = worldObj.getSunBrightnessFactor(par1) * 0.8F + 0.2F;
+		}
+
+		if(!GeneralConfig.enableImpactWorldProvider) return sunBr;
+
 		float dust = ImpactWorldHandler.getDustForClient(MainRegistry.proxy.me().worldObj);
-		float sunBr = worldObj.getSunBrightnessFactor(par1);
-		return (sunBr * 0.8F + 0.2F) * (1 - dust);
+		return sunBr * (1 - dust);
 	}
 
 	@Override
 	public boolean isDaytime() {
+		if(!GeneralConfig.enableImpactWorldProvider) return super.isDaytime();
+
 		float dust = MainRegistry.proxy.getImpactDust(worldObj);
 
 		if(dust >= 0.75F) {
@@ -82,8 +79,9 @@ public class WorldProviderNTM extends WorldProviderSurface {
 
 	@Override
 	public float getSunBrightnessFactor(float par1) {
+		float sunBr = super.getSunBrightnessFactor(par1);
+		if(!GeneralConfig.enableImpactWorldProvider) return sunBr;
 		float dust = MainRegistry.proxy.getImpactDust(worldObj);
-		float sunBr = worldObj.getSunBrightnessFactor(par1);
 		float dimSun = sunBr * (1 - dust);
 		return dimSun;
 	}
@@ -95,6 +93,7 @@ public class WorldProviderNTM extends WorldProviderSurface {
 	@Override
 	public Vec3 getFogColor(float p_76562_1_, float p_76562_2_) {
 		Vec3 fog = super.getFogColor(p_76562_1_, p_76562_2_);
+		if(!GeneralConfig.enableImpactWorldProvider) return fog;
 		float dust = MainRegistry.proxy.getImpactDust(worldObj);
 		float fire = MainRegistry.proxy.getImpactFire(worldObj);
 
@@ -112,6 +111,7 @@ public class WorldProviderNTM extends WorldProviderSurface {
 	@SideOnly(Side.CLIENT)
 	public Vec3 getSkyColor(Entity cameraEntity, float partialTicks) {
 		Vec3 sky = super.getSkyColor(cameraEntity, partialTicks);
+		if(!GeneralConfig.enableImpactWorldProvider) return sky;
 		float dust = MainRegistry.proxy.getImpactDust(worldObj);
 		float fire = MainRegistry.proxy.getImpactFire(worldObj);
 
@@ -135,6 +135,7 @@ public class WorldProviderNTM extends WorldProviderSurface {
 	@SideOnly(Side.CLIENT)
 	public Vec3 drawClouds(float partialTicks) {
 		Vec3 clouds = super.drawClouds(partialTicks);
+		if(!GeneralConfig.enableImpactWorldProvider) return clouds;
 		float dust = MainRegistry.proxy.getImpactDust(worldObj);;
 		float f3 = (float) clouds.xCoord;
 		float f4 = (float) clouds.yCoord;
