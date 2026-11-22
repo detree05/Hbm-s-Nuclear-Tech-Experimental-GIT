@@ -11,7 +11,6 @@ import com.hbm.dim.WorldProviderCelestial;
 import com.hbm.dim.OrbitalMechanics.AstroMetric;
 import com.hbm.dim.trait.CBT_Atmosphere;
 import com.hbm.dim.trait.CBT_Impact;
-import com.hbm.extprop.HbmLivingProps;
 import com.hbm.lib.RefStrings;
 import com.hbm.main.ModEventHandlerClient;
 import com.hbm.render.shader.Shader;
@@ -36,7 +35,7 @@ import net.minecraftforge.client.IRenderHandler;
 /**
  * Celestial sky renderer for the overworld.
  *
- * <p>Draws the sky dome, sunset, star sphere, lode/digamma stars and the sun. Celestial bodies
+ * <p>Draws the sky dome, sunset, star sphere, lode star, Kerr star and the sun. Celestial bodies
  * (planets, moons, rings and their atmospheres) are drawn by the planet pass in the same frame
  * state.</p>
  */
@@ -44,7 +43,7 @@ import net.minecraftforge.client.IRenderHandler;
 public class RenderCelestialSky extends IRenderHandler {
 
 	private static final ResourceLocation SUNSPIKE = new ResourceLocation(RefStrings.MODID, "textures/misc/space/sunspike.png");
-	private static final ResourceLocation DIGAMMA_STAR = new ResourceLocation(RefStrings.MODID, "textures/misc/space/star_digamma.png");
+	private static final ResourceLocation KERR_STAR = new ResourceLocation(RefStrings.MODID, "textures/misc/space/kerr_star.png");
 	private static final ResourceLocation LODE_STAR = new ResourceLocation(RefStrings.MODID, "textures/misc/star_lode.png");
 
 	private static final ResourceLocation RING_TEXTURE = new ResourceLocation(RefStrings.MODID, "textures/misc/space/rings.png");
@@ -58,6 +57,9 @@ public class RenderCelestialSky extends IRenderHandler {
 
 	private static final Shader CRESCENT_SHADER = new Shader(new ResourceLocation(RefStrings.MODID, "shaders/crescent.frag"));
 	private static final Shader ATMOSPHERE_SHADER = new Shader(new ResourceLocation(RefStrings.MODID, "shaders/atmosphere.frag"));
+	private static final Shader BLACK_HOLE_SHADER = new Shader(new ResourceLocation(RefStrings.MODID, "shaders/blackhole.frag"));
+	private static final ResourceLocation BLACK_HOLE_NOISE = new ResourceLocation(RefStrings.MODID, "shaders/iChannel1.png");
+	private static final double BLACK_HOLE_SCALE = 2.0D; // the shader draws the hole small inside its quad
 
 	private static final String[] GL_SKY_LIST = new String[] { "glSkyList", "field_72771_w", "G" };
 	private static final String[] GL_SKY_LIST2 = new String[] { "glSkyList2", "field_72781_x", "H" };
@@ -171,7 +173,7 @@ public class RenderCelestialSky extends IRenderHandler {
 		float deepskyVisibility = (float) (skyLighting.getDeepskyVisibility() * visibility);
 
 		renderSunset(partialTicks, world, mc, provider, solarAngle);
-		renderStars(partialTicks, world, mc, starBrightness, deepskyVisibility, solarAngle + siderealAngle, (float) body.axialTilt);
+		renderStars(partialTicks, world, mc, starBrightness, deepskyVisibility, solarAngle + siderealAngle, (float) body.axialTilt, sun);
 
 		GL11.glPushMatrix();
 		{
@@ -191,7 +193,7 @@ public class RenderCelestialSky extends IRenderHandler {
 			double sunSize = frame.getSunSize() * SolarSystem.SUN_RENDER_SCALE;
 			double coronaSize = sunSize * (3 - MathHelper.clamp_float(pressure, 0.0F, 1.0F));
 
-			renderSun(world, mc, sun, provider, sunSize, coronaSize, visibility, pressure);
+			renderSun(partialTicks, world, mc, sun, provider, sunSize, coronaSize, visibility, pressure);
 
 			renderCelestials(world, mc, frame, partialTicks, planetTint, visibility, diskVisibility);
 		}
@@ -589,7 +591,7 @@ public class RenderCelestialSky extends IRenderHandler {
 		GL11.glEnable(GL11.GL_TEXTURE_2D);
 	}
 
-	protected void renderStars(float partialTicks, WorldClient world, Minecraft mc, float starBrightness, float deepskyVisibility, float siderealAngle, float axialTilt) {
+	protected void renderStars(float partialTicks, WorldClient world, Minecraft mc, float starBrightness, float deepskyVisibility, float siderealAngle, float axialTilt, CelestialBody star) {
 		Tessellator tessellator = Tessellator.instance;
 
 		OpenGlHelper.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ONE, GL11.GL_ZERO);
@@ -626,40 +628,71 @@ public class RenderCelestialSky extends IRenderHandler {
 			StarFieldRenderer.render(starBrightness, deepskyVisibility);
 			MeteorRenderer.render(starBrightness, world, partialTicks);
 
-			// demeter
-			GL11.glPushMatrix();
-			{
-				OpenGlHelper.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ONE, GL11.GL_ZERO);
+			// Kerr, the black hole system, seen as a distant blue star from other star systems
+			if(star != SolarSystem.kerr) {
+				GL11.glPushMatrix();
+				{
+					OpenGlHelper.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ONE, GL11.GL_ZERO);
 
-				float brightness = (float) Math.sin(world.getCelestialAngle(partialTicks) * Math.PI);
-				brightness *= brightness;
+					GL11.glColor4f(starBrightness, starBrightness, starBrightness, starBrightness);
+					mc.renderEngine.bindTexture(KERR_STAR);
 
-				GL11.glColor4f(brightness, brightness, brightness, brightness);
-				mc.renderEngine.bindTexture(DIGAMMA_STAR);
+					float kerrSize = 1.0F;
+					float kerrDist = 100F;
 
-				float digamma = HbmLivingProps.getDigamma(mc.thePlayer);
-				float digammaSize = 1 + digamma * 0.25F;
-				float digammaDist = 100F - digamma * 2.5F;
+					GL11.glRotatef(140.0F, 1.0F, 0.0F, 0.0F);
+					GL11.glRotatef(-40.0F, 0.0F, 0.0F, 1.0F);
 
-				GL11.glRotatef(140.0F, 1.0F, 0.0F, 0.0F);
-				GL11.glRotatef(-40.0F, 0.0F, 0.0F, 1.0F);
+					tessellator.startDrawingQuads();
+					tessellator.addVertexWithUV(-kerrSize, kerrDist, -kerrSize, 0.0D, 0.0D);
+					tessellator.addVertexWithUV(kerrSize, kerrDist, -kerrSize, 0.0D, 1.0D);
+					tessellator.addVertexWithUV(kerrSize, kerrDist, kerrSize, 1.0D, 1.0D);
+					tessellator.addVertexWithUV(-kerrSize, kerrDist, kerrSize, 1.0D, 0.0D);
+					tessellator.draw();
 
-				tessellator.startDrawingQuads();
-				tessellator.addVertexWithUV(-digammaSize, digammaDist, -digammaSize, 0.0D, 0.0D);
-				tessellator.addVertexWithUV(digammaSize, digammaDist, -digammaSize, 0.0D, 1.0D);
-				tessellator.addVertexWithUV(digammaSize, digammaDist, digammaSize, 1.0D, 1.0D);
-				tessellator.addVertexWithUV(-digammaSize, digammaDist, digammaSize, 1.0D, 0.0D);
-				tessellator.draw();
-
-				OpenGlHelper.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
+					OpenGlHelper.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
+				}
+				GL11.glPopMatrix();
 			}
-			GL11.glPopMatrix();
 		}
 		GL11.glPopMatrix();
 	}
 
-	protected void renderSun(WorldClient world, Minecraft mc, CelestialBody sun, WorldProviderCelestial provider, double sunSize, double coronaSize, float visibility, float pressure) {
+	protected void renderSun(float partialTicks, WorldClient world, Minecraft mc, CelestialBody sun, WorldProviderCelestial provider, double sunSize, double coronaSize, float visibility, float pressure) {
 		Tessellator tessellator = Tessellator.instance;
+
+		// Kerr black holes use the accretion disk shader instead of a star texture
+		if(sun.blackHole) {
+			GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
+			GL11.glEnable(GL11.GL_TEXTURE_2D);
+			GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
+
+			BLACK_HOLE_SHADER.use();
+
+			mc.renderEngine.bindTexture(BLACK_HOLE_NOISE);
+			GL11.glPushMatrix();
+
+			// Fix the orbital plane
+			GL11.glRotatef(-90.0F, 0.0F, 1.0F, 0.0F);
+			BLACK_HOLE_SHADER.setUniform1f("iTime", ((float) world.getWorldTime() + partialTicks) / 20.0F);
+			BLACK_HOLE_SHADER.setUniform1i("iChannel1", 0);
+
+			double shaderSize = sunSize * BLACK_HOLE_SCALE;
+
+			tessellator.startDrawingQuads();
+			tessellator.addVertexWithUV(-shaderSize, 100.0D, -shaderSize, 0.0D, 0.0D);
+			tessellator.addVertexWithUV(shaderSize, 100.0D, -shaderSize, 1.0D, 0.0D);
+			tessellator.addVertexWithUV(shaderSize, 100.0D, shaderSize, 1.0D, 1.0D);
+			tessellator.addVertexWithUV(-shaderSize, 100.0D, shaderSize, 0.0D, 1.0D);
+			tessellator.draw();
+
+			BLACK_HOLE_SHADER.stop();
+			GL11.glPopMatrix();
+
+			// Restore the blend state the caller set up
+			OpenGlHelper.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ONE, GL11.GL_ZERO);
+			return;
+		}
 
 		// Some blanking to conceal the stars
 		GL11.glDisable(GL11.GL_TEXTURE_2D);

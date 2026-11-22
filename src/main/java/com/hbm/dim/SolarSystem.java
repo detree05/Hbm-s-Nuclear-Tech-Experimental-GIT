@@ -5,7 +5,7 @@ import com.hbm.dim.trait.CBT_Temperature;
 import com.hbm.inventory.fluid.Fluids;
 
 /**
- * The Kerbol system, defined in code.
+ * The Kerbol system and the Kerr black hole system, defined in code.
  *
  * <p>All orbital values are pulled directly from KSP and converted to Minecraft friendly units
  * where needed. Only atmosphere and impact traits exist in this stage; temperature, water,
@@ -14,6 +14,7 @@ import com.hbm.inventory.fluid.Fluids;
 public class SolarSystem {
 
 	public static CelestialBody kerbol;
+	public static CelestialBody kerr;
 
 	// Sky quads are drawn at this distance; apparent sizes are quad half-extents at this depth
 	public static final double SKY_DISTANCE = 100;
@@ -346,5 +347,45 @@ public class SolarSystem {
 			.color(0.91F, 0.87F, 0.68F)
 			.traits(new CBT_Atmosphere(Fluids.OXYGEN, 1.0D), new CBT_Temperature(-20F))
 			.build());
+
+		// Kerr black hole system (KSS2): a second star system, appended so existing net ids stay stable
+		kerr = CelestialBody.builder("kerr") // intermediate-mass black hole
+			.massRadius(8.54e34D, 1_269_012D)
+			.rotationalPeriod(200D)
+			.color(0.608F, 0.741F, 1.0F)
+			.blackHole()
+			.satellites(
+
+				CelestialBody.builder("theall") // dark star
+					.massRadius(3.622e28D, 15_708D)
+					.orbitalParameters(4_487_936D, 0.1D, 0.0D, 210.0D, 180.0D)
+					.rotationalPeriod(999D)
+					.color(0.0F, 0.046F, 0.158F)
+					.albedo(0.05D),
+
+				CelestialBody.builder("thehub") // artificial sphere
+					.massRadius(4.761e23D, 1_800D)
+					.orbitalParameters(10_471_851D, 0.3D, 0.0D, 90.0D, 0.0D)
+					.rotationalPeriod(10_810D)
+					.color(0.966F, 0.966F, 0.966F)
+					.albedo(0.75D)
+					.rings(45.0D, 1.15D, 0.608F, 0.741F, 1.0F),
+
+				CelestialBody.builder("grav") // ocean world, tidally locked to Kerr
+					.massRadius(1.31e23D, 828D)
+					.orbitalParameters(12_396_548D, 0.133D, 164.0D, 9.66D, 0.0D)
+					.rotationalPeriod(3_632D)
+					.tidalLockingTo("kerr")
+					.color(0.09F, 0.24F, 0.28F)
+					.albedo(0.10D)
+					.phaseCurve(PhaseCurve.CLOUDY)
+					.traits(new CBT_Atmosphere(Fluids.CARBONDIOXIDE, 2.75D).and(Fluids.NITROGEN, 1.25D).and(Fluids.SOURGAS, 0.55D).and(Fluids.CHLORINE, 0.1D).and(Fluids.ARGON, 0.05D))
+					.traits(new CBT_Temperature(67.85F))
+					.atmosphereTint(0.565F, 0.796F, 1.0F)
+
+			)
+			.build();
+
+		CelestialRegistry.register(kerr);
 	}
 }
