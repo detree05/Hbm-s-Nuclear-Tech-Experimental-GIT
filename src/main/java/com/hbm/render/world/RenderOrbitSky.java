@@ -60,7 +60,7 @@ public class RenderOrbitSky extends RenderCelestialSky {
 
 		float starBrightness = world.getStarBrightness(partialTicks);
 
-		renderStars(partialTicks, world, mc, starBrightness, 1.0F, solarAngle + siderealAngle, ORBITAL_TILT);
+		renderStars(partialTicks, world, mc, starBrightness, 1.0F, solarAngle + siderealAngle, ORBITAL_TILT, body.getStar());
 
 		GL11.glPushMatrix();
 		{
@@ -74,7 +74,7 @@ public class RenderOrbitSky extends RenderCelestialSky {
 			double sunSize = frame.getSunSize() * SolarSystem.SUN_RENDER_SCALE;
 			double coronaSize = sunSize * (3 - Library.smoothstep(Math.abs(celestialPhase), 0.7, 0.8));
 
-			renderSun(world, mc, body.getStar(), null, sunSize, coronaSize, 1.0F, 0.0F);
+			renderSun(partialTicks, world, mc, body.getStar(), null, sunSize, coronaSize, 1.0F, 0.0F);
 
 			// No atmosphere and therefore no daylight: stars and disks are always fully visible
 			renderCelestials(world, mc, frame, partialTicks, Vec3.createVectorHelper(0, 0, 0), 1.0F, 1.0F);

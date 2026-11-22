@@ -2,7 +2,6 @@ package com.hbm.render.world;
 
 import org.lwjgl.opengl.GL11;
 
-import com.hbm.extprop.HbmLivingProps;
 import com.hbm.main.ModEventHandlerClient;
 
 import cpw.mods.fml.client.FMLClientHandler;
@@ -23,7 +22,6 @@ public class RenderNTMSkyboxChainloader extends IRenderHandler { //why an abstra
 	 */
 	private IRenderHandler parent;
 
-	private static final ResourceLocation digammaStar = new ResourceLocation("hbm:textures/misc/star_digamma.png");
 	private static final ResourceLocation lodeStar = new ResourceLocation("hbm:textures/misc/star_lode.png");
 	private static final ResourceLocation bobmazonSat = new ResourceLocation("hbm:textures/misc/sat_bobmazon.png");
 	
@@ -91,26 +89,6 @@ public class RenderNTMSkyboxChainloader extends IRenderHandler { //why an abstra
 		brightness *= brightness;
 		
 		GL11.glColor4f(brightness, brightness, brightness, 1.0F);
-		
-		GL11.glPushMatrix();
-		GL11.glRotatef(-90.0F, 0.0F, 1.0F, 0.0F);
-		GL11.glRotatef(world.getCelestialAngle(partialTicks) * 360.0F, 1.0F, 0.0F, 0.0F);
-		GL11.glRotatef(140.0F, 1.0F, 0.0F, 0.0F);
-		GL11.glRotatef(-40.0F, 0.0F, 0.0F, 1.0F);
-		
-		FMLClientHandler.instance().getClient().renderEngine.bindTexture(digammaStar);
-		
-		float digamma = HbmLivingProps.getDigamma(Minecraft.getMinecraft().thePlayer);
-		var12 = 1F * (1 + digamma * 0.25F);
-		dist = 100D - digamma * 2.5;
-		
-		tessellator.startDrawingQuads();
-		tessellator.addVertexWithUV(-var12, dist, -var12, 0.0D, 0.0D);
-		tessellator.addVertexWithUV(var12, dist, -var12, 0.0D, 1.0D);
-		tessellator.addVertexWithUV(var12, dist, var12, 1.0D, 1.0D);
-		tessellator.addVertexWithUV(-var12, dist, var12, 1.0D, 0.0D);
-		tessellator.draw();
-		GL11.glPopMatrix();
 		
 		GL11.glPushMatrix();
 		GL11.glRotatef(-40.0F, 1.0F, 0.0F, 0.0F);

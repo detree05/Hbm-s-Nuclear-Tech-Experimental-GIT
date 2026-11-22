@@ -13,7 +13,6 @@ import net.minecraftforge.client.IRenderHandler;
 
 import org.lwjgl.opengl.GL11;
 
-import com.hbm.extprop.HbmLivingProps;
 import com.hbm.handler.ImpactWorldHandler;
 
 import java.util.Random;
@@ -22,7 +21,6 @@ public class RenderNTMSkyboxImpact extends IRenderHandler {
 	
 	private static final ResourceLocation sunTexture = new ResourceLocation("textures/environment/sun.png");
 	private static final ResourceLocation moonTexture = new ResourceLocation("textures/environment/moon_phases.png");
-	private static final ResourceLocation digammaStar = new ResourceLocation("hbm:textures/misc/star_digamma.png");
 	private static final ResourceLocation bobmazonSat = new ResourceLocation("hbm:textures/misc/sat_bobmazon.png");
 
 	public int starGLCallList = GLAllocation.generateDisplayLists(3);
@@ -187,27 +185,6 @@ public class RenderNTMSkyboxImpact extends IRenderHandler {
 			brightness *= brightness;
 
 			GL11.glPushMatrix();
-			GL11.glColor4f(brightness, brightness, brightness, dust);
-			GL11.glRotatef(-90.0F, 0.0F, 1.0F, 0.0F);
-			GL11.glRotatef(world.getCelestialAngle(partialTicks) * 360.0F, 1.0F, 0.0F, 0.0F);
-			GL11.glRotatef(140.0F, 1.0F, 0.0F, 0.0F);
-			GL11.glRotatef(-40.0F, 0.0F, 0.0F, 1.0F);
-
-			FMLClientHandler.instance().getClient().renderEngine.bindTexture(digammaStar);
-
-			float digamma = HbmLivingProps.getDigamma(Minecraft.getMinecraft().thePlayer);
-			float var12 = 1F * (1 + digamma * 0.25F);
-			double dist = 100D - digamma * 2.5;
-
-			tessellator.startDrawingQuads();
-			tessellator.addVertexWithUV(-var12, dist, -var12, 0.0D, 0.0D);
-			tessellator.addVertexWithUV(var12, dist, -var12, 0.0D, 1.0D);
-			tessellator.addVertexWithUV(var12, dist, var12, 1.0D, 1.0D);
-			tessellator.addVertexWithUV(-var12, dist, var12, 1.0D, 0.0D);
-			tessellator.draw();
-			GL11.glPopMatrix();
-
-			GL11.glPushMatrix();
 			GL11.glColor4f(brightness, brightness, brightness, rain);
 			GL11.glRotatef(-40.0F, 1.0F, 0.0F, 0.0F);
 			GL11.glRotatef((System.currentTimeMillis() % (360 * 1000) / 1000F), 0.0F, 1.0F, 0.0F);
@@ -215,8 +192,8 @@ public class RenderNTMSkyboxImpact extends IRenderHandler {
 
 			FMLClientHandler.instance().getClient().renderEngine.bindTexture(bobmazonSat);
 
-			var12 = 0.5F;
-			dist = 100D;
+			float var12 = 0.5F;
+			double dist = 100D;
 
 			tessellator.startDrawingQuads();
 			tessellator.addVertexWithUV(-var12, dist, -var12, 0.0D, 0.0D);
