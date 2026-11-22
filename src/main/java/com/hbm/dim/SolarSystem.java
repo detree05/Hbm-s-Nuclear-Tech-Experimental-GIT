@@ -1,6 +1,7 @@
 package com.hbm.dim;
 
 import com.hbm.dim.trait.CBT_Atmosphere;
+import com.hbm.dim.trait.CBT_Liquid;
 import com.hbm.dim.trait.CBT_Temperature;
 import com.hbm.inventory.fluid.Fluids;
 import com.hbm.lib.RefStrings;
@@ -11,7 +12,7 @@ import net.minecraft.util.ResourceLocation;
  * The Kerbol system and the Kerr black hole system, defined in code.
  *
  * <p>All orbital values are pulled directly from KSP and converted to Minecraft friendly units
- * where needed. Only atmosphere and impact traits exist in this stage; temperature, water,
+ * where needed. Only atmosphere, temperature, liquid and impact traits exist in this stage;
  * processing levels, block textures and rendering shaders are intentionally absent.</p>
  */
 public class SolarSystem {
@@ -57,6 +58,7 @@ public class SolarSystem {
 					.phaseCurve(PhaseCurve.CLOUDY)
 					.traits(new CBT_Atmosphere(Fluids.POTASSIUMPERMANGANATE, 2.0D).and(Fluids.MERCURY, 1.75D).and(Fluids.XENON, 0.75D).and(Fluids.AMMONIA, 0.5D))
 					.traits(new CBT_Temperature(146.85F))
+					.traits(new CBT_Liquid(Fluids.MERCURY))
 					.satellites(
 
 						CelestialBody.builder("gilly")
@@ -77,6 +79,7 @@ public class SolarSystem {
 					.cityMask(new ResourceLocation(RefStrings.MODID, "textures/misc/space/kerbin_mask.png"))
 					.dimensionId(0)
 					.traits(new CBT_Atmosphere(Fluids.NITROGEN, 0.60D).and(Fluids.OXYGEN, 0.25D).and(Fluids.KRYPTON, 0.10D).and(Fluids.CARBONDIOXIDE, 0.05D))
+					.traits(new CBT_Liquid())
 					.satellites(
 
 						CelestialBody.builder("mun")
@@ -144,7 +147,8 @@ public class SolarSystem {
 							.albedo(0.30D)
 							.cityMask(new ResourceLocation(RefStrings.MODID, "textures/misc/space/laythe_mask.png"))
 							.traits(new CBT_Atmosphere(Fluids.NITROGEN, 0.27D).and(Fluids.OXYGEN, 0.1125D).and(Fluids.KRYPTON, 0.045D).and(Fluids.CARBONDIOXIDE, 0.0225D).and(Fluids.XENON, 0.15D))
-							.traits(new CBT_Temperature(4F)),
+							.traits(new CBT_Temperature(4F))
+							.traits(new CBT_Liquid()),
 
 						CelestialBody.builder("vall")
 							.massRadius(3.109e21D, 300D)

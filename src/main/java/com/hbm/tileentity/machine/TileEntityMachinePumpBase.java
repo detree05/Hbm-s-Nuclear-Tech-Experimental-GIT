@@ -6,6 +6,12 @@ import java.util.HashSet;
 import com.google.gson.JsonObject;
 import com.google.gson.stream.JsonWriter;
 import com.hbm.blocks.ModBlocks;
+import com.hbm.dim.CelestialBody;
+import com.hbm.dim.CelestialRegistry;
+import com.hbm.dim.CelestialState;
+import com.hbm.dim.orbit.WorldProviderOrbit;
+import com.hbm.dim.trait.CBT_Liquid;
+import com.hbm.inventory.fluid.Fluids;
 import com.hbm.inventory.fluid.tank.FluidTank;
 import com.hbm.main.MainRegistry;
 import com.hbm.tileentity.*;
@@ -34,6 +40,7 @@ public abstract class TileEntityMachinePumpBase extends TileEntityLoadedBase imp
 		validBlocks.add(ModBlocks.sand_dirty);
 		validBlocks.add(ModBlocks.sand_dirty_red);
 		validBlocks.add(ModBlocks.dirt);
+		validBlocks.add(ModBlocks.moon_turf);
 	}
 
 	public FluidTank water;
@@ -48,6 +55,7 @@ public abstract class TileEntityMachinePumpBase extends TileEntityLoadedBase imp
 	public static int groundDepth = 4;
 	public static int steamSpeed = 1_000;
 	public static int electricSpeed = 10_000;
+	public static int nonWaterDebuff = 100;
 
 	@Override
 	public String getConfigName() {
@@ -60,6 +68,7 @@ public abstract class TileEntityMachinePumpBase extends TileEntityLoadedBase imp
 		groundDepth = IConfigurableMachine.grab(obj, "I:groundDepth", groundDepth);
 		steamSpeed = IConfigurableMachine.grab(obj, "I:steamSpeed", steamSpeed);
 		electricSpeed = IConfigurableMachine.grab(obj, "I:electricSpeed", electricSpeed);
+		nonWaterDebuff = Math.max(1, IConfigurableMachine.grab(obj, "I:nonWaterDebuff", nonWaterDebuff));
 	}
 
 	@Override
@@ -68,6 +77,7 @@ public abstract class TileEntityMachinePumpBase extends TileEntityLoadedBase imp
 		writer.name("I:groundDepth").value(groundDepth);
 		writer.name("I:steamSpeed").value(steamSpeed);
 		writer.name("I:electricSpeed").value(electricSpeed);
+		writer.name("I:nonWaterDebuff").value(nonWaterDebuff);
 	}
 	
 	protected PortDef[] cachedPorts;
@@ -112,6 +122,18 @@ public abstract class TileEntityMachinePumpBase extends TileEntityLoadedBase imp
 	protected boolean checkGround() {
 
 		if(worldObj.provider.hasNoSky) return false;
+		if(worldObj.provider instanceof WorldProviderOrbit) return false;
+
+		CelestialBody body = CelestialRegistry.getBody(worldObj);
+
+		if(body == null) {
+			// Dimensions that aren't celestial bodies keep pumping water as before
+			if(water.getTankType() != Fluids.WATER) water.setTankType(Fluids.WATER);
+		} else {
+			CBT_Liquid liquid = CelestialState.getTrait(worldObj, body, CBT_Liquid.class);
+			if(liquid == null) return false;
+			if(water.getTankType() != liquid.fluid) water.setTankType(liquid.fluid);
+		}
 
 		int validBlocks = 0;
 		int invalidBlocks = 0;
@@ -124,7 +146,7 @@ public abstract class TileEntityMachinePumpBase extends TileEntityLoadedBase imp
 
 					if(y == -1 && !b.isNormalCube()) return false; // first layer has to be full solid
 
-					if(this.validBlocks.contains(b)) validBlocks++;
+					if(TileEntityMachinePumpBase.validBlocks.contains(b)) validBlocks++;
 					else invalidBlocks ++;
 				}
 			}

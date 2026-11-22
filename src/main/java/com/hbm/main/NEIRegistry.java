@@ -83,6 +83,7 @@ public class NEIRegistry {
 		handlers.add(new RockMillRecipeHandler());
 		handlers.add(new SuperComputerRecipeHandler());
 		handlers.add(new SpaceAssemblerHandler());
+		handlers.add(new LiquidTableHandler());
 
 		//this shit comes last
 		handlers.add(new FluidRecipeHandler());

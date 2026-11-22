@@ -8,6 +8,7 @@ import java.util.Set;
 
 import com.hbm.dim.CelestialBody;
 import com.hbm.dim.CelestialRegistry;
+import com.hbm.dim.trait.CBT_Liquid;
 import com.hbm.dim.trait.CelestialBodyTrait;
 import com.hbm.dim.trait.CelestialTraitRegistry;
 import com.hbm.main.MainRegistry;
@@ -28,7 +29,7 @@ public class SolarSystemSavedData extends WorldSavedData {
 
 	public static final String DATA_NAME = "hbm_solarsystem";
 
-	private static final int VERSION = 1;
+	private static final int VERSION = 2;
 	private static final String TAG_VERSION = "v";
 	private static final String TAG_BODIES = "bodies";
 
@@ -127,6 +128,15 @@ public class SolarSystemSavedData extends WorldSavedData {
 			Set<String> traitNames = bodyTag.func_150296_c();
 			for(String traitName : traitNames) {
 				readTrait(overrides, traitName, bodyTag.getCompoundTag(traitName), bodyId);
+			}
+
+			// Version 2 added liquid tables. Older saves stored a full trait snapshot without one,
+			// so restore the body's default liquid to keep its pumps working.
+			if(version < 2 && !overrides.containsKey(CBT_Liquid.class)) {
+				CelestialBodyTrait liquid = body.getDefaultTraits().get(CBT_Liquid.class);
+				if(liquid != null) {
+					overrides.put(CBT_Liquid.class, liquid.copy());
+				}
 			}
 
 			BodyState state = new BodyState(body);

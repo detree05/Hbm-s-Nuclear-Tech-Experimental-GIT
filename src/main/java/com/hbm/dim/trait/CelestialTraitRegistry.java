@@ -50,6 +50,12 @@ public class CelestialTraitRegistry {
 		register(3, "lights", CBT_Lights.class, new Supplier<CBT_Lights>() {
 			@Override public CBT_Lights get() { return new CBT_Lights(); }
 		});
+		register(4, "liquid", CBT_Liquid.class, new Supplier<CBT_Liquid>() {
+			@Override public CBT_Liquid get() { return new CBT_Liquid(); }
+		});
+		register(5, "weather", CBT_Weather.class, new Supplier<CBT_Weather>() {
+			@Override public CBT_Weather get() { return new CBT_Weather(); }
+		});
 	}
 
 	public static <T extends CelestialBodyTrait> void register(int netId, String name, Class<T> type, Supplier<? extends T> factory) {
