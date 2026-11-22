@@ -60,7 +60,7 @@ public class RenderOrbitSky extends RenderCelestialSky {
 
 		float starBrightness = world.getStarBrightness(partialTicks);
 
-		renderStars(partialTicks, world, mc, starBrightness, solarAngle + siderealAngle, ORBITAL_TILT);
+		renderStars(partialTicks, world, mc, starBrightness, 1.0F, solarAngle + siderealAngle, ORBITAL_TILT);
 
 		GL11.glPushMatrix();
 		{
@@ -76,7 +76,7 @@ public class RenderOrbitSky extends RenderCelestialSky {
 
 			renderSun(world, mc, body.getStar(), null, sunSize, coronaSize, 1.0F, 0.0F);
 
-			// No atmosphere to blend into: planets are drawn untinted and fully opaque
+			// No atmosphere and therefore no daylight: stars and disks are always fully visible
 			renderCelestials(world, mc, frame, partialTicks, Vec3.createVectorHelper(0, 0, 0), 1.0F, 1.0F);
 		}
 		GL11.glPopMatrix();
