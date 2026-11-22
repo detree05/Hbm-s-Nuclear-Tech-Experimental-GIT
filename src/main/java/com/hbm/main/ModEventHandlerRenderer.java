@@ -47,11 +47,13 @@ import net.minecraft.client.renderer.RenderBlocks;
 import net.minecraft.client.renderer.entity.RenderManager;
 import net.minecraft.client.renderer.entity.RenderPlayer;
 import net.minecraft.client.settings.GameSettings;
+import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.init.Items;
 import net.minecraft.item.EnumAction;
 import net.minecraft.item.ItemBlock;
 import net.minecraft.item.ItemStack;
+import net.minecraft.potion.Potion;
 import net.minecraft.util.MathHelper;
 import net.minecraft.util.MovingObjectPosition;
 import net.minecraft.util.Vec3;
@@ -623,6 +625,8 @@ public class ModEventHandlerRenderer {
 		}
 	}*/
 
+	public static float lastFogDensity;
+
 	float renderSoot = 0;
 
 	@SubscribeEvent
@@ -645,6 +649,28 @@ public class ModEventHandlerRenderer {
 
 	@SubscribeEvent(priority = EventPriority.LOW)
 	public void thickenFog(FogDensity event) {
+		lastFogDensity = 0;
+
+		// Leave vanilla underwater, lava and blindness fog alone instead of replacing it with
+		// the thinner atmosphere fog
+		if(event.entity != null && event.entity.worldObj.provider instanceof WorldProviderCelestial
+			&& (event.block == null || !event.block.getMaterial().isLiquid())
+			&& !(event.entity instanceof EntityLivingBase && ((EntityLivingBase) event.entity).isPotionActive(Potion.blindness))) {
+
+			WorldProviderCelestial provider = (WorldProviderCelestial) event.entity.worldObj.provider;
+			lastFogDensity = provider.fogDensity(event);
+
+			if(lastFogDensity > 0) {
+				if(GLContext.getCapabilities().GL_NV_fog_distance) {
+					GL11.glFogi(34138, 34139);
+				}
+				GL11.glFogi(GL11.GL_FOG_MODE, GL11.GL_EXP);
+				event.density = lastFogDensity;
+				event.setCanceled(true);
+				return;
+			}
+		}
+
 		float soot = (float) (renderSoot - RadiationConfig.sootFogThreshold);
 		if(soot > 0 && RadiationConfig.enableSootFog) {
 

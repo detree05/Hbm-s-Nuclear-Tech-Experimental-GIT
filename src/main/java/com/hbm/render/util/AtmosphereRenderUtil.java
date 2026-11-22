@@ -19,6 +19,7 @@ import cpw.mods.fml.relauncher.SideOnly;
 import net.minecraft.client.renderer.OpenGlHelper;
 import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.util.MathHelper;
+import net.minecraft.util.Vec3;
 
 /**
  * Atmosphere rendering helpers shared by the celestial sky renderer.
@@ -213,6 +214,31 @@ public final class AtmosphereRenderUtil {
 
 		double[] tint = getCloudTintData(atmosphere);
 		return tint != null ? (float) tint[0] : 0.0F;
+	}
+
+	/** Applies the atmosphere's cloud tint over the given base colour. */
+	public static Vec3 getTintedCloudColor(CBT_Atmosphere atmosphere, Vec3 baseClouds) {
+		if(baseClouds == null) {
+			baseClouds = Vec3.createVectorHelper(1.0D, 1.0D, 1.0D);
+		}
+
+		double[] tint = getCloudTintData(atmosphere);
+		if(tint == null) {
+			return baseClouds;
+		}
+
+		double cloudLuma = baseClouds.xCoord * 0.299D + baseClouds.yCoord * 0.587D + baseClouds.zCoord * 0.114D;
+		double cloudBrightness = MathHelper.clamp_double(cloudLuma * 0.9D, 0.0D, 1.0D);
+		double tintStrength = tint[0];
+		double red = MathHelper.clamp_double(tint[1] * cloudBrightness, 0.0D, 1.0D);
+		double green = MathHelper.clamp_double(tint[2] * cloudBrightness, 0.0D, 1.0D);
+		double blue = MathHelper.clamp_double(tint[3] * cloudBrightness, 0.0D, 1.0D);
+
+		return Vec3.createVectorHelper(
+			MathHelper.clamp_double(baseClouds.xCoord + (red - baseClouds.xCoord) * tintStrength, 0.0D, 1.0D),
+			MathHelper.clamp_double(baseClouds.yCoord + (green - baseClouds.yCoord) * tintStrength, 0.0D, 1.0D),
+			MathHelper.clamp_double(baseClouds.zCoord + (blue - baseClouds.zCoord) * tintStrength, 0.0D, 1.0D)
+		);
 	}
 
 	private static double[] getCloudTintData(CBT_Atmosphere atmosphere) {
