@@ -9,6 +9,7 @@ import com.hbm.config.*;
 import com.hbm.crafting.RodRecipes;
 import com.hbm.creativetabs.*;
 import com.hbm.dim.SolarSystem;
+import com.hbm.dim.state.CelestialSyncHandler;
 import com.hbm.entity.EntityMappings;
 import com.hbm.entity.logic.IChunkLoader;
 import com.hbm.entity.mob.siege.SiegeTier;
@@ -653,6 +654,9 @@ public class MainRegistry {
 		BlockMigrations migrations = new BlockMigrations();
 		MinecraftForge.EVENT_BUS.register(migrations);
 		FMLCommonHandler.instance().bus().register(migrations);
+
+		CelestialSyncHandler celestialSync = new CelestialSyncHandler();
+		FMLCommonHandler.instance().bus().register(celestialSync);
 
 		if(event.getSide() == Side.CLIENT) {
 			HbmKeybinds.register();
