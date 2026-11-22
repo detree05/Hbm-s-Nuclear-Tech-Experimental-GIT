@@ -45,6 +45,7 @@ import com.hbm.tileentity.bomb.TileEntityLaunchPadBase;
 import com.hbm.tileentity.bomb.TileEntityNukeCustom;
 import com.hbm.tileentity.machine.rbmk.RBMKDials;
 import com.hbm.util.*;
+import com.hbm.world.WorldProviderNTM;
 import com.hbm.world.biome.BiomeGenCraterBase;
 import com.hbm.world.feature.BedrockOre;
 import com.hbm.world.feature.OreCave;
@@ -623,6 +624,11 @@ public class MainRegistry {
 		CommandReloadClient.register();
 		CommandClientDbg.register();
 		CommandWikiRender.register();
+
+		// The WorldEvent.Load registration in ModEventHandlerImpact comes too late for the first overworld of a session,
+		// since MinecraftServer.loadAllWorlds builds the dim-0 WorldServer before posting that event.
+		DimensionManager.unregisterProviderType(0);
+		DimensionManager.registerProviderType(0, WorldProviderNTM.class, true);
 
 		//ExplosionTests.runTest();
 	}
