@@ -1,16 +1,11 @@
 #version 120
 
 uniform float iTime;
+uniform float viewElevation;
+uniform float diskAzimuth;
 uniform sampler2D iChannel1;
 
 const float pi = 3.1415927;
-
-//From Dave (https://www.shadertoy.com/view/XlfGWN)
-float hash13(vec3 p){
-	p  = fract(p * vec3(.16532,.17369,.15787));
-	p += dot(p.xyz, p.yzx + 19.19);
-	return fract(p.x * p.y * p.z);
-}
 
 float hash(float x){ return fract(cos(x*124.123)*412.0); }
 float hash(vec2 x){ return fract(cos(dot(x.xy,vec2(2.31,53.21))*124.123)*412.0); }
@@ -25,13 +20,16 @@ float sdCappedCylinder( vec3 p, vec2 h ) {
 	return min(max(d.x,d.y),0.0) + length(max(d,0.0));
 }
 
-float sdTorus( vec3 p, vec2 t ) {
-	vec2 q = vec2(length(p.xz)-t.x,p.y);
-	return length(q)-t.y;
-}
-
 vec2 quantize(vec2 inp, vec2 period) {
 	return floor(inp / period) * period;
+}
+
+// Disk noise at radius dr and angle a. The noise texture does not tile: fade to a copy
+// shifted by half a texture near its edge
+float diskNoise(float dr, float a) {
+	vec2 tuv = vec2(dr, (a * (0.01 + (dr - 0.25) * 0.002) + 2.0 * pi + iTime * 0.002) * 10.0);
+	float edge = abs(fract(tuv.y) * 2.0 - 1.0);
+	return mix(texture2D(iChannel1, tuv).r, texture2D(iChannel1, tuv + vec2(0.0, 0.5)).r, smoothstep(0.7, 1.0, edge));
 }
 
 void main() {
@@ -43,17 +41,11 @@ void main() {
 	vec3 lookAt = vec3(0.0, -0.1, 0.0);
 
 	float eyer = 2.0;
-	float eyea = 0.0;
-	float eyea2 = -0.22 * pi * 2.0;
 
-	vec3 ro = vec3(
-		eyer * cos(eyea) * sin(eyea2),
-		eyer * cos(eyea2),
-		eyer * sin(eyea) * sin(eyea2)
-	);
+	vec3 ro = eyer * vec3(-cos(viewElevation), sin(viewElevation), 0.0);
 
 	vec3 front = normalize(lookAt - ro);
-	vec3 left = normalize(cross(normalize(vec3(0.0, 1, -0.1)), front));
+	vec3 left = vec3(0.0, 0.0, -1.0);
 	vec3 up = normalize(cross(front, left));
 	vec3 rd = normalize(front * 1.5 + left * pp.x + up * pp.y);
 
@@ -65,7 +57,6 @@ void main() {
 	vec3 p = ro;
 	vec3 pv = rd;
 
-	p += pv * hash13(rd + vec3(iTime)) * 0.02;
 
 	float dt = 0.02;
 	vec3 col = vec3(0.0);
@@ -76,32 +67,43 @@ void main() {
 	vec3 c1 = vec3(0.05, 0.2, 0.5);
 	vec3 c2 = vec3(0.3, 0.6, 1.0);
 
-	for(float t = 0.0; t < 1.0; t += 0.005) {
-		p += pv * dt * noncaptured;
+	for(float t = 0.0; t < 1.0; t += 0.0035) {
+		float y0 = p.y - bh.y;
+		float sdh = length(p - bh) - bhr;
+		float ddt = dt * clamp(sdh * 4.0, 0.25, 1.0);
+		p += pv * ddt * noncaptured;
 
 		vec3 bhv = bh - p;
 		float r = dot(bhv, bhv);
-		pv += normalize(bhv) * ((bhmass) / r);
+		pv += normalize(bhv) * ((bhmass) / r) * (ddt / dt);
 
 		noncaptured = smoothstep(0.0, 0.01, sdSphere(p - bh, bhr));
 
 		float dr = length(bhv.xz);
-		float da = atan(bhv.x, bhv.z);
-		vec2 ra = vec2(dr, da * (0.01 + (dr - bhr) * 0.002) + 2.0 * pi + iTime * 0.002);
-		ra *= vec2(10.0, 20.0);
+		float h = sqrt(max(0.0, 0.99 * 0.99 - (dr - 0.8) * (dr - 0.8))) / 50.0;
+		float y1 = p.y - bh.y;
+		float ylo = min(y0, y1);
+		float yhi = max(y0, y1);
+		float diskWeight = (yhi - ylo > 1e-5) ? max(0.0, min(yhi, h) - max(ylo, -h)) / (yhi - ylo) : step(abs(y1), h);
 
-		vec3 dcol = mix(c2, c1, pow(length(bhv) - bhr, 2.0)) * max(0.0, texture2D(iChannel1, ra * vec2(0.1, 0.5)).r + 0.15) * (4.0 / ((0.001 + (length(bhv) - bhr) * 50.0)));
-
-
-		col += max(vec3(0.0),dcol * step(0.0,-sdTorus( (p * vec3(1.0,50.0,1.0)) - bh, vec2(0.8,0.99))) * noncaptured);
+		if(diskWeight > 0.0) {
+			// Angle around the disk in its own frame, so the pattern stays put when the viewer moves
+			// around it (or over its pole). Fade between two wraps to hide the atan seam
+			float da = atan(bhv.x, bhv.z) + diskAzimuth;
+			float daA = mod(da + pi, 2.0 * pi) - pi;
+			float daB = mod(da, 2.0 * pi);
+			float tex = mix(diskNoise(dr, daA), diskNoise(dr, daB), smoothstep(0.6, 0.9, abs(daA) / pi));
+			vec3 dcol = mix(c2, c1, pow(length(bhv) - bhr, 2.0)) * max(0.0, tex + 0.15) * (4.0 / ((0.001 + (length(bhv) - bhr) * 50.0)));
+			col += max(vec3(0.0), dcol * diskWeight * noncaptured * (ddt / dt));
+		}
 
 		//col += dcol * (1.0/dr) * noncaptured * 0.01;
 
 		// glow
-		vec3 g = vec3(0.5, 0.8, 1.0) * (3.0/vec3(dot(bhv,bhv))) * 0.0008 * noncaptured * clamp(r, 0.8, 0.9);
+		vec3 g = vec3(0.5, 0.8, 1.0) * (3.0/vec3(dot(bhv,bhv))) * 0.0008 * noncaptured * clamp(r, 0.8, 0.9) * (ddt / dt);
 		col += g;
 		glow += g;
-		col -= 0.0004;
+		col -= 0.0004 * (ddt / dt);
 
 		if(r < 0.5) {
 			alpha = 1.0;

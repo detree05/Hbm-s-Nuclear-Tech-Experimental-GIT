@@ -361,8 +361,7 @@ public class SolarSystem {
 					.orbitalParameters(10_471_851D, 0.3D, 0.0D, 90.0D, 0.0D)
 					.rotationalPeriod(10_810D)
 					.color(0.966F, 0.966F, 0.966F)
-					.albedo(0.75D)
-					.rings(45.0D, 1.15D, 0.608F, 0.741F, 1.0F),
+					.albedo(0.75D),
 
 				CelestialBody.builder("grav") // ocean world, tidally locked to Kerr
 					.massRadius(1.31e23D, 828D)

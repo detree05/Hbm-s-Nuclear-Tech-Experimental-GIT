@@ -79,6 +79,8 @@ public class RenderCelestialSky extends IRenderHandler {
 	private static final Shader NUKE_SHADER = new Shader(new ResourceLocation(RefStrings.MODID, "shaders/nuke.frag"));
 	private static final ResourceLocation BLACK_HOLE_NOISE = new ResourceLocation(RefStrings.MODID, "shaders/iChannel1.png");
 	private static final double BLACK_HOLE_SCALE = 2.0D; // the shader draws the hole small inside its quad
+	// Eye elevation above the disk at zero inclination; keeps the coplanar look, turns face-on at +-90
+	private static final double BLACK_HOLE_BASE_ELEVATION = Math.toRadians(10.8D);
 
 	private static final String[] GL_SKY_LIST = new String[] { "glSkyList", "field_72771_w", "G" };
 	private static final String[] GL_SKY_LIST2 = new String[] { "glSkyList2", "field_72781_x", "H" };
@@ -226,7 +228,7 @@ public class RenderCelestialSky extends IRenderHandler {
 			double sunSize = frame.getSunSize() * SolarSystem.SUN_RENDER_SCALE;
 			double coronaSize = sunSize * (3 - MathHelper.clamp_float(pressure, 0.0F, 1.0F));
 
-			renderSun(partialTicks, world, mc, sun, provider, sunSize, coronaSize, visibility, pressure);
+			renderSun(partialTicks, world, mc, sun, provider, sunSize, coronaSize, visibility, pressure, 0.0D, 0.0D);
 
 			renderCelestials(world, mc, frame, partialTicks, planetTint, visibility, diskVisibility);
 		}
@@ -907,18 +909,26 @@ public class RenderCelestialSky extends IRenderHandler {
 		GL11.glPopMatrix();
 	}
 
-	protected void renderSun(float partialTicks, WorldClient world, Minecraft mc, CelestialBody sun, WorldProviderCelestial provider, double sunSize, double coronaSize, float visibility, float pressure) {
+	protected void renderSun(float partialTicks, WorldClient world, Minecraft mc, CelestialBody sun, WorldProviderCelestial provider, double sunSize, double coronaSize, float visibility, float pressure, double sunInclination, double starAzimuth) {
 		Tessellator tessellator = Tessellator.instance;
 
 		// Kerr black holes use the accretion disk shader instead of a star texture
 		if(sun.blackHole) {
+			double incl = Math.toRadians(sunInclination);
+			float elevation = (float) (incl + BLACK_HOLE_BASE_ELEVATION * Math.cos(incl));
+
 			GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
 			GL11.glEnable(GL11.GL_TEXTURE_2D);
 			GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
 
 			BLACK_HOLE_SHADER.use();
+			BLACK_HOLE_SHADER.setUniform1f("viewElevation", elevation);
+			BLACK_HOLE_SHADER.setUniform1f("diskAzimuth", (float) Math.toRadians(starAzimuth));
 
 			mc.renderEngine.bindTexture(BLACK_HOLE_NOISE);
+			// The stretched disk noise shows texel edges under Minecraft's default nearest filtering
+			GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_LINEAR);
+			GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_LINEAR);
 			GL11.glPushMatrix();
 
 			// Fix the orbital plane
