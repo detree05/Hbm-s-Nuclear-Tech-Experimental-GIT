@@ -6,6 +6,8 @@ import com.hbm.blocks.generic.BlockAshes;
 import com.hbm.blocks.generic.BlockRebar;
 import com.hbm.config.ClientConfig;
 import com.hbm.config.GeneralConfig;
+import com.hbm.dim.CelestialRegistry;
+import com.hbm.dim.WorldProviderCelestial;
 import com.hbm.dim.state.ClientCelestialState;
 import com.hbm.entity.mob.EntityHunterChopper;
 import com.hbm.entity.projectile.EntityChopperMine;
@@ -1124,24 +1126,46 @@ public class ModEventHandlerClient {
 			World world = mc.theWorld;
 			if(world == null) return;
 
-			IRenderHandler sky = world.provider.getSkyRenderer();
+			boolean celestialSky = world.provider instanceof WorldProviderCelestial
+				&& CelestialRegistry.getBody(world) != null;
 
-			if(world.provider instanceof WorldProviderSurface) {
+			if(celestialSky) {
+				IRenderHandler sky = world.provider.getSkyRenderer();
 
 				if(ImpactWorldHandler.getDustForClient(world) > 0 || ImpactWorldHandler.getFireForClient(world) > 0) {
 
-					//using a chainloader isn't necessary since none of the sky effects should render anyway
+					// Dust and fire hide the celestial sky entirely, so take over while they last
 					if(!(sky instanceof RenderNTMSkyboxImpact)) {
 						world.provider.setSkyRenderer(new RenderNTMSkyboxImpact());
-						return;
+					}
+
+				} else if(sky instanceof RenderNTMSkyboxImpact) {
+
+					// Dust and fire are gone, hand the sky back to the provider's cached celestial renderer
+					world.provider.setSkyRenderer(null);
+				}
+
+			} else {
+
+				IRenderHandler sky = world.provider.getSkyRenderer();
+
+				if(world.provider instanceof WorldProviderSurface) {
+
+					if(ImpactWorldHandler.getDustForClient(world) > 0 || ImpactWorldHandler.getFireForClient(world) > 0) {
+
+						//using a chainloader isn't necessary since none of the sky effects should render anyway
+						if(!(sky instanceof RenderNTMSkyboxImpact)) {
+							world.provider.setSkyRenderer(new RenderNTMSkyboxImpact());
+							return;
+						}
 					}
 				}
-			}
 
-			if(world.provider.dimensionId == 0) {
+				if(world.provider.dimensionId == 0) {
 
-				if(!(sky instanceof RenderNTMSkyboxChainloader)) {
-					world.provider.setSkyRenderer(new RenderNTMSkyboxChainloader(sky));
+					if(!(sky instanceof RenderNTMSkyboxChainloader)) {
+						world.provider.setSkyRenderer(new RenderNTMSkyboxChainloader(sky));
+					}
 				}
 			}
 

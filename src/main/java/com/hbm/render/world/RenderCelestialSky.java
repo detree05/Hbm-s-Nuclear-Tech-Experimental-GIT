@@ -1,0 +1,683 @@
+package com.hbm.render.world;
+
+import org.lwjgl.opengl.GL11;
+
+import com.hbm.dim.CelestialBody;
+import com.hbm.dim.CelestialState;
+import com.hbm.dim.OrbitalMechanics;
+import com.hbm.dim.SkyFrameState;
+import com.hbm.dim.SolarSystem;
+import com.hbm.dim.WorldProviderCelestial;
+import com.hbm.dim.OrbitalMechanics.AstroMetric;
+import com.hbm.dim.trait.CBT_Atmosphere;
+import com.hbm.dim.trait.CBT_Impact;
+import com.hbm.extprop.HbmLivingProps;
+import com.hbm.lib.RefStrings;
+import com.hbm.main.ModEventHandlerClient;
+import com.hbm.render.shader.Shader;
+import com.hbm.render.util.AtmosphereRenderUtil;
+import com.hbm.util.BobMathUtil;
+
+import cpw.mods.fml.relauncher.ReflectionHelper;
+import cpw.mods.fml.relauncher.Side;
+import cpw.mods.fml.relauncher.SideOnly;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.WorldClient;
+import net.minecraft.client.renderer.OpenGlHelper;
+import net.minecraft.client.renderer.RenderGlobal;
+import net.minecraft.client.renderer.RenderHelper;
+import net.minecraft.client.renderer.Tessellator;
+import net.minecraft.util.MathHelper;
+import net.minecraft.util.ResourceLocation;
+import net.minecraft.util.Vec3;
+import net.minecraftforge.client.IRenderHandler;
+
+/**
+ * Celestial sky renderer for the overworld.
+ *
+ * <p>Draws the sky dome, sunset, star sphere, lode/digamma stars and the sun. Celestial bodies
+ * (planets, moons, rings and their atmospheres) are drawn by the planet pass in the same frame
+ * state.</p>
+ */
+@SideOnly(Side.CLIENT)
+public class RenderCelestialSky extends IRenderHandler {
+
+	private static final ResourceLocation SUNSPIKE = new ResourceLocation(RefStrings.MODID, "textures/misc/space/sunspike.png");
+	private static final ResourceLocation NIGHT = new ResourceLocation(RefStrings.MODID, "textures/misc/space/night.png");
+	private static final ResourceLocation DIGAMMA_STAR = new ResourceLocation(RefStrings.MODID, "textures/misc/space/star_digamma.png");
+	private static final ResourceLocation LODE_STAR = new ResourceLocation(RefStrings.MODID, "textures/misc/star_lode.png");
+
+	private static final ResourceLocation PLANET_TEXTURE = new ResourceLocation(RefStrings.MODID, "textures/misc/space/planet.png");
+	private static final ResourceLocation RING_TEXTURE = new ResourceLocation(RefStrings.MODID, "textures/misc/space/rings.png");
+	private static final ResourceLocation IMPACT_TEXTURE = new ResourceLocation(RefStrings.MODID, "textures/misc/space/impact.png");
+	private static final ResourceLocation SHOCKWAVE_TEXTURE = new ResourceLocation(RefStrings.MODID, "textures/particle/shockwave.png");
+	private static final ResourceLocation SHOCK_FLARE_TEXTURE = new ResourceLocation(RefStrings.MODID, "textures/particle/flare.png");
+
+	private static final Shader CRESCENT_SHADER = new Shader(new ResourceLocation(RefStrings.MODID, "shaders/crescent.frag"));
+	private static final Shader ATMOSPHERE_SHADER = new Shader(new ResourceLocation(RefStrings.MODID, "shaders/atmosphere.frag"));
+
+	private static final String[] GL_SKY_LIST = new String[] { "glSkyList", "field_72771_w", "G" };
+	private static final String[] GL_SKY_LIST2 = new String[] { "glSkyList2", "field_72781_x", "H" };
+
+	private static boolean displayListsInitialized = false;
+	private static int glSkyList;
+	private static int glSkyList2;
+
+	public RenderCelestialSky() {
+		if(!displayListsInitialized) initializeDisplayLists();
+	}
+
+	private static void initializeDisplayLists() {
+		Minecraft mc = Minecraft.getMinecraft();
+		if(mc == null || mc.renderGlobal == null) return;
+
+		glSkyList = ReflectionHelper.getPrivateValue(RenderGlobal.class, mc.renderGlobal, GL_SKY_LIST);
+		glSkyList2 = ReflectionHelper.getPrivateValue(RenderGlobal.class, mc.renderGlobal, GL_SKY_LIST2);
+		displayListsInitialized = true;
+	}
+
+	@Override
+	public void render(float partialTicks, WorldClient world, Minecraft mc) {
+		if(!(world.provider instanceof WorldProviderCelestial)) return;
+		if(!displayListsInitialized) initializeDisplayLists();
+
+		WorldProviderCelestial provider = (WorldProviderCelestial) world.provider;
+		SkyFrameState frame = SkyFrameState.get(world, partialTicks);
+		CelestialBody body = frame.getBody();
+		if(body == null) return;
+
+		CelestialBody sun = body.getStar();
+		CBT_Atmosphere atmosphere = frame.getAtmosphere();
+		float pressure = atmosphere != null ? (float) atmosphere.getPressure() : 0.0F;
+		float visibility = atmosphere != null ? MathHelper.clamp_float(2.0F - pressure, 0.1F, 1.0F) : 1.0F;
+
+		Tessellator tessellator = Tessellator.instance;
+
+		GL11.glDisable(GL11.GL_TEXTURE_2D);
+		Vec3 skyColor = world.getSkyColor(mc.renderViewEntity, partialTicks);
+
+		float skyR = (float) skyColor.xCoord;
+		float skyG = (float) skyColor.yCoord;
+		float skyB = (float) skyColor.zCoord;
+
+		// Diminish sky colour when leaving the atmosphere
+		if(mc.renderViewEntity.posY > 300) {
+			float curvature = MathHelper.clamp_float((800.0F - (float) mc.renderViewEntity.posY) / 500.0F, 0.0F, 1.0F);
+			skyR *= curvature;
+			skyG *= curvature;
+			skyB *= curvature;
+		}
+
+		if(mc.gameSettings.anaglyph) {
+			float[] anaglyphColor = applyAnaglyph(skyR, skyG, skyB);
+			skyR = anaglyphColor[0];
+			skyG = anaglyphColor[1];
+			skyB = anaglyphColor[2];
+		}
+
+		Vec3 planetTint = Vec3.createVectorHelper(skyR, skyG, skyB);
+
+		GL11.glDepthMask(false);
+		GL11.glEnable(GL11.GL_FOG);
+		GL11.glColor3f(skyR, skyG, skyB);
+
+		// Set maximum sky fog distance to 12 chunks, works nicely with Celeritas/Distant Horizons
+		// and makes for a more consistent sky in vanilla too
+		GL11.glPushAttrib(GL11.GL_FOG_BIT);
+		{
+			GL11.glFogf(GL11.GL_FOG_START, 0.0F);
+			GL11.glFogf(GL11.GL_FOG_END, Math.min(12.0F, mc.gameSettings.renderDistanceChunks) * 16.0F);
+			GL11.glCallList(glSkyList);
+		}
+		GL11.glPopAttrib();
+
+		GL11.glDisable(GL11.GL_FOG);
+		GL11.glDisable(GL11.GL_ALPHA_TEST);
+		GL11.glEnable(GL11.GL_TEXTURE_2D);
+		GL11.glEnable(GL11.GL_BLEND);
+		RenderHelper.disableStandardItemLighting();
+
+		OpenGlHelper.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
+
+		float starBrightness = world.getStarBrightness(partialTicks) * visibility;
+		float solarAngle = frame.getSolarAngle();
+		float siderealAngle = (float) OrbitalMechanics.calculateSiderealAngle(world, partialTicks, body);
+
+		renderSunset(partialTicks, world, mc, provider, solarAngle);
+		renderStars(partialTicks, world, mc, starBrightness, solarAngle + siderealAngle, (float) body.axialTilt);
+
+		GL11.glPushMatrix();
+		{
+			GL11.glRotatef((float) body.axialTilt, 1.0F, 0.0F, 0.0F);
+			GL11.glRotatef(-90.0F, 0.0F, 1.0F, 0.0F);
+
+			// Angelica un-fuckening: the empty rotation has to execute when there is no tilt
+			if(body.axialTilt == 0) {
+				GL11.glRotatef(0.0F, 0.0F, 1.0F, 0.0F);
+			}
+
+			GL11.glRotatef(solarAngle * 360.0F, 1.0F, 0.0F, 0.0F);
+
+			OpenGlHelper.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ONE, GL11.GL_ZERO);
+
+			// Scale sun size for rendering (texture is 4 times larger than actual, for glow)
+			double sunSize = frame.getSunSize() * SolarSystem.SUN_RENDER_SCALE;
+			double coronaSize = sunSize * (3 - MathHelper.clamp_float(pressure, 0.0F, 1.0F));
+
+			renderSun(world, mc, sun, provider, sunSize, coronaSize, visibility, pressure);
+
+			float blendAmount = atmosphere != null ? MathHelper.clamp_float(1 - world.getSunBrightnessFactor(partialTicks), 0.25F, 1F) : 1F;
+
+			renderCelestials(world, mc, frame, partialTicks, planetTint, visibility, blendAmount);
+		}
+		GL11.glPopMatrix();
+
+		GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
+		GL11.glDisable(GL11.GL_BLEND);
+		GL11.glEnable(GL11.GL_ALPHA_TEST);
+		GL11.glEnable(GL11.GL_FOG);
+
+		GL11.glDisable(GL11.GL_TEXTURE_2D);
+		GL11.glColor3f(0.0F, 0.0F, 0.0F);
+
+		double posX = mc.thePlayer.prevPosX + (mc.thePlayer.posX - mc.thePlayer.prevPosX) * partialTicks;
+		double posY = mc.thePlayer.prevPosY + (mc.thePlayer.posY - mc.thePlayer.prevPosY) * partialTicks;
+		double heightAboveHorizon = posY - world.getHorizon();
+
+		if(heightAboveHorizon < 0.0D) {
+			GL11.glPushMatrix();
+			{
+				GL11.glTranslatef(0.0F, 12.0F, 0.0F);
+				GL11.glCallList(glSkyList2);
+			}
+			GL11.glPopMatrix();
+
+			float f8 = 1.0F;
+			float f9 = -((float) (heightAboveHorizon + 65.0D));
+			float opposite = -f8;
+
+			tessellator.startDrawingQuads();
+			tessellator.setColorRGBA_I(0, 255);
+			tessellator.addVertex(-f8, f9, f8);
+			tessellator.addVertex(f8, f9, f8);
+			tessellator.addVertex(f8, opposite, f8);
+			tessellator.addVertex(-f8, opposite, f8);
+			tessellator.addVertex(-f8, opposite, -f8);
+			tessellator.addVertex(f8, opposite, -f8);
+			tessellator.addVertex(f8, f9, -f8);
+			tessellator.addVertex(-f8, f9, -f8);
+			tessellator.addVertex(f8, opposite, -f8);
+			tessellator.addVertex(f8, opposite, f8);
+			tessellator.addVertex(f8, f9, f8);
+			tessellator.addVertex(f8, f9, -f8);
+			tessellator.addVertex(-f8, f9, -f8);
+			tessellator.addVertex(-f8, f9, f8);
+			tessellator.addVertex(-f8, opposite, f8);
+			tessellator.addVertex(-f8, opposite, -f8);
+			tessellator.addVertex(-f8, opposite, -f8);
+			tessellator.addVertex(-f8, opposite, f8);
+			tessellator.addVertex(f8, opposite, f8);
+			tessellator.addVertex(f8, opposite, -f8);
+			tessellator.draw();
+		}
+
+		if(world.provider.isSkyColored()) {
+			GL11.glColor3f(skyR * 0.2F + 0.04F, skyG * 0.2F + 0.04F, skyB * 0.6F + 0.1F);
+		} else {
+			GL11.glColor3f(skyR, skyG, skyB);
+		}
+
+		GL11.glPushMatrix();
+		{
+			GL11.glTranslatef(0.0F, -((float) (heightAboveHorizon - 16.0D)), 0.0F);
+			GL11.glCallList(glSkyList2);
+		}
+		GL11.glPopMatrix();
+
+		// The planet surface quad seen from high altitude. Guarded against a zero-height divide.
+		if(posY > 0.0D) {
+			double sc = 1 / (posY / 1000);
+			double uvOffset = (posX / 1024) % 1;
+
+			GL11.glPushMatrix();
+			{
+				GL11.glEnable(GL11.GL_TEXTURE_2D);
+				GL11.glDisable(GL11.GL_ALPHA_TEST);
+				GL11.glDisable(GL11.GL_FOG);
+				GL11.glEnable(GL11.GL_BLEND);
+
+				GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
+
+				float sunBrightness = world.getSunBrightness(partialTicks);
+
+				GL11.glColor4f(sunBrightness, sunBrightness, sunBrightness, ((float) posY - 200.0F) / 300.0F);
+				mc.renderEngine.bindTexture(body.texture);
+				GL11.glRotated(180, 1, 0, 0);
+
+				tessellator.startDrawingQuads();
+				tessellator.addVertexWithUV(-115 * sc, 100.0D, -115 * sc, 0.0D + uvOffset, 0.0D);
+				tessellator.addVertexWithUV(115 * sc, 100.0D, -115 * sc, 1.0D + uvOffset, 0.0D);
+				tessellator.addVertexWithUV(115 * sc, 100.0D, 115 * sc, 1.0D + uvOffset, 1.0D);
+				tessellator.addVertexWithUV(-115 * sc, 100.0D, 115 * sc, 0.0D + uvOffset, 1.0D);
+				tessellator.draw();
+
+				GL11.glDisable(GL11.GL_TEXTURE_2D);
+				GL11.glEnable(GL11.GL_ALPHA_TEST);
+				GL11.glEnable(GL11.GL_FOG);
+				GL11.glDisable(GL11.GL_BLEND);
+
+				OpenGlHelper.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ONE, GL11.GL_ZERO);
+			}
+			GL11.glPopMatrix();
+		}
+
+		GL11.glEnable(GL11.GL_TEXTURE_2D);
+		GL11.glDepthMask(true);
+	}
+
+	/**
+	 * Draws every body except the one the camera is standing on, far to near: rings, atmosphere
+	 * glow, surface, atmosphere and crescent shaders, impact effects, tint and finally a point
+	 * sprite once a body becomes too small for its texture.
+	 */
+	protected void renderCelestials(WorldClient world, Minecraft mc, SkyFrameState frame, float partialTicks, Vec3 planetTint, float visibility, float blendAmount) {
+		Tessellator tessellator = Tessellator.instance;
+
+		float blendDarken = 0.1F;
+		double transitionMinSize = 0.01D;
+		double transitionMaxSize = 0.5D;
+		double maxSize = SolarSystem.MAX_APPARENT_SIZE_SURFACE;
+
+		float atmosphereTime = ((float) world.getTotalWorldTime() + partialTicks) / 20.0F;
+
+		for(AstroMetric metric : frame.getMetrics()) {
+			// Ignore the observer itself
+			if(metric.distance == 0 || metric.body == null) continue;
+
+			CelestialBody body = metric.body;
+
+			GL11.glPushMatrix();
+			{
+				double size = MathHelper.clamp_double(metric.apparentSize, 0, maxSize);
+				boolean renderPoint = size < transitionMaxSize;
+				boolean renderBody = size > transitionMinSize;
+
+				GL11.glRotated(metric.angle, 1.0, 0.0, 0.0);
+				GL11.glRotated(metric.inclination, 0.0, 0.0, 1.0);
+				GL11.glRotatef((float) body.axialTilt + 90.0F, 0.0F, 1.0F, 0.0F);
+
+				if(renderBody) {
+					// A body's traits are fetched once and reused by every pass for this body
+					CBT_Atmosphere atmosphere = CelestialState.getTrait(world, body, CBT_Atmosphere.class);
+					CBT_Impact impact = CelestialState.getTrait(world, body, CBT_Impact.class);
+
+					// Back half of the ring, obscured by the body
+					if(body.hasRings) renderRings(tessellator, mc, body, metric, size, true, visibility);
+
+					renderAtmosphereGlow(tessellator, body, atmosphere, size, visibility);
+
+					GL11.glDisable(GL11.GL_BLEND);
+					GL11.glColor4f(1.0F, 1.0F, 1.0F, visibility);
+					mc.renderEngine.bindTexture(body.texture);
+					drawPlanetQuad(tessellator, size);
+
+					double impactTime = impact != null ? (world.getTotalWorldTime() - impact.time) + partialTicks : 0.0D;
+
+					renderAtmosphereSurface(tessellator, body, atmosphere, 0.0D, 0.0D, size, atmosphereTime, impact != null ? (float) impactTime : -1.0F);
+					renderCrescentShadow(tessellator, (float) -metric.phase, 0.0D, size);
+
+					OpenGlHelper.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ONE, GL11.GL_ZERO);
+
+					if(impact != null) renderImpact(tessellator, mc, size, impactTime);
+
+					// Blend the body with the sky/atmosphere on top
+					GL11.glDisable(GL11.GL_TEXTURE_2D);
+					GL11.glColor4d(planetTint.xCoord - blendDarken, planetTint.yCoord - blendDarken, planetTint.zCoord - blendDarken, (1 - blendAmount * visibility));
+					drawPlanetQuad(tessellator, size);
+					GL11.glEnable(GL11.GL_TEXTURE_2D);
+
+					// Front half of the ring, unobscured
+					if(body.hasRings) renderRings(tessellator, mc, body, metric, size, false, visibility);
+				}
+
+				if(renderPoint) {
+					float alpha = MathHelper.clamp_float((float) size * 100.0F, 0.0F, 1.0F);
+					alpha *= 1 - BobMathUtil.remap01_clamp((float) size, (float) transitionMinSize, (float) transitionMaxSize);
+
+					GL11.glColor4f(body.color[0], body.color[1], body.color[2], alpha * visibility);
+					mc.renderEngine.bindTexture(PLANET_TEXTURE);
+
+					tessellator.startDrawingQuads();
+					tessellator.addVertexWithUV(-1.0D, 100.0D, -1.0D, 0.0D, 0.0D);
+					tessellator.addVertexWithUV(1.0D, 100.0D, -1.0D, 1.0D, 0.0D);
+					tessellator.addVertexWithUV(1.0D, 100.0D, 1.0D, 1.0D, 1.0D);
+					tessellator.addVertexWithUV(-1.0D, 100.0D, 1.0D, 0.0D, 1.0D);
+					tessellator.draw();
+				}
+			}
+			GL11.glPopMatrix();
+		}
+
+		// Leave a sane blend function for the lower void pass
+		OpenGlHelper.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ONE, GL11.GL_ZERO);
+	}
+
+	private void renderRings(Tessellator tessellator, Minecraft mc, CelestialBody body, AstroMetric metric, double size, boolean back, float visibility) {
+		GL11.glPushMatrix();
+		{
+			GL11.glColor4f(body.ringColor[0], body.ringColor[1], body.ringColor[2], visibility);
+			mc.renderEngine.bindTexture(RING_TEXTURE);
+
+			GL11.glDisable(GL11.GL_CULL_FACE);
+
+			double ringSize = size * body.ringSize;
+
+			GL11.glTranslatef(0.0F, 100.0F, 0.0F);
+			GL11.glRotated(-metric.angle, 0, 0, 1);
+			GL11.glRotatef((float) (90.0D - body.ringTilt), 1, 0, 0);
+			GL11.glRotated(metric.angle, 0, 1, 0);
+
+			tessellator.startDrawingQuads();
+			if(back) {
+				tessellator.addVertexWithUV(-ringSize, 0, -ringSize, 0.0D, 0.0D);
+				tessellator.addVertexWithUV(ringSize, 0, -ringSize, 1.0D, 0.0D);
+				tessellator.addVertexWithUV(ringSize, 0, 0, 1.0D, 0.5D);
+				tessellator.addVertexWithUV(-ringSize, 0, 0, 0.0D, 0.5D);
+			} else {
+				tessellator.addVertexWithUV(-ringSize, 0, 0, 0.0D, 0.5D);
+				tessellator.addVertexWithUV(ringSize, 0, 0, 1.0D, 0.5D);
+				tessellator.addVertexWithUV(ringSize, 0, ringSize, 1.0D, 1.0D);
+				tessellator.addVertexWithUV(-ringSize, 0, ringSize, 0.0D, 1.0D);
+			}
+			tessellator.draw();
+
+			GL11.glEnable(GL11.GL_CULL_FACE);
+		}
+		GL11.glPopMatrix();
+	}
+
+	private void renderAtmosphereGlow(Tessellator tessellator, CelestialBody body, CBT_Atmosphere atmosphere, double size, float visibility) {
+		if(AtmosphereRenderUtil.getAtmosphereGlowAlpha(body, atmosphere) * visibility <= 0.001F) return;
+
+		// The glow helper draws in the XY plane, so lay it flat at the body's depth
+		GL11.glPushMatrix();
+		{
+			GL11.glTranslatef(0.0F, 100.0F, 0.0F);
+			GL11.glRotatef(-90.0F, 1.0F, 0.0F, 0.0F);
+			AtmosphereRenderUtil.renderAtmosphereGlow2D(tessellator, body, atmosphere, 0.0D, 0.0D, size * 2.0D, visibility);
+		}
+		GL11.glPopMatrix();
+	}
+
+	private void renderAtmosphereSurface(Tessellator tessellator, CelestialBody body, CBT_Atmosphere atmosphere, double uvOffset, double patternOffset, double size, float atmosphereTime, float impactTime) {
+		if(!ATMOSPHERE_SHADER.isLoaded()) return;
+		if(AtmosphereRenderUtil.getAtmosphereSurfaceAlpha(body, atmosphere) <= 0.001F) return;
+
+		GL11.glEnable(GL11.GL_BLEND);
+		OpenGlHelper.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
+		GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
+
+		ATMOSPHERE_SHADER.use();
+		AtmosphereRenderUtil.applyAtmosphereUniforms(ATMOSPHERE_SHADER, body, atmosphere, (float) uvOffset, (float) patternOffset, atmosphereTime, impactTime);
+		drawPlanetQuad(tessellator, size);
+		ATMOSPHERE_SHADER.stop();
+	}
+
+	private void renderCrescentShadow(Tessellator tessellator, float phase, double uvOffset, double size) {
+		if(!CRESCENT_SHADER.isLoaded()) return;
+
+		GL11.glEnable(GL11.GL_BLEND);
+		OpenGlHelper.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
+		GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
+
+		CRESCENT_SHADER.use();
+		AtmosphereRenderUtil.applyCrescentUniforms(CRESCENT_SHADER, phase, (float) uvOffset);
+		drawPlanetQuad(tessellator, size);
+		CRESCENT_SHADER.stop();
+	}
+
+	private void renderImpact(Tessellator tessellator, Minecraft mc, double size, double impactTime) {
+		double lavaAlpha = Math.min(impactTime * 0.1D, 1.0D);
+		double impactSize = (impactTime * 0.1D) * size * 0.035D;
+		double impactAlpha = 1.0D - Math.min(1.0D, impactTime * 0.0015D);
+		double flareSize = size * 1.5D;
+		double flareAlpha = 1.0D - Math.min(1.0D, impactTime * 0.002D);
+
+		if(lavaAlpha > 0) {
+			GL11.glColor4d(1.0D, 1.0D, 1.0D, lavaAlpha);
+			mc.renderEngine.bindTexture(IMPACT_TEXTURE);
+			drawPlanetQuad(tessellator, size);
+		}
+
+		GL11.glPushMatrix();
+		{
+			GL11.glTranslated(-size * 0.5D, 0.0D, size * 0.4D);
+
+			// Impact shockwave, grows and fades out
+			if(impactAlpha > 0) {
+				GL11.glColor4d(1.0D, 1.0D, 1.0D, impactAlpha);
+				mc.renderEngine.bindTexture(SHOCKWAVE_TEXTURE);
+				drawPlanetQuad(tessellator, impactSize);
+			}
+
+			// Impact flare, keeps its size and fades out
+			if(flareAlpha > 0) {
+				GL11.glColor4d(1.0D, 1.0D, 1.0D, flareAlpha);
+				mc.renderEngine.bindTexture(SHOCK_FLARE_TEXTURE);
+				drawPlanetQuad(tessellator, flareSize);
+			}
+		}
+		GL11.glPopMatrix();
+	}
+
+	private void drawPlanetQuad(Tessellator tessellator, double size) {
+		tessellator.startDrawingQuads();
+		tessellator.addVertexWithUV(-size, 100.0D, -size, 0.0D, 0.0D);
+		tessellator.addVertexWithUV(size, 100.0D, -size, 1.0D, 0.0D);
+		tessellator.addVertexWithUV(size, 100.0D, size, 1.0D, 1.0D);
+		tessellator.addVertexWithUV(-size, 100.0D, size, 0.0D, 1.0D);
+		tessellator.draw();
+	}
+
+	protected void renderSunset(float partialTicks, WorldClient world, Minecraft mc, WorldProviderCelestial provider, float solarAngle) {
+		Tessellator tessellator = Tessellator.instance;
+
+		float[] sunsetColor = provider.calcSunriseSunsetColors(solarAngle, partialTicks);
+
+		if(sunsetColor == null) return;
+
+		float[] anaglyphColor = mc.gameSettings.anaglyph ? applyAnaglyph(sunsetColor) : sunsetColor;
+		float sunsetDirection = MathHelper.sin(world.getCelestialAngleRadians(partialTicks)) < 0.0F ? 180.0F : 0.0F;
+
+		GL11.glDisable(GL11.GL_TEXTURE_2D);
+		GL11.glShadeModel(GL11.GL_SMOOTH);
+
+		GL11.glPushMatrix();
+		{
+			GL11.glRotatef(90.0F, 1.0F, 0.0F, 0.0F);
+			GL11.glRotatef(sunsetDirection, 0.0F, 0.0F, 1.0F);
+			GL11.glRotatef(90.0F, 0.0F, 0.0F, 1.0F);
+
+			tessellator.startDrawing(6);
+			tessellator.setColorRGBA_F(anaglyphColor[0], anaglyphColor[1], anaglyphColor[2], sunsetColor[3]);
+			tessellator.addVertex(0.0, 100.0, 0.0);
+			tessellator.setColorRGBA_F(sunsetColor[0], sunsetColor[1], sunsetColor[2], 0.0F);
+			byte segments = 16;
+
+			for(int j = 0; j <= segments; ++j) {
+				float angle = (float) j * 3.1415927F * 2.0F / (float) segments;
+				float sinAngle = MathHelper.sin(angle);
+				float cosAngle = MathHelper.cos(angle);
+				tessellator.addVertex(sinAngle * 120.0F, cosAngle * 120.0F, -cosAngle * 40.0F * sunsetColor[3]);
+			}
+
+			tessellator.draw();
+		}
+		GL11.glPopMatrix();
+		GL11.glShadeModel(GL11.GL_FLAT);
+		GL11.glEnable(GL11.GL_TEXTURE_2D);
+	}
+
+	protected void renderStars(float partialTicks, WorldClient world, Minecraft mc, float starBrightness, float siderealAngle, float axialTilt) {
+		Tessellator tessellator = Tessellator.instance;
+
+		OpenGlHelper.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ONE, GL11.GL_ZERO);
+
+		if(ModEventHandlerClient.renderLodeStar) {
+			float lodeSize = 0.5F + world.rand.nextFloat() * 0.25F;
+			double lodeDist = 100D;
+
+			GL11.glPushMatrix();
+			{
+				GL11.glRotatef(-75.0F, 1.0F, 0.0F, 0.0F);
+				GL11.glRotatef(10.0F, 0.0F, 1.0F, 0.0F);
+				GL11.glColor4f(1F, 1F, 1F, 1.0F);
+				mc.renderEngine.bindTexture(LODE_STAR);
+
+				tessellator.startDrawingQuads();
+				tessellator.addVertexWithUV(-lodeSize, lodeDist, -lodeSize, 0.0D, 0.0D);
+				tessellator.addVertexWithUV(lodeSize, lodeDist, -lodeSize, 0.0D, 1.0D);
+				tessellator.addVertexWithUV(lodeSize, lodeDist, lodeSize, 1.0D, 1.0D);
+				tessellator.addVertexWithUV(-lodeSize, lodeDist, lodeSize, 1.0D, 0.0D);
+				tessellator.draw();
+			}
+			GL11.glPopMatrix();
+		}
+
+		OpenGlHelper.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
+
+		GL11.glPushMatrix();
+		{
+			GL11.glRotatef(axialTilt, 1.0F, 0.0F, 0.0F);
+			GL11.glRotatef(-90.0F, 0.0F, 1.0F, 0.0F);
+			GL11.glRotatef(siderealAngle * 360.0F, 1.0F, 0.0F, 0.0F);
+			GL11.glRotatef(-90.0F, 1.0F, 0.0F, 0.0F);
+
+			if(starBrightness > 0.0F) {
+				GL11.glPushMatrix();
+				{
+					GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE);
+
+					mc.renderEngine.bindTexture(NIGHT);
+					float starBrightnessAlpha = starBrightness * 0.6f;
+					GL11.glColor4f(1.0F, 1.0F, 1.0F, starBrightnessAlpha);
+
+					GL11.glRotatef(90.0F, 1.0F, 0.0F, 0.0F);
+					GL11.glRotatef(-90.0F, 0.0F, 0.0F, 1.0F);
+					renderSkyboxSide(tessellator, 4);
+
+					GL11.glPushMatrix();
+					GL11.glRotatef(90.0F, 1.0F, 0.0F, 0.0F);
+					renderSkyboxSide(tessellator, 1);
+					GL11.glPopMatrix();
+
+					GL11.glPushMatrix();
+					GL11.glRotatef(-90.0F, 1.0F, 0.0F, 0.0F);
+					renderSkyboxSide(tessellator, 0);
+					GL11.glPopMatrix();
+
+					GL11.glRotatef(90.0F, 0.0F, 0.0F, 1.0F);
+					renderSkyboxSide(tessellator, 5);
+
+					GL11.glRotatef(90.0F, 0.0F, 0.0F, 1.0F);
+					renderSkyboxSide(tessellator, 2);
+
+					GL11.glRotatef(90.0F, 0.0F, 0.0F, 1.0F);
+					renderSkyboxSide(tessellator, 3);
+				}
+				GL11.glPopMatrix();
+			}
+
+			// demeter
+			GL11.glPushMatrix();
+			{
+				OpenGlHelper.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ONE, GL11.GL_ZERO);
+
+				float brightness = (float) Math.sin(world.getCelestialAngle(partialTicks) * Math.PI);
+				brightness *= brightness;
+
+				GL11.glColor4f(brightness, brightness, brightness, brightness);
+				mc.renderEngine.bindTexture(DIGAMMA_STAR);
+
+				float digamma = HbmLivingProps.getDigamma(mc.thePlayer);
+				float digammaSize = 1 + digamma * 0.25F;
+				float digammaDist = 100F - digamma * 2.5F;
+
+				GL11.glRotatef(140.0F, 1.0F, 0.0F, 0.0F);
+				GL11.glRotatef(-40.0F, 0.0F, 0.0F, 1.0F);
+
+				tessellator.startDrawingQuads();
+				tessellator.addVertexWithUV(-digammaSize, digammaDist, -digammaSize, 0.0D, 0.0D);
+				tessellator.addVertexWithUV(digammaSize, digammaDist, -digammaSize, 0.0D, 1.0D);
+				tessellator.addVertexWithUV(digammaSize, digammaDist, digammaSize, 1.0D, 1.0D);
+				tessellator.addVertexWithUV(-digammaSize, digammaDist, digammaSize, 1.0D, 0.0D);
+				tessellator.draw();
+
+				OpenGlHelper.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
+			}
+			GL11.glPopMatrix();
+		}
+		GL11.glPopMatrix();
+	}
+
+	protected void renderSun(WorldClient world, Minecraft mc, CelestialBody sun, WorldProviderCelestial provider, double sunSize, double coronaSize, float visibility, float pressure) {
+		Tessellator tessellator = Tessellator.instance;
+
+		// Some blanking to conceal the stars
+		GL11.glDisable(GL11.GL_TEXTURE_2D);
+		GL11.glColor4f(0.0F, 0.0F, 0.0F, 1.0F);
+
+		tessellator.startDrawingQuads();
+		tessellator.addVertex(-sunSize, 99.9D, -sunSize);
+		tessellator.addVertex(sunSize, 99.9D, -sunSize);
+		tessellator.addVertex(sunSize, 99.9D, sunSize);
+		tessellator.addVertex(-sunSize, 99.9D, sunSize);
+		tessellator.draw();
+
+		GL11.glEnable(GL11.GL_TEXTURE_2D);
+
+		float[] sunColor = provider.getSunColor();
+
+		GL11.glColor4f(sunColor[0], sunColor[1], sunColor[2], visibility);
+		mc.renderEngine.bindTexture(sun.texture);
+
+		tessellator.startDrawingQuads();
+		tessellator.addVertexWithUV(-sunSize, 100.0D, -sunSize, 0.0D, 0.0D);
+		tessellator.addVertexWithUV(sunSize, 100.0D, -sunSize, 1.0D, 0.0D);
+		tessellator.addVertexWithUV(sunSize, 100.0D, sunSize, 1.0D, 1.0D);
+		tessellator.addVertexWithUV(-sunSize, 100.0D, sunSize, 0.0D, 1.0D);
+		tessellator.draw();
+
+		// Draw a big ol' spiky flare! Less so when there is an atmosphere
+		GL11.glColor4f(sunColor[0], sunColor[1], sunColor[2], 1 - MathHelper.clamp_float(pressure, 0.0F, 1.0F) * 0.75F);
+		mc.renderEngine.bindTexture(SUNSPIKE);
+
+		tessellator.startDrawingQuads();
+		tessellator.addVertexWithUV(-coronaSize, 99.9D, -coronaSize, 0.0D, 0.0D);
+		tessellator.addVertexWithUV(coronaSize, 99.9D, -coronaSize, 1.0D, 0.0D);
+		tessellator.addVertexWithUV(coronaSize, 99.9D, coronaSize, 1.0D, 1.0D);
+		tessellator.addVertexWithUV(-coronaSize, 99.9D, coronaSize, 0.0D, 1.0D);
+		tessellator.draw();
+	}
+
+	// Does anyone even play with 3D glasses anymore?
+	protected float[] applyAnaglyph(float... colors) {
+		float r = (colors[0] * 30.0F + colors[1] * 59.0F + colors[2] * 11.0F) / 100.0F;
+		float g = (colors[0] * 30.0F + colors[1] * 70.0F) / 100.0F;
+		float b = (colors[0] * 30.0F + colors[2] * 70.0F) / 100.0F;
+
+		return new float[] { r, g, b };
+	}
+
+	// is just drawing a big cube with UVs prepared to draw a gradient
+	private void renderSkyboxSide(Tessellator tessellator, int side) {
+		double u = side % 3 / 3.0D;
+		double v = side / 3 / 2.0D;
+		tessellator.startDrawingQuads();
+		tessellator.addVertexWithUV(-100.0D, -100.0D, -100.0D, u, v);
+		tessellator.addVertexWithUV(-100.0D, -100.0D, 100.0D, u, v + 0.5D);
+		tessellator.addVertexWithUV(100.0D, -100.0D, 100.0D, u + 0.3333333333333333D, v + 0.5D);
+		tessellator.addVertexWithUV(100.0D, -100.0D, -100.0D, u + 0.3333333333333333D, v);
+		tessellator.draw();
+	}
+}
