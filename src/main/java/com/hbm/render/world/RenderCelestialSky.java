@@ -234,6 +234,10 @@ public class RenderCelestialSky extends IRenderHandler {
 			renderSun(partialTicks, world, mc, sun, provider, sunSize, coronaSize, visibility, pressure, 0.0D, 0.0D);
 
 			renderCelestials(world, mc, frame, partialTicks, planetTint, visibility, diskVisibility);
+
+			if(visibility > 0.2F) {
+				SatelliteSkyRenderer.renderSatellites(partialTicks, world, mc, solarAngle, visibility);
+			}
 		}
 		GL11.glPopMatrix();
 
