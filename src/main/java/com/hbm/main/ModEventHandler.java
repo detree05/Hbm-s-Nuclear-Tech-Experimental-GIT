@@ -4,11 +4,16 @@ import com.google.common.collect.HashMultimap;
 import com.google.common.collect.Multimap;
 import com.hbm.blocks.IStepTickReceiver;
 import com.hbm.blocks.ModBlocks;
+import com.hbm.blocks.machine.BlockBeamBase;
 import com.hbm.blocks.generic.BlockAshes;
 import com.hbm.blocks.generic.BlockPedestal;
 import com.hbm.config.SpaceConfig;
+import com.hbm.dim.CelestialBody;
+import com.hbm.dim.CelestialRegistry;
+import com.hbm.dim.CelestialState;
 import com.hbm.dim.orbit.OrbitalStation;
 import com.hbm.dim.orbit.OrbitTeleporter;
+import com.hbm.dim.trait.CBT_Lights;
 import com.hbm.dim.trait.CBT_Temperature;
 import com.hbm.config.GeneralConfig;
 import com.hbm.config.MobConfig;
@@ -127,6 +132,7 @@ import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 import net.minecraftforge.event.entity.player.PlayerInteractEvent.Action;
 import net.minecraftforge.event.entity.player.PlayerUseItemEvent;
 import net.minecraftforge.event.world.BlockEvent.BreakEvent;
+import net.minecraftforge.event.world.BlockEvent.PlaceEvent;
 import net.minecraftforge.event.world.ChunkEvent;
 import net.minecraftforge.event.world.WorldEvent;
 import org.apache.commons.lang3.math.NumberUtils;
@@ -1248,6 +1254,34 @@ public class ModEventHandler {
 	public void onItemPickup(PlayerEvent.ItemPickupEvent event) {
 		if(event.pickedUp.getEntityItem().getItem() == Items.slime_ball)
 			event.player.triggerAchievement(MainRegistry.achSlimeball);
+	}
+
+	@SubscribeEvent(priority = EventPriority.LOWEST)
+	public void onBlockPlace(PlaceEvent event) {
+		if(event.world.isRemote) return;
+		if(!CBT_Lights.isCountedLight(event.world, event.block, event.y)) return;
+
+		CelestialBody body = CelestialRegistry.getBody(event.world);
+		if(body == null) return;
+
+		CelestialState.edit(event.world, body, CBT_Lights.class, lights -> lights.addLight(event.block, event.x, event.y, event.z));
+	}
+
+	@SubscribeEvent(priority = EventPriority.LOWEST)
+	public void onLightBroken(BreakEvent event) {
+		if(event.world.isRemote) return;
+		if(!CBT_Lights.isCountedLight(event.world, event.block, event.y)) return;
+		// Placing blocks onto beams counts as a break, but doesn't reduce light count
+		if(event.block instanceof BlockBeamBase) return;
+
+		CelestialBody body = CelestialRegistry.getBody(event.world);
+		if(body == null) return;
+
+		// Don't create body state overrides or send a sync just to subtract from zero
+		CBT_Lights existing = CelestialState.getTrait(event.world, body, CBT_Lights.class);
+		if(existing == null || existing.lights <= 0) return;
+
+		CelestialState.edit(event.world, body, CBT_Lights.class, lights -> lights.removeLight(event.block, event.x, event.y, event.z));
 	}
 
 	@SubscribeEvent

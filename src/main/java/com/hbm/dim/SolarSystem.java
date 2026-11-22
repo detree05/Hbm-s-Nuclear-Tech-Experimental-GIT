@@ -3,6 +3,9 @@ package com.hbm.dim;
 import com.hbm.dim.trait.CBT_Atmosphere;
 import com.hbm.dim.trait.CBT_Temperature;
 import com.hbm.inventory.fluid.Fluids;
+import com.hbm.lib.RefStrings;
+
+import net.minecraft.util.ResourceLocation;
 
 /**
  * The Kerbol system and the Kerr black hole system, defined in code.
@@ -71,6 +74,7 @@ public class SolarSystem {
 					.rotationalPeriod(21_549D)
 					.color(0.608F, 0.914F, 1.0F)
 					.albedo(0.31D)
+					.cityMask(new ResourceLocation(RefStrings.MODID, "textures/misc/space/kerbin_mask.png"))
 					.dimensionId(0)
 					.traits(new CBT_Atmosphere(Fluids.NITROGEN, 0.60D).and(Fluids.OXYGEN, 0.25D).and(Fluids.KRYPTON, 0.10D).and(Fluids.CARBONDIOXIDE, 0.05D))
 					.satellites(
@@ -99,6 +103,7 @@ public class SolarSystem {
 					.tidalLockingTo("ike")
 					.color(0.6471F, 0.2824F, 0.1608F)
 					.albedo(0.25D)
+					.cityMask(new ResourceLocation(RefStrings.MODID, "textures/misc/space/duna_mask.png"))
 					.traits(new CBT_Atmosphere(Fluids.CARBONDIOXIDE, 0.0466D).and(Fluids.NITROGEN, 0.01D).and(Fluids.ARGON, 0.0067D).and(Fluids.OXYGEN, 0.0033D))
 					.satellites(
 
@@ -137,6 +142,7 @@ public class SolarSystem {
 							.tidalLockingTo("jool")
 							.color(0.388F, 0.384F, 0.851F)
 							.albedo(0.30D)
+							.cityMask(new ResourceLocation(RefStrings.MODID, "textures/misc/space/laythe_mask.png"))
 							.traits(new CBT_Atmosphere(Fluids.NITROGEN, 0.27D).and(Fluids.OXYGEN, 0.1125D).and(Fluids.KRYPTON, 0.045D).and(Fluids.CARBONDIOXIDE, 0.0225D).and(Fluids.XENON, 0.15D))
 							.traits(new CBT_Temperature(4F)),
 

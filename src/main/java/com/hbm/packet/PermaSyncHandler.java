@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 
+import com.hbm.handler.CelestialNukeShockHandler;
 import com.hbm.handler.ImpactWorldHandler;
 import com.hbm.handler.pollution.PollutionHandler;
 import com.hbm.handler.pollution.PollutionHandler.PollutionData;
@@ -54,6 +55,10 @@ public class PermaSyncHandler {
 			buf.writeFloat(pollution.pollution[i]);
 		}
 		/// POLLUTION ///
+
+		/// CELESTIAL NUKE SHOCKS ///
+		CelestialNukeShockHandler.writeSync(buf, world);
+		/// CELESTIAL NUKE SHOCKS ///
 	}
 	
 	public static void readPacket(ByteBuf buf, World world, EntityPlayer player) {
@@ -76,5 +81,9 @@ public class PermaSyncHandler {
 			pollution[i] = buf.readFloat();
 		}
 		/// POLLUTION ///
+
+		/// CELESTIAL NUKE SHOCKS ///
+		CelestialNukeShockHandler.readSync(buf);
+		/// CELESTIAL NUKE SHOCKS ///
 	}
 }

@@ -48,6 +48,7 @@ public class CelestialBody {
 	public final double axialTilt;
 
 	public final ResourceLocation texture;
+	public final ResourceLocation cityMask;
 	public final float[] color; // When too small to render the texture
 
 	public final double albedo;
@@ -93,6 +94,7 @@ public class CelestialBody {
 
 		this.texture = builder.texture != null ? builder.texture
 			: new ResourceLocation(RefStrings.MODID, "textures/misc/space/" + id + ".png");
+		this.cityMask = builder.cityMask;
 		this.color = builder.color.clone();
 
 		this.albedo = builder.albedo;
@@ -243,6 +245,7 @@ public class CelestialBody {
 		private double axialTilt = 0;
 
 		private ResourceLocation texture = null;
+		private ResourceLocation cityMask = null;
 		private float[] color = new float[] { 0.4F, 0.4F, 0.4F };
 
 		private double albedo = 0.3D;
@@ -297,6 +300,11 @@ public class CelestialBody {
 
 		public Builder texture(ResourceLocation location) {
 			this.texture = location;
+			return this;
+		}
+
+		public Builder cityMask(ResourceLocation location) {
+			this.cityMask = location;
 			return this;
 		}
 

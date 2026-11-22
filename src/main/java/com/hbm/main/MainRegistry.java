@@ -671,6 +671,10 @@ public class MainRegistry {
 		CelestialSyncHandler celestialSync = new CelestialSyncHandler();
 		FMLCommonHandler.instance().bus().register(celestialSync);
 
+		CelestialNukeShockHandler nukeShockHandler = new CelestialNukeShockHandler();
+		MinecraftForge.EVENT_BUS.register(nukeShockHandler);
+		FMLCommonHandler.instance().bus().register(nukeShockHandler);
+
 		if(event.getSide() == Side.CLIENT) {
 			HbmKeybinds.register();
 			HbmKeybinds keyHandler = new HbmKeybinds();
