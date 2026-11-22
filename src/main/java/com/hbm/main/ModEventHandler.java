@@ -1193,7 +1193,13 @@ public class ModEventHandler {
 		ICommand command = event.command;
 		ICommandSender sender = event.sender;
 		if(command instanceof CommandWeather || command instanceof CommandToggleDownfall) {
-			if(handleCelestialWeatherCommand(sender, event.parameters, command)) event.setCanceled(true);
+			try {
+				if(handleCelestialWeatherCommand(sender, event.parameters, command)) event.setCanceled(true);
+			} catch(CommandException ex) {
+				// Rethrown by Forge's CommandHandler when cancelled, without logging this as an event handler crash
+				event.exception = ex;
+				event.setCanceled(true);
+			}
 		} else if(command instanceof CommandGameRule) {
 			if(command.canCommandSenderUseCommand(sender)) {
 				command.processCommand(sender,event.parameters);
