@@ -1,6 +1,7 @@
 #version 120
 
 uniform float phase;
+uniform vec2 lightDir;
 uniform int nukeShockCount;
 uniform float nukeShockTime[4];
 uniform float nukeShockCenterX[4];
@@ -63,16 +64,12 @@ float getAfterglowMask(vec2 subPixelUV, float time, vec2 center, float strength)
 
 float getDaySideMask(vec2 localUV) {
 	vec2 uv = 2.25 * localUV - 1.1;
-	vec3 light = vec3(sin(phase * PI), 0.0, cos(phase * PI));
+	vec3 light = vec3(sin(phase * PI) * lightDir, cos(phase * PI));
 	vec3 n = vec3(uv, sqrt(1.0 - clamp(dot(uv, uv), 0.0, 1.0)));
 	float brightness = dot(n, light);
 
 	if (abs(phase) < 0.5) {
-		if (phase < 0.0) {
-			brightness = phase * 4.0 + 2.0 - uv.x;
-		} else {
-			brightness = -phase * 4.0 + 2.0 + uv.x;
-		}
+		brightness = 2.0 - abs(phase) * 4.0 + dot(uv, lightDir);
 	}
 
 	return clamp(brightness, 0.0, 1.0);

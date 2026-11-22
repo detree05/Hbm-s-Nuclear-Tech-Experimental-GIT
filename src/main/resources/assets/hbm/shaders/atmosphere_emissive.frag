@@ -1,6 +1,7 @@
 #version 120
 
 uniform float phase;
+uniform vec2 lightDir;
 uniform float offset;
 uniform float atmosphereDensity;
 uniform float atmosphereTime;
@@ -153,18 +154,14 @@ void main() {
 	vec2 fragCoord = quantize(movingUV, vec2(0.0625, 0.0625)) - vec2(offset, 0.0);
 	vec2 uv = (2.25 * fragCoord - 1.1);
 	vec2 suv = (2.0 * fragCoord - 1.0);
-	vec3 light = vec3(sin(phase * PI), 0.0, cos(phase * PI));
+	vec3 light = vec3(sin(phase * PI) * lightDir, cos(phase * PI));
 	vec3 n = vec3(uv, sqrt(1.0 - clamp(dot(uv, uv), 0.0, 1.0)));
 	float brightness = dot(n, light);
 
 	brightness = max(brightness, (abs(phase) - 0.7) * clamp(dot(suv, suv), 0.0, 1.0));
 
 	if (abs(phase) < 0.5) {
-		if (phase < 0.0) {
-			brightness = phase * 4.0 + 2.0 - uv.x;
-		} else {
-			brightness = -phase * 4.0 + 2.0 + uv.x;
-		}
+		brightness = 2.0 - abs(phase) * 4.0 + dot(uv, lightDir);
 	}
 
 	brightness = max(brightness, 0.05);

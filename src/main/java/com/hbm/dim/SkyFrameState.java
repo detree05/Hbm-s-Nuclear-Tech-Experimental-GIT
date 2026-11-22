@@ -43,6 +43,8 @@ public final class SkyFrameState {
 	private float solarAngle;
 	private float travelSolarAngle;
 	private CelestialBody lastBody; // orbit only: the body a station left, remembered through ARRIVING
+	private double sunInclination;
+	private double starAzimuth;
 	private double sunSize;
 	private double eclipseAmount;
 	private CBT_Atmosphere atmosphere;
@@ -66,6 +68,8 @@ public final class SkyFrameState {
 		this.worldTime = world.getTotalWorldTime();
 		this.partialTicks = partialTicks;
 		this.valid = true;
+		this.sunInclination = 0;
+		this.starAzimuth = 0;
 
 		if(world.provider instanceof WorldProviderOrbit) {
 			updateOrbit(world, partialTicks);
@@ -101,6 +105,8 @@ public final class SkyFrameState {
 			body = null;
 			solarAngle = 0;
 			travelSolarAngle = 0;
+			sunInclination = 0;
+			starAzimuth = 0;
 			metrics.clear();
 			sunSize = 0;
 			eclipseAmount = 0;
@@ -113,15 +119,21 @@ public final class SkyFrameState {
 
 		sunSize = OrbitalMechanics.calculateSunSize(orbiting);
 
+		OrbitalMechanics.AstroPosition observer = new OrbitalMechanics.AstroPosition();
+
 		if(station.state == StationState.ORBIT) {
-			OrbitalMechanics.calculateMetricsFromSatellite(world, partialTicks, orbiting, fromAltitude, metrics);
+			OrbitalMechanics.calculateMetricsFromSatellite(world, partialTicks, orbiting, fromAltitude, metrics, observer);
 		} else {
 			double toAltitude = OrbitalMechanics.getOrbitalAltitude(station.target);
-			OrbitalMechanics.calculateMetricsBetweenSatelliteOrbits(world, partialTicks, orbiting, station.target, fromAltitude, toAltitude, progress, metrics);
+			OrbitalMechanics.calculateMetricsBetweenSatelliteOrbits(world, partialTicks, orbiting, station.target, fromAltitude, toAltitude, progress, metrics, observer);
 
 			double sunTargetSize = OrbitalMechanics.calculateSunSize(station.target);
 			sunSize = sunSize + (sunTargetSize - sunSize) * MathHelper.clamp_double(progress, 0, 1);
 		}
+
+		OrbitalMechanics.AstroPosition origin = new OrbitalMechanics.AstroPosition();
+		sunInclination = OrbitalMechanics.getApparentInclinationDegrees(observer, origin);
+		starAzimuth = Math.toDegrees(Math.atan2(-observer.y, -observer.x));
 
 		// The sun angle as seen from the station, blended between both orbits while in transfer
 		float angle = (float)OrbitalMechanics.calculateSingleAngle(world, partialTicks, metrics, orbiting, fromAltitude);
@@ -184,6 +196,16 @@ public final class SkyFrameState {
 	 */
 	public float getTravelSolarAngle() {
 		return travelSolarAngle;
+	}
+
+	/** Orbit only: apparent inclination of the star (at the origin) as seen from the station. */
+	public double getSunInclination() {
+		return sunInclination;
+	}
+
+	/** Orbit only: sky rotation of the star field, in turns, independent of the star's azimuth flip. */
+	public float getStarFieldAngle() {
+		return travelSolarAngle + (float) (starAzimuth / 360.0D);
 	}
 
 	public double getSunSize() {

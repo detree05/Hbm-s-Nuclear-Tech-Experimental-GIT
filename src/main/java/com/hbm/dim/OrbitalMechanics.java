@@ -230,7 +230,7 @@ public class OrbitalMechanics {
 		return MathHelper.wrapAngleTo180_double(Math.toDegrees(angleToOrigin - angleToTarget));
 	}
 
-	private static double getApparentInclinationDegrees(AstroPosition from, AstroPosition to) {
+	public static double getApparentInclinationDegrees(AstroPosition from, AstroPosition to) {
 		double x = from.x - to.x;
 		double y = from.y - to.y;
 		double planeDistance = Math.sqrt(x * x + y * y);
@@ -244,7 +244,21 @@ public class OrbitalMechanics {
 	}
 
 	private static double getPhaseObscure(AstroPosition from, AstroPosition to) {
-		return Math.min(Math.abs(getPhase(from, to)), 1.0D - Math.abs(getApparentInclinationDegrees(from, to) / 180.0D));
+		double sx = -to.x;
+		double sy = -to.y;
+		double sz = -to.z;
+		double vx = from.x - to.x;
+		double vy = from.y - to.y;
+		double vz = from.z - to.z;
+
+		double starLength = Math.sqrt(sx * sx + sy * sy + sz * sz);
+		double bodyLength = Math.sqrt(vx * vx + vy * vy + vz * vz);
+		if(starLength == 0 || bodyLength == 0) return 0;
+
+		double dot = sx * vx + sy * vy + sz * vz;
+		double cos = MathHelper.clamp_double(dot / (starLength * bodyLength), -1.0D, 1.0D);
+
+		return Math.toDegrees(Math.acos(cos)) / 180.0D;
 	}
 
 	public static double calculateSunSize(CelestialBody from) {
@@ -409,6 +423,10 @@ public class OrbitalMechanics {
 	}
 
 	public static void calculateMetricsFromSatellite(World world, float partialTicks, CelestialBody orbiting, double altitude, List<AstroMetric> metrics) {
+		calculateMetricsFromSatellite(world, partialTicks, orbiting, altitude, metrics, null);
+	}
+
+	public static void calculateMetricsFromSatellite(World world, float partialTicks, CelestialBody orbiting, double altitude, List<AstroMetric> metrics, AstroPosition observerOut) {
 		if(world == null || orbiting == null || metrics == null) return;
 
 		double ticks = ((double)world.getTotalWorldTime() + partialTicks) * (double)AstronomyUtil.TIME_MULTIPLIER;
@@ -428,12 +446,17 @@ public class OrbitalMechanics {
 		}
 
 		calculateMetricsFromPosition(metrics, position);
+		if(observerOut != null) observerOut.set(position.x, position.y, position.z);
 
 		Collections.sort(metrics, FAR_TO_NEAR);
 		SkyPhotometry.apply(metrics, position, orbiting.getStar());
 	}
 
 	public static void calculateMetricsBetweenSatelliteOrbits(World world, float partialTicks, CelestialBody from, CelestialBody to, double fromAltitude, double toAltitude, double t, List<AstroMetric> metrics) {
+		calculateMetricsBetweenSatelliteOrbits(world, partialTicks, from, to, fromAltitude, toAltitude, t, metrics, null);
+	}
+
+	public static void calculateMetricsBetweenSatelliteOrbits(World world, float partialTicks, CelestialBody from, CelestialBody to, double fromAltitude, double toAltitude, double t, List<AstroMetric> metrics, AstroPosition observerOut) {
 		if(world == null || from == null || to == null || metrics == null) return;
 
 		double ticks = ((double)world.getTotalWorldTime() + partialTicks) * (double)AstronomyUtil.TIME_MULTIPLIER;
@@ -461,6 +484,7 @@ public class OrbitalMechanics {
 		position.set(lerp(fromPos.x, toPos.x, t), lerp(fromPos.y, toPos.y, t), lerp(fromPos.z, toPos.z, t));
 
 		calculateMetricsFromPosition(metrics, position);
+		if(observerOut != null) observerOut.set(position.x, position.y, position.z);
 
 		Collections.sort(metrics, FAR_TO_NEAR);
 		SkyPhotometry.apply(metrics, position, from.getStar());

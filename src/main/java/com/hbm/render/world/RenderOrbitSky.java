@@ -5,7 +5,6 @@ import org.lwjgl.opengl.GL11;
 import com.hbm.dim.CelestialBody;
 import com.hbm.dim.SkyFrameState;
 import com.hbm.dim.SolarSystem;
-import com.hbm.dim.OrbitalMechanics;
 import com.hbm.dim.orbit.OrbitalStation;
 import com.hbm.dim.orbit.WorldProviderOrbit;
 import com.hbm.lib.Library;
@@ -35,6 +34,16 @@ public class RenderOrbitSky extends RenderCelestialSky {
 	}
 
 	@Override
+	protected CelestialBody getOrbitedBody(SkyFrameState frame) {
+		return frame.getBody();
+	}
+
+	@Override
+	protected double getSunInclination(SkyFrameState frame) {
+		return frame.getSunInclination();
+	}
+
+	@Override
 	public void render(float partialTicks, WorldClient world, Minecraft mc) {
 		if(!(world.provider instanceof WorldProviderOrbit)) return;
 
@@ -55,12 +64,11 @@ public class RenderOrbitSky extends RenderCelestialSky {
 
 		// Includes the swing towards the direction of travel while leaving / in transfer / arriving
 		float solarAngle = frame.getTravelSolarAngle();
-		float siderealAngle = (float) OrbitalMechanics.calculateSiderealAngle(world, partialTicks, station.orbiting);
 		float celestialPhase = (1 - (solarAngle + 0.5F) % 1) * 2 - 1;
 
 		float starBrightness = world.getStarBrightness(partialTicks);
 
-		renderStars(partialTicks, world, mc, starBrightness, 1.0F, solarAngle + siderealAngle, ORBITAL_TILT, body.getStar());
+		renderStars(partialTicks, world, mc, starBrightness, 1.0F, frame.getStarFieldAngle(), ORBITAL_TILT, body.getStar());
 
 		GL11.glPushMatrix();
 		{
@@ -74,7 +82,12 @@ public class RenderOrbitSky extends RenderCelestialSky {
 			double sunSize = frame.getSunSize() * SolarSystem.SUN_RENDER_SCALE;
 			double coronaSize = sunSize * (3 - Library.smoothstep(Math.abs(celestialPhase), 0.7, 0.8));
 
-			renderSun(partialTicks, world, mc, body.getStar(), null, sunSize, coronaSize, 1.0F, 0.0F);
+			GL11.glPushMatrix();
+			{
+				GL11.glRotated(getSunInclination(frame), 0.0, 0.0, 1.0);
+				renderSun(partialTicks, world, mc, body.getStar(), null, sunSize, coronaSize, 1.0F, 0.0F);
+			}
+			GL11.glPopMatrix();
 
 			// No atmosphere and therefore no daylight: stars and disks are always fully visible
 			renderCelestials(world, mc, frame, partialTicks, Vec3.createVectorHelper(0, 0, 0), 1.0F, 1.0F);

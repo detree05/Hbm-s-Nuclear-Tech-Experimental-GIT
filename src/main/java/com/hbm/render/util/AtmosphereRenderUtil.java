@@ -81,6 +81,7 @@ public final class AtmosphereRenderUtil {
 
 	// crescent.frag uniforms (phase shares offset/bodyTex/useBodyAlphaMask with atmosphere.frag)
 	public static final String UNIFORM_PHASE = "phase";
+	public static final String UNIFORM_LIGHT_DIR = "lightDir";
 
 	private static final String[] NUKE_SHOCK_TIME_UNIFORMS = new String[CelestialNukeShockHandler.MAX_ACTIVE_SHOCKS];
 	private static final String[] NUKE_SHOCK_CENTER_X_UNIFORMS = new String[CelestialNukeShockHandler.MAX_ACTIVE_SHOCKS];
@@ -391,13 +392,14 @@ public final class AtmosphereRenderUtil {
 		shader.setUniform1f(UNIFORM_IMPACT_TIME, impactTime);
 	}
 
-	/** Applies every non-texture uniform used by {@code crescent.frag}. */
-	public static void applyCrescentUniforms(Shader shader, float phase, float offset) {
+	/** Applies every non-texture uniform used by {@code crescent.frag}, including the lit-limb direction. */
+	public static void applyCrescentUniforms(Shader shader, float phase, float lightX, float lightY, float offset) {
 		if(shader == null) {
 			return;
 		}
 
 		shader.setUniform1f(UNIFORM_PHASE, phase);
+		shader.setUniform2f(UNIFORM_LIGHT_DIR, lightX, lightY);
 		shader.setUniform1f(UNIFORM_OFFSET, offset);
 		shader.setUniform1i(UNIFORM_BODY_TEX, 0);
 		shader.setUniform1i(UNIFORM_USE_BODY_ALPHA_MASK, 0);
