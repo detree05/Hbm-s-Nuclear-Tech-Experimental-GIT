@@ -10,6 +10,7 @@ import com.hbm.lib.ModDamageSource;
 import com.hbm.packet.toclient.AuxParticlePacketNT;
 
 import api.hbm.entity.IRadiationImmune;
+import api.hbm.entity.ISuffocationImmune;
 import cpw.mods.fml.common.network.NetworkRegistry.TargetPoint;
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
@@ -28,7 +29,7 @@ import net.minecraft.world.EnumDifficulty;
 import net.minecraft.world.World;
 
 @Spaghetti("this sucks complete donkey shit")
-public class EntityHunterChopper extends EntityFlying implements IMob, IBossDisplayData, IRadiationImmune {
+public class EntityHunterChopper extends EntityFlying implements IMob, IBossDisplayData, IRadiationImmune, ISuffocationImmune {
 
 	public int courseChangeCooldown;
 	public double waypointX;

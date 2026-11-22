@@ -10,6 +10,7 @@ import com.hbm.entity.mob.ai.EntityAIBreaking;
 import com.hbm.entity.pathfinder.PathFinderUtils;
 import com.hbm.items.ModItems;
 
+import api.hbm.entity.ISuffocationImmune;
 import net.minecraft.block.Block;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.IEntityLivingData;
@@ -39,7 +40,7 @@ import net.minecraft.util.MovingObjectPosition.MovingObjectType;
 import net.minecraft.util.Vec3;
 import net.minecraft.world.World;
 
-public class EntityFBI extends EntityMob implements IRangedAttackMob {
+public class EntityFBI extends EntityMob implements IRangedAttackMob, ISuffocationImmune {
 
 	public EntityFBI(World world) {
 		super(world);

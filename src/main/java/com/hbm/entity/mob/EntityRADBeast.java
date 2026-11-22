@@ -8,6 +8,7 @@ import com.hbm.lib.ModDamageSource;
 import com.hbm.main.MainRegistry;
 
 import api.hbm.entity.IRadiationImmune;
+import api.hbm.entity.ISuffocationImmune;
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
 import net.minecraft.entity.Entity;
@@ -19,7 +20,7 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.util.DamageSource;
 import net.minecraft.world.World;
 
-public class EntityRADBeast extends EntityMob implements IRadiationImmune {
+public class EntityRADBeast extends EntityMob implements IRadiationImmune, ISuffocationImmune {
 
 	private float heightOffset = 0.5F;
 	private int heightOffsetUpdateTime;

@@ -6,6 +6,7 @@ import java.util.UUID;
 
 import com.hbm.config.RadiationConfig;
 import com.hbm.config.ServerConfig;
+import com.hbm.dim.trait.CBT_Atmosphere;
 import com.hbm.entity.mob.EntityDuck;
 import com.hbm.handler.threading.PacketThreading;
 import com.hbm.lib.ModDamageSource;
@@ -28,6 +29,7 @@ import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.init.Blocks;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.EnumChatFormatting;
+import net.minecraft.util.MathHelper;
 import net.minecraft.world.World;
 import net.minecraftforge.common.IExtendedEntityProperties;
 
@@ -48,8 +50,10 @@ public class HbmLivingProps implements IExtendedEntityProperties {
 	private float radBuf;
 	private int contagion;
 	private int oil;
+	private int oxygen = 100;
 	private float bodyHeat;
 	private float localTemperature = 20;
+	private CBT_Atmosphere atmosphere;
 	public int fire;
 	public int phosphorus;
 	public int balefire;
@@ -57,6 +61,7 @@ public class HbmLivingProps implements IExtendedEntityProperties {
 	private int anthraxTimer;
 	private float anthraxLastHealth;
 	private List<ContaminationEffect> contamination = new ArrayList();
+	private int respawnGrace; // transient, intentionally not saved to NBT or serialized to clients
 
 	public HbmLivingProps(EntityLivingBase entity) {
 		this.entity = entity;
@@ -268,8 +273,46 @@ public class HbmLivingProps implements IExtendedEntityProperties {
 	public static int getOil(EntityLivingBase entity) { return getData(entity).oil; }
 	public static void setOil(EntityLivingBase entity, int oil) { getData(entity).oil = oil; }
 
+	/// ATMOSPHERE ///
+	public static int getOxy(EntityLivingBase entity) {
+		return getData(entity).oxygen;
+	}
+
+	public static void setOxy(EntityLivingBase entity, int oxygen) {
+		if(oxygen <= 0) {
+			if(entity.ticksExisted < 20) oxygen = 0; // limit overdamage effects when relogging
+
+			int damageInterval = MathHelper.clamp_int(oxygen / 60 + 8, 1, 8);
+			int damageAmount = MathHelper.clamp_int(-oxygen / 40 - 10, 1, Integer.MAX_VALUE);
+
+			// Only damage every 4 ticks, giving the player more time to react
+			if(entity.ticksExisted % damageInterval == 0) {
+				entity.attackEntityFrom(ModDamageSource.oxyprime, damageAmount);
+			}
+		}
+
+		getData(entity).oxygen = oxygen;
+	}
+
+	public static CBT_Atmosphere getAtmosphere(EntityLivingBase entity) {
+		return getData(entity).atmosphere;
+	}
+
+	public static void setAtmosphere(EntityLivingBase entity, CBT_Atmosphere atmosphere) {
+		getData(entity).atmosphere = atmosphere;
+	}
+
 	/// BODY TEMPERATURE ///
 	public static final float MAX_BODY_HEAT = 1000F;
+	public static final int RESPAWN_GRACE_TICKS = 300; // 15 seconds of post-respawn protection from temperature and oxygen
+
+	public static int getRespawnGrace(EntityLivingBase entity) {
+		return getData(entity).respawnGrace;
+	}
+
+	public static void setRespawnGrace(EntityLivingBase entity, int grace) {
+		getData(entity).respawnGrace = grace;
+	}
 
 	public static float getBodyHeat(EntityLivingBase entity) {
 		return getData(entity).bodyHeat;
@@ -331,6 +374,7 @@ public class HbmLivingProps implements IExtendedEntityProperties {
 		buf.writeInt(oil);
 		buf.writeFloat(localTemperature);
 		buf.writeFloat(bodyHeat);
+		buf.writeInt(oxygen);
 		buf.writeInt(this.contamination.size());
 		for (ContaminationEffect contaminationEffect : this.contamination) {
 			contaminationEffect.serialize(buf); // long ass buffers? uh, yes please!
@@ -347,6 +391,7 @@ public class HbmLivingProps implements IExtendedEntityProperties {
 			oil = buf.readInt();
 			localTemperature = buf.readFloat();
 			bodyHeat = buf.readFloat();
+			oxygen = buf.readInt();
 			int size = buf.readInt();
 			for (int i = 0; i < size; i++) {
 				this.contamination.add(ContaminationEffect.deserialize(buf));
@@ -366,6 +411,7 @@ public class HbmLivingProps implements IExtendedEntityProperties {
 		if(ServerConfig.ENABLE_MKU.get()) props.setInteger("hfr_contagion", contagion);
 		props.setInteger("hfr_blacklung", blacklung);
 		props.setInteger("hfr_oil", oil);
+		props.setInteger("hfr_oxygen", oxygen);
 		props.setInteger("hfr_fire", fire);
 		props.setInteger("hfr_phosphorus", phosphorus);
 		props.setInteger("hfr_balefire", balefire);
@@ -396,6 +442,7 @@ public class HbmLivingProps implements IExtendedEntityProperties {
 			if(ServerConfig.ENABLE_MKU.get()) contagion = props.getInteger("hfr_contagion");
 			blacklung = props.getInteger("hfr_blacklung");
 			oil = props.getInteger("hfr_oil");
+			oxygen = props.hasKey("hfr_oxygen") ? props.getInteger("hfr_oxygen") : 100;
 			fire = props.getInteger("hfr_fire");
 			phosphorus = props.getInteger("hfr_phosphorus");
 			balefire = props.getInteger("hfr_balefire");

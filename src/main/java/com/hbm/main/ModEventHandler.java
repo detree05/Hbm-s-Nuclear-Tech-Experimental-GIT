@@ -226,6 +226,11 @@ public class ModEventHandler {
 
 		EntityPlayer player = event.player;
 
+		// Grant a short grace period after respawning so spawning into lethal temperatures or vacuum doesn't instakill
+		if(!player.worldObj.isRemote) {
+			HbmLivingProps.setRespawnGrace(player, HbmLivingProps.RESPAWN_GRACE_TICKS);
+		}
+
 		if((player.getUniqueID().toString().equals(ShadyUtil.Dr_Nostalgia) || player.getDisplayName().equals("Dr_Nostalgia")) && !player.worldObj.isRemote) {
 
 			if(!player.inventory.hasItem(ModItems.hat))

@@ -10,6 +10,7 @@ import com.hbm.main.MainRegistry;
 import com.hbm.util.ArmorUtil;
 
 import api.hbm.entity.IRadiationImmune;
+import api.hbm.entity.ISuffocationImmune;
 import net.minecraft.entity.SharedMonsterAttributes;
 import net.minecraft.entity.ai.EntityAIHurtByTarget;
 import net.minecraft.entity.ai.EntityAILookIdle;
@@ -27,7 +28,7 @@ import net.minecraft.util.DamageSource;
 import net.minecraft.util.EntityDamageSourceIndirect;
 import net.minecraft.world.World;
 
-public class EntityMaskMan extends EntityMob implements IBossDisplayData, IRadiationImmune {
+public class EntityMaskMan extends EntityMob implements IBossDisplayData, IRadiationImmune, ISuffocationImmune {
 
 	public EntityMaskMan(World world) {
 		super(world);

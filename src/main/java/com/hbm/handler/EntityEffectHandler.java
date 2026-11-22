@@ -9,6 +9,9 @@ import com.hbm.config.RadiationConfig;
 import com.hbm.config.ServerConfig;
 import com.hbm.config.WorldConfig;
 import com.hbm.dim.CelestialBody;
+import com.hbm.dim.CelestialRegistry;
+import com.hbm.dim.orbit.WorldProviderOrbit;
+import com.hbm.dim.trait.CBT_Atmosphere;
 import com.hbm.dim.trait.CBT_Temperature;
 import com.hbm.entity.mob.EntityCreeperNuclear;
 import com.hbm.entity.mob.EntityCyberCrab;
@@ -19,6 +22,7 @@ import com.hbm.extprop.HbmLivingProps;
 import com.hbm.extprop.HbmPlayerProps;
 import com.hbm.extprop.HbmLivingProps.ContaminationEffect;
 import com.hbm.handler.HbmKeybinds.EnumKeybind;
+import com.hbm.handler.atmosphere.ChunkAtmosphereManager;
 import com.hbm.handler.pollution.PollutionHandler;
 import com.hbm.handler.pollution.PollutionHandler.PollutionType;
 import com.hbm.handler.radiation.ChunkRadiationManager;
@@ -43,6 +47,7 @@ import com.hbm.util.ContaminationUtil.ContaminationType;
 import com.hbm.util.ContaminationUtil.HazardType;
 import com.hbm.world.biome.BiomeGenCraterBase;
 
+import api.hbm.entity.ISuffocationImmune;
 import cpw.mods.fml.common.network.NetworkRegistry.TargetPoint;
 import net.minecraft.block.Block;
 import net.minecraft.entity.Entity;
@@ -106,6 +111,13 @@ public class EntityEffectHandler {
 
 		if(!entity.worldObj.isRemote) {
 			
+			// Post-respawn grace: freeze body heat and oxygen so spawning into lethal cold/vacuum doesn't instakill
+			int respawnGrace = HbmLivingProps.getRespawnGrace(entity);
+			boolean inRespawnGrace = respawnGrace > 0;
+			if(inRespawnGrace) {
+				HbmLivingProps.setRespawnGrace(entity, respawnGrace - 1);
+			}
+			
 			//only sets players on fire so mod compatibility doesnt die
 			if(GeneralConfig.enable528NetherBurn && entity instanceof EntityPlayer && !entity.isImmuneToFire() && entity.worldObj.provider.isHellWorld) {
 				entity.setFire(5);
@@ -133,11 +145,15 @@ public class EntityEffectHandler {
 				if(entity.ticksExisted == 1 || entity.ticksExisted % 20 == 0) {
 					HbmLivingProps.setLocalTemperature(entity, CBT_Temperature.getLocalTemperature(entity.worldObj, temperatureBody, tx, ty, tz));
 				}
-				handleEnvironmentalTemperature(entity, HbmLivingProps.getLocalTemperature(entity));
+				// Still update the thermometer reading during grace, just don't apply heat changes
+				if(!inRespawnGrace) handleEnvironmentalTemperature(entity, HbmLivingProps.getLocalTemperature(entity));
 			} else {
 				// No celestial body overhead: no ambient heat source, so existing body heat just decays
-				handleEnvironmentalTemperature(entity, 20F);
+				if(!inRespawnGrace) handleEnvironmentalTemperature(entity, 20F);
 			}
+
+			// Oxygen is neither consumed nor restored while the grace period is active
+			if(!inRespawnGrace) handleOxy(entity, getAtmosphereCached(entity));
 		}
 
 		handleContamination(entity);
@@ -179,6 +195,34 @@ public class EntityEffectHandler {
 			props.isOnLadder = false;
 
 			if(!player.worldObj.isRemote) ArmorUtil.resetFlightTime(player);
+		}
+	}
+
+	private static CBT_Atmosphere getAtmosphereCached(EntityLivingBase entity) {
+		// Update non-player entities once per second
+		if(entity instanceof EntityPlayerMP || entity.ticksExisted % 20 == 0) {
+			CBT_Atmosphere atmosphere = ChunkAtmosphereManager.proxy.getAtmosphere(entity);
+			HbmLivingProps.setAtmosphere(entity, atmosphere);
+			return atmosphere;
+		}
+
+		return HbmLivingProps.getAtmosphere(entity);
+	}
+
+	private static void handleOxy(EntityLivingBase entity, CBT_Atmosphere atmosphere) {
+		if(entity.worldObj.isRemote) return;
+		if(entity instanceof ISuffocationImmune) return;
+
+		// Only dimensions with a known atmosphere can suffocate, anywhere else (other mods) everyone breathes freely
+		if(!(entity.worldObj.provider instanceof WorldProviderOrbit) && CelestialRegistry.getBody(entity.worldObj) == null) {
+			if(HbmLivingProps.getOxy(entity) != 100) HbmLivingProps.setOxy(entity, 100);
+			return;
+		}
+
+		if(!ArmorUtil.checkForOxy(entity, atmosphere)) {
+			HbmLivingProps.setOxy(entity, HbmLivingProps.getOxy(entity) - 1);
+		} else {
+			HbmLivingProps.setOxy(entity, 100); // 5 seconds until vacuum damage
 		}
 	}
 
@@ -657,8 +701,8 @@ public class EntityEffectHandler {
 		}
 	}
 
-	private static final float TEMP_HOT_THRESHOLD = 40F;
-	private static final float TEMP_COLD_THRESHOLD = -40F;
+	public static final float TEMP_HOT_THRESHOLD = 40F;
+	public static final float TEMP_COLD_THRESHOLD = -40F;
 	private static final float TEMP_DECAY = 0.98F;		// per-second pull toward 0 while ambient is survivable
 	private static final float TEMP_RECOVERY_BOOST = 3.0F;	// extra push when the environment opposes the current bodyHeat, so e.g. a furnace thaws a frozen body
 	private static final float TEMP_WARN_MARK = 100F;	// |bodyHeat| must reach this before the hot/cold warning fires
@@ -718,6 +762,7 @@ public class EntityEffectHandler {
 	private static void handleTemperatureEffect(EntityLivingBase entity) {
 		if(entity.isDead) return;
 		if(entity.worldObj.isRemote) return;
+		if(HbmLivingProps.getRespawnGrace(entity) > 0) return; // no temperature damage during the post-respawn grace
 		if(entity instanceof EntityPlayer && ((EntityPlayer) entity).capabilities.isCreativeMode) return;
 
 		float heat = HbmLivingProps.getBodyHeat(entity);
@@ -727,7 +772,9 @@ public class EntityEffectHandler {
 		DamageSource source = heat > 0 ? ModDamageSource.hyperthermia : ModDamageSource.hypothermia;
 
 		if(magnitude >= HbmLivingProps.MAX_BODY_HEAT) {
-			entity.attackEntityFrom(source, 1000F);
+			// If the hit was rejected (e.g. vanilla respawn invulnerability) leave everything untouched and retry next tick,
+			// otherwise forcing death here bypasses invulnerability and produces an empty combat tracker => generic death message
+			if(!entity.attackEntityFrom(source, 1000F)) return;
 			HbmLivingProps.setBodyHeat(entity, 0);
 
 			if(entity.getHealth() > 0) {
