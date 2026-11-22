@@ -463,7 +463,6 @@ public class RenderCelestialSky extends IRenderHandler {
 					GL11.glTexEnvi(GL11.GL_TEXTURE_ENV, GL13.GL_SOURCE1_ALPHA, GL13.GL_PRIMARY_COLOR);
 					drawPlanetQuad(tessellator, drawSize, uvOffset);
 					GL11.glTexEnvi(GL11.GL_TEXTURE_ENV, GL11.GL_TEXTURE_ENV_MODE, GL11.GL_MODULATE);
-					GL11.glDisable(GL11.GL_TEXTURE_2D);
 
 					// Front half of the ring, unobscured
 					if(body.hasRings) renderRings(tessellator, mc, body, metric, drawSize, false, bodyVisibility);
