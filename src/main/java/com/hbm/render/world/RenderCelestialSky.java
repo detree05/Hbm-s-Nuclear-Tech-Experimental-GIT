@@ -1,5 +1,7 @@
 package com.hbm.render.world;
 
+import java.util.List;
+
 import org.lwjgl.opengl.GL11;
 
 import com.hbm.dim.CelestialBody;
@@ -11,6 +13,9 @@ import com.hbm.dim.WorldProviderCelestial;
 import com.hbm.dim.OrbitalMechanics.AstroMetric;
 import com.hbm.dim.trait.CBT_Atmosphere;
 import com.hbm.dim.trait.CBT_Impact;
+import com.hbm.dim.trait.CBT_Lights;
+import com.hbm.handler.CelestialNukeShockHandler;
+import com.hbm.handler.CelestialNukeShockHandler.ShockStatus;
 import com.hbm.lib.RefStrings;
 import com.hbm.main.ModEventHandlerClient;
 import com.hbm.render.shader.Shader;
@@ -51,13 +56,24 @@ public class RenderCelestialSky extends IRenderHandler {
 	private static final ResourceLocation SHOCKWAVE_TEXTURE = new ResourceLocation(RefStrings.MODID, "textures/particle/shockwave.png");
 	private static final ResourceLocation SHOCK_FLARE_TEXTURE = new ResourceLocation(RefStrings.MODID, "textures/particle/flare.png");
 
+	private static final ResourceLocation[] CITYLIGHTS = new ResourceLocation[] {
+		new ResourceLocation(RefStrings.MODID, "textures/misc/space/citylights_0.png"),
+		new ResourceLocation(RefStrings.MODID, "textures/misc/space/citylights_1.png"),
+		new ResourceLocation(RefStrings.MODID, "textures/misc/space/citylights_2.png"),
+		new ResourceLocation(RefStrings.MODID, "textures/misc/space/citylights_3.png")
+	};
+	private static final ResourceLocation DEFAULT_CITY_MASK = new ResourceLocation(RefStrings.MODID, "textures/misc/space/default_mask.png");
+
 	// Smallest angular radius drawn as a textured disk
 	private static final double MIN_DISK_RADIUS_DEG = 0.1D;
 	private static final double MIN_SPRITE_RADIUS_DEG = 0.05D;
 
 	private static final Shader CRESCENT_SHADER = new Shader(new ResourceLocation(RefStrings.MODID, "shaders/crescent.frag"));
 	private static final Shader ATMOSPHERE_SHADER = new Shader(new ResourceLocation(RefStrings.MODID, "shaders/atmosphere.frag"));
+	private static final Shader ATMOSPHERE_EMISSIVE_SHADER = new Shader(new ResourceLocation(RefStrings.MODID, "shaders/atmosphere_emissive.frag"));
+	private static final Shader NIGHT_LIGHTS_SHADER = new Shader(new ResourceLocation(RefStrings.MODID, "shaders/nightlights.frag"));
 	private static final Shader BLACK_HOLE_SHADER = new Shader(new ResourceLocation(RefStrings.MODID, "shaders/blackhole.frag"));
+	private static final Shader NUKE_SHADER = new Shader(new ResourceLocation(RefStrings.MODID, "shaders/nuke.frag"));
 	private static final ResourceLocation BLACK_HOLE_NOISE = new ResourceLocation(RefStrings.MODID, "shaders/iChannel1.png");
 	private static final double BLACK_HOLE_SCALE = 2.0D; // the shader draws the hole small inside its quad
 
@@ -350,6 +366,9 @@ public class RenderCelestialSky extends IRenderHandler {
 				// A body's traits are fetched once and reused by every pass for this body
 				CBT_Atmosphere atmosphere = CelestialState.getTrait(world, body, CBT_Atmosphere.class);
 				CBT_Impact impact = CelestialState.getTrait(world, body, CBT_Impact.class);
+				CBT_Lights light = CelestialState.getTrait(world, body, CBT_Lights.class);
+				List<ShockStatus> nukeShocks = CelestialNukeShockHandler.getClientShocks(body);
+				double shockTime = world.getTotalWorldTime() + partialTicks;
 
 				// Back half of the ring, obscured by the body
 				if(body.hasRings) renderRings(tessellator, mc, body, metric, drawSize, true, bodyVisibility);
@@ -364,8 +383,16 @@ public class RenderCelestialSky extends IRenderHandler {
 
 				double impactTime = impact != null ? (world.getTotalWorldTime() - impact.time) + partialTicks : 0.0D;
 
-				renderAtmosphereSurface(tessellator, body, atmosphere, 0.0D, 0.0D, drawSize, atmosphereTime, impact != null ? (float) impactTime : -1.0F);
+				renderAtmosphereSurface(tessellator, body, atmosphere, 0.0D, 0.0D, drawSize, atmosphereTime, impact != null ? (float) impactTime : -1.0F, nukeShocks, shockTime);
 				renderCrescentShadow(tessellator, (float) -metric.phase, 0.0D, drawSize);
+
+				// Additive city lights must fade with the daytime sky like the disk does
+				float lightsVisibility = visibility * diskVisibility;
+				int lightIntensity = light != null && impactTime < 40 ? MathHelper.clamp_int(light.getIntensity(), 0, CITYLIGHTS.length - 1) : 0;
+				int activeBlackouts = Math.min((int) (impactTime / 8), 5);
+
+				renderAtmosphereEmissive(tessellator, mc, body, atmosphere, (float) -metric.phase, 0.0D, drawSize, atmosphereTime, impact != null ? (float) impactTime : -1.0F, lightIntensity, activeBlackouts, nukeShocks, shockTime, lightsVisibility);
+				renderNightLights(tessellator, mc, body, atmosphere, (float) -metric.phase, 0.0D, drawSize, atmosphereTime, impact != null ? (float) impactTime : -1.0F, lightIntensity, activeBlackouts, nukeShocks, shockTime, lightsVisibility);
 
 				OpenGlHelper.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ONE, GL11.GL_ZERO);
 
@@ -379,6 +406,8 @@ public class RenderCelestialSky extends IRenderHandler {
 
 				// Front half of the ring, unobscured
 				if(body.hasRings) renderRings(tessellator, mc, body, metric, drawSize, false, bodyVisibility);
+
+				renderNukeShockOverlay(tessellator, drawSize, (float) -metric.phase, nukeShocks, shockTime);
 			}
 			GL11.glPopMatrix();
 		}
@@ -482,7 +511,7 @@ public class RenderCelestialSky extends IRenderHandler {
 		GL11.glPopMatrix();
 	}
 
-	private void renderAtmosphereSurface(Tessellator tessellator, CelestialBody body, CBT_Atmosphere atmosphere, double uvOffset, double patternOffset, double size, float atmosphereTime, float impactTime) {
+	private void renderAtmosphereSurface(Tessellator tessellator, CelestialBody body, CBT_Atmosphere atmosphere, double uvOffset, double patternOffset, double size, float atmosphereTime, float impactTime, List<ShockStatus> nukeShocks, double shockTime) {
 		if(!ATMOSPHERE_SHADER.isLoaded()) return;
 		if(AtmosphereRenderUtil.getAtmosphereSurfaceAlpha(body, atmosphere) <= 0.001F) return;
 
@@ -492,6 +521,7 @@ public class RenderCelestialSky extends IRenderHandler {
 
 		ATMOSPHERE_SHADER.use();
 		AtmosphereRenderUtil.applyAtmosphereUniforms(ATMOSPHERE_SHADER, body, atmosphere, (float) uvOffset, (float) patternOffset, atmosphereTime, impactTime);
+		AtmosphereRenderUtil.applyNukeShockUniforms(ATMOSPHERE_SHADER, nukeShocks, shockTime);
 		drawPlanetQuad(tessellator, size);
 		ATMOSPHERE_SHADER.stop();
 	}
@@ -507,6 +537,79 @@ public class RenderCelestialSky extends IRenderHandler {
 		AtmosphereRenderUtil.applyCrescentUniforms(CRESCENT_SHADER, phase, (float) uvOffset);
 		drawPlanetQuad(tessellator, size);
 		CRESCENT_SHADER.stop();
+	}
+
+	private void renderAtmosphereEmissive(Tessellator tessellator, Minecraft mc, CelestialBody body, CBT_Atmosphere atmosphere, float phase, double uvOffset, double size, float atmosphereTime, float impactTime, int lightIntensity, int activeBlackouts, List<ShockStatus> nukeShocks, double shockTime, float visibility) {
+		if(!ATMOSPHERE_EMISSIVE_SHADER.isLoaded()) return;
+
+		float atmosphereDensity = AtmosphereRenderUtil.getAtmosphereDensity(body, atmosphere);
+		int atmosphereStyle = AtmosphereRenderUtil.getAtmosphereStyle(body, atmosphere);
+
+		if(lightIntensity <= 0 || atmosphereDensity <= 0.001F || (atmosphereStyle != AtmosphereRenderUtil.ATMOSPHERE_STYLE_CLOUDS && atmosphereStyle != AtmosphereRenderUtil.ATMOSPHERE_STYLE_HAZE)) return;
+
+		GL11.glEnable(GL11.GL_BLEND);
+		OpenGlHelper.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ONE, GL11.GL_ZERO);
+		GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
+
+		ATMOSPHERE_EMISSIVE_SHADER.use();
+		ATMOSPHERE_EMISSIVE_SHADER.setUniform1f("phase", phase);
+		ATMOSPHERE_EMISSIVE_SHADER.setUniform1f("offset", (float) uvOffset);
+		ATMOSPHERE_EMISSIVE_SHADER.setUniform1f("atmosphereDensity", atmosphereDensity);
+		ATMOSPHERE_EMISSIVE_SHADER.setUniform1f("patternOffset", 0.0F);
+		ATMOSPHERE_EMISSIVE_SHADER.setUniform1f("atmosphereTime", atmosphereTime);
+		ATMOSPHERE_EMISSIVE_SHADER.setUniform1i("atmosphereStyle", atmosphereStyle);
+		ATMOSPHERE_EMISSIVE_SHADER.setUniform1f("impactTime", impactTime);
+		ATMOSPHERE_EMISSIVE_SHADER.setUniform1f("visibility", visibility);
+		AtmosphereRenderUtil.applyNukeShockUniforms(ATMOSPHERE_EMISSIVE_SHADER, nukeShocks, shockTime);
+		ATMOSPHERE_EMISSIVE_SHADER.setUniform1i("bodyTex", 0);
+		ATMOSPHERE_EMISSIVE_SHADER.setUniform1i("lights", 0);
+		ATMOSPHERE_EMISSIVE_SHADER.setUniform1i("cityMask", 1);
+		ATMOSPHERE_EMISSIVE_SHADER.setUniform1i("blackouts", activeBlackouts);
+		ATMOSPHERE_EMISSIVE_SHADER.setUniform1i("useBodyAlphaMask", 0);
+
+		mc.renderEngine.bindTexture(CITYLIGHTS[lightIntensity]);
+		OpenGlHelper.setActiveTexture(OpenGlHelper.lightmapTexUnit);
+		mc.renderEngine.bindTexture(body.cityMask != null ? body.cityMask : DEFAULT_CITY_MASK);
+		OpenGlHelper.setActiveTexture(OpenGlHelper.defaultTexUnit);
+
+		drawPlanetQuad(tessellator, size);
+		ATMOSPHERE_EMISSIVE_SHADER.stop();
+	}
+
+	private void renderNightLights(Tessellator tessellator, Minecraft mc, CelestialBody body, CBT_Atmosphere atmosphere, float phase, double uvOffset, double size, float atmosphereTime, float impactTime, int lightIntensity, int activeBlackouts, List<ShockStatus> nukeShocks, double shockTime, float visibility) {
+		if(!NIGHT_LIGHTS_SHADER.isLoaded()) return;
+		if(lightIntensity <= 0) return;
+
+		float atmosphereDensity = AtmosphereRenderUtil.getAtmosphereDensity(body, atmosphere);
+		int atmosphereStyle = AtmosphereRenderUtil.getAtmosphereStyle(body, atmosphere);
+
+		GL11.glEnable(GL11.GL_BLEND);
+		OpenGlHelper.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ONE, GL11.GL_ZERO);
+		GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
+
+		NIGHT_LIGHTS_SHADER.use();
+		NIGHT_LIGHTS_SHADER.setUniform1f("phase", phase);
+		NIGHT_LIGHTS_SHADER.setUniform1f("offset", (float) uvOffset);
+		NIGHT_LIGHTS_SHADER.setUniform1f("atmosphereDensity", atmosphereDensity);
+		NIGHT_LIGHTS_SHADER.setUniform1f("patternOffset", 0.0F);
+		NIGHT_LIGHTS_SHADER.setUniform1f("atmosphereTime", atmosphereTime);
+		NIGHT_LIGHTS_SHADER.setUniform1i("atmosphereStyle", atmosphereStyle);
+		NIGHT_LIGHTS_SHADER.setUniform1f("impactTime", impactTime);
+		NIGHT_LIGHTS_SHADER.setUniform1f("visibility", visibility);
+		AtmosphereRenderUtil.applyNukeShockUniforms(NIGHT_LIGHTS_SHADER, nukeShocks, shockTime);
+		NIGHT_LIGHTS_SHADER.setUniform1i("bodyTex", 0);
+		NIGHT_LIGHTS_SHADER.setUniform1i("lights", 0);
+		NIGHT_LIGHTS_SHADER.setUniform1i("cityMask", 1);
+		NIGHT_LIGHTS_SHADER.setUniform1i("blackouts", activeBlackouts);
+		NIGHT_LIGHTS_SHADER.setUniform1i("useBodyAlphaMask", 0);
+
+		mc.renderEngine.bindTexture(CITYLIGHTS[lightIntensity]);
+		OpenGlHelper.setActiveTexture(OpenGlHelper.lightmapTexUnit);
+		mc.renderEngine.bindTexture(body.cityMask != null ? body.cityMask : DEFAULT_CITY_MASK);
+		OpenGlHelper.setActiveTexture(OpenGlHelper.defaultTexUnit);
+
+		drawPlanetQuad(tessellator, size);
+		NIGHT_LIGHTS_SHADER.stop();
 	}
 
 	private void renderImpact(Tessellator tessellator, Minecraft mc, double size, double impactTime) {
@@ -541,6 +644,20 @@ public class RenderCelestialSky extends IRenderHandler {
 			}
 		}
 		GL11.glPopMatrix();
+	}
+
+	private void renderNukeShockOverlay(Tessellator tessellator, double size, float phase, List<ShockStatus> nukeShocks, double shockTime) {
+		if(!NUKE_SHADER.isLoaded() || nukeShocks.isEmpty()) return;
+
+		GL11.glEnable(GL11.GL_BLEND);
+		OpenGlHelper.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ONE, GL11.GL_ZERO);
+		GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
+
+		NUKE_SHADER.use();
+		NUKE_SHADER.setUniform1f("phase", phase);
+		AtmosphereRenderUtil.applyNukeShockUniforms(NUKE_SHADER, nukeShocks, shockTime);
+		drawPlanetQuad(tessellator, size);
+		NUKE_SHADER.stop();
 	}
 
 	private void drawPlanetQuad(Tessellator tessellator, double size) {

@@ -1,9 +1,13 @@
 package com.hbm.render.util;
 
+import java.util.List;
+
 import com.hbm.dim.AtmosphereColors;
 import com.hbm.dim.CelestialBody;
 import com.hbm.dim.trait.CBT_Atmosphere;
 import com.hbm.dim.trait.CBT_Atmosphere.FluidEntry;
+import com.hbm.handler.CelestialNukeShockHandler;
+import com.hbm.handler.CelestialNukeShockHandler.ShockStatus;
 import com.hbm.inventory.fluid.FluidType;
 import com.hbm.render.shader.Shader;
 
@@ -55,6 +59,20 @@ public final class AtmosphereRenderUtil {
 
 	// crescent.frag uniforms (phase shares offset/bodyTex/useBodyAlphaMask with atmosphere.frag)
 	public static final String UNIFORM_PHASE = "phase";
+
+	private static final String[] NUKE_SHOCK_TIME_UNIFORMS = new String[CelestialNukeShockHandler.MAX_ACTIVE_SHOCKS];
+	private static final String[] NUKE_SHOCK_CENTER_X_UNIFORMS = new String[CelestialNukeShockHandler.MAX_ACTIVE_SHOCKS];
+	private static final String[] NUKE_SHOCK_CENTER_Y_UNIFORMS = new String[CelestialNukeShockHandler.MAX_ACTIVE_SHOCKS];
+	private static final String[] NUKE_SHOCK_STRENGTH_UNIFORMS = new String[CelestialNukeShockHandler.MAX_ACTIVE_SHOCKS];
+
+	static {
+		for(int i = 0; i < CelestialNukeShockHandler.MAX_ACTIVE_SHOCKS; i++) {
+			NUKE_SHOCK_TIME_UNIFORMS[i] = "nukeShockTime[" + i + "]";
+			NUKE_SHOCK_CENTER_X_UNIFORMS[i] = "nukeShockCenterX[" + i + "]";
+			NUKE_SHOCK_CENTER_Y_UNIFORMS[i] = "nukeShockCenterY[" + i + "]";
+			NUKE_SHOCK_STRENGTH_UNIFORMS[i] = "nukeShockStrength[" + i + "]";
+		}
+	}
 
 	private AtmosphereRenderUtil() { }
 
@@ -267,6 +285,23 @@ public final class AtmosphereRenderUtil {
 		shader.setUniform1f(UNIFORM_OFFSET, offset);
 		shader.setUniform1i(UNIFORM_BODY_TEX, 0);
 		shader.setUniform1i(UNIFORM_USE_BODY_ALPHA_MASK, 0);
+	}
+
+	public static void applyNukeShockUniforms(Shader shader, List<ShockStatus> shocks, double currentTime) {
+		int shockCount = Math.min(shocks != null ? shocks.size() : 0, CelestialNukeShockHandler.MAX_ACTIVE_SHOCKS);
+		shader.setUniform1i("nukeShockCount", shockCount);
+
+		if(shockCount == 0) {
+			return;
+		}
+
+		for(int i = 0; i < shockCount; i++) {
+			ShockStatus shock = shocks.get(i);
+			shader.setUniform1f(NUKE_SHOCK_TIME_UNIFORMS[i], (float) (currentTime - shock.time));
+			shader.setUniform1f(NUKE_SHOCK_CENTER_X_UNIFORMS[i], shock.centerX);
+			shader.setUniform1f(NUKE_SHOCK_CENTER_Y_UNIFORMS[i], shock.centerY);
+			shader.setUniform1f(NUKE_SHOCK_STRENGTH_UNIFORMS[i], shock.strength);
+		}
 	}
 
 	/**

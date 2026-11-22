@@ -1,6 +1,10 @@
 package com.hbm.blocks.machine;
 
 import com.hbm.blocks.ModBlocks;
+import com.hbm.dim.CelestialBody;
+import com.hbm.dim.CelestialRegistry;
+import com.hbm.dim.CelestialState;
+import com.hbm.dim.trait.CBT_Lights;
 
 import java.util.Random;
 
@@ -254,6 +258,13 @@ public class Spotlight extends Block implements ISpotlight, INBTBlockTransformab
 		if(!isBroken(meta)) return;
 
 		world.setBlock(x, y, z, getOn(), meta - 1, 2);
+
+		if(!world.isRemote && CBT_Lights.isCountedLight(world, getOn(), y)) {
+			CelestialBody body = CelestialRegistry.getBody(world);
+			if(body != null) {
+				CelestialState.edit(world, body, CBT_Lights.class, lights -> lights.addLight(getOn(), x, y, z));
+			}
+		}
 
 		for(ForgeDirection dir : ForgeDirection.VALID_DIRECTIONS) {
 			int ox = x + dir.offsetX;
