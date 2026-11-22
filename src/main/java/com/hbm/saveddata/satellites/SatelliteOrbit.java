@@ -28,6 +28,8 @@ public class SatelliteOrbit {
 	public boolean isBlinking = DEFAULT_IS_BLINKING;
 	public float blinkPeriod = DEFAULT_BLINK_PERIOD;
 	public int color = 0xFFFFFF;
+	// Client-side sync only, set by PermaSyncHandler; not written to NBT and not part of serialize/deserialize.
+	public int typeId = -1;
 
 	public void readFromNBT(NBTTagCompound nbt, int defaultColor) {
 		if(nbt == null) nbt = new NBTTagCompound();

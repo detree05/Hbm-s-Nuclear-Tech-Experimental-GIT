@@ -7,8 +7,11 @@ import org.lwjgl.opengl.GL11;
 import com.hbm.items.ISatChip;
 import com.hbm.items.special.ItemSatellite;
 import com.hbm.lib.RefStrings;
+import com.hbm.render.world.sky.SkyView;
 import com.hbm.saveddata.SatelliteSavedData;
 import com.hbm.saveddata.satellites.SatelliteOrbit;
+import com.hbm.saveddata.satellites.XSatelliteRegistry;
+import com.hbm.util.AstronomyUtil;
 
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
@@ -16,7 +19,9 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.WorldClient;
 import net.minecraft.client.renderer.OpenGlHelper;
 import net.minecraft.client.renderer.Tessellator;
+import net.minecraft.client.renderer.texture.TextureMap;
 import net.minecraft.item.ItemStack;
+import net.minecraft.util.IIcon;
 import net.minecraft.util.ResourceLocation;
 
 @SideOnly(Side.CLIENT)
@@ -26,6 +31,9 @@ public class SatelliteSkyRenderer {
 	private static final int ORBIT_SEGMENTS = 72;
 	private static final float ORBIT_LINE_ALPHA = 0.35F;
 	private static final float QUAD_SIZE = 0.5F;
+	private static final float ICON_SIZE = QUAD_SIZE * 0.5F;
+	private static final float DETAIL_START_FACTOR = 6F;
+	private static final float DETAIL_FULL_FACTOR = 12F;
 
 	public static void renderSatellites(float partialTicks, WorldClient world, Minecraft mc, float solarAngle, float visibility) {
 		if(visibility <= 0F) return;
@@ -41,10 +49,11 @@ public class SatelliteSkyRenderer {
 			Map<Integer, SatelliteOrbit> orbits = SatelliteSavedData.clientOrbits;
 			for(Map.Entry<Integer, SatelliteOrbit> entry : orbits.entrySet()) {
 				SatelliteOrbit orbit = entry.getValue();
-				float alpha = orbit.getBlinkAlpha(worldTicks) * visibility;
+				float blinkAlpha = orbit.getBlinkAlpha(worldTicks);
 				float orbitAngle = orbit.getAngle(worldTicks, entry.getKey());
+				ItemStack icon = XSatelliteRegistry.getItemForId(orbit.typeId);
 
-				renderSatellite(mc, solarAngle, orbit, orbitAngle, alpha);
+				renderSatellite(mc, solarAngle, orbit, orbitAngle, blinkAlpha, visibility, icon);
 			}
 
 			renderHeldSatellitePreview(mc, solarAngle, visibility, worldTicks);
@@ -55,6 +64,16 @@ public class SatelliteSkyRenderer {
 		GL11.glEnable(GL11.GL_TEXTURE_2D);
 	}
 
+	private static float getDetail(SatelliteOrbit orbit) {
+		// How many times larger the sprite looks than a default-altitude satellite at the configured FOV.
+		return smoothstep(DETAIL_START_FACTOR, DETAIL_FULL_FACTOR, (float) (AstronomyUtil.DEFAULT_ALTITUDE_KM / (orbit.getRadius() * SkyView.getScale())));
+	}
+
+	private static float smoothstep(float edge0, float edge1, float x) {
+		float t = Math.max(0F, Math.min(1F, (x - edge0) / (edge1 - edge0)));
+		return t * t * (3F - 2F * t);
+	}
+
 	private static void renderHeldSatellitePreview(Minecraft mc, float solarAngle, float visibility, double worldTicks) {
 		if(mc.thePlayer == null) return;
 
@@ -62,19 +81,27 @@ public class SatelliteSkyRenderer {
 		if(!ItemSatellite.isRegisteredSatellite(held)) return;
 
 		SatelliteOrbit orbit = SatelliteOrbit.fromStack(held);
-		float alpha = orbit.getBlinkAlpha(worldTicks) * visibility;
+		float blinkAlpha = orbit.getBlinkAlpha(worldTicks);
 
-		renderOrbitLine(solarAngle, orbit, alpha);
+		renderOrbitLine(solarAngle, orbit, blinkAlpha * visibility);
 		float orbitAngle = orbit.getAngle(worldTicks, ISatChip.getFreqS(held));
-		renderSatellite(mc, solarAngle, orbit, orbitAngle, alpha);
+		renderSatellite(mc, solarAngle, orbit, orbitAngle, blinkAlpha, visibility, held);
 	}
 
-	private static void renderSatellite(Minecraft mc, float solarAngle, SatelliteOrbit orbit, float orbitAngle, float alpha) {
+	private static void renderSatellite(Minecraft mc, float solarAngle, SatelliteOrbit orbit, float orbitAngle, float blinkAlpha, float visibility, ItemStack iconStack) {
 		Tessellator tessellator = Tessellator.instance;
 		float renderAltitude = orbit.getRadius();
 		float r = ((orbit.color >> 16) & 0xFF) / 255F;
 		float g = ((orbit.color >> 8) & 0xFF) / 255F;
 		float b = (orbit.color & 0xFF) / 255F;
+		float detail = getDetail(orbit);
+		float crossAlpha = blinkAlpha * visibility * (1F - detail);
+		float iconAlpha = visibility * detail;
+
+		IIcon icon = iconStack == null ? null : iconStack.getIconIndex();
+		boolean drawCross = crossAlpha > 0.001F;
+		boolean drawIcon = iconAlpha > 0.001F && icon != null;
+		if(!drawCross && !drawIcon) return;
 
 		GL11.glPushMatrix();
 		{
@@ -83,16 +110,38 @@ public class SatelliteSkyRenderer {
 			GL11.glRotatef(orbitAngle, 1F, 0F, 0F);
 
 			GL11.glEnable(GL11.GL_TEXTURE_2D);
-			OpenGlHelper.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ONE, GL11.GL_ZERO);
-			GL11.glColor4f(r, g, b, alpha);
-			mc.renderEngine.bindTexture(SATELLITE_TEXTURE);
 
-			tessellator.startDrawingQuads();
-			tessellator.addVertexWithUV(-QUAD_SIZE, renderAltitude, -QUAD_SIZE, 0.0D, 0.0D);
-			tessellator.addVertexWithUV(QUAD_SIZE, renderAltitude, -QUAD_SIZE, 0.0D, 1.0D);
-			tessellator.addVertexWithUV(QUAD_SIZE, renderAltitude, QUAD_SIZE, 1.0D, 1.0D);
-			tessellator.addVertexWithUV(-QUAD_SIZE, renderAltitude, QUAD_SIZE, 1.0D, 0.0D);
-			tessellator.draw();
+			if(drawCross) {
+				OpenGlHelper.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ONE, GL11.GL_ZERO);
+				GL11.glColor4f(r, g, b, crossAlpha);
+				mc.renderEngine.bindTexture(SATELLITE_TEXTURE);
+
+				tessellator.startDrawingQuads();
+				tessellator.addVertexWithUV(-QUAD_SIZE, renderAltitude, -QUAD_SIZE, 0.0D, 0.0D);
+				tessellator.addVertexWithUV(QUAD_SIZE, renderAltitude, -QUAD_SIZE, 0.0D, 1.0D);
+				tessellator.addVertexWithUV(QUAD_SIZE, renderAltitude, QUAD_SIZE, 1.0D, 1.0D);
+				tessellator.addVertexWithUV(-QUAD_SIZE, renderAltitude, QUAD_SIZE, 1.0D, 0.0D);
+				tessellator.draw();
+			}
+
+			if(drawIcon) {
+				OpenGlHelper.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
+				GL11.glColor4f(1F, 1F, 1F, iconAlpha);
+				mc.renderEngine.bindTexture(TextureMap.locationItemsTexture);
+
+				float minU = icon.getMinU();
+				float maxU = icon.getMaxU();
+				float minV = icon.getMinV();
+				float maxV = icon.getMaxV();
+
+				tessellator.startDrawingQuads();
+				tessellator.addVertexWithUV(-ICON_SIZE, renderAltitude, -ICON_SIZE, minU, maxV);
+				tessellator.addVertexWithUV(ICON_SIZE, renderAltitude, -ICON_SIZE, maxU, maxV);
+				tessellator.addVertexWithUV(ICON_SIZE, renderAltitude, ICON_SIZE, maxU, minV);
+				tessellator.addVertexWithUV(-ICON_SIZE, renderAltitude, ICON_SIZE, minU, minV);
+				tessellator.draw();
+			}
+
 			OpenGlHelper.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
 		}
 		GL11.glPopMatrix();
