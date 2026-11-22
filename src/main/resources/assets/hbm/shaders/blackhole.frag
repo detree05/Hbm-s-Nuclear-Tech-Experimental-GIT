@@ -58,8 +58,8 @@ void main() {
 	vec3 rd = normalize(front * 1.5 + left * pp.x + up * pp.y);
 
 	vec3 bh = vec3(0.0, 0.0, 0.0);
-	float bhr = 0.3;
-	float bhmass = 5.0;
+	float bhr = 0.25;
+	float bhmass = 8.0;
 	bhmass *= 0.001; // premul G
 
 	vec3 p = ro;
@@ -71,6 +71,7 @@ void main() {
 	vec3 col = vec3(0.0);
 	float alpha = 1.0;
 	float noncaptured = 1.0;
+	vec3 glow = vec3(0.0);
 
 	vec3 c1 = vec3(0.05, 0.2, 0.5);
 	vec3 c2 = vec3(0.3, 0.6, 1.0);
@@ -97,7 +98,9 @@ void main() {
 		//col += dcol * (1.0/dr) * noncaptured * 0.01;
 
 		// glow
-		col += vec3(0.5, 0.8, 1.0) * (3.0/vec3(dot(bhv,bhv))) * 0.0008 * noncaptured * clamp(r, 0.8, 0.9);
+		vec3 g = vec3(0.5, 0.8, 1.0) * (3.0/vec3(dot(bhv,bhv))) * 0.0008 * noncaptured * clamp(r, 0.8, 0.9);
+		col += g;
+		glow += g;
 		col -= 0.0004;
 
 		if(r < 0.5) {
@@ -107,5 +110,12 @@ void main() {
 		}
 	}
 
-	gl_FragColor = vec4(smoothstep(0.4, 1.2, col.r), smoothstep(0.15, 0.9, col.g), smoothstep(0.05, 0.5, col.b), alpha);
+	// Rays that fell into the hole keep the disk light picked up in front of it,
+	// but not the haze, so the shadow itself stays black
+	col -= glow * (1.0 - noncaptured);
+
+	// Map the accumulated brightness to the KSS2 Kerr palette: blue saturates
+	// first, then green, then red, so highlights go pale ice-blue, never pure white
+	vec3 mapped = vec3(1.0) - exp(-max(col.b, 0.0) * 3.0 * vec3(0.13, 0.32, 1.0));
+	gl_FragColor = vec4(mapped, alpha);
 }
