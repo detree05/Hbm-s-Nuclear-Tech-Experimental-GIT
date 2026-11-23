@@ -1069,6 +1069,13 @@ gui.weapon.quality.debug=ОТЛАДКА
 gui.calc.calculatorResult=§lРежим калькулятора §o(Tab, чтобы переключиться):§r
 gui.calc.qmawResult=§lРежим поиска QMAW §o(Tab, чтобы переключиться):§r
 
+gui.observatory.title=Обсерватория
+gui.observatory.azimuth=Азимут: %s°
+gui.observatory.elevation=Высота: %s°
+gui.observatory.zoom=Зум: x%s
+gui.observatory.power=Энергия: %s / %s HE
+gui.observatory.locked=Захват: %s
+
 hazard.prot=Защищает от:
 hazard.noprot=НЕ защищает от:
 hazard.bacteria=Бактерий / Аэрозолей
@@ -5401,6 +5408,7 @@ tile.nuke_n45.name=Морская мина N45
 tile.nuke_prototype.name=Прототип
 tile.nuke_solinium.name=Синий Ополаскиватель
 tile.nuke_tsar.name=Царь-бомба
+tile.observatory.name=Обсерватория
 tile.oc_cable_paintable.name=Окрашиваемый сетевой кабель
 tile.oc_cable_paintable.desc=Нажмите ПКМ с твердым блоком, чтобы установить краску$Краску можно убрать отвёрткой$Текстуру порта можно отключить устройством разминированием$Краску можно скопировать инструментом копирования
 tile.oil_duct.name=Труба для нефти

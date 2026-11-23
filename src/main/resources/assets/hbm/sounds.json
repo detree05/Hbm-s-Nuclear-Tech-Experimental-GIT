@@ -83,6 +83,12 @@
     "block.leverStop": {"category": "block", "sounds": [{"name": "block/leverStop", "stream": false}]},
     "block.spark": {"category": "block", "sounds": ["block/spark1", "block/spark2", "block/spark3", "block/spark4", "block/spark5", "block/spark6"]},
     "block.metalImpact": {"category": "block", "sounds": ["block/metalImpact1", "block/metalImpact2"]},
+    "block.observatoryDomeMove": {"category": "block", "sounds": [{"name": "block/observatoryDomeMove", "stream": false}]},
+    "block.observatoryDomeStop": {"category": "block", "sounds": [{"name": "block/observatoryDomeStop", "stream": false}]},
+    "block.observatoryTubeMove": {"category": "block", "sounds": [{"name": "block/observatoryTubeMove", "stream": false}]},
+    "block.observatoryTubeStop": {"category": "block", "sounds": [{"name": "block/observatoryTubeStop", "stream": false}]},
+    "block.observatoryZoomIn": {"category": "block", "sounds": [{"name": "block/motor", "pitch": 1.5, "stream": false}]},
+    "block.observatoryZoomOut": {"category": "block", "sounds": [{"name": "block/motor", "pitch": 1.2, "stream": false}]},
 
     "door.TransitionSealOpen": {"category": "block", "sounds": [{"name": "block/door/transition_seal_open", "stream": true}]},
     "door.wghStart": {"category": "block", "sounds": [{"name": "block/door/wgh_start", "stream": true}]},

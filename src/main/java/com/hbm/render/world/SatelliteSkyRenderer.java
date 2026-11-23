@@ -7,6 +7,7 @@ import org.lwjgl.opengl.GL11;
 import com.hbm.items.ISatChip;
 import com.hbm.items.special.ItemSatellite;
 import com.hbm.lib.RefStrings;
+import com.hbm.render.world.sky.SkyTargets;
 import com.hbm.render.world.sky.SkyView;
 import com.hbm.saveddata.SatelliteSavedData;
 import com.hbm.saveddata.satellites.SatelliteOrbit;
@@ -53,7 +54,7 @@ public class SatelliteSkyRenderer {
 				float orbitAngle = orbit.getAngle(worldTicks, entry.getKey());
 				ItemStack icon = XSatelliteRegistry.getItemForId(orbit.typeId);
 
-				renderSatellite(mc, solarAngle, orbit, orbitAngle, blinkAlpha, visibility, icon);
+				renderSatellite(mc, solarAngle, orbit, orbitAngle, blinkAlpha, visibility, icon, entry.getKey());
 			}
 
 			renderHeldSatellitePreview(mc, solarAngle, visibility, worldTicks);
@@ -85,10 +86,10 @@ public class SatelliteSkyRenderer {
 
 		renderOrbitLine(solarAngle, orbit, blinkAlpha * visibility);
 		float orbitAngle = orbit.getAngle(worldTicks, ISatChip.getFreqS(held));
-		renderSatellite(mc, solarAngle, orbit, orbitAngle, blinkAlpha, visibility, held);
+		renderSatellite(mc, solarAngle, orbit, orbitAngle, blinkAlpha, visibility, held, -1);
 	}
 
-	private static void renderSatellite(Minecraft mc, float solarAngle, SatelliteOrbit orbit, float orbitAngle, float blinkAlpha, float visibility, ItemStack iconStack) {
+	private static void renderSatellite(Minecraft mc, float solarAngle, SatelliteOrbit orbit, float orbitAngle, float blinkAlpha, float visibility, ItemStack iconStack, int frequency) {
 		Tessellator tessellator = Tessellator.instance;
 		float renderAltitude = orbit.getRadius();
 		float r = ((orbit.color >> 16) & 0xFF) / 255F;
@@ -97,6 +98,8 @@ public class SatelliteSkyRenderer {
 		float detail = getDetail(orbit);
 		float crossAlpha = blinkAlpha * visibility * (1F - detail);
 		float iconAlpha = visibility * detail;
+
+		if(frequency >= 0) SkyTargets.report(SkyTargets.satelliteId(frequency), Math.max(visibility * (1F - detail), iconAlpha));
 
 		IIcon icon = iconStack == null ? null : iconStack.getIconIndex();
 		boolean drawCross = crossAlpha > 0.001F;
