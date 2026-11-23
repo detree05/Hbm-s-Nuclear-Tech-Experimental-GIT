@@ -1285,6 +1285,13 @@ gui.weapon.quality.debug=DEBUG
 gui.calc.calculatorResult=§lCalculator Mode §o(Tab to toggle):§r
 gui.calc.qmawResult=§lQMAW Search Mode §o(Tab to toggle):§r
 
+gui.observatory.title=Observatory
+gui.observatory.azimuth=Azimuth: %s°
+gui.observatory.elevation=Elevation: %s°
+gui.observatory.zoom=Zoom: x%s
+gui.observatory.power=Power: %s / %s HE
+gui.observatory.locked=Locked: %s
+
 gun.make.ARMALITE=Armalite
 gun.make.AUTO_ORDINANCE=Auto-Ordnance Corporation
 gun.make.BAE=BAE Systems plc
@@ -6090,6 +6097,7 @@ tile.nuke_n45.name=N45 Naval Mine
 tile.nuke_prototype.name=The Prototype
 tile.nuke_solinium.name=The Blue Rinse
 tile.nuke_tsar.name=Tsar Bomba
+tile.observatory.name=Observatory
 tile.oc_cable_paintable.name=Paintable Network Cable
 tile.oc_cable_paintable.desc=Right-click with a solid block to set a paint$Paint can be cleared with a screwdriver$Port texture can be disabled with a defuser$Paints can be copied with the copy tool
 tile.oil_duct.name=Oil Pipe

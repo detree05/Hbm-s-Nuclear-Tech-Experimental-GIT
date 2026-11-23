@@ -111,6 +111,12 @@ public class NTMSounds {
 	public static final String LEVER_START = "hbm:block.leverStart";
 	public static final String LEVER_STOP = "hbm:block.leverStop";
 	public static final String SPARK = "hbm:block.spark";
+	public static final String OBSERVATORY_DOME_MOVE = "hbm:block.observatoryDomeMove";
+	public static final String OBSERVATORY_DOME_STOP = "hbm:block.observatoryDomeStop";
+	public static final String OBSERVATORY_TUBE_MOVE = "hbm:block.observatoryTubeMove";
+	public static final String OBSERVATORY_TUBE_STOP = "hbm:block.observatoryTubeStop";
+	public static final String OBSERVATORY_ZOOM_IN = "hbm:block.observatoryZoomIn";
+	public static final String OBSERVATORY_ZOOM_OUT = "hbm:block.observatoryZoomOut";
 	
 	/// MACHINE SOUNDS, MOSTLY LOOPS ///
 	public static final String ELECTRIC_MOTOR_LOOP = "hbm:block.motor";

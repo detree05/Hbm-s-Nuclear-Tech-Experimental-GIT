@@ -8,6 +8,7 @@ import com.hbm.dim.SolarSystem;
 import com.hbm.dim.orbit.OrbitalStation;
 import com.hbm.dim.orbit.WorldProviderOrbit;
 import com.hbm.lib.Library;
+import com.hbm.render.world.sky.SkyTargets;
 import com.hbm.render.world.sky.SkyView;
 
 import cpw.mods.fml.relauncher.Side;
@@ -47,6 +48,7 @@ public class RenderOrbitSky extends RenderCelestialSky {
 	@Override
 	public void render(float partialTicks, WorldClient world, Minecraft mc) {
 		if(!(world.provider instanceof WorldProviderOrbit)) return;
+		SkyTargets.beginFrame();
 
 		SkyFrameState frame = SkyFrameState.get(world, partialTicks);
 		CelestialBody body = frame.getBody();

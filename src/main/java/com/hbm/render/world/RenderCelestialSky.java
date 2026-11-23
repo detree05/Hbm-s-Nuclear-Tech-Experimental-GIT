@@ -24,6 +24,7 @@ import com.hbm.main.ModEventHandlerRenderer;
 import com.hbm.render.shader.Shader;
 import com.hbm.render.util.AtmosphereRenderUtil;
 import com.hbm.render.world.sky.MeteorRenderer;
+import com.hbm.render.world.sky.SkyTargets;
 import com.hbm.render.world.sky.SkyView;
 import com.hbm.render.world.sky.StarFieldRenderer;
 
@@ -109,6 +110,7 @@ public class RenderCelestialSky extends IRenderHandler {
 	@Override
 	public void render(float partialTicks, WorldClient world, Minecraft mc) {
 		if(!(world.provider instanceof WorldProviderCelestial)) return;
+		SkyTargets.beginFrame();
 		if(!displayListsInitialized) initializeDisplayLists();
 
 		WorldProviderCelestial provider = (WorldProviderCelestial) world.provider;
@@ -385,6 +387,7 @@ public class RenderCelestialSky extends IRenderHandler {
 			if(!Double.isFinite(metric.magnitude) || metric.magnitude - gain > 20.0D) continue;
 
 			CelestialBody body = metric.body;
+			float reportedVisibility = 0F;
 			boolean orbitingThis = body == orbiting;
 			double uvOffset = orbitingThis ? 1 - (((celestialTime) / 1024) % 1) : 0.0D;
 			double patternOffset = orbitingThis ? -(((celestialTime) / 1024.0D)) : 0.0D;
@@ -407,6 +410,8 @@ public class RenderCelestialSky extends IRenderHandler {
 				GL11.glRotatef(axialTilt + 90.0F, 0.0F, 1.0F, 0.0F);
 
 				if(resolve > 0.0D) {
+					// A body becomes lockable as soon as its textured disk is drawn; only sky brightness (diskVisibility) and atmosphere (visibility) can still hide it
+					reportedVisibility = visibility * diskVisibility;
 					calculateLightDirection(metric.angle, metric.inclination, axialTilt + 90.0F, sunInclination, lightDirection);
 					// 3D phase angle, 0 full .. 1 new; the drawn sun only gives the orientation of the lit limb
 					float phase = (float) metric.phaseObscure;
@@ -483,6 +488,8 @@ public class RenderCelestialSky extends IRenderHandler {
 				}
 			}
 			GL11.glPopMatrix();
+
+			SkyTargets.report(SkyTargets.bodyId(body), reportedVisibility);
 		}
 
 		// Leave a sane blend function for the lower void pass
@@ -985,6 +992,8 @@ public class RenderCelestialSky extends IRenderHandler {
 			BLACK_HOLE_SHADER.stop();
 			GL11.glPopMatrix();
 
+			SkyTargets.report(SkyTargets.starId(sun), visibility);
+
 			// Restore the blend state the caller set up
 			OpenGlHelper.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ONE, GL11.GL_ZERO);
 			return;
@@ -1014,6 +1023,8 @@ public class RenderCelestialSky extends IRenderHandler {
 		tessellator.addVertexWithUV(sunSize, 100.0D, sunSize, 1.0D, 1.0D);
 		tessellator.addVertexWithUV(-sunSize, 100.0D, sunSize, 0.0D, 1.0D);
 		tessellator.draw();
+
+		SkyTargets.report(SkyTargets.starId(sun), visibility);
 
 		// Draw a big ol' spiky flare! Less so when there is an atmosphere
 		GL11.glColor4f(sunColor[0], sunColor[1], sunColor[2], 1 - MathHelper.clamp_float(pressure, 0.0F, 1.0F) * 0.75F);
