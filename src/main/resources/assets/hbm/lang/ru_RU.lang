@@ -5408,6 +5408,7 @@ tile.nuke_prototype.name=Прототип
 tile.nuke_solinium.name=Синий Ополаскиватель
 tile.nuke_tsar.name=Царь-бомба
 tile.observatory.name=Обсерватория
+tile.space_terminal.name=Космический терминал
 tile.oc_cable_paintable.name=Окрашиваемый сетевой кабель
 tile.oc_cable_paintable.desc=Нажмите ПКМ с твердым блоком, чтобы установить краску$Краску можно убрать отвёрткой$Текстуру порта можно отключить устройством разминированием$Краску можно скопировать инструментом копирования
 tile.oil_duct.name=Труба для нефти

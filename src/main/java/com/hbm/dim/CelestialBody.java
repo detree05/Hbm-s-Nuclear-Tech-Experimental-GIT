@@ -36,7 +36,6 @@ public class CelestialBody {
 	public final double massKg;
 	public final double radiusKm;
 	public final double semiMajorAxisKm; // Distance to the parent body
-	public final double semiMinorAxisFactor; // has a sqrt so done ahead of time
 	public final double eccentricity;
 	public final double inclination; // radians
 	public final double ascendingNode; // radians
@@ -83,7 +82,6 @@ public class CelestialBody {
 		this.massKg = builder.massKg;
 		this.radiusKm = builder.radiusKm;
 		this.semiMajorAxisKm = builder.semiMajorAxisKm;
-		this.semiMinorAxisFactor = builder.semiMinorAxisFactor;
 		this.eccentricity = builder.eccentricity;
 		this.inclination = builder.inclination;
 		this.ascendingNode = builder.ascendingNode;
@@ -235,7 +233,6 @@ public class CelestialBody {
 		private double massKg = 0;
 		private double radiusKm = 0;
 		private double semiMajorAxisKm = 0;
-		private double semiMinorAxisFactor = 0;
 		private double eccentricity = 0;
 		private double inclination = 0;
 		private double ascendingNode = 0;
@@ -280,7 +277,6 @@ public class CelestialBody {
 
 		public Builder orbitalParameters(double semiMajorAxisKm, double eccentricity, double argumentPeriapsisDegrees, double inclinationDegrees, double ascendingNodeDegrees) {
 			this.semiMajorAxisKm = semiMajorAxisKm;
-			this.semiMinorAxisFactor = Math.sqrt(1 - eccentricity * eccentricity);
 			this.eccentricity = eccentricity;
 			this.argumentPeriapsis = Math.toRadians(argumentPeriapsisDegrees);
 			this.inclination = Math.toRadians(inclinationDegrees);

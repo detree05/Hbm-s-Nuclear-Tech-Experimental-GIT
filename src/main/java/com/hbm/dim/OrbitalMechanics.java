@@ -173,7 +173,7 @@ public class OrbitalMechanics {
 			if(satellite == lockBody) {
 				double angle = solarAngle + calculateSiderealAngle(satellite, ticks, scratch)
 					- Math.toDegrees(satellite.argumentPeriapsis) - Math.toDegrees(satellite.ascendingNode) + rotOffset;
-				calculatePosition(satellite, Math.toRadians(angle), satellite.semiMajorAxisKm, metric.position);
+				calculateOrbitPosition(satellite, Math.toRadians(angle), satellite.semiMajorAxisKm, satellite.eccentricity, metric.position);
 			} else {
 				calculatePositionFromTime(satellite, ticks, metric.position);
 			}
@@ -202,18 +202,22 @@ public class OrbitalMechanics {
 		}
 	}
 
-	private static void calculatePositionFromTime(CelestialBody body, double ticks, AstroPosition out) {
+	public static double getMeanAnomaly(CelestialBody body, double ticks) {
 		double yearTicks = body.getOrbitalPeriod() * (double)AstronomyUtil.TICKS_IN_DAY;
-		double meanAnomaly = 2.0D * Math.PI * (ticks / yearTicks);
-
-		calculatePosition(body, meanAnomaly, body.semiMajorAxisKm, out);
+		return 2.0D * Math.PI * (ticks / yearTicks);
 	}
 
-	private static void calculatePosition(CelestialBody body, double meanAnomaly, double semiMajorAxis, AstroPosition out) {
-		double eccentricAnomaly = calculateEccentricAnomaly(meanAnomaly, body.eccentricity);
+	private static void calculatePositionFromTime(CelestialBody body, double ticks, AstroPosition out) {
+		calculateOrbitPosition(body, getMeanAnomaly(body, ticks), body.semiMajorAxisKm, body.eccentricity, out);
+	}
 
-		double x = semiMajorAxis * (Math.cos(eccentricAnomaly) - body.eccentricity);
-		double y = semiMajorAxis * body.semiMinorAxisFactor * Math.sin(eccentricAnomaly);
+	/** The same orbit as {@link #calculatePositionFromTime}, with an explicit mean anomaly, orbit size and eccentricity. */
+	public static void calculateOrbitPosition(CelestialBody body, double meanAnomaly, double semiMajorAxis, double eccentricity, AstroPosition out) {
+		double eccentricAnomaly = calculateEccentricAnomaly(meanAnomaly, eccentricity);
+		double axisScale = Math.sqrt(1.0D - eccentricity * eccentricity);
+
+		double x = semiMajorAxis * (Math.cos(eccentricAnomaly) - eccentricity);
+		double y = semiMajorAxis * axisScale * Math.sin(eccentricAnomaly);
 
 		double px = x;
 		x = Math.cos(body.argumentPeriapsis) * px - Math.sin(body.argumentPeriapsis) * y;

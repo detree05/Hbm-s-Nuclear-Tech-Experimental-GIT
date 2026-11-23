@@ -6097,6 +6097,7 @@ tile.nuke_prototype.name=The Prototype
 tile.nuke_solinium.name=The Blue Rinse
 tile.nuke_tsar.name=Tsar Bomba
 tile.observatory.name=Observatory
+tile.space_terminal.name=Space Terminal
 tile.oc_cable_paintable.name=Paintable Network Cable
 tile.oc_cable_paintable.desc=Right-click with a solid block to set a paint$Paint can be cleared with a screwdriver$Port texture can be disabled with a defuser$Paints can be copied with the copy tool
 tile.oil_duct.name=Oil Pipe
