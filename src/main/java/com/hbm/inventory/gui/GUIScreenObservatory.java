@@ -211,6 +211,11 @@ public class GUIScreenObservatory extends GuiScreen {
 
 	@Override
 	protected void keyTyped(char typedChar, int keyCode) {
+		if(keyCode == this.mc.gameSettings.keyBindInventory.getKeyCode()) {
+			this.mc.displayGuiScreen(null);
+			return;
+		}
+
 		if(keyCode == Keyboard.KEY_F) {
 			if(this.lockedId != null) {
 				this.unlock();
