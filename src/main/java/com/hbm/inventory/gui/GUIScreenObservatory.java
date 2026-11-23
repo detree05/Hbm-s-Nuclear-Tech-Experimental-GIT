@@ -52,6 +52,13 @@ public class GUIScreenObservatory extends GuiScreen {
 	@Override
 	public void drawScreen(int mouseX, int mouseY, float partialTicks) {
 		// no drawDefaultBackground: the HUD is drawn over the normal camera
+		drawVignette(this.width, this.height);
+
+		GL11.glPushMatrix();
+		GL11.glTranslatef(0.0F, this.height - 48, 0.0F);
+		this.mc.ingameGUI.getChatGUI().drawChat(this.mc.ingameGUI.getUpdateCounter());
+		GL11.glPopMatrix();
+
 		int x = 4;
 		int y = 4;
 
@@ -64,6 +71,50 @@ public class GUIScreenObservatory extends GuiScreen {
 		this.fontRendererObj.drawStringWithShadow(I18nUtil.resolveKey("gui.observatory.power", BobMathUtil.getShortNumber(telescope.power), BobMathUtil.getShortNumber(TileEntityObservatory.maxPower)), x, y, 0xFFFFFF);
 
 		this.drawReticle(partialTicks);
+	}
+
+	private static void drawVignette(int width, int height) {
+		int centerX = width / 2;
+		int centerY = height / 2;
+		double inner = 0.45D * Math.min(width, height);
+		double middle = inner * 1.08D;
+		double outer = Math.sqrt(centerX * centerX + centerY * centerY) + 4D;
+		int segments = 96;
+
+		GL11.glPushAttrib(GL11.GL_ENABLE_BIT | GL11.GL_CURRENT_BIT | GL11.GL_LIGHTING_BIT);
+		GL11.glDisable(GL11.GL_TEXTURE_2D);
+		GL11.glEnable(GL11.GL_BLEND);
+		GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
+		GL11.glShadeModel(GL11.GL_SMOOTH);
+		GL11.glDisable(GL11.GL_ALPHA_TEST);
+
+		Tessellator tessellator = Tessellator.instance;
+		tessellator.startDrawing(GL11.GL_QUADS);
+
+		for(int i = 0; i < segments; i++) {
+			double angle0 = Math.PI * 2.0D * i / segments;
+			double angle1 = Math.PI * 2.0D * (i + 1) / segments;
+			double cos0 = Math.cos(angle0);
+			double sin0 = Math.sin(angle0);
+			double cos1 = Math.cos(angle1);
+			double sin1 = Math.sin(angle1);
+
+			tessellator.setColorRGBA_I(0x000000, 0);
+			tessellator.addVertex(centerX + cos0 * inner, centerY + sin0 * inner, 0.0D);
+			tessellator.addVertex(centerX + cos1 * inner, centerY + sin1 * inner, 0.0D);
+			tessellator.setColorRGBA_I(0x000000, 255);
+			tessellator.addVertex(centerX + cos1 * middle, centerY + sin1 * middle, 0.0D);
+			tessellator.addVertex(centerX + cos0 * middle, centerY + sin0 * middle, 0.0D);
+
+			tessellator.addVertex(centerX + cos0 * middle, centerY + sin0 * middle, 0.0D);
+			tessellator.addVertex(centerX + cos1 * middle, centerY + sin1 * middle, 0.0D);
+			tessellator.addVertex(centerX + cos1 * outer, centerY + sin1 * outer, 0.0D);
+			tessellator.addVertex(centerX + cos0 * outer, centerY + sin0 * outer, 0.0D);
+		}
+
+		tessellator.draw();
+
+		GL11.glPopAttrib();
 	}
 
 	protected void drawReticle(float partialTicks) {

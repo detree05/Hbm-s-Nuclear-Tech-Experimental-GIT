@@ -1,6 +1,7 @@
 package com.hbm.render.util;
 
 import java.lang.reflect.Field;
+import java.util.EnumSet;
 
 import com.hbm.render.tileentity.RenderObservatory;
 import com.hbm.render.world.sky.SkyTargets;
@@ -20,6 +21,7 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.util.MathHelper;
 import net.minecraft.world.World;
 import net.minecraftforge.client.event.RenderGameOverlayEvent;
+import net.minecraftforge.client.event.RenderGameOverlayEvent.ElementType;
 import net.minecraftforge.client.event.RenderHandEvent;
 
 @SideOnly(Side.CLIENT)
@@ -33,6 +35,7 @@ public class ObservatoryCamera {
 	private static final double TIP_LENGTH = Math.sqrt(TIP_OFFSET_Y * TIP_OFFSET_Y + TIP_OFFSET_Z * TIP_OFFSET_Z);
 	private static final double CAMERA_PUSH = 0.3D;
 	private static final float TRACK_BLEND_TICKS = 6F;
+	private static final EnumSet<ElementType> HIDDEN_HUD = EnumSet.of(ElementType.CHAT, ElementType.HOTBAR, ElementType.TEXT, ElementType.HEALTH, ElementType.ARMOR, ElementType.FOOD, ElementType.AIR, ElementType.EXPERIENCE, ElementType.JUMPBAR, ElementType.HEALTHMOUNT, ElementType.CROSSHAIRS);
 
 	private static final Field FOV_MODIFIER_HAND = findFovField("fovModifierHand", "field_78507_R");
 	private static final Field FOV_MODIFIER_HAND_PREV = findFovField("fovModifierHandPrev", "field_78506_S");
@@ -220,7 +223,7 @@ public class ObservatoryCamera {
 
 	@SubscribeEvent
 	public void onRenderOverlay(RenderGameOverlayEvent.Pre event) {
-		if(active && event.type == RenderGameOverlayEvent.ElementType.CROSSHAIRS) event.setCanceled(true);
+		if(active && HIDDEN_HUD.contains(event.type)) event.setCanceled(true);
 	}
 
 	private static class TelescopeCamera extends EntityLivingBase {
