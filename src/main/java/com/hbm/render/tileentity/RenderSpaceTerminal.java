@@ -1,12 +1,15 @@
 package com.hbm.render.tileentity;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import org.lwjgl.opengl.GL11;
 
@@ -43,6 +46,9 @@ public class RenderSpaceTerminal extends TileEntitySpecialRenderer implements II
 	private static final double MOON_SCALE = 0.4D;
 	// cube half-edge relative to the layout radius, mirrors CUBE_SCALE in tools/space_terminal/st_holo_layout.py
 	private static final double CUBE_SCALE = 0.8D;
+	// mirrors ROCKS / ROCK_R in tools/space_terminal/st_holo_layout.py
+	private static final Set<String> ROCKS = new HashSet<String>(Arrays.asList("gilly", "bop", "pol", "hale", "ovok", "priax", "tal"));
+	private static final double ROCK_R = 0.0125D;
 	private static final double SPREAD_MAX = 3.0D;
 	private static final double E_MAX_PLANET = 0.15D;
 	private static final double E_MAX_MOON = 0.12D;
@@ -205,11 +211,14 @@ public class RenderSpaceTerminal extends TileEntitySpecialRenderer implements II
 			GL11.glColor4f(1F, 1F, 1F, flicker);
 
 			GL11.glRotatef((float) (spin % 360D), 0F, 1F, 0F);
+			boolean rock = ROCKS.contains(node.body.id);
+			if(rock) GL11.glRotatef((float) ((spin * 0.37D + 25D) % 360D), 1F, 0F, 0F);
 			double size = node.radius * CUBE_SCALE;
 			GL11.glScalef((float) size, (float) size, (float) size);
 
 			bindTexture(holoTexture(node.body.id));
-			ResourceManager.space_terminal_holo.renderPart("Cube");
+			if(rock) ResourceManager.space_terminal_rocks.renderPart("Rock_" + node.body.id);
+			else ResourceManager.space_terminal_holo.renderPart("Cube");
 		}
 
 		GL11.glPopMatrix();
@@ -421,7 +430,8 @@ public class RenderSpaceTerminal extends TileEntitySpecialRenderer implements II
 
 	private static double bodyR(CelestialBody body, boolean moon) {
 		double r = Math.min(0.09D, Math.max(0.025D, 0.03D * Math.pow(body.radiusKm / 100D, 0.3D)));
-		return moon ? Math.max(0.010D, r * MOON_SCALE) : r;
+		if(moon) r = Math.max(0.010D, r * MOON_SCALE);
+		return ROCKS.contains(body.id) ? Math.max(ROCK_R, r) : r;
 	}
 
 	private static double ringR(CelestialBody body, double radius) {
