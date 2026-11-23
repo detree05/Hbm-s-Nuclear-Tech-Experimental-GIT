@@ -1069,7 +1069,6 @@ gui.weapon.quality.debug=ОТЛАДКА
 gui.calc.calculatorResult=§lРежим калькулятора §o(Tab, чтобы переключиться):§r
 gui.calc.qmawResult=§lРежим поиска QMAW §o(Tab, чтобы переключиться):§r
 
-gui.observatory.title=Обсерватория
 gui.observatory.azimuth=Азимут: %s°
 gui.observatory.elevation=Высота: %s°
 gui.observatory.zoom=Зум: x%s

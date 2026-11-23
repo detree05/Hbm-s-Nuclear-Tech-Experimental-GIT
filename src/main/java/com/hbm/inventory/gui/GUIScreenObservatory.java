@@ -55,9 +55,6 @@ public class GUIScreenObservatory extends GuiScreen {
 		int x = 4;
 		int y = 4;
 
-		this.fontRendererObj.drawStringWithShadow(I18nUtil.resolveKey("gui.observatory.title"), x, y, 0xFFD700);
-		y += 12;
-
 		this.fontRendererObj.drawStringWithShadow(I18nUtil.resolveKey("gui.observatory.azimuth", decimal2(telescope.azimuth)), x, y, 0xFFFFFF);
 		y += 10;
 		this.fontRendererObj.drawStringWithShadow(I18nUtil.resolveKey("gui.observatory.elevation", decimal2(telescope.elevation)), x, y, 0xFFFFFF);

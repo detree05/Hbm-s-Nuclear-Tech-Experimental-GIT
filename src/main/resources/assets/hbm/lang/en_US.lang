@@ -1285,7 +1285,6 @@ gui.weapon.quality.debug=DEBUG
 gui.calc.calculatorResult=§lCalculator Mode §o(Tab to toggle):§r
 gui.calc.qmawResult=§lQMAW Search Mode §o(Tab to toggle):§r
 
-gui.observatory.title=Observatory
 gui.observatory.azimuth=Azimuth: %s°
 gui.observatory.elevation=Elevation: %s°
 gui.observatory.zoom=Zoom: x%s
