@@ -24,6 +24,34 @@ public class SolarSystem {
 	public static final double SKY_DISTANCE = 100;
 	public static final double SUN_RENDER_SCALE = 4; // sun texture is 4x larger than the real disk, for glow
 
+	// Kerbol and Kerr are two star systems separated by this distance, each seeing the other in its sky
+	public static final double INTERSTELLAR_DISTANCE_KM = 5.0e10;
+
+	/** The other star system as seen from this one: a fixed sky direction, brightness and point colour. */
+	public static final class DistantStar {
+		public final CelestialBody body;
+		public final double pitch;
+		public final double roll;
+		public final double magnitude;
+		public final float[] color;
+
+		private DistantStar(CelestialBody body, double pitch, double roll, double magnitude, float[] color) {
+			this.body = body;
+			this.pitch = pitch;
+			this.roll = roll;
+			this.magnitude = magnitude;
+			this.color = color;
+		}
+	}
+
+	/** Returns the other star system's star as seen from the given one, or null for any other body. */
+	public static DistantStar getDistantStar(CelestialBody star) {
+		// Built here so the instances pick up the bodies created later in init()
+		if(star == kerbol) return new DistantStar(kerr, 140.0D, -40.0D, -1.5D, new float[] { 0.25F, 0.55F, 1.0F });
+		if(star == kerr) return new DistantStar(kerbol, 140.0D, 140.0D, -1.0D, new float[] { 1.0F, 0.8F, 0.25F });
+		return null;
+	}
+
 	// Kerbin's orbit receives Earth-equivalent sunlight, so it acts as 1 AU
 	public static final double AU_KM = 13_599_840.256;
 

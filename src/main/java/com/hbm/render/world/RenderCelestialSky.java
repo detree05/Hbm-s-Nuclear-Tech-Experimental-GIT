@@ -45,7 +45,7 @@ import net.minecraftforge.client.IRenderHandler;
 /**
  * Celestial sky renderer for the overworld.
  *
- * <p>Draws the sky dome, sunset, star sphere, lode star, Kerr star and the sun. Celestial bodies
+ * <p>Draws the sky dome, sunset, star sphere, lode star, the Kerr black hole and the sun. Celestial bodies
  * (planets, moons, rings and their atmospheres) are drawn by the planet pass in the same frame
  * state.</p>
  */
@@ -53,7 +53,6 @@ import net.minecraftforge.client.IRenderHandler;
 public class RenderCelestialSky extends IRenderHandler {
 
 	private static final ResourceLocation SUNSPIKE = new ResourceLocation(RefStrings.MODID, "textures/misc/space/sunspike.png");
-	private static final ResourceLocation KERR_STAR = new ResourceLocation(RefStrings.MODID, "textures/misc/space/kerr_star.png");
 	private static final ResourceLocation LODE_STAR = new ResourceLocation(RefStrings.MODID, "textures/misc/star_lode.png");
 
 	private static final ResourceLocation RING_TEXTURE = new ResourceLocation(RefStrings.MODID, "textures/misc/space/rings.png");
@@ -83,6 +82,8 @@ public class RenderCelestialSky extends IRenderHandler {
 	private static final double BLACK_HOLE_SCALE = 2.0D; // the shader draws the hole small inside its quad
 	// Eye elevation above the disk at zero inclination; keeps the coplanar look, turns face-on at +-90
 	private static final double BLACK_HOLE_BASE_ELEVATION = Math.toRadians(10.8D);
+	// Fixed eye elevation for the distant Kerr disk, which has no local inclination
+	private static final float BLACK_HOLE_DISTANT_ELEVATION = (float) Math.toRadians(20.0D);
 
 	private static final String[] GL_SKY_LIST = new String[] { "glSkyList", "field_72771_w", "G" };
 	private static final String[] GL_SKY_LIST2 = new String[] { "glSkyList2", "field_72781_x", "H" };
@@ -923,33 +924,78 @@ public class RenderCelestialSky extends IRenderHandler {
 			StarFieldRenderer.render(starBrightness, deepskyVisibility);
 			MeteorRenderer.render(starBrightness, world, partialTicks);
 
-			// Kerr, the black hole system, seen as a distant blue star from other star systems
-			if(star != SolarSystem.kerr) {
+			// The other star system is drawn like a distant body: a point until the view
+			// resolves it, then its real accretion disk
+			SolarSystem.DistantStar distantStar = SolarSystem.getDistantStar(star);
+			if(distantStar != null) {
 				GL11.glPushMatrix();
 				{
-					OpenGlHelper.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ONE, GL11.GL_ZERO);
+					GL11.glRotatef((float) distantStar.pitch, 1.0F, 0.0F, 0.0F);
+					GL11.glRotatef((float) distantStar.roll, 0.0F, 0.0F, 1.0F);
 
-					GL11.glColor4f(starBrightness, starBrightness, starBrightness, starBrightness);
-					mc.renderEngine.bindTexture(KERR_STAR);
+					double scale = SkyView.getScale();
+					double gain = SkyView.getMagnitudeGain();
+					double radiusDeg = Math.toDegrees(Math.atan(distantStar.body.radiusKm / SolarSystem.INTERSTELLAR_DISTANCE_KM));
+					double floor = POINT_RADIUS_DEG * scale;
+					// Only a black hole resolves into its disk; any other distant star stays a point
+					double resolve = distantStar.body.blackHole ? MathHelper.clamp_double((radiusDeg / floor - 0.5D) / 0.5D, 0.0D, 1.0D) : 0.0D;
 
-					float kerrSize = 1.0F;
-					float kerrDist = 100F;
+					if(resolve < 1.0D) {
+						StarFieldRenderer.renderTintedPoint(distantStar.magnitude - gain, distantStar.color[0], distantStar.color[1], distantStar.color[2], (float) ((1.0D - resolve) * starBrightness), scale);
+					}
 
-					GL11.glRotatef(140.0F, 1.0F, 0.0F, 0.0F);
-					GL11.glRotatef(-40.0F, 0.0F, 0.0F, 1.0F);
+					if(resolve > 0.0D) {
+						double drawSize = SolarSystem.SKY_DISTANCE * Math.tan(Math.toRadians(radiusDeg));
+						double shaderSize = drawSize * SolarSystem.SUN_RENDER_SCALE * BLACK_HOLE_SCALE;
+						renderBlackHole(world, mc, partialTicks, BLACK_HOLE_DISTANT_ELEVATION, 0.0F, (float) (resolve * starBrightness), shaderSize);
+					}
 
-					tessellator.startDrawingQuads();
-					tessellator.addVertexWithUV(-kerrSize, kerrDist, -kerrSize, 0.0D, 0.0D);
-					tessellator.addVertexWithUV(kerrSize, kerrDist, -kerrSize, 0.0D, 1.0D);
-					tessellator.addVertexWithUV(kerrSize, kerrDist, kerrSize, 1.0D, 1.0D);
-					tessellator.addVertexWithUV(-kerrSize, kerrDist, kerrSize, 1.0D, 0.0D);
-					tessellator.draw();
+					// Lockable once the disk is drawn, like any other body
+					if(resolve > 0.0D) {
+						SkyTargets.report(SkyTargets.starId(distantStar.body), starBrightness);
+					}
 
+					// Restore the blend function the rest of the star frame expects
 					OpenGlHelper.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
 				}
 				GL11.glPopMatrix();
 			}
 		}
+		GL11.glPopMatrix();
+	}
+
+	/** Draws the accretion disk shader on the local x/z plane at depth 100 with the given size. */
+	private void renderBlackHole(WorldClient world, Minecraft mc, float partialTicks, float viewElevation, float diskAzimuth, float fade, double shaderSize) {
+		Tessellator tessellator = Tessellator.instance;
+
+		GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
+		GL11.glEnable(GL11.GL_TEXTURE_2D);
+		GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
+
+		BLACK_HOLE_SHADER.use();
+		BLACK_HOLE_SHADER.setUniform1f("viewElevation", viewElevation);
+		BLACK_HOLE_SHADER.setUniform1f("diskAzimuth", diskAzimuth);
+		BLACK_HOLE_SHADER.setUniform1f("fade", fade);
+
+		mc.renderEngine.bindTexture(BLACK_HOLE_NOISE);
+		// The stretched disk noise shows texel edges under Minecraft's default nearest filtering
+		GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_LINEAR);
+		GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_LINEAR);
+		GL11.glPushMatrix();
+
+		// Fix the orbital plane
+		GL11.glRotatef(-90.0F, 0.0F, 1.0F, 0.0F);
+		BLACK_HOLE_SHADER.setUniform1f("iTime", ((float) world.getWorldTime() + partialTicks) / 20.0F);
+		BLACK_HOLE_SHADER.setUniform1i("iChannel1", 0);
+
+		tessellator.startDrawingQuads();
+		tessellator.addVertexWithUV(-shaderSize, 100.0D, -shaderSize, 0.0D, 0.0D);
+		tessellator.addVertexWithUV(shaderSize, 100.0D, -shaderSize, 1.0D, 0.0D);
+		tessellator.addVertexWithUV(shaderSize, 100.0D, shaderSize, 1.0D, 1.0D);
+		tessellator.addVertexWithUV(-shaderSize, 100.0D, shaderSize, 0.0D, 1.0D);
+		tessellator.draw();
+
+		BLACK_HOLE_SHADER.stop();
 		GL11.glPopMatrix();
 	}
 
@@ -961,36 +1007,7 @@ public class RenderCelestialSky extends IRenderHandler {
 			double incl = Math.toRadians(sunInclination);
 			float elevation = (float) (incl + BLACK_HOLE_BASE_ELEVATION * Math.cos(incl));
 
-			GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
-			GL11.glEnable(GL11.GL_TEXTURE_2D);
-			GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
-
-			BLACK_HOLE_SHADER.use();
-			BLACK_HOLE_SHADER.setUniform1f("viewElevation", elevation);
-			BLACK_HOLE_SHADER.setUniform1f("diskAzimuth", (float) Math.toRadians(starAzimuth));
-
-			mc.renderEngine.bindTexture(BLACK_HOLE_NOISE);
-			// The stretched disk noise shows texel edges under Minecraft's default nearest filtering
-			GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_LINEAR);
-			GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_LINEAR);
-			GL11.glPushMatrix();
-
-			// Fix the orbital plane
-			GL11.glRotatef(-90.0F, 0.0F, 1.0F, 0.0F);
-			BLACK_HOLE_SHADER.setUniform1f("iTime", ((float) world.getWorldTime() + partialTicks) / 20.0F);
-			BLACK_HOLE_SHADER.setUniform1i("iChannel1", 0);
-
-			double shaderSize = sunSize * BLACK_HOLE_SCALE;
-
-			tessellator.startDrawingQuads();
-			tessellator.addVertexWithUV(-shaderSize, 100.0D, -shaderSize, 0.0D, 0.0D);
-			tessellator.addVertexWithUV(shaderSize, 100.0D, -shaderSize, 1.0D, 0.0D);
-			tessellator.addVertexWithUV(shaderSize, 100.0D, shaderSize, 1.0D, 1.0D);
-			tessellator.addVertexWithUV(-shaderSize, 100.0D, shaderSize, 0.0D, 1.0D);
-			tessellator.draw();
-
-			BLACK_HOLE_SHADER.stop();
-			GL11.glPopMatrix();
+			renderBlackHole(world, mc, partialTicks, elevation, (float) Math.toRadians(starAzimuth), 1.0F, sunSize * BLACK_HOLE_SCALE);
 
 			SkyTargets.report(SkyTargets.starId(sun), visibility);
 

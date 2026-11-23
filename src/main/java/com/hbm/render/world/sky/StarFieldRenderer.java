@@ -186,6 +186,25 @@ public class StarFieldRenderer {
 		StarAppearance appearance = starAppearance(magnitude, red, green, blue);
 		if(appearance == null) return;
 
+		for(int pass = 0; pass < appearance.passes; pass++) {
+			drawPoint(appearance.red, appearance.green, appearance.blue, alpha, scale);
+		}
+	}
+
+	/**
+	 * Draws one star-sized point at (0, SKY_DISTANCE, 0) in exactly the given colour, never lerped
+	 * towards the star base colour. Its brightness scales the colour so faint points dim while
+	 * coloured ones stay saturated. The caller owns the additive blend function afterwards.
+	 */
+	public static void renderTintedPoint(double magnitude, float red, float green, float blue, float alpha, double scale) {
+		float intensity = Math.min(1.0F, brightness(magnitude));
+
+		if(red * intensity + green * intensity + blue * intensity <= 0.0001F) return;
+
+		drawPoint(red * intensity, green * intensity, blue * intensity, alpha, scale);
+	}
+
+	private static void drawPoint(float red, float green, float blue, float alpha, double scale) {
 		double extent = SKY_DISTANCE * MINIMUM_RADIUS / 90.0D * Math.PI / 2.0D * scale;
 		float vertexAlpha = alpha * STAR_OPACITY;
 
@@ -195,26 +214,28 @@ public class StarFieldRenderer {
 		GL11.glEnable(GL11.GL_BLEND);
 		GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE);
 
-		for(int pass = 0; pass < appearance.passes; pass++) {
-			tessellator.startDrawingQuads();
-			tessellator.setColorRGBA_F(appearance.red, appearance.green, appearance.blue, vertexAlpha);
-			tessellator.addVertex(-extent, SKY_DISTANCE, -extent);
-			tessellator.addVertex(extent, SKY_DISTANCE, -extent);
-			tessellator.addVertex(extent, SKY_DISTANCE, extent);
-			tessellator.addVertex(-extent, SKY_DISTANCE, extent);
-			tessellator.draw();
-		}
+		tessellator.startDrawingQuads();
+		tessellator.setColorRGBA_F(red, green, blue, vertexAlpha);
+		tessellator.addVertex(-extent, SKY_DISTANCE, -extent);
+		tessellator.addVertex(extent, SKY_DISTANCE, -extent);
+		tessellator.addVertex(extent, SKY_DISTANCE, extent);
+		tessellator.addVertex(-extent, SKY_DISTANCE, extent);
+		tessellator.draw();
 
 		GL11.glEnable(GL11.GL_TEXTURE_2D);
 	}
 
-	private static StarAppearance starAppearance(double magnitude, float red, float green, float blue) {
+	private static float brightness(double magnitude) {
 		double effectiveMagnitude = magnitude;
 		if(effectiveMagnitude < 0.0D) effectiveMagnitude = -Math.log1p(-effectiveMagnitude);
 
 		float total = (float)Math.pow(BRIGHTNESS_POWER, -effectiveMagnitude);
 		float lightRadius = BASE_RADIUS * (float)Math.sqrt(total);
-		float brightness = lightRadius / MINIMUM_RADIUS;
+		return lightRadius / MINIMUM_RADIUS;
+	}
+
+	private static StarAppearance starAppearance(double magnitude, float red, float green, float blue) {
+		float brightness = brightness(magnitude);
 		float capped = Math.min(brightness, 1.0F);
 		float purkinje = capped / (capped + 1.0F);
 

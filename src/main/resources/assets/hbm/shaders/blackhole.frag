@@ -3,6 +3,7 @@
 uniform float iTime;
 uniform float viewElevation;
 uniform float diskAzimuth;
+uniform float fade;
 uniform sampler2D iChannel1;
 
 const float pi = 3.1415927;
@@ -119,5 +120,5 @@ void main() {
 	// Map the accumulated brightness to the KSS2 Kerr palette: blue saturates
 	// first, then green, then red, so highlights go pale ice-blue, never pure white
 	vec3 mapped = vec3(1.0) - exp(-max(col.b, 0.0) * 3.0 * vec3(0.13, 0.32, 1.0));
-	gl_FragColor = vec4(mapped, alpha);
+	gl_FragColor = vec4(mapped, alpha * fade);
 }
