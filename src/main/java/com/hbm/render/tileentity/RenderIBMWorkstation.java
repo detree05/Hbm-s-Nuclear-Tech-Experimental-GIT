@@ -5,6 +5,7 @@ import org.lwjgl.opengl.GL11;
 import com.hbm.blocks.BlockDummyable;
 import com.hbm.blocks.ModBlocks;
 import com.hbm.dim.CelestialBody;
+import com.hbm.items.ModItems;
 import com.hbm.items.machine.PlanetaryData;
 import com.hbm.main.ResourceManager;
 import com.hbm.render.item.ItemRenderBase;
@@ -45,8 +46,8 @@ public class RenderIBMWorkstation extends TileEntitySpecialRenderer implements I
 
 			if(PlanetaryData.isDisk(stack)) {
 				ResourceManager.ibm_workstation.renderPart("Disk" + i);
-			} else if(PlanetaryData.isPlanetFlash(stack)) {
-				CelestialBody body = PlanetaryData.getBody(stack);
+			} else if(stack.getItem() == ModItems.drive) {
+				CelestialBody body = PlanetaryData.isPlanetFlash(stack) ? PlanetaryData.getBody(stack) : null;
 				if(body != null) GL11.glColor3f(body.color[0], body.color[1], body.color[2]);
 				ResourceManager.ibm_workstation.renderPart("Flash" + i);
 				if(body != null) GL11.glColor3f(1F, 1F, 1F);
