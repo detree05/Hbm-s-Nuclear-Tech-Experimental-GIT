@@ -1,0 +1,361 @@
+package com.hbm.tileentity.machine;
+
+import java.util.Locale;
+
+import com.hbm.dim.CelestialBody;
+import com.hbm.dim.CelestialRegistry;
+import com.hbm.interfaces.IControlReceiver;
+import com.hbm.inventory.container.ContainerDishController;
+import com.hbm.inventory.gui.GUIDishController;
+import com.hbm.items.machine.PlanetaryData;
+import com.hbm.saveddata.TriangulationSavedData;
+import com.hbm.saveddata.TriangulationSavedData.Job;
+import com.hbm.tileentity.IGUIProvider;
+import com.hbm.tileentity.TileEntityMachineBase;
+import com.hbm.util.BufferUtil;
+import com.hbm.util.Compat;
+import com.hbm.util.i18n.I18nUtil;
+
+import cpw.mods.fml.relauncher.Side;
+import cpw.mods.fml.relauncher.SideOnly;
+import io.netty.buffer.ByteBuf;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.inventory.Container;
+import net.minecraft.item.ItemStack;
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.tileentity.TileEntity;
+import net.minecraft.util.AxisAlignedBB;
+import net.minecraft.world.World;
+
+public class TileEntityDishController extends TileEntityMachineBase implements IGUIProvider, IControlReceiver {
+
+	public static final int MAX_DISHES = 4;
+
+	public int dishCount;
+	public int[][] dishes = new int[MAX_DISHES][3];
+
+	public byte[] dishStatus = new byte[MAX_DISHES];
+	public byte jobState;
+	public long progress;
+	public String bodyId = "";
+	public String errorKey = "";
+	// synced for the renderer, the client has no slot contents without an open GUI
+	public String flashBody = "";
+
+	private int tick;
+
+	public TileEntityDishController() {
+		super(1);
+	}
+
+	@Override
+	public String getName() {
+		return "container.dishController";
+	}
+
+	public boolean linkDish(int x, int y, int z) {
+		if(indexOfDish(x, y, z) >= 0) return true;
+
+		// drop stale entries so a broken dish does not permanently occupy a slot
+		if(getJob() == null) {
+			for(int i = dishCount - 1; i >= 0; i--) {
+				// never force-load the dish chunks
+				if(!Compat.isPositionLoaded(worldObj, dishes[i][0], dishes[i][2])) continue;
+
+				TileEntity te = worldObj.getTileEntity(dishes[i][0], dishes[i][1], dishes[i][2]);
+				if(te instanceof TileEntityPlanetaryDish && ((TileEntityPlanetaryDish) te).isLinkedTo(xCoord, yCoord, zCoord)) continue;
+
+				removeDish(i);
+			}
+		}
+
+		if(dishCount >= MAX_DISHES) return false;
+
+		dishes[dishCount++] = new int[] {x, y, z};
+		markDirty();
+		return true;
+	}
+
+	public void unlinkDish(int x, int y, int z) {
+		int index = indexOfDish(x, y, z);
+		if(index >= 0) removeDish(index);
+	}
+
+	private int indexOfDish(int x, int y, int z) {
+		for(int i = 0; i < dishCount; i++) {
+			if(dishes[i][0] == x && dishes[i][1] == y && dishes[i][2] == z) return i;
+		}
+		return -1;
+	}
+
+	private void removeDish(int index) {
+		for(int i = index; i < dishCount - 1; i++) dishes[i] = dishes[i + 1];
+		dishes[--dishCount] = new int[3];
+		markDirty();
+	}
+
+	public Job getJob() {
+		return TriangulationSavedData.get().getJob(key());
+	}
+
+	/** Whether a job holds the flash drive; the client only knows the synced job state. */
+	public boolean isBusy() {
+		return worldObj.isRemote ? jobState != 0 : getJob() != null;
+	}
+
+	public boolean hasFlash() {
+		return !flashBody.isEmpty();
+	}
+
+	@SideOnly(Side.CLIENT)
+	public String getBodyName() {
+		String body = jobState != 0 ? bodyId : flashBody;
+		return body.isEmpty() ? I18nUtil.resolveKey("dish_controller.no_flash") : I18nUtil.resolveKey("body." + body);
+	}
+
+	@SideOnly(Side.CLIENT)
+	public String getStateLine() {
+		if(!errorKey.isEmpty()) return I18nUtil.resolveKey(errorKey);
+		if(jobState == 0) return I18nUtil.resolveKey("dish_controller.state.idle");
+		if(jobState == 1) return I18nUtil.resolveKey("dish_controller.state.running", String.format(Locale.US, "%.1f", 100.0D * progress / TriangulationSavedData.TOTAL_TICKS));
+		return I18nUtil.resolveKey("dish_controller.state.paused");
+	}
+
+	@SideOnly(Side.CLIENT)
+	public String getRemainingLine() {
+		long seconds = Math.max(0L, TriangulationSavedData.TOTAL_TICKS - progress) / 20L;
+		return I18nUtil.resolveKey("dish_controller.remaining", String.format(Locale.US, "%02d:%02d:%02d", seconds / 3600L, (seconds % 3600L) / 60L, seconds % 60L));
+	}
+
+	private String key() {
+		return TriangulationSavedData.key(worldObj.provider.dimensionId, xCoord, yCoord, zCoord);
+	}
+
+	@Override
+	public void updateEntity() {
+		if(worldObj.isRemote) return;
+
+		Job job = getJob();
+
+		if(job != null && TriangulationSavedData.isDone(job)) {
+			ItemStack flash = slots[0];
+			if(PlanetaryData.isPlanetFlash(flash)) PlanetaryData.setTriangulated(flash, 0.05F + worldObj.rand.nextFloat() * 0.10F);
+			TriangulationSavedData.get().removeJob(key());
+			markDirty();
+		}
+
+		if(++tick % 5 == 0) {
+			updateStatus(job);
+			networkPackNT(64);
+		}
+	}
+
+	private void updateStatus(Job job) {
+		for(int i = 0; i < MAX_DISHES; i++) {
+			if(i >= dishCount) {
+				dishStatus[i] = 0;
+				continue;
+			}
+
+			int x = dishes[i][0];
+			int y = dishes[i][1];
+			int z = dishes[i][2];
+
+			TileEntity te = Compat.getTileStandard(worldObj, x, y, z);
+			int jobIndex = TriangulationSavedData.indexOfDish(job, x, y, z);
+
+			if(te instanceof TileEntityPlanetaryDish) {
+				dishStatus[i] = (byte) ((TileEntityPlanetaryDish) te).getStatusCode();
+			} else if(jobIndex >= 0) {
+				dishStatus[i] = job.dishOk[jobIndex] ? (byte) 1 : (byte) 2;
+			} else {
+				dishStatus[i] = 4;
+			}
+		}
+
+		CelestialBody flashCelestial = PlanetaryData.getBody(slots[0]);
+		flashBody = flashCelestial != null ? flashCelestial.id : "";
+
+		if(job == null || TriangulationSavedData.isDone(job)) {
+			jobState = 0;
+		} else if(TriangulationSavedData.isRunning(job)) {
+			jobState = 1;
+		} else {
+			jobState = 2;
+		}
+
+		progress = job == null ? 0 : job.progress;
+		bodyId = job == null ? "" : job.body;
+	}
+
+	@Override
+	public boolean isItemValidForSlot(int slot, ItemStack itemStack) {
+		return PlanetaryData.isPlanetFlash(itemStack);
+	}
+
+	@Override
+	public boolean canExtractItem(int slot, ItemStack itemStack, int side) {
+		return !isBusy();
+	}
+
+	@Override
+	public void receiveControl(EntityPlayer player, NBTTagCompound data) {
+		if(data.getBoolean("start")) {
+			tryStart();
+		}
+
+		if(data.getBoolean("cancel")) {
+			TriangulationSavedData.get().removeJob(key());
+			errorKey = "";
+		}
+	}
+
+	private void tryStart() {
+		errorKey = "";
+
+		if(getJob() != null) return;
+
+		ItemStack flash = slots[0];
+		CelestialBody body = PlanetaryData.getBody(flash);
+
+		String error = validate(flash, body);
+		if(error != null) {
+			errorKey = error;
+			return;
+		}
+
+		TriangulationSavedData.get().startJob(key(), body.id, dishes);
+	}
+
+	private String validate(ItemStack flash, CelestialBody body) {
+		if(body == null) return "dish_controller.err.no_flash";
+
+		if(PlanetaryData.getStage(flash) != PlanetaryData.STAGE_SCAN) {
+			return "dish_controller.err.not_scan";
+		}
+
+		CelestialBody worldBody = CelestialRegistry.getBody(worldObj);
+		if(worldBody == null) return "dish_controller.err.wrong_system";
+		if(body == worldBody) return "dish_controller.err.same_body";
+		if(body.getStar() != worldBody.getStar()) return "dish_controller.err.wrong_system";
+		if(dishCount != MAX_DISHES) return "dish_controller.err.not_linked";
+
+		double cx = 0;
+		double cz = 0;
+		for(int i = 0; i < MAX_DISHES; i++) {
+			cx += dishes[i][0];
+			cz += dishes[i][2];
+		}
+		cx /= MAX_DISHES;
+		cz /= MAX_DISHES;
+
+		boolean[] signs = new boolean[MAX_DISHES];
+		for(int i = 0; i < MAX_DISHES; i++) {
+			double dx = dishes[i][0] - cx;
+			double dz = dishes[i][2] - cz;
+
+			if(Math.abs(Math.abs(dx) - 50) > 5 || Math.abs(Math.abs(dz) - 50) > 5) {
+				return "dish_controller.err.square";
+			}
+
+			int idx = (dx >= 0 ? 2 : 0) + (dz >= 0 ? 1 : 0);
+			if(signs[idx]) return "dish_controller.err.square";
+			signs[idx] = true;
+		}
+
+		for(int i = 0; i < MAX_DISHES; i++) {
+			TileEntity te = Compat.getTileStandard(worldObj, dishes[i][0], dishes[i][1], dishes[i][2]);
+
+			if(!(te instanceof TileEntityPlanetaryDish)) {
+				return "dish_controller.err.dish_missing";
+			}
+
+			TileEntityPlanetaryDish dish = (TileEntityPlanetaryDish) te;
+
+			if(!dish.isLinkedTo(xCoord, yCoord, zCoord)) {
+				return "dish_controller.err.dish_unlinked";
+			}
+
+			if(!dish.hasSky()) return "dish_controller.err.dish_sky";
+			if(dish.getPower() < TileEntityPlanetaryDish.CONSUMPTION) return "dish_controller.err.dish_power";
+		}
+
+		return null;
+	}
+
+	@Override
+	public boolean hasPermission(EntityPlayer player) {
+		return this.isUseableByPlayer(player);
+	}
+
+	@Override
+	public Container provideContainer(int ID, EntityPlayer player, World world, int x, int y, int z) {
+		return new ContainerDishController(player.inventory, this);
+	}
+
+	@Override
+	@SideOnly(Side.CLIENT)
+	public Object provideGUI(int ID, EntityPlayer player, World world, int x, int y, int z) {
+		return new GUIDishController(player.inventory, this);
+	}
+
+	@Override
+	public void serialize(ByteBuf buf) {
+		super.serialize(buf);
+		for(int i = 0; i < MAX_DISHES; i++) buf.writeByte(dishStatus[i]);
+		buf.writeByte(jobState);
+		buf.writeLong(progress);
+		BufferUtil.writeString(buf, bodyId);
+		BufferUtil.writeString(buf, errorKey);
+		BufferUtil.writeString(buf, flashBody);
+	}
+
+	@Override
+	public void deserialize(ByteBuf buf) {
+		super.deserialize(buf);
+		for(int i = 0; i < MAX_DISHES; i++) dishStatus[i] = buf.readByte();
+		jobState = buf.readByte();
+		progress = buf.readLong();
+		bodyId = BufferUtil.readString(buf);
+		errorKey = BufferUtil.readString(buf);
+		flashBody = BufferUtil.readString(buf);
+	}
+
+	@Override
+	public void readFromNBT(NBTTagCompound nbt) {
+		super.readFromNBT(nbt);
+
+		int[] arr = nbt.getIntArray("dishes");
+		dishCount = arr.length / 3;
+		for(int i = 0; i < dishCount; i++) dishes[i] = new int[] {arr[i * 3], arr[i * 3 + 1], arr[i * 3 + 2]};
+	}
+
+	@Override
+	public void writeToNBT(NBTTagCompound nbt) {
+		super.writeToNBT(nbt);
+
+		int[] arr = new int[dishCount * 3];
+		for(int i = 0; i < dishCount; i++) {
+			arr[i * 3] = dishes[i][0];
+			arr[i * 3 + 1] = dishes[i][1];
+			arr[i * 3 + 2] = dishes[i][2];
+		}
+		nbt.setIntArray("dishes", arr);
+	}
+
+	private AxisAlignedBB bb;
+
+	@Override
+	public AxisAlignedBB getRenderBoundingBox() {
+		if(bb == null) {
+			bb = AxisAlignedBB.getBoundingBox(xCoord - 2, yCoord, zCoord - 2, xCoord + 3, yCoord + 3, zCoord + 3);
+		}
+		return bb;
+	}
+
+	@Override
+	@SideOnly(Side.CLIENT)
+	public double getMaxRenderDistanceSquared() {
+		return 65536.0D;
+	}
+}

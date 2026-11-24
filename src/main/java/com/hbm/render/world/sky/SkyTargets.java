@@ -124,12 +124,7 @@ public final class SkyTargets {
 			if(metric.distance == 0.0D || metric.body == null) continue;
 			if(!Double.isFinite(metric.magnitude) || metric.magnitude - gain > 20.0D) continue;
 
-			double[] direction = { 0.0D, 1.0D, 0.0D };
-			rotateZ(direction, metric.inclination);
-			rotateX(direction, metric.angle);
-			rotateX(direction, solarDegrees);
-			rotateY(direction, -90.0D);
-			rotateX(direction, body.axialTilt);
+			double[] direction = metricDirection(metric, solarDegrees, body);
 
 			String name = metric.body.getUnlocalizedName();
 			addTarget(targets, bodyId(metric.body), I18nUtil.resolveKey("body." + name), direction);
@@ -161,6 +156,38 @@ public final class SkyTargets {
 		}
 
 		return targets;
+	}
+
+	/**
+	 * Returns the world-space unit direction of a celestial body, as seen from the given world, without any
+	 * visibility or horizon filtering. Returns {@code null} when the body is unknown or not in the sky of that world.
+	 */
+	public static double[] getBodyDirection(World world, float partialTicks, String bodyId) {
+		if(!(world.provider instanceof WorldProviderCelestial)) return null;
+
+		SkyFrameState frame = SkyFrameState.get(world, partialTicks);
+		CelestialBody body = frame.getBody();
+		if(body == null) return null;
+
+		double solarDegrees = frame.getSolarAngle() * 360.0D;
+
+		for(AstroMetric metric : frame.getMetrics()) {
+			if(metric.distance == 0.0D || metric.body == null || !bodyId.equals(metric.body.id)) continue;
+
+			return metricDirection(metric, solarDegrees, body);
+		}
+
+		return null;
+	}
+
+	private static double[] metricDirection(AstroMetric metric, double solarDegrees, CelestialBody body) {
+		double[] direction = { 0.0D, 1.0D, 0.0D };
+		rotateZ(direction, metric.inclination);
+		rotateX(direction, metric.angle);
+		rotateX(direction, solarDegrees);
+		rotateY(direction, -90.0D);
+		rotateX(direction, body.axialTilt);
+		return direction;
 	}
 
 	/** Returns the target with the given id, or {@code null} when it is not in the list. */

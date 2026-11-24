@@ -215,6 +215,8 @@ public class TileMappings {
 		put(TileEntityObservatory.class, "tileentity_observatory");
 		put(TileEntitySpaceTerminal.class, "tileentity_space_terminal");
 		put(TileEntityIBMWorkstation.class, "tileentity_ibm_workstation");
+		put(TileEntityPlanetaryDish.class, "tileentity_planetary_dish");
+		put(TileEntityDishController.class, "tileentity_dish_controller");
 		put(TileEntityStorageDrum.class, "tileentity_waste_storage_drum");
 		put(TileEntityMachineBAT9000.class, "tileentity_bat9000");
 		put(TileEntityMachineBigAssTank.class, "tileentity_bigasstank");

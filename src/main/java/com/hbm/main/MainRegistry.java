@@ -677,6 +677,9 @@ public class MainRegistry {
 		CelestialSyncHandler celestialSync = new CelestialSyncHandler();
 		FMLCommonHandler.instance().bus().register(celestialSync);
 
+		TriangulationHandler triangulation = new TriangulationHandler();
+		FMLCommonHandler.instance().bus().register(triangulation);
+
 		CelestialNukeShockHandler nukeShockHandler = new CelestialNukeShockHandler();
 		MinecraftForge.EVENT_BUS.register(nukeShockHandler);
 		FMLCommonHandler.instance().bus().register(nukeShockHandler);

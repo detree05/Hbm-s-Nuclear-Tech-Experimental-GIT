@@ -17,7 +17,7 @@ import net.minecraft.nbt.NBTTagString;
 
 public class PlanetaryData {
 
-	private static final byte STAGE_SCAN = 0;
+	public static final byte STAGE_SCAN = 0;
 	public static final byte STAGE_TRIANGULATION = 1;
 
 	public static boolean isPlanetFlash(ItemStack stack) {
