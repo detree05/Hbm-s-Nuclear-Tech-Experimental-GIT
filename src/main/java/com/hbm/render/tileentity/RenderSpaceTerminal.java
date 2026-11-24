@@ -20,6 +20,7 @@ import com.hbm.dim.CelestialRegistry;
 import com.hbm.dim.OrbitalMechanics;
 import com.hbm.dim.OrbitalMechanics.AstroPosition;
 import com.hbm.dim.trait.CBT_Temperature;
+import com.hbm.items.machine.PlanetaryData;
 import com.hbm.lib.RefStrings;
 import com.hbm.main.ResourceManager;
 import com.hbm.render.item.ItemRenderBase;
@@ -133,6 +134,8 @@ public class RenderSpaceTerminal extends TileEntitySpecialRenderer implements II
 		AstroPosition scratch = new AstroPosition();
 		computePositions(root, null, ticks, holo.v, scratch);
 
+		Set<String> diskBodies = new HashSet<String>(PlanetaryData.getDiskBodies(te.disk));
+
 		GL11.glDisable(GL11.GL_LIGHTING);
 		GL11.glEnable(GL11.GL_BLEND);
 		GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE);
@@ -141,9 +144,9 @@ public class RenderSpaceTerminal extends TileEntitySpecialRenderer implements II
 		OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, 240F, 240F);
 
 		drawLightColumn(holo.holoY, flicker);
-		drawOrbits(root, holo.holoY, holo.v, scratch);
-		drawBodies(root, root, flicker, holo.holoY);
-		drawRings(root, root, flicker, holo.holoY);
+		drawOrbits(root, holo.holoY, holo.v, scratch, diskBodies);
+		drawBodies(root, root, flicker, holo.holoY, diskBodies);
+		drawRings(root, root, flicker, holo.holoY, diskBodies);
 
 		OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, lastBrightnessX, lastBrightnessY);
 		GL11.glLineWidth(1F);
@@ -177,53 +180,57 @@ public class RenderSpaceTerminal extends TileEntitySpecialRenderer implements II
 		tess.draw();
 	}
 
-	private void drawOrbits(Node node, double holoY, double v, AstroPosition scratch) {
+	private void drawOrbits(Node node, double holoY, double v, AstroPosition scratch, Set<String> diskBodies) {
 		GL11.glDisable(GL11.GL_TEXTURE_2D);
 
 		for(Node child : node.children) {
-			GL11.glLineWidth(child.moon ? 1.0F : 1.5F);
-			GL11.glColor4f(0.35F, 0.75F, 1F, child.moon ? 0.2F : 0.35F);
+			if(diskBodies.contains(child.body.id)) {
+				GL11.glLineWidth(child.moon ? 1.0F : 1.5F);
+				GL11.glColor4f(0.35F, 0.75F, 1F, child.moon ? 0.2F : 0.35F);
 
-			double eccentricity = dispE(child.body, child.moon);
+				double eccentricity = dispE(child.body, child.moon);
 
-			GL11.glBegin(GL11.GL_LINE_LOOP);
-			for(int i = 0; i < 64; i++) {
-				OrbitalMechanics.calculateOrbitPosition(child.body, 2D * Math.PI * i / 64D, child.lane, eccentricity, scratch);
-				GL11.glVertex3d(node.x + scratch.x, holoY + node.y + scratch.z * v, node.z - scratch.y);
+				GL11.glBegin(GL11.GL_LINE_LOOP);
+				for(int i = 0; i < 64; i++) {
+					OrbitalMechanics.calculateOrbitPosition(child.body, 2D * Math.PI * i / 64D, child.lane, eccentricity, scratch);
+					GL11.glVertex3d(node.x + scratch.x, holoY + node.y + scratch.z * v, node.z - scratch.y);
+				}
+				GL11.glEnd();
 			}
-			GL11.glEnd();
 
-			drawOrbits(child, holoY, v, scratch);
+			drawOrbits(child, holoY, v, scratch, diskBodies);
 		}
 	}
 
-	private void drawBodies(Node node, Node root, float flicker, double holoY) {
-		GL11.glPushMatrix();
-		GL11.glTranslated(node.x, holoY + node.y, node.z);
+	private void drawBodies(Node node, Node root, float flicker, double holoY, Set<String> diskBodies) {
+		if(node == root || diskBodies.contains(node.body.id)) {
+			GL11.glPushMatrix();
+			GL11.glTranslated(node.x, holoY + node.y, node.z);
 
-		double spin = node.spin;
+			double spin = node.spin;
 
-		if(node == root && node.body.blackHole) {
-			drawBlackHole(spin, flicker);
-		} else {
-			GL11.glEnable(GL11.GL_TEXTURE_2D);
-			GL11.glEnable(GL11.GL_CULL_FACE);
-			GL11.glColor4f(1F, 1F, 1F, flicker);
+			if(node == root && node.body.blackHole) {
+				drawBlackHole(spin, flicker);
+			} else {
+				GL11.glEnable(GL11.GL_TEXTURE_2D);
+				GL11.glEnable(GL11.GL_CULL_FACE);
+				GL11.glColor4f(1F, 1F, 1F, flicker);
 
-			GL11.glRotatef((float) (spin % 360D), 0F, 1F, 0F);
-			boolean rock = ROCKS.contains(node.body.id);
-			if(rock) GL11.glRotatef((float) ((spin * 0.37D + 25D) % 360D), 1F, 0F, 0F);
-			double size = node.radius * CUBE_SCALE;
-			GL11.glScalef((float) size, (float) size, (float) size);
+				GL11.glRotatef((float) (spin % 360D), 0F, 1F, 0F);
+				boolean rock = ROCKS.contains(node.body.id);
+				if(rock) GL11.glRotatef((float) ((spin * 0.37D + 25D) % 360D), 1F, 0F, 0F);
+				double size = node.radius * CUBE_SCALE;
+				GL11.glScalef((float) size, (float) size, (float) size);
 
-			bindTexture(holoTexture(node.body.id));
-			if(rock) ResourceManager.space_terminal_rocks.renderPart("Rock_" + node.body.id);
-			else ResourceManager.space_terminal_holo.renderPart("Cube");
+				bindTexture(holoTexture(node.body.id));
+				if(rock) ResourceManager.space_terminal_rocks.renderPart("Rock_" + node.body.id);
+				else ResourceManager.space_terminal_holo.renderPart("Cube");
+			}
+
+			GL11.glPopMatrix();
 		}
 
-		GL11.glPopMatrix();
-
-		for(Node child : node.children) drawBodies(child, root, flicker, holoY);
+		for(Node child : node.children) drawBodies(child, root, flicker, holoY, diskBodies);
 	}
 
 	private void drawBlackHole(double spin, float flicker) {
@@ -251,8 +258,8 @@ public class RenderSpaceTerminal extends TileEntitySpecialRenderer implements II
 		GL11.glEnd();
 	}
 
-	private void drawRings(Node node, Node root, float flicker, double holoY) {
-		if(node.ringRadius > 0D && !(node == root && node.body.blackHole)) {
+	private void drawRings(Node node, Node root, float flicker, double holoY, Set<String> diskBodies) {
+		if(node.ringRadius > 0D && (node == root || diskBodies.contains(node.body.id)) && !(node == root && node.body.blackHole)) {
 			GL11.glPushMatrix();
 			GL11.glTranslated(node.x, holoY + node.y, node.z);
 			GL11.glRotatef((float) node.body.ringTilt, 1F, 0F, 0F);
@@ -267,7 +274,7 @@ public class RenderSpaceTerminal extends TileEntitySpecialRenderer implements II
 			GL11.glPopMatrix();
 		}
 
-		for(Node child : node.children) drawRings(child, root, flicker, holoY);
+		for(Node child : node.children) drawRings(child, root, flicker, holoY, diskBodies);
 	}
 
 	private static void computePositions(Node node, Node parent, double ticks, double v, AstroPosition scratch) {
