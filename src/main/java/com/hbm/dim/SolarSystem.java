@@ -52,7 +52,7 @@ public class SolarSystem {
 		return null;
 	}
 
-	// Kerbin's orbit receives Earth-equivalent sunlight, so it acts as 1 AU
+	// Kerbin's orbit is the 1 AU reference, so it receives one solar constant of sunlight
 	public static final double AU_KM = 13_599_840.256;
 
 	public static final float MAX_APPARENT_SIZE_SURFACE = 24;

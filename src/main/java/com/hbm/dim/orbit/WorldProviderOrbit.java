@@ -108,7 +108,7 @@ public class WorldProviderOrbit extends WorldProvider {
 	@SideOnly(Side.CLIENT)
 	public float getStarBrightness(float par1) {
 		// Stars look cool in orbit, but obvs at Moho we don't want the big fuckoff sun to not extinguish
-		// Stars become visible during the day part of orbit just before Earth
+		// Stars become visible during the day part of orbit just before Kerbin
 		// And are fully visible during the day beyond the orbit of Duna
 		float distanceStart = 9_000_000;
 		float distanceEnd = 30_000_000;

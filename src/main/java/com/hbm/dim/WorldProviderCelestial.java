@@ -189,10 +189,10 @@ public abstract class WorldProviderCelestial extends WorldProviderSurface {
 		Vec3 color = Vec3.createVectorHelper(tint[0] * sun, tint[1] * sun, tint[2] * sun);
 
 		if(neutralShare > 0.0F) {
-			Vec3 earth = super.getSkyColor(camera, partialTicks);
-			color.xCoord += earth.xCoord * neutralShare;
-			color.yCoord += earth.yCoord * neutralShare;
-			color.zCoord += earth.zCoord * neutralShare;
+			Vec3 vanilla = super.getSkyColor(camera, partialTicks);
+			color.xCoord += vanilla.xCoord * neutralShare;
+			color.yCoord += vanilla.yCoord * neutralShare;
+			color.zCoord += vanilla.zCoord * neutralShare;
 		}
 
 		color.xCoord *= pressureFactor;
@@ -229,10 +229,10 @@ public abstract class WorldProviderCelestial extends WorldProviderSurface {
 
 		// Neutral gases keep the vanilla fog, the tinting gases only replace their own share of it
 		if(neutralShare > 0.0F) {
-			Vec3 earth = super.getFogColor(solarAngle, partialTicks);
-			color.xCoord += earth.xCoord * neutralShare;
-			color.yCoord += earth.yCoord * neutralShare;
-			color.zCoord += earth.zCoord * neutralShare;
+			Vec3 vanilla = super.getFogColor(solarAngle, partialTicks);
+			color.xCoord += vanilla.xCoord * neutralShare;
+			color.yCoord += vanilla.yCoord * neutralShare;
+			color.zCoord += vanilla.zCoord * neutralShare;
 		}
 
 		// Add minimum fog colour, for night-time glow. The vanilla fog the neutral gases bring already has its own night floor

@@ -6826,7 +6826,7 @@ desc.gui.upgrade.speed= * §4Speed§r: Stacks to level 3
 tile.orbital_station_computer.name=Orbital Station Computer
 
 body.kerbol=Kerbol
-body.kerbin=Earth
+body.kerbin=Kerbin
 body.mun=Mun
 body.minmus=Minmus
 body.duna=Duna

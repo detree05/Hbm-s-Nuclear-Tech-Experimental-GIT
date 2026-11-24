@@ -26,7 +26,7 @@ public final class AtmosphereColors {
 	 * How a gas mixture restyles the sunrise/sunset glow (see WorldProviderCelestial.calcSunriseSunsetColors). The glow is the vanilla band that fades from the horizon upwards. Below, 'horizon to top' describes its colour from the bottom edge of the band (f5 = 0) to the top (f5 = 1). Vanilla is RGB (0.7..1.0, 0.2..0.9, 0.2): deep red at the horizon turning orange-yellow higher up.
 	 */
 	public enum SunsetStyle {
-		/** Vanilla Earth sunset: deep red at the horizon, orange-yellow above. */
+		/** Vanilla Kerbin sunset: deep red at the horizon, orange-yellow above. */
 		NONE,
 		/** Red and blue channels swapped, RGB (0.2, 0.2..0.9, 0.7..1.0): deep blue at the horizon fading to pale sky-blue, like real Martian sunsets. Gases: CARBONDIOXIDE (Duna). */
 		MARS,
