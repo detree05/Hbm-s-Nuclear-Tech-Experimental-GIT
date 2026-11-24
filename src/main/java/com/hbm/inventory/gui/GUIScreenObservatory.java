@@ -6,6 +6,7 @@ import java.util.Locale;
 import org.lwjgl.input.Keyboard;
 import org.lwjgl.opengl.GL11;
 
+import com.hbm.items.machine.PlanetaryData;
 import com.hbm.main.NTMSounds;
 import com.hbm.packet.PacketDispatcher;
 import com.hbm.packet.toserver.NBTControlPacket;
@@ -38,6 +39,8 @@ public class GUIScreenObservatory extends GuiScreen {
 	protected SkyTarget hoveredTarget;
 	protected String lockedId;
 	protected String lockedName;
+	/** Set once the server ran a scan for the current lock, so a finished scan is not repeated. */
+	protected boolean scanStarted;
 
 	public GUIScreenObservatory(TileEntityObservatory telescope) {
 		this.telescope = telescope;
@@ -190,6 +193,32 @@ public class GUIScreenObservatory extends GuiScreen {
 			int labelY = (int) (centerY - RETICLE_RADIUS * 0.7D) - this.fontRendererObj.FONT_HEIGHT - 2;
 			this.fontRendererObj.drawStringWithShadow(label, labelX, labelY, color);
 		}
+
+		String status;
+		int statusColor = RETICLE_COLOR_FOUND;
+		boolean mine = this.isScanOwner();
+
+		if(mine && this.telescope.scanResult == TileEntityObservatory.SCAN_RESULT_FAIL) {
+			status = I18nUtil.resolveKey("gui.observatory.scan.failed");
+			statusColor = RETICLE_COLOR_MISSING;
+		} else if(mine && this.telescope.scanResult == TileEntityObservatory.SCAN_RESULT_SUCCESS) {
+			status = I18nUtil.resolveKey("gui.observatory.scan.success");
+		} else if(mine && this.telescope.scanActive) {
+			status = I18nUtil.resolveKey("gui.observatory.scan.progress", this.telescope.scanProgress * 100 / TileEntityObservatory.SCAN_DURATION);
+		} else if(PlanetaryData.findEmptyFlash(this.mc.thePlayer.inventory) >= 0) {
+			status = I18nUtil.resolveKey("gui.observatory.scan.ready");
+		} else {
+			status = I18nUtil.resolveKey("gui.observatory.scan.not_inserted");
+			statusColor = RETICLE_COLOR_MISSING;
+		}
+
+		int statusX = (int) (centerX + RETICLE_RADIUS * 0.7D + 4);
+		int statusY = (int) (centerY + RETICLE_RADIUS * 0.7D + 2);
+		this.fontRendererObj.drawStringWithShadow(status, statusX, statusY, statusColor);
+	}
+
+	protected boolean isScanOwner() {
+		return this.telescope.scanOwner.equals(this.mc.thePlayer.getCommandSenderName());
 	}
 
 	protected String decimal(float value) {
@@ -232,9 +261,12 @@ public class GUIScreenObservatory extends GuiScreen {
 			data.setInteger("keys", mask & (TileEntityObservatory.KEY_ZOOM_IN | TileEntityObservatory.KEY_ZOOM_OUT));
 			data.setFloat("trackAz", azimuth);
 			data.setFloat("trackEl", elevation);
+			// repeated every tick until the scan runs, so it also starts once the player picks up an empty flash drive
+			if(!this.scanStarted && this.lockedId.startsWith("body:")) data.setString("scanStart", this.lockedId.substring("body:".length()));
 			PacketDispatcher.wrapper.sendToServer(new NBTControlPacket(data, this.telescope.xCoord, this.telescope.yCoord, this.telescope.zCoord));
 			this.lastMask = mask;
 			this.trackSent = true;
+			if(this.telescope.scanActive && this.isScanOwner()) this.scanStarted = true;
 		} else if(this.trackSent || mask != 0 || this.lastMask != 0) {
 			NBTTagCompound data = new NBTTagCompound();
 			data.setInteger("keys", mask);
@@ -270,6 +302,7 @@ public class GUIScreenObservatory extends GuiScreen {
 			} else if(this.hoveredTarget != null) {
 				this.lockedId = this.hoveredTarget.id;
 				this.lockedName = this.hoveredTarget.name;
+				this.scanStarted = false;
 				ObservatoryCamera.setLockedTarget(this.lockedId);
 				this.mc.getSoundHandler().playSound(PositionedSoundRecord.func_147674_a(new ResourceLocation(NTMSounds.BLOCK_FALLOUT_3_POPUP), 1.0F));
 			}
@@ -287,16 +320,23 @@ public class GUIScreenObservatory extends GuiScreen {
 	}
 
 	protected void unlock() {
+		if(this.lockedId == null) return;
+
 		this.lockedId = null;
 		this.lockedName = null;
 		ObservatoryCamera.clearLockedTarget();
+
+		NBTTagCompound data = new NBTTagCompound();
+		data.setBoolean("scanAbort", true);
+		PacketDispatcher.wrapper.sendToServer(new NBTControlPacket(data, this.telescope.xCoord, this.telescope.yCoord, this.telescope.zCoord));
 	}
 
 	@Override
 	public void onGuiClosed() {
-		if((this.lastMask != 0 || this.trackSent) && !this.telescope.isInvalid()) {
+		if(!this.telescope.isInvalid()) {
 			NBTTagCompound data = new NBTTagCompound();
 			data.setInteger("keys", 0);
+			data.setBoolean("scanAbort", true);
 			PacketDispatcher.wrapper.sendToServer(new NBTControlPacket(data, this.telescope.xCoord, this.telescope.yCoord, this.telescope.zCoord));
 			this.lastMask = 0;
 			this.trackSent = false;

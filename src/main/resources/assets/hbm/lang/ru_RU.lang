@@ -1074,6 +1074,11 @@ gui.observatory.elevation=Высота: %s°
 gui.observatory.zoom=Зум: x%s
 gui.observatory.power=Энергия: %s / %s HE
 gui.observatory.locked=Захват: %s
+gui.observatory.scan.not_inserted=Флешка не вставлена!
+gui.observatory.scan.ready=Флешка готова!
+gui.observatory.scan.progress=Сканирование... %s%%
+gui.observatory.scan.failed=Сканирование не удалось!
+gui.observatory.scan.success=Сканирование успешно!
 
 hazard.prot=Защищает от:
 hazard.noprot=НЕ защищает от:
