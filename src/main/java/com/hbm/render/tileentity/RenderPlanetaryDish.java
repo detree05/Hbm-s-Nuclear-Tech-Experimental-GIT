@@ -52,10 +52,12 @@ public class RenderPlanetaryDish extends TileEntitySpecialRenderer implements II
 	public IItemRenderer getRenderer() {
 		return new ItemRenderBase() {
 			public void renderInventory() {
+				GL11.glRotated(90, 0, 1, 0);
 				GL11.glTranslated(0, -4.5, 0);
 				GL11.glScaled(0.5, 0.5, 0.5);
 			}
 			public void renderNonInv() {
+				GL11.glRotated(90, 0, 1, 0);
 				GL11.glScaled(0.11, 0.11, 0.11);
 			}
 			public void renderCommon() {

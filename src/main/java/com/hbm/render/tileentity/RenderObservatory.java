@@ -65,8 +65,12 @@ public class RenderObservatory extends TileEntitySpecialRenderer implements IIte
 	public IItemRenderer getRenderer() {
 		return new ItemRenderBase() {
 			public void renderInventory() {
-				GL11.glTranslated(0, -4, 0);
+				GL11.glRotated(90, 0, 1, 0);
+				GL11.glTranslated(0, -2.5, 0);
 				GL11.glScaled(2.5, 2.5, 2.5);
+			}
+			public void renderNonInv() {
+				GL11.glRotated(90, 0, 1, 0);
 			}
 			public void renderCommon() {
 				GL11.glScaled(0.5, 0.5, 0.5);

@@ -89,8 +89,12 @@ public class RenderDishController extends TileEntitySpecialRenderer implements I
 	public IItemRenderer getRenderer() {
 		return new ItemRenderBase() {
 			public void renderInventory() {
+				GL11.glRotated(90, 0, 1, 0);
 				GL11.glTranslated(0, -3.25, 0);
 				GL11.glScaled(3.5, 3.5, 3.5);
+			}
+			public void renderNonInv() {
+				GL11.glRotated(90, 0, 1, 0);
 			}
 			public void renderCommon() {
 				bindTexture(ResourceManager.dish_controller_tex);

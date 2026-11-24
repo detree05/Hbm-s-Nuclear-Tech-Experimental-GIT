@@ -83,6 +83,9 @@ public class RenderIBMWorkstation extends TileEntitySpecialRenderer implements I
 				GL11.glScaled(11, 11, 11);
 				GL11.glTranslated(0, -0.2, 0);
 			}
+			public void renderNonInv() {
+				GL11.glRotated(90, 0, 1, 0);
+			}
 			public void renderCommon() {
 				bindTexture(ResourceManager.ibm_workstation_tex);
 				ResourceManager.ibm_workstation.renderPart("Computer");
