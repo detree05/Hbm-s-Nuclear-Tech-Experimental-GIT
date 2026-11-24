@@ -409,6 +409,7 @@ public class ResourceManager {
 	public static final IModelCustom space_terminal = new HFRWavefrontObject(new ResourceLocation(RefStrings.MODID, "models/machines/space_terminal.obj")).asVBO();
 	public static final IModelCustom space_terminal_holo = new HFRWavefrontObject(new ResourceLocation(RefStrings.MODID, "models/machines/space_terminal_holo.obj")).asVBO();
 	public static final IModelCustom space_terminal_rocks = new HFRWavefrontObject(new ResourceLocation(RefStrings.MODID, "models/machines/space_terminal_rocks.obj")).asVBO();
+	public static final IModelCustom ibm_workstation = new HFRWavefrontObject(new ResourceLocation(RefStrings.MODID, "models/machines/ibm_workstation.obj")).asVBO();
 	public static final IModelCustom cage_lamp = new HFRWavefrontObject(new ResourceLocation(RefStrings.MODID, "models/lights/cage_lamp.obj")).noSmooth();
 	public static final IModelCustom fluorescent_lamp = new HFRWavefrontObject(new ResourceLocation(RefStrings.MODID, "models/lights/fluorescent_lamp.obj")).noSmooth();
 	public static final IModelCustom flood_lamp = new HFRWavefrontObject(new ResourceLocation(RefStrings.MODID, "models/lights/flood_lamp.obj")).noSmooth();
@@ -871,6 +872,9 @@ public class ResourceManager {
 
 	//Space Terminal
 	public static final ResourceLocation space_terminal_tex = new ResourceLocation(RefStrings.MODID, "textures/models/machines/space_terminal.png");
+
+	//IBM Workstation
+	public static final ResourceLocation ibm_workstation_tex = new ResourceLocation(RefStrings.MODID, "textures/models/machines/ibm_workstation.png");
 
 	//Tesla Coil
 	public static final ResourceLocation tesla_tex = new ResourceLocation(RefStrings.MODID, "textures/models/tesla.png");

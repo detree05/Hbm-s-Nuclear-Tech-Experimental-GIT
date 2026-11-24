@@ -302,6 +302,7 @@ public class ModBlocks {
 	public static Block lantern_behemoth;
 	public static Block observatory;
 	public static Block space_terminal;
+	public static Block ibm_workstation;
 
 	public static Block spotlight_incandescent;
 	public static Block spotlight_incandescent_off;
@@ -1495,6 +1496,7 @@ public class ModBlocks {
 		lantern_behemoth = new BlockLanternBehemoth().setBlockName("lantern_behemoth").setStepSound(Block.soundTypeMetal).setCreativeTab(null).setHardness(3.0F).setBlockTextureName(RefStrings.MODID + ":block_rust");
 		observatory = new BlockObservatory().setBlockName("observatory").setStepSound(Block.soundTypeMetal).setCreativeTab(MainRegistry.blockTab).setHardness(5.0F).setResistance(100.0F).setBlockTextureName(RefStrings.MODID + ":block_steel");
 		space_terminal = new BlockSpaceTerminal(Material.iron).setBlockName("space_terminal").setStepSound(Block.soundTypeMetal).setCreativeTab(MainRegistry.machineTab).setHardness(5.0F).setResistance(10.0F).setBlockTextureName(RefStrings.MODID + ":block_steel");
+		ibm_workstation = new BlockIBMWorkstation().setBlockName("ibm_workstation").setStepSound(Block.soundTypeMetal).setCreativeTab(MainRegistry.machineTab).setHardness(5.0F).setResistance(10.0F).setBlockTextureName(RefStrings.MODID + ":block_steel");
 
 		spotlight_incandescent = new Spotlight(Material.iron, 2, LightType.INCANDESCENT, true).setBlockName("spotlight_incandescent").setCreativeTab(MainRegistry.blockTab).setBlockTextureName(RefStrings.MODID + ":cage_lamp");
 		spotlight_incandescent_off = new Spotlight(Material.iron, 2, LightType.INCANDESCENT, false).setBlockName("spotlight_incandescent_off").setBlockTextureName(RefStrings.MODID + ":cage_lamp_off");
@@ -2652,6 +2654,7 @@ public class ModBlocks {
 		GameRegistry.registerBlock(lantern_behemoth, lantern_behemoth.getUnlocalizedName());
 		GameRegistry.registerBlock(observatory, observatory.getUnlocalizedName());
 		GameRegistry.registerBlock(space_terminal, space_terminal.getUnlocalizedName());
+		GameRegistry.registerBlock(ibm_workstation, ibm_workstation.getUnlocalizedName());
 		GameRegistry.registerBlock(spotlight_incandescent, spotlight_incandescent.getUnlocalizedName());
 		GameRegistry.registerBlock(spotlight_incandescent_off, spotlight_incandescent_off.getUnlocalizedName());
 		GameRegistry.registerBlock(spotlight_fluoro, spotlight_fluoro.getUnlocalizedName());
