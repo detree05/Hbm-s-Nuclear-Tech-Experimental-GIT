@@ -4,6 +4,8 @@ import org.lwjgl.opengl.GL11;
 
 import com.hbm.blocks.BlockDummyable;
 import com.hbm.blocks.ModBlocks;
+import com.hbm.dim.CelestialBody;
+import com.hbm.dim.CelestialRegistry;
 import com.hbm.main.ResourceManager;
 import com.hbm.render.item.ItemRenderBase;
 import com.hbm.tileentity.machine.TileEntityDishController;
@@ -34,7 +36,12 @@ public class RenderDishController extends TileEntitySpecialRenderer implements I
 
 		bindTexture(ResourceManager.dish_controller_tex);
 		ResourceManager.dish_controller.renderPart("Console");
-		if(controller.hasFlash()) ResourceManager.dish_controller.renderPart("Flash");
+		if(controller.hasFlash()) {
+			CelestialBody body = CelestialRegistry.byId(controller.flashBody);
+			if(body != null) GL11.glColor3f(body.color[0], body.color[1], body.color[2]);
+			ResourceManager.dish_controller.renderPart("Flash");
+			if(body != null) GL11.glColor3f(1F, 1F, 1F);
+		}
 
 		if(controller.jobState != 1) ResourceManager.dish_controller.renderPart("ScreenOff");
 
@@ -47,6 +54,11 @@ public class RenderDishController extends TileEntitySpecialRenderer implements I
 		if(controller.jobState == 1) {
 			int frame = (int) (tile.getWorldObj().getTotalWorldTime() / 10 % 3);
 			ResourceManager.dish_controller.renderPart("ScreenTri" + frame);
+		}
+
+		if(controller.hasFlash() && controller.flashTriangulated) {
+			GL11.glColor3f(1F, 1F, 1F);
+			ResourceManager.dish_controller.renderPart("FlashLed");
 		}
 
 		boolean blink = controller.jobState == 2 && (tile.getWorldObj().getTotalWorldTime() / 10 % 2 == 0);

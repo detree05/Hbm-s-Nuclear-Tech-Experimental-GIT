@@ -41,6 +41,7 @@ public class TileEntityDishController extends TileEntityMachineBase implements I
 	public String errorKey = "";
 	// synced for the renderer, the client has no slot contents without an open GUI
 	public String flashBody = "";
+	public boolean flashTriangulated;
 
 	private int tick;
 
@@ -105,6 +106,35 @@ public class TileEntityDishController extends TileEntityMachineBase implements I
 
 	public boolean hasFlash() {
 		return !flashBody.isEmpty();
+	}
+
+	public void insert(EntityPlayer player) {
+		if(isBusy() || slots[0] != null) return;
+
+		ItemStack held = player.getHeldItem();
+		if(held == null) return;
+
+		slots[0] = held.splitStack(1);
+		if(held.stackSize <= 0) player.inventory.setInventorySlotContents(player.inventory.currentItem, null);
+
+		worldObj.playSoundEffect(xCoord + 0.5D, yCoord + 0.5D, zCoord + 0.5D, "hbm:block.workstationInsert", 1F, 1F);
+
+		this.markDirty();
+		this.updateFlash();
+	}
+
+	public void extract(EntityPlayer player) {
+		if(isBusy() || slots[0] == null) return;
+
+		ItemStack stack = slots[0];
+		slots[0] = null;
+
+		player.inventory.setInventorySlotContents(player.inventory.currentItem, stack);
+
+		worldObj.playSoundEffect(xCoord + 0.5D, yCoord + 0.5D, zCoord + 0.5D, "hbm:block.workstationEject", 1F, 1F);
+
+		this.markDirty();
+		this.updateFlash();
 	}
 
 	@SideOnly(Side.CLIENT)
@@ -173,8 +203,7 @@ public class TileEntityDishController extends TileEntityMachineBase implements I
 			}
 		}
 
-		CelestialBody flashCelestial = PlanetaryData.getBody(slots[0]);
-		flashBody = flashCelestial != null ? flashCelestial.id : "";
+		updateFlash();
 
 		if(job == null || TriangulationSavedData.isDone(job)) {
 			jobState = 0;
@@ -186,6 +215,12 @@ public class TileEntityDishController extends TileEntityMachineBase implements I
 
 		progress = job == null ? 0 : job.progress;
 		bodyId = job == null ? "" : job.body;
+	}
+
+	private void updateFlash() {
+		CelestialBody flashCelestial = PlanetaryData.getBody(slots[0]);
+		flashBody = flashCelestial != null ? flashCelestial.id : "";
+		flashTriangulated = flashCelestial != null && PlanetaryData.getStage(slots[0]) == PlanetaryData.STAGE_TRIANGULATION;
 	}
 
 	@Override
@@ -308,6 +343,7 @@ public class TileEntityDishController extends TileEntityMachineBase implements I
 		BufferUtil.writeString(buf, bodyId);
 		BufferUtil.writeString(buf, errorKey);
 		BufferUtil.writeString(buf, flashBody);
+		buf.writeBoolean(flashTriangulated);
 	}
 
 	@Override
@@ -319,6 +355,7 @@ public class TileEntityDishController extends TileEntityMachineBase implements I
 		bodyId = BufferUtil.readString(buf);
 		errorKey = BufferUtil.readString(buf);
 		flashBody = BufferUtil.readString(buf);
+		flashTriangulated = buf.readBoolean();
 	}
 
 	@Override

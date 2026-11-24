@@ -3,7 +3,6 @@ package com.hbm.inventory.gui;
 import org.lwjgl.opengl.GL11;
 
 import com.hbm.inventory.container.ContainerDishController;
-import com.hbm.items.machine.PlanetaryData;
 import com.hbm.lib.RefStrings;
 import com.hbm.packet.PacketDispatcher;
 import com.hbm.packet.toserver.NBTControlPacket;
@@ -27,21 +26,21 @@ public class GUIDishController extends GuiInfoContainer {
 		super(new ContainerDishController(inv, te));
 		this.te = te;
 		this.xSize = 176;
-		this.ySize = 222;
+		this.ySize = 118;
 	}
 
 	@Override
 	protected void drawGuiContainerBackgroundLayer(float partialTicks, int mouseX, int mouseY) {
 		GL11.glColor4f(1F, 1F, 1F, 1F);
 		this.mc.getTextureManager().bindTexture(texture);
-		drawTexturedModalRect(guiLeft, guiTop, 0, 0, 176, 222);
+		drawTexturedModalRect(guiLeft, guiTop, 0, 0, 176, 118);
 
 		drawButton(guiLeft + 40, guiTop + 90, canStart(), mouseX, mouseY);
 		drawButton(guiLeft + 106, guiTop + 90, te.jobState != 0, mouseX, mouseY);
 	}
 
 	private boolean canStart() {
-		return te.jobState == 0 && PlanetaryData.isPlanetFlash(te.slots[0]);
+		return te.jobState == 0 && te.hasFlash();
 	}
 
 	private void drawButton(int x, int y, boolean enabled, int mouseX, int mouseY) {
@@ -55,7 +54,6 @@ public class GUIDishController extends GuiInfoContainer {
 	@Override
 	protected void drawGuiContainerForegroundLayer(int mouseX, int mouseY) {
 		this.fontRendererObj.drawString(I18nUtil.resolveKey("container.dishController"), 8, 6, 0x404040);
-		this.fontRendererObj.drawString(I18nUtil.resolveKey("container.inventory"), 8, 129, 0x404040);
 
 		int y = 17;
 

@@ -54,6 +54,22 @@ public class RenderIBMWorkstation extends TileEntitySpecialRenderer implements I
 			}
 		}
 
+		float lastFlashBrightnessX = OpenGlHelper.lastBrightnessX;
+		float lastFlashBrightnessY = OpenGlHelper.lastBrightnessY;
+		GL11.glDisable(GL11.GL_LIGHTING);
+		OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, 240F, 240F);
+		GL11.glColor3f(1F, 1F, 1F);
+
+		for(int i = 0; i < workstation.dock.length; i++) {
+			ItemStack stack = workstation.dock[i];
+			if(PlanetaryData.isPlanetFlash(stack) && PlanetaryData.getStage(stack) == PlanetaryData.STAGE_TRIANGULATION) {
+				ResourceManager.ibm_workstation.renderPart("FlashLed" + i);
+			}
+		}
+
+		OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, lastFlashBrightnessX, lastFlashBrightnessY);
+		GL11.glEnable(GL11.GL_LIGHTING);
+
 		boolean lit = workstation.powered;
 
 		if(!lit) {

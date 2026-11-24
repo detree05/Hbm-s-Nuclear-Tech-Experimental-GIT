@@ -2,6 +2,7 @@ package com.hbm.blocks.machine;
 
 import com.hbm.blocks.BlockDummyable;
 import com.hbm.handler.MultiblockHandlerXR;
+import com.hbm.items.machine.PlanetaryData;
 import com.hbm.items.tool.ItemDishLinker;
 import com.hbm.saveddata.TriangulationSavedData;
 import com.hbm.tileentity.machine.TileEntityDishController;
@@ -62,12 +63,28 @@ public class MachineDishController extends BlockDummyable {
 
 	@Override
 	public boolean onBlockActivated(World world, int x, int y, int z, EntityPlayer player, int side, float hitX, float hitY, float hitZ) {
-		if(player.isSneaking()) return false;
+		int[] pos = this.findCore(world, x, y, z);
+		if(pos == null) return false;
 
+		TileEntity tile = world.getTileEntity(pos[0], pos[1], pos[2]);
+		if(!(tile instanceof TileEntityDishController)) return false;
+
+		TileEntityDishController te = (TileEntityDishController) tile;
 		ItemStack held = player.getHeldItem();
-		if(held != null && held.getItem() instanceof ItemDishLinker) return false;
 
-		return this.standardOpenBehavior(world, x, y, z, player, 0);
+		if(held != null) {
+			if(held.getItem() instanceof ItemDishLinker) return false;
+			if(PlanetaryData.isPlanetFlash(held)) {
+				if(!world.isRemote) te.insert(player);
+				return true;
+			}
+			if(player.isSneaking()) return false;
+		} else if(player.isSneaking()) {
+			if(!world.isRemote) te.extract(player);
+			return true;
+		}
+
+		return this.standardOpenBehavior(world, pos[0], pos[1], pos[2], player, 0);
 	}
 
 	@Override
