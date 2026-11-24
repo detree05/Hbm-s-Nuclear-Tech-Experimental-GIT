@@ -6130,7 +6130,6 @@ ibm.workstation.seconds=%s seconds remaining
 ibm.workstation.complete=Copy complete.
 ibm.workstation.new_data=New data:
 ibm.workstation.no_new_data=No new data.
-ibm.workstation.failed=Copy failed.
 ibm.workstation.ok=OK
 ibm.workstation.dock1=Dock 1
 ibm.workstation.dock2=Dock 2

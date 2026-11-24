@@ -32,7 +32,7 @@ public class TileEntityIBMWorkstation extends TileEntityLoadedBase implements IG
 	public ItemStack[] dock = new ItemStack[2];
 	public int op = 0;
 	public int progress = 0;
-	public int resultCode = 0;
+	public boolean hasResult = false;
 	public List<String> resultBodies = new ArrayList<String>();
 	private long lastPing;
 	public boolean powered;
@@ -104,22 +104,14 @@ public class TileEntityIBMWorkstation extends TileEntityLoadedBase implements IG
 	}
 
 	private void finishCopy() {
-		this.resultCode = 2;
-		this.resultBodies = new ArrayList<String>();
-
 		if(op == 1) {
-			ItemStack flash = this.getFlash();
-			ItemStack disk = this.getDisk();
-
-			if(flash != null && disk != null) {
-				this.resultBodies = PlanetaryData.writeFlashToDisk(flash, disk, worldObj.rand);
-				this.resultCode = 1;
-			}
-		} else if(dock[0] != null && dock[1] != null) {
+			this.resultBodies = PlanetaryData.writeFlashToDisk(this.getFlash(), this.getDisk(), worldObj.rand);
+		} else {
 			int from = op == 2 ? 0 : 1;
 			this.resultBodies = PlanetaryData.copyDisk(dock[from], dock[1 - from]);
-			this.resultCode = 1;
 		}
+
+		this.hasResult = true;
 	}
 
 	/** Only called with a held stack that passes {@link PlanetaryData#isDisk} or {@link PlanetaryData#isPlanetFlash}. */
@@ -149,11 +141,7 @@ public class TileEntityIBMWorkstation extends TileEntityLoadedBase implements IG
 		ItemStack stack = dock[slot];
 		dock[slot] = null;
 
-		if(player.getHeldItem() == null) {
-			player.inventory.setInventorySlotContents(player.inventory.currentItem, stack);
-		} else if(!player.inventory.addItemStackToInventory(stack)) {
-			player.dropPlayerItemWithRandomChoice(stack, false);
-		}
+		player.inventory.setInventorySlotContents(player.inventory.currentItem, stack);
 
 		worldObj.playSoundEffect(xCoord + 0.5D, yCoord + 0.5D, zCoord + 0.5D, "hbm:block.workstationEject", 1F, 1F);
 
@@ -197,7 +185,7 @@ public class TileEntityIBMWorkstation extends TileEntityLoadedBase implements IG
 		for(ItemStack stack : dock) BufferUtil.writeItemStack(buf, stack);
 		buf.writeInt(this.op);
 		buf.writeInt(this.progress);
-		buf.writeInt(this.resultCode);
+		buf.writeBoolean(this.hasResult);
 		buf.writeBoolean(this.powered);
 		buf.writeInt(this.resultBodies.size());
 		for(String id : this.resultBodies) BufferUtil.writeString(buf, id);
@@ -210,7 +198,7 @@ public class TileEntityIBMWorkstation extends TileEntityLoadedBase implements IG
 		for(int i = 0; i < dock.length; i++) dock[i] = BufferUtil.readItemStack(buf);
 		this.op = buf.readInt();
 		this.progress = buf.readInt();
-		this.resultCode = buf.readInt();
+		this.hasResult = buf.readBoolean();
 		this.powered = buf.readBoolean();
 
 		int count = buf.readInt();
@@ -225,7 +213,7 @@ public class TileEntityIBMWorkstation extends TileEntityLoadedBase implements IG
 		for(int i = 0; i < dock.length; i++) dock[i] = nbt.hasKey("dock" + i) ? ItemStack.loadItemStackFromNBT(nbt.getCompoundTag("dock" + i)) : null;
 		this.op = nbt.getInteger("op");
 		this.progress = nbt.getInteger("progress");
-		this.resultCode = nbt.getInteger("resultCode");
+		this.hasResult = nbt.getBoolean("hasResult");
 
 		this.resultBodies = new ArrayList<String>();
 		NBTTagList list = nbt.getTagList("resultBodies", 8);
@@ -241,7 +229,7 @@ public class TileEntityIBMWorkstation extends TileEntityLoadedBase implements IG
 		}
 		nbt.setInteger("op", this.op);
 		nbt.setInteger("progress", this.progress);
-		nbt.setInteger("resultCode", this.resultCode);
+		nbt.setBoolean("hasResult", this.hasResult);
 
 		NBTTagList list = new NBTTagList();
 		for(String id : this.resultBodies) list.appendTag(new NBTTagString(id));
@@ -262,14 +250,14 @@ public class TileEntityIBMWorkstation extends TileEntityLoadedBase implements IG
 			if(requested >= 1 && requested <= 3 && this.getStartError(requested) == null) {
 				this.op = requested;
 				this.progress = 0;
-				this.resultCode = 0;
+				this.hasResult = false;
 				this.resultBodies.clear();
 				this.markDirty();
 			}
 		}
 
 		if("ack".equals(cmd)) {
-			this.resultCode = 0;
+			this.hasResult = false;
 			this.resultBodies.clear();
 			this.markDirty();
 		}

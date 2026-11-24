@@ -76,10 +76,7 @@ public class ItemDrive extends ItemEnumMulti {
 	public IIcon getIcon(ItemStack stack, int pass) {
 		if(pass == 1) {
 			CelestialBody body = PlanetaryData.getBody(stack);
-			if(body != null) {
-				IIcon icon = planetIcons.get(body.id);
-				if(icon != null) return icon;
-			}
+			if(body != null) return planetIcons.get(body.id);
 		}
 		return getIconFromDamageForRenderPass(stack.getItemDamage(), pass);
 	}

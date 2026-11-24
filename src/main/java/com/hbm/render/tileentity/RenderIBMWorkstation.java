@@ -53,7 +53,7 @@ public class RenderIBMWorkstation extends TileEntitySpecialRenderer implements I
 			}
 		}
 
-		boolean lit = workstation.op != 0 || workstation.powered;
+		boolean lit = workstation.powered;
 
 		if(!lit) {
 			ResourceManager.ibm_workstation.renderPart("ScreenOff");

@@ -5441,7 +5441,6 @@ ibm.workstation.seconds=Осталось секунд: %s
 ibm.workstation.complete=Копирование завершено.
 ibm.workstation.new_data=Новые данные:
 ibm.workstation.no_new_data=Новых данных нет.
-ibm.workstation.failed=Ошибка копирования.
 ibm.workstation.ok=ОК
 ibm.workstation.dock1=Док 1
 ibm.workstation.dock2=Док 2

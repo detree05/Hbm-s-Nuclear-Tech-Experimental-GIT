@@ -17,7 +17,7 @@ import net.minecraft.nbt.NBTTagString;
 
 public class PlanetaryData {
 
-	public static final byte STAGE_SCAN = 0;
+	private static final byte STAGE_SCAN = 0;
 	public static final byte STAGE_TRIANGULATION = 1;
 
 	public static boolean isPlanetFlash(ItemStack stack) {
@@ -64,14 +64,9 @@ public class PlanetaryData {
 	}
 
 	public static void makeScan(ItemStack stack, CelestialBody body) {
-		if(stack == null || stack.getItem() != ModItems.drive || !isScannable(body)) return;
-
 		stack.setItemDamage(EnumDriveType.FLASH_PLANET.ordinal());
 		NBTTagCompound tag = getOrCreateTag(stack);
 		tag.setString("body", body.id);
-		tag.setByte("stage", STAGE_SCAN);
-		tag.setFloat("accuracy", 0F);
-		tag.setBoolean("supercomputed", false);
 	}
 
 	public static void setTriangulated(ItemStack stack, float accuracy) {
@@ -88,8 +83,7 @@ public class PlanetaryData {
 		stack.stackTagCompound.setBoolean("supercomputed", supercomputed);
 	}
 
-	public static void clearFlash(ItemStack stack) {
-		if(stack == null) return;
+	private static void clearFlash(ItemStack stack) {
 		stack.setItemDamage(EnumDriveType.FLASH_EMPTY.ordinal());
 		stack.setTagCompound(null);
 	}
@@ -103,17 +97,14 @@ public class PlanetaryData {
 		return bodies;
 	}
 
-	public static boolean hasBody(ItemStack disk, String id) {
-		if(id == null) return false;
+	private static boolean hasBody(ItemStack disk, String id) {
 		for(String body : getDiskBodies(disk)) {
 			if(id.equals(body)) return true;
 		}
 		return false;
 	}
 
-	public static void addBody(ItemStack disk, String id) {
-		if(disk == null || id == null) return;
-
+	private static void addBody(ItemStack disk, String id) {
 		NBTTagCompound tag = getOrCreateTag(disk);
 		NBTTagList list = tag.getTagList("bodies", 8);
 		list.appendTag(new NBTTagString(id));
@@ -124,7 +115,6 @@ public class PlanetaryData {
 		List<String> added = new ArrayList<String>();
 
 		CelestialBody body = getBody(flash);
-		if(body == null || getStage(flash) != STAGE_TRIANGULATION || disk == null) return added;
 
 		float accuracy = getAccuracy(flash);
 		if(!hasBody(disk, body.id)) {

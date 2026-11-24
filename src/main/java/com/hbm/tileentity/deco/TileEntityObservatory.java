@@ -56,7 +56,7 @@ public class TileEntityObservatory extends TileEntityLoadedBase implements IEner
 	public byte scanResult;
 	public String scanOwner = "";
 
-	public int scanResultTime;
+	private int scanResultTime;
 	private CelestialBody scanBody;
 	private long scanLastContact;
 	/** The reserved flash drive; outside of an active scan only set when loaded from NBT, then dropped on the next tick. */

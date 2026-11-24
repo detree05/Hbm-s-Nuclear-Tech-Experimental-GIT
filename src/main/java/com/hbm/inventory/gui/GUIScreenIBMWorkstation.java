@@ -149,7 +149,7 @@ public class GUIScreenIBMWorkstation extends GuiScreen {
 
 		if(this.te.op != 0) {
 			this.drawBusy();
-		} else if(this.te.resultCode != 0) {
+		} else if(this.te.hasResult) {
 			this.drawResult();
 		} else if(this.choiceView) {
 			this.fontRendererObj.drawString(I18nUtil.resolveKey("ibm.workstation.direction"), this.bodyX + 10, this.bodyY + 8, 0x000000);
@@ -182,28 +182,24 @@ public class GUIScreenIBMWorkstation extends GuiScreen {
 	}
 
 	protected void drawResult() {
-		boolean success = this.te.resultCode == 1;
+		this.drawSprite(this.bodyX + 10, this.bodyY + 8, 160, 352, 32, 32);
 
-		this.drawSprite(this.bodyX + 10, this.bodyY + 8, success ? 160 : 128, 352, 32, 32);
+		this.fontRendererObj.drawString(I18nUtil.resolveKey("ibm.workstation.complete"), this.bodyX + 50, this.bodyY + 18, 0x000000);
 
-		this.fontRendererObj.drawString(I18nUtil.resolveKey(success ? "ibm.workstation.complete" : "ibm.workstation.failed"), this.bodyX + 50, this.bodyY + 18, 0x000000);
+		if(this.te.resultBodies.isEmpty()) {
+			this.fontRendererObj.drawString(I18nUtil.resolveKey("ibm.workstation.no_new_data"), this.bodyX + 10, this.bodyY + 48, 0x000000);
+		} else {
+			this.fontRendererObj.drawString(I18nUtil.resolveKey("ibm.workstation.new_data"), this.bodyX + 10, this.bodyY + 46, 0x000000);
 
-		if(success) {
-			if(this.te.resultBodies.isEmpty()) {
-				this.fontRendererObj.drawString(I18nUtil.resolveKey("ibm.workstation.no_new_data"), this.bodyX + 10, this.bodyY + 48, 0x000000);
-			} else {
-				this.fontRendererObj.drawString(I18nUtil.resolveKey("ibm.workstation.new_data"), this.bodyX + 10, this.bodyY + 46, 0x000000);
+			StringBuilder builder = new StringBuilder();
+			for(int i = 0; i < this.te.resultBodies.size(); i++) {
+				if(i > 0) builder.append(", ");
+				builder.append(I18nUtil.resolveKey("body." + this.te.resultBodies.get(i)));
+			}
 
-				StringBuilder builder = new StringBuilder();
-				for(int i = 0; i < this.te.resultBodies.size(); i++) {
-					if(i > 0) builder.append(", ");
-					builder.append(I18nUtil.resolveKey("body." + this.te.resultBodies.get(i)));
-				}
-
-				List<String> lines = this.fontRendererObj.listFormattedStringToWidth(builder.toString(), this.bodyW - 20);
-				for(int i = 0; i < lines.size() && i < 2; i++) {
-					this.fontRendererObj.drawString(lines.get(i), this.bodyX + 10, this.bodyY + 58 + i * 10, 0x000000);
-				}
+			List<String> lines = this.fontRendererObj.listFormattedStringToWidth(builder.toString(), this.bodyW - 20);
+			for(int i = 0; i < lines.size() && i < 2; i++) {
+				this.fontRendererObj.drawString(lines.get(i), this.bodyX + 10, this.bodyY + 58 + i * 10, 0x000000);
 			}
 		}
 	}
@@ -296,7 +292,7 @@ public class GUIScreenIBMWorkstation extends GuiScreen {
 		List<ActionButton> buttons = new ArrayList<ActionButton>();
 		if(this.te.op != 0) return buttons;
 
-		if(this.te.resultCode != 0) {
+		if(this.te.hasResult) {
 			buttons.add(new ActionButton(this.bodyX + (this.bodyW - 60) / 2, this.bodyY + 80, 60, "ibm.workstation.ok", ACTION_ACK, null, true));
 			return buttons;
 		}
