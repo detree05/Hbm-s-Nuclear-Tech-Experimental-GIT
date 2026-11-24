@@ -79,7 +79,9 @@ public class RenderIBMWorkstation extends TileEntitySpecialRenderer implements I
 	public IItemRenderer getRenderer() {
 		return new ItemRenderBase() {
 			public void renderInventory() {
-				GL11.glScaled(5, 5, 5);
+				GL11.glRotated(90, 0, 1, 0);
+				GL11.glScaled(11, 11, 11);
+				GL11.glTranslated(0, -0.2, 0);
 			}
 			public void renderCommon() {
 				bindTexture(ResourceManager.ibm_workstation_tex);
