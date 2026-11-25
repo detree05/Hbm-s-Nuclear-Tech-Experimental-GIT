@@ -44,6 +44,8 @@ public class TileEntityAirPump extends TileEntityMachineBase implements IFluidSt
 	private AtmosphereBlob currentBlob;
 	private int airFill = 0; // How many blocks are filled with air in the blob
 	private int bonusFill = 0; // How much waste gas has been returned, is consumed before the tank
+	private double co2Fill = 0; // CO2 in the blob, in the same units as airFill
+	private double co2OxygenRemainder = 0; // Fractional oxygen debt, consumed as whole units
 
 	public FluidTank tank;
 
@@ -116,6 +118,7 @@ public class TileEntityAirPump extends TileEntityMachineBase implements IFluidSt
 						int size = currentBlob.getBlobSize();
 						if(size != 0) {
 							if(airFill > size) airFill = size;
+							if(co2Fill > size) co2Fill = size;
 
 							// Fill the blob from the tank, 1mB per block
 							int toFill = Math.min(size - airFill, 20);
@@ -136,6 +139,8 @@ public class TileEntityAirPump extends TileEntityMachineBase implements IFluidSt
 						// Venting to vacuum
 						consumeFromTank(20);
 						airFill = 0;
+						co2Fill = 0;
+						co2OxygenRemainder = 0;
 					}
 				}
 			} else {
@@ -144,6 +149,8 @@ public class TileEntityAirPump extends TileEntityMachineBase implements IFluidSt
 					registered = false;
 					currentBlob = null;
 					airFill = 0;
+					co2Fill = 0;
+					co2OxygenRemainder = 0;
 				}
 			}
 
@@ -257,6 +264,7 @@ public class TileEntityAirPump extends TileEntityMachineBase implements IFluidSt
 		tank.readFromNBT(nbt, "at");
 		airFill = nbt.getInteger("fill");
 		bonusFill = nbt.getInteger("bonus");
+		co2Fill = nbt.getDouble("co2");
 	}
 
 	@Override
@@ -265,6 +273,7 @@ public class TileEntityAirPump extends TileEntityMachineBase implements IFluidSt
 		tank.writeToNBT(nbt, "at");
 		nbt.setInteger("fill", airFill);
 		nbt.setInteger("bonus", bonusFill);
+		nbt.setDouble("co2", co2Fill);
 	}
 
 	@Override
@@ -302,6 +311,39 @@ public class TileEntityAirPump extends TileEntityMachineBase implements IFluidSt
 		if(currentBlob == null || currentBlob.getBlobSize() == 0) return 0;
 
 		return ((double)airFill / (double)currentBlob.getBlobSize()) * 0.2;
+	}
+
+	@Override
+	public double getCO2Pressure() {
+		if(currentBlob == null || currentBlob.getBlobSize() == 0) return 0;
+
+		return (co2Fill / (double)currentBlob.getBlobSize()) * 0.2;
+	}
+
+	@Override
+	public void addCO2(double units) {
+		if(currentBlob == null) return;
+
+		// The room can't hold more CO2 than its volume allows (0.2 atm)
+		double accepted = Math.min(units, currentBlob.getBlobSize() - co2Fill);
+		if(accepted <= 0) return;
+
+		co2Fill += accepted;
+
+		// Burning consumes room air 1:1; only whole air units can be consumed
+		co2OxygenRemainder += accepted;
+		int whole = (int) co2OxygenRemainder;
+		if(whole > 0) {
+			co2OxygenRemainder -= whole;
+			consume(whole);
+		}
+	}
+
+	@Override
+	public double absorbCO2(double units) {
+		double absorbed = Math.min(units, co2Fill);
+		co2Fill -= absorbed;
+		return absorbed;
 	}
 
 	public boolean hasSeal() {

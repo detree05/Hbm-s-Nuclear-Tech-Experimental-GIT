@@ -4,15 +4,25 @@ import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map.Entry;
 import java.util.UUID;
 
 import com.hbm.config.MobConfig;
 import com.hbm.config.RadiationConfig;
+import com.hbm.dim.CelestialBody;
+import com.hbm.dim.CelestialRegistry;
+import com.hbm.dim.CelestialState;
+import com.hbm.dim.state.BodyState;
+import com.hbm.dim.state.SolarSystemSavedData;
+import com.hbm.dim.trait.CBT_Atmosphere;
 import com.hbm.entity.mob.glyphid.EntityGlyphid;
 import com.hbm.entity.mob.glyphid.EntityGlyphidDigger;
 import com.hbm.entity.mob.glyphid.EntityGlyphidScout;
+import com.hbm.handler.atmosphere.AtmosphereBlob;
+import com.hbm.handler.atmosphere.ChunkAtmosphereManager;
+import com.hbm.inventory.fluid.Fluids;
 
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 import cpw.mods.fml.common.gameevent.TickEvent;
@@ -28,6 +38,7 @@ import net.minecraft.init.Blocks;
 import net.minecraft.nbt.CompressedStreamTools;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.util.MathHelper;
 import net.minecraft.util.Vec3;
 import net.minecraft.world.ChunkCoordIntPair;
@@ -49,14 +60,81 @@ public class PollutionHandler {
 	public static final float HEAVY_METAL_PER_SECOND = 1F / 50F;
 	/** Baserate for poison when spilled */
 	public static final float POISON_PER_SECOND = 1F / 50F;
+	/**
+	 * CO2 released into the celestial body's atmosphere per unit of soot, in atm.
+	 *
+	 * <p>Balanced around a typical industrial base: 10 diesel generators plus 5
+	 * furnace-equivalent machines. A diesel generator emits one {@link #SOOT_PER_SECOND}
+	 * per second, the same as a furnace, so the base emits 15 * SOOT_PER_SECOND soot/s.
+	 * Over 20 hours (72,000 s) that is 15 * (1/25) * 72,000 = 43,200 soot, which should
+	 * add about 0.005 atm: 0.005 / 43,200 = 1.157e-7 atm per soot.</p>
+	 *
+	 * <p>Chimneys that reduce soot therefore also reduce CO2. This is intentional:
+	 * cleaner machines produce less of both pollutants.</p>
+	 */
+	public static final double CO2_PER_SOOT = 0.005D / (15D * SOOT_PER_SECOND * 20D * 60D * 60D);
+	/**
+	 * CO2 added to a sealed room per unit of soot, in blob units (the same units as
+	 * the air pump's fill, where one unit per block is 0.2 atm). One furnace-equivalent
+	 * turns ~100 blocks of room air into CO2 in ~40 minutes. Leaf blocks absorb CO2
+	 * continuously; see {@link com.hbm.handler.atmosphere.ChunkAtmosphereHandler#LEAF_CO2_PER_SECOND}.
+	 */
+	public static final double BLOB_CO2_PER_SOOT = 1.0D;
+	/** Interval between atmosphere flushes, in ticks (60 seconds). */
+	private static final int CO2_FLUSH_INTERVAL_TICKS = 60 * 20;
+	/** Interval between atmosphere flushes, in seconds. */
+	private static final double CO2_FLUSH_INTERVAL_SECONDS = CO2_FLUSH_INTERVAL_TICKS / 20D;
+	/** Half-life of the natural absorption of pollution-made CO2, in seconds (10 hours). */
+	private static final double CO2_HALF_LIFE = 10D * 60D * 60D;
+	/**
+	 * Fraction of the tracked pollution-made CO2 removed per flush, from
+	 * {@code 1 - 0.5^(60 s / half-life)}. Natural or terraformed CO2 is never touched.
+	 *
+	 * <p>With continuous emission {@code r}, tracked pollution CO2 settles at
+	 * {@code r * half-life / ln 2}. The reference base on Kerbin settles at about
+	 * +0.0036 atm.</p>
+	 */
+	private static final double CO2_ABSORPTION_PER_FLUSH = 1D - Math.pow(0.5D, CO2_FLUSH_INTERVAL_SECONDS / CO2_HALF_LIFE);
+	/** Emission and absorption changes below this pressure do not trigger an atmosphere edit, in atm. */
+	private static final double CO2_MIN_EDIT = 1.0E-6D;
+	/** Lower bound for the body-radius emission multiplier. */
+	private static final double CO2_SIZE_SCALE_MIN = 0.25D;
+	/** Upper bound for the body-radius emission multiplier. */
+	private static final double CO2_SIZE_SCALE_MAX = 4.0D;
+	/** Accumulated CO2 per body, flushed to the atmosphere once every 60 seconds. */
+	public static HashMap<CelestialBody, Double> pendingCO2 = new HashMap();
+	/** Un-applied absorption carried between flushes, so sub-threshold decay is not lost. */
+	public static HashMap<CelestialBody, Double> pendingCO2Absorption = new HashMap();
 	public static Vec3 targetCoords;
 
 	///////////////////////
 	/// UTILITY METHODS ///
 	///////////////////////
+	private static AtmosphereBlob getBlobAt(World world, int x, int y, int z) {
+		int[][] offsets = new int[][] {{0, 0, 0}, {1, 0, 0}, {-1, 0, 0}, {0, 1, 0}, {0, -1, 0}, {0, 0, 1}, {0, 0, -1}};
+
+		for(int[] offset : offsets) {
+			List<AtmosphereBlob> blobs = ChunkAtmosphereManager.proxy.getBlobs(world, x + offset[0], y + offset[1], z + offset[2]);
+			if(!blobs.isEmpty()) return blobs.get(0);
+		}
+
+		return null;
+	}
+
 	public static void incrementPollution(World world, int x, int y, int z, PollutionType type, float amount) {
 		
 		if(!RadiationConfig.enablePollution) return;
+
+		if(type == PollutionType.SOOT && amount > 0 && world != null && !world.isRemote) {
+			AtmosphereBlob blob = getBlobAt(world, x, y, z);
+
+			if(blob != null) {
+				blob.addCO2(amount * BLOB_CO2_PER_SOOT);
+			} else {
+				CelestialBody body = CelestialRegistry.getBody(world);
+				if(body != null) pendingCO2.merge(body, amount * CO2_PER_SOOT, Double::sum);
+			}
+		}
 		
 		PollutionPerWorld ppw = perWorld.get(world);
 		if(ppw == null) return;
@@ -182,12 +260,19 @@ public class PollutionHandler {
 	/// SYSTEM UPDATE LOOP ///
 	//////////////////////////
 	int eggTimer = 0;
+	int co2Timer = 0;
 	@SubscribeEvent
 	public void updateSystem(TickEvent.ServerTickEvent event) {
 		
 		if(event.side == Side.SERVER && event.phase == Phase.END) {
 			
 			handleWorldDestruction();
+
+			co2Timer++;
+			if(co2Timer >= CO2_FLUSH_INTERVAL_TICKS) {
+				co2Timer = 0;
+				flushCO2();
+			}
 
 			eggTimer++;
 			if(eggTimer < 60) return;
@@ -253,6 +338,100 @@ public class PollutionHandler {
 				entry.getValue().pollution.clear();
 				entry.getValue().pollution.putAll(newPollution);
 			}
+		}
+	}
+
+	/**
+	 * Scales emissions by surface area relative to Kerbin: {@code (Kerbin radius / body radius)^2},
+	 * clamped to [{@link #CO2_SIZE_SCALE_MIN}, {@link #CO2_SIZE_SCALE_MAX}], so the same soot
+	 * changes a small moon's atmosphere more than a large planet's.
+	 */
+	private static double getCO2SizeScale(CelestialBody body) {
+		CelestialBody kerbin = CelestialRegistry.kerbin();
+		if(kerbin == null || body.radiusKm <= 0) return 1D;
+		double ratio = kerbin.radiusKm / body.radiusKm;
+		return MathHelper.clamp_double(ratio * ratio, CO2_SIZE_SCALE_MIN, CO2_SIZE_SCALE_MAX);
+	}
+
+	protected static void flushCO2() {
+		// Returns null when the server or the overworld is unavailable
+		SolarSystemSavedData data = SolarSystemSavedData.get();
+		if(data == null) return;
+		WorldServer world = MinecraftServer.getServer().worldServerForDimension(0);
+
+		for(CelestialBody body : CelestialRegistry.all()) {
+			double pendingAmount = pendingCO2.getOrDefault(body, 0D);
+
+			CBT_Atmosphere current = CelestialState.getTrait(world, body, CBT_Atmosphere.class);
+			if(current == null) {
+				// Airless bodies only run machines inside sealed atmosphere blobs, and a hot
+				// body's atmosphere may have boiled off. Never create or resurrect one here;
+				// the pending CO2 belongs to an atmosphere that no longer exists.
+				pendingCO2.remove(body);
+				pendingCO2Absorption.remove(body);
+				data.setPollutionCO2(body, 0D);
+				continue;
+			}
+
+			BodyState state = data.getState(body);
+			double tracked = state != null ? state.pollutionCO2 : 0D;
+			double currentCO2 = current.getPressure(Fluids.CARBONDIOXIDE);
+
+			// Something else may have removed CO2; never absorb more than actually present.
+			if(tracked > currentCO2) tracked = currentCO2;
+
+			// A full atmosphere with no CO2 entry can never take the emission, so drop it
+			// instead of carrying it in pendingCO2 forever.
+			if(!current.hasFluid(Fluids.CARBONDIOXIDE, 0D) && current.fluids.size() >= CBT_Atmosphere.MAX_FLUIDS) {
+				pendingCO2.remove(body);
+				pendingAmount = 0D;
+			}
+
+			double scaledEmission = pendingAmount * getCO2SizeScale(body);
+			boolean emitted = scaledEmission >= CO2_MIN_EDIT;
+
+			if(emitted) {
+				pendingCO2.remove(body);
+				tracked += scaledEmission;
+			}
+
+			double absorbed = 0D;
+			if(tracked < CO2_MIN_EDIT) {
+				// Consume the negligible remainder and zero the tracker in one final edit.
+				absorbed = tracked;
+				tracked = 0D;
+				pendingCO2Absorption.remove(body);
+			} else {
+				// Parts of the decay that fall below the edit threshold are carried over,
+				// so a small but non-zero residue still drains instead of lingering.
+				double unapplied = pendingCO2Absorption.getOrDefault(body, 0D) + tracked * CO2_ABSORPTION_PER_FLUSH;
+
+				if(unapplied >= CO2_MIN_EDIT) {
+					// tracked never exceeds the CO2 present after this flush's emission
+					absorbed = Math.min(unapplied, tracked);
+					tracked -= absorbed;
+					unapplied -= absorbed;
+
+					if(tracked < CO2_MIN_EDIT) {
+						absorbed += tracked;
+						tracked = 0D;
+						unapplied = 0D;
+					}
+				}
+
+				pendingCO2Absorption.put(body, unapplied);
+			}
+
+			if(emitted || absorbed > 0D) {
+				final double emission = emitted ? scaledEmission : 0D;
+				final double absorption = absorbed;
+				CelestialState.edit(world, body, CBT_Atmosphere.class, atmo -> {
+					if(emission > 0D) atmo.emit(Fluids.CARBONDIOXIDE, emission);
+					if(absorption > 0D) atmo.consume(Fluids.CARBONDIOXIDE, absorption);
+				});
+			}
+
+			data.setPollutionCO2(body, tracked);
 		}
 	}
 

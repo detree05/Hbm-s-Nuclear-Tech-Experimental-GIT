@@ -22,6 +22,13 @@ public interface IAtmosphereProvider {
 	void consume(int amount);
 	void produce(int amount);
 
+	/** Adds CO2 to the sealed room, in blob units (1 unit per block = 0.2 atm). */
+	void addCO2(double units);
+	/** Current CO2 pressure of the sealed room, in atm. */
+	double getCO2Pressure();
+	/** Removes CO2 from the sealed room, in blob units, and returns the amount actually removed. */
+	double absorbCO2(double units);
+
 	void onBlobCreated(AtmosphereBlob blob);
 
 }

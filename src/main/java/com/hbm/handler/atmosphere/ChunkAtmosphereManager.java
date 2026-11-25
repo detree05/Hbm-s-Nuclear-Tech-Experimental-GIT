@@ -2,7 +2,6 @@ package com.hbm.handler.atmosphere;
 
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 import cpw.mods.fml.common.gameevent.TickEvent;
-import net.minecraftforge.event.terraingen.SaplingGrowTreeEvent;
 import net.minecraftforge.event.world.BlockEvent;
 import net.minecraftforge.event.world.ExplosionEvent;
 import net.minecraftforge.event.world.WorldEvent;
@@ -44,11 +43,6 @@ public class ChunkAtmosphereManager {
 	@SubscribeEvent
 	public void onServerTick(TickEvent.ServerTickEvent event) {
 		proxy.receiveServerTick(event);
-	}
-
-	@SubscribeEvent
-	public void onTreeGrow(SaplingGrowTreeEvent event) {
-		proxy.receiveTreeGrow(event);
 	}
 
 }

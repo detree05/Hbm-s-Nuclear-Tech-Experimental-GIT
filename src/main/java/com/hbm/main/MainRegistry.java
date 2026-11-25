@@ -721,6 +721,12 @@ public class MainRegistry {
 		}
 	}
 
+	@EventHandler
+	public void serverStopping(FMLServerStoppingEvent event) {
+		PollutionHandler.pendingCO2.clear();
+		PollutionHandler.pendingCO2Absorption.clear();
+	}
+
 	private void loadConfig(FMLPreInitializationEvent event) {
 
 		Configuration config = new Configuration(event.getSuggestedConfigurationFile());

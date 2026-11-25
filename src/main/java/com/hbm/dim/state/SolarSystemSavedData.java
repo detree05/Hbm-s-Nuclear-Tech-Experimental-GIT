@@ -32,6 +32,8 @@ public class SolarSystemSavedData extends WorldSavedData {
 	private static final int VERSION = 2;
 	private static final String TAG_VERSION = "v";
 	private static final String TAG_BODIES = "bodies";
+	private static final String TAG_POLLUTION_CO2 = "pollutionCO2";
+	private static final String TAG_OVERRIDDEN = "overridden";
 
 	private final Map<String, BodyState> bodyStates = new LinkedHashMap<String, BodyState>();
 
@@ -95,6 +97,20 @@ public class SolarSystemSavedData extends WorldSavedData {
 		markDirty();
 	}
 
+	/** Stores the pollution-made CO2 for a body and makes sure the save data is rewritten. */
+	public void setPollutionCO2(CelestialBody body, double amount) {
+		BodyState state = bodyStates.get(body.id);
+		if(state == null) {
+			if(amount == 0D) return;
+			state = new BodyState(body);
+			bodyStates.put(body.id, state);
+		}
+
+		if(state.pollutionCO2 == amount) return;
+		state.pollutionCO2 = amount;
+		markDirty();
+	}
+
 	public Collection<BodyState> getStates() {
 		return Collections.unmodifiableCollection(bodyStates.values());
 	}
@@ -130,6 +146,7 @@ public class SolarSystemSavedData extends WorldSavedData {
 
 			Set<String> traitNames = bodyTag.func_150296_c();
 			for(String traitName : traitNames) {
+				if(TAG_POLLUTION_CO2.equals(traitName) || TAG_OVERRIDDEN.equals(traitName)) continue;
 				readTrait(overrides, traitName, bodyTag.getCompoundTag(traitName), bodyId);
 			}
 
@@ -143,7 +160,8 @@ public class SolarSystemSavedData extends WorldSavedData {
 			}
 
 			BodyState state = new BodyState(body);
-			state.overrides = overrides;
+			state.overrides = bodyTag.getBoolean(TAG_OVERRIDDEN) ? overrides : null;
+			state.pollutionCO2 = bodyTag.getDouble(TAG_POLLUTION_CO2);
 			state.revision = 0;
 			state.dirty = false;
 			bodyStates.put(bodyId, state);
@@ -173,22 +191,27 @@ public class SolarSystemSavedData extends WorldSavedData {
 
 		NBTTagCompound bodies = new NBTTagCompound();
 		for(BodyState state : bodyStates.values()) {
-			if(state.overrides == null) continue;
+			if(state.overrides == null && state.pollutionCO2 == 0D) continue;
 
 			NBTTagCompound bodyTag = new NBTTagCompound();
-			for(CelestialBodyTrait trait : state.overrides.values()) {
-				String name = CelestialTraitRegistry.nameOf(trait.getClass());
-				if(name == null) {
-					MainRegistry.logger.warn("Not saving unregistered celestial trait " + trait.getClass().getName() + " for body '" + state.body.id + "'");
-					continue;
-				}
+			bodyTag.setDouble(TAG_POLLUTION_CO2, state.pollutionCO2);
+			bodyTag.setBoolean(TAG_OVERRIDDEN, state.overrides != null);
 
-				try {
-					NBTTagCompound traitTag = new NBTTagCompound();
-					trait.writeToNBT(traitTag);
-					bodyTag.setTag(name, traitTag);
-				} catch(Exception ex) {
-					MainRegistry.logger.error("Could not write celestial trait '" + name + "' for body '" + state.body.id + "'", ex);
+			if(state.overrides != null) {
+				for(CelestialBodyTrait trait : state.overrides.values()) {
+					String name = CelestialTraitRegistry.nameOf(trait.getClass());
+					if(name == null) {
+						MainRegistry.logger.warn("Not saving unregistered celestial trait " + trait.getClass().getName() + " for body '" + state.body.id + "'");
+						continue;
+					}
+
+					try {
+						NBTTagCompound traitTag = new NBTTagCompound();
+						trait.writeToNBT(traitTag);
+						bodyTag.setTag(name, traitTag);
+					} catch(Exception ex) {
+						MainRegistry.logger.error("Could not write celestial trait '" + name + "' for body '" + state.body.id + "'", ex);
+					}
 				}
 			}
 

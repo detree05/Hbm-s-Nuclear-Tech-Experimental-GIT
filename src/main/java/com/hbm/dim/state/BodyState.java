@@ -19,6 +19,9 @@ public class BodyState {
 	/** Complete trait set for this body, or {@code null} to use {@link CelestialBody#getDefaultTraits()}. */
 	public Map<Class<? extends CelestialBodyTrait>, CelestialBodyTrait> overrides;
 
+	/** Pollution-made CO2 currently present in the body's atmosphere, in atm. */
+	public double pollutionCO2;
+
 	public int revision;
 	public boolean dirty;
 

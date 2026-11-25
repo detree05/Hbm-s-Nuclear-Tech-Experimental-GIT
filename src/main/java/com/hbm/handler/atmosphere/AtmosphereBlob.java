@@ -25,6 +25,7 @@ import com.hbm.util.AdjacencyGraph;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockFarmland;
 import net.minecraft.block.BlockFence;
+import net.minecraft.block.BlockLeaves;
 import net.minecraft.block.IGrowable;
 import net.minecraft.block.material.Material;
 import net.minecraft.util.AxisAlignedBB;
@@ -59,6 +60,12 @@ public class AtmosphereBlob implements Runnable {
 	public ForgeDirection depressDir = ForgeDirection.UP;
 
 	private LinkedHashMap<ThreeInts, Integer> plants = new LinkedHashMap<>();
+
+	// Leaves never seal, so leaf blocks are part of the blob's locations; recount occasionally, not every tick
+	private int leafCount;
+	private double leafRecountTimer;
+	private double photosynthesisOxygenRemainder;
+	private static final double LEAF_RECOUNT_INTERVAL_SECONDS = 20D;
 
 	// Independent air temperature (Celsius) of the sealed room, meaningful once temperatureInitialised is true
 	private float temperature;
@@ -160,6 +167,10 @@ public class AtmosphereBlob implements Runnable {
 
 	public void produce(int amount) {
 		handler.produce(amount);
+	}
+
+	public void addCO2(double units) {
+		handler.addCO2(units);
 	}
 
 	public float getTemperature() {
@@ -356,6 +367,8 @@ public class AtmosphereBlob implements Runnable {
 		runEffectOnWorldBlocks(world, getLocations());
 
 		graph.clear();
+		leafCount = 0;
+		leafRecountTimer = 0;
 
 		// Containment is gone; the room's air mixes with outside, so its temperature equalizes
 		equalizeTemperature();
@@ -489,6 +502,43 @@ public class AtmosphereBlob implements Runnable {
 
 	public void addPlant(World world, int x, int y, int z) {
 		plants.put(new ThreeInts(x, y, z), world.getBlockMetadata(x, y, z));
+	}
+
+	/**
+	 * Absorbs CO2 for the leaf blocks in the room and returns the same amount as room air.
+	 * The leaf count is cached and only rescanned once per {@link #LEAF_RECOUNT_INTERVAL_SECONDS}.
+	 */
+	public void updatePhotosynthesis(double seconds) {
+		leafRecountTimer -= seconds;
+		if(leafRecountTimer <= 0) {
+			leafCount = countLeaves();
+			leafRecountTimer = LEAF_RECOUNT_INTERVAL_SECONDS;
+		}
+
+		if(leafCount <= 0) return;
+
+		double absorbed = handler.absorbCO2(leafCount * ChunkAtmosphereHandler.LEAF_CO2_PER_SECOND * seconds);
+		if(absorbed <= 0) return;
+
+		photosynthesisOxygenRemainder += absorbed;
+		int whole = (int) photosynthesisOxygenRemainder;
+		if(whole > 0) {
+			photosynthesisOxygenRemainder -= whole;
+			produce(whole);
+		}
+	}
+
+	private int countLeaves() {
+		World world = handler.getWorld();
+		int count = 0;
+
+		synchronized(graph) {
+			for(ThreeInts pos : graph.getKeys()) {
+				if(world.getBlock(pos.x, pos.y, pos.z) instanceof BlockLeaves) count++;
+			}
+		}
+
+		return count;
 	}
 
 }

@@ -41,7 +41,6 @@ import net.minecraft.world.ChunkPosition;
 import net.minecraft.world.World;
 import net.minecraftforge.common.IPlantable;
 import net.minecraftforge.common.util.ForgeDirection;
-import net.minecraftforge.event.terraingen.SaplingGrowTreeEvent;
 import net.minecraftforge.event.world.BlockEvent;
 import net.minecraftforge.event.world.ExplosionEvent;
 import net.minecraftforge.event.world.WorldEvent;
@@ -71,13 +70,22 @@ public class ChunkAtmosphereHandler {
 	// Blob temperature eases once per this many ticks; thermal-power machines spread a cycle's worth across it
 	public static final int TEMPERATURE_INTERVAL = 20;
 
-	// How much CO2 is converted into O2 from various growing
+	// How much oxygen is produced by various growing plants, in blob units.
+	// CO2 is not consumed by growth events; leaf blocks absorb it continuously instead.
 	// Balanced around these amounts of plants providing for a single pressurized room:
-	//  * 25 trees (955s to grow), OR
 	//  * 200 crops (300s per stage)
-	public static final int TREE_GROWTH_CONVERSION = 400; // per sapling -> tree
 	public static final int CROP_GROWTH_CONVERSION = 15; // per stage
 	public static final int GRASS_GROWTH_CONVERSION = 100; // per block
+
+	/**
+	 * CO2 absorbed by each leaf block per second, in blob units.
+	 *
+	 * <p>A furnace-equivalent emits 0.04 blob units of CO2 per second
+	 * ({@link com.hbm.handler.pollution.PollutionHandler#SOOT_PER_SECOND} *
+	 * {@link com.hbm.handler.pollution.PollutionHandler#BLOB_CO2_PER_SOOT}), so about
+	 * 40 leaves (roughly one small oak) offset a single furnace.</p>
+	 */
+	public static final double LEAF_CO2_PER_SECOND = 0.001D;
 
 	/*
 	 * Methods to get information about the current atmosphere
@@ -106,6 +114,11 @@ public class ChunkAtmosphereHandler {
 					atmosphere.reduce(pressure);
 				} else {
 					atmosphere.add(blob.handler.getFluidType(), pressure);
+				}
+
+				double co2Pressure = blob.handler.getCO2Pressure();
+				if(co2Pressure > 0) {
+					atmosphere.add(Fluids.CARBONDIOXIDE, co2Pressure);
 				}
 			}
 		}
@@ -411,8 +424,10 @@ public class ChunkAtmosphereHandler {
 		if(tick.world.getTotalWorldTime() % TEMPERATURE_INTERVAL != 0) return;
 
 		HashMap<IAtmosphereProvider, AtmosphereBlob> blobs = worldBlobs.get(tick.world.provider.dimensionId);
+		double seconds = TEMPERATURE_INTERVAL / 20D;
 		for(AtmosphereBlob blob : blobs.values()) {
 			blob.checkGrowth();
+			blob.updatePhotosynthesis(seconds);
 			blob.updateTemperature();
 		}
 	}
@@ -496,17 +511,6 @@ public class ChunkAtmosphereHandler {
 		}
 
 		explosions.clear();
-	}
-
-	public void receiveTreeGrow(SaplingGrowTreeEvent event) {
-		ThreeInts pos = new ThreeInts(event.x, event.y, event.z);
-		List<AtmosphereBlob> nearbyBlobs = getBlobsWithinRadius(event.world, pos, MAX_BLOB_RADIUS);
-		for(AtmosphereBlob blob : nearbyBlobs) {
-			if(blob.contains(pos)) {
-				blob.produce(TREE_GROWTH_CONVERSION);
-				break;
-			}
-		}
 	}
 
 	public void trackPlant(World world, int x, int y, int z) {
