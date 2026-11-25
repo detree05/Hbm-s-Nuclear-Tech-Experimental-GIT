@@ -21,6 +21,8 @@ void main() {
 	float y = (cos(t) * r + sin(t) * (1.0 - r)) * 0.2 * r2 * r2;
 	float o = cos(y * 2.0) * (1.0 - ((r3 - 0.5) * 0.05));
 
-	gl_Position = gl_ModelViewProjectionMatrix * (vec4(gl_Vertex.x * o, y, gl_Vertex.z * o, gl_Vertex.w));
+	vec4 displaced = vec4(gl_Vertex.x * o, y, gl_Vertex.z * o, gl_Vertex.w);
+	gl_Position = gl_ModelViewProjectionMatrix * displaced;
+	gl_ClipVertex = gl_ModelViewMatrix * displaced;
 	gl_TexCoord[0] = gl_MultiTexCoord0;
 }
