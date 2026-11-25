@@ -10,7 +10,9 @@ import com.hbm.config.SpaceConfig;
 import com.hbm.dim.CelestialBody;
 import com.hbm.dim.CelestialRegistry;
 import com.hbm.dim.OrbitalMechanics;
+import com.hbm.dim.SolarSystem;
 import com.hbm.dim.WorldProviderCelestial;
+import com.hbm.dim.orbit.OrbitalStation;
 import com.hbm.dim.state.ClientCelestialState;
 import com.hbm.dim.trait.CBT_Temperature;
 import com.hbm.entity.mob.EntityHunterChopper;
@@ -94,6 +96,7 @@ import cpw.mods.fml.relauncher.SideOnly;
 import net.minecraft.block.Block;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.audio.ISound;
+import net.minecraft.client.audio.MusicTicker;
 import net.minecraft.client.audio.SoundCategory;
 import net.minecraft.client.audio.SoundEventAccessorComposite;
 import net.minecraft.client.audio.SoundHandler;
@@ -747,6 +750,16 @@ public class ModEventHandlerClient {
 		return sound.getAttenuationType() != ISound.AttenuationType.NONE || sound instanceof AudioDynamic;
 	}
 
+	private static boolean isVanillaMusicMuted(World world) {
+		if(world == null || world.provider == null) return false;
+		if(SpaceConfig.inOrbit(world)) return true;
+		if(world.provider instanceof WorldProviderCelestial) {
+			int dim = world.provider.dimensionId;
+			return dim != 0 && dim != -1 && dim != 1;
+		}
+		return false;
+	}
+
 	@SuppressWarnings("unchecked")
 	private static void stopVacuumMutableSounds(Minecraft mc) {
 		if(mc == null) return;
@@ -780,6 +793,12 @@ public class ModEventHandlerClient {
 		Minecraft mc = Minecraft.getMinecraft();
 		ResourceLocation r = e.sound.getPositionedSoundLocation();
 		WorldClient wc = mc.theWorld;
+
+		// While the Kerr station track is playing, or on the orbit / other planets, take over the vanilla background music
+		if(e.category == SoundCategory.MUSIC && !r.toString().equals("hbm:music.altarLoop") && isVanillaMusicMuted(mc.theWorld)) {
+			e.result = null;
+			return;
+		}
 
 		// Sound doesn't propagate through a vacuum. When there's near-zero gas at the player's position,
 		// mute everything EXCEPT background music and non-positional UI sounds (GUI clicks/HUD, which the mod
@@ -1269,6 +1288,7 @@ public class ModEventHandlerClient {
 	public static long lastLoadScreenReplacement = 0L;
 	public static int loadingScreenReplacementRetry = 0;
 	private static AudioWrapper shipHum;
+	private static AudioWrapper altarLoop;
 	private boolean wasVacuumMuted = false;
 	private static boolean vacuumSoundReflectionFailed = false;
 
@@ -1368,6 +1388,36 @@ public class ModEventHandlerClient {
 			} else if(shipHum != null) {
 				shipHum.stopSound();
 				shipHum = null;
+			}
+		}
+
+		// Kerr station track and vanilla music takeover
+		if(event.phase == Phase.START) {
+			EntityPlayer musicPlayer = mc.thePlayer;
+			World musicWorld = mc.theWorld;
+			boolean kerrStation = musicPlayer != null && musicWorld != null && SpaceConfig.inOrbit(musicWorld)
+					&& OrbitalStation.clientStation != null && OrbitalStation.clientStation.orbiting != null
+					&& OrbitalStation.clientStation.orbiting.getStar() == SolarSystem.kerr;
+
+			if(kerrStation) {
+				if(altarLoop == null || !altarLoop.isPlaying()) {
+					altarLoop = MainRegistry.proxy.getLoopedSound("hbm:music.altarLoop", (float) musicPlayer.posX, (float) musicPlayer.posY, (float) musicPlayer.posZ, 1.0F, 5.0F, 1.0F, 10);
+					altarLoop.attachTo(musicPlayer);
+					altarLoop.startSound();
+				}
+
+				altarLoop.keepAlive();
+			} else if(altarLoop != null) {
+				altarLoop.stopSound();
+				altarLoop = null;
+			}
+
+			if(isVanillaMusicMuted(musicWorld)) {
+				MusicTicker ticker = mc.mcMusicTicker;
+
+				if(ticker != null && ticker.field_147678_c != null && mc.getSoundHandler() != null) {
+					mc.getSoundHandler().stopSound(ticker.field_147678_c);
+				}
 			}
 		}
 
