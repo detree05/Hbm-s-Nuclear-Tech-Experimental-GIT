@@ -104,8 +104,8 @@ public class MapGenBubble extends MapGenBaseMeta {
 			int rz = offZ - zCoord;
 
 			if(rx >= 0 && rx < 16 && rz >= 0 && rz < 16) {
-				// find ground level
-				for(int y = 127; y >= 0; y--) {
+				// find ground level (stop at 4: oy reaches -2 below, keep subIndex inside the column)
+				for(int y = 127; y >= 4; y--) {
 					int index = (rx * 16 + rz) * 256 + y;
 
 					if(blocks[index] != null && blocks[index].isOpaqueCube()) {
@@ -115,7 +115,7 @@ public class MapGenBubble extends MapGenBaseMeta {
 							int distSq = offX * offX + offZ * offZ;
 							boolean inner = distSq < (spotWidth / 2) * (spotWidth / 2);
 
-							if(blocks[subIndex] == Blocks.grass || blocks[subIndex] == Blocks.dirt) {
+							if(ModBlocks.isGrass(blocks[subIndex]) || blocks[subIndex] == Blocks.dirt) {
 								blocks[subIndex] = inner ? ModBlocks.dirt_oily : ModBlocks.dirt_dead;
 
 								// this generation occurs BEFORE decoration, so we have no plants to modify

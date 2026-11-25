@@ -5956,6 +5956,29 @@ tile.vent_chlorine_seal.name=Хлорный уплотнитель
 tile.vent_cloud.name=Воздушный клапан с облаком
 tile.vent_pink_cloud.name=Воздушный клапан с розовым облаком
 tile.vine_phosphor.name=Фосфорные лианы
+
+# Grav flora (extraterrestrial worldgen)
+tile.extraterrestrial_glowing_stem.name=Светящийся инопланетный стебель
+tile.extraterrestrial_leaves.name=Инопланетная листва
+tile.extraterrestrial_planks.name=Инопланетные доски
+tile.extraterrestrial_sapling.name=Инопланетный саженец
+tile.extraterrestrial_stem.name=Инопланетный стебель
+tile.extraterrestrial_vine.name=Инопланетные лианы
+tile.extraterrestrial_vine_glowing.name=Светящиеся инопланетные лианы
+tile.geysir_water.name=Паровой гейзер
+tile.grav_coral.name=Коралл Грава
+tile.grav_coral_block.name=Блок коралла Грава
+tile.grav_glowgrass.name=Светящаяся трава Грава
+tile.grav_grass.name=Трава Грава
+tile.grav_kelp.name=Ламинария Грава
+tile.grav_seagrass.name=Морская трава Грава
+tile.plant_big_lilypad.blue.name=Синяя кувшинка
+tile.plant_big_lilypad.pink.name=Розовая кувшинка
+tile.plant_big_lilypad.red.name=Красная кувшинка
+tile.plant_big_lilypad.white.name=Белая кувшинка
+tile.plant_hibiscus.name=Гибискус
+tile.plant_tall_grav.grav.name=Приливная трава
+
 tile.vinyl_tile.large.name=Большая виниловая плитка
 tile.vinyl_tile.small.name=Маленькие виниловые плитки
 tile.vitrified_barrel.name=Бочка с остеклованными ядерными отходами

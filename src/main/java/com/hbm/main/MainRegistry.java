@@ -9,6 +9,7 @@ import com.hbm.config.*;
 import com.hbm.crafting.RodRecipes;
 import com.hbm.creativetabs.*;
 import com.hbm.dim.SolarSystem;
+import com.hbm.dim.extraterrestrial.WorldProviderGrav;
 import com.hbm.dim.moon.WorldGeneratorMoon;
 import com.hbm.dim.moon.WorldProviderMoon;
 import com.hbm.dim.orbit.WorldProviderOrbit;
@@ -282,6 +283,11 @@ public class MainRegistry {
 		if(!DimensionManager.isDimensionRegistered(SpaceConfig.moonDimension)) {
 			DimensionManager.registerProviderType(SpaceConfig.moonDimension, WorldProviderMoon.class, false);
 			DimensionManager.registerDimension(SpaceConfig.moonDimension, SpaceConfig.moonDimension);
+		}
+
+		if(!DimensionManager.isDimensionRegistered(SpaceConfig.gravDimension)) {
+			DimensionManager.registerProviderType(SpaceConfig.gravDimension, WorldProviderGrav.class, false);
+			DimensionManager.registerDimension(SpaceConfig.gravDimension, SpaceConfig.gravDimension);
 		}
 
 		MaterialShapes.customShapesInit();
@@ -1675,7 +1681,6 @@ public class MainRegistry {
 		ignoreMappings.add("hbm:tile.ladder_lead");
 		ignoreMappings.add("hbm:tile.ladder_cobalt");
 		ignoreMappings.add("hbm:tile.ladder_tungsten");
-		ignoreMappings.add("hbm:tile.geysir_water");
 		ignoreMappings.add("hbm:tile.geysir_vapor");
 		ignoreMappings.add("hbm:item.ingot_advanced_alloy");
 		ignoreMappings.add("hbm:item.powder_advanced_alloy");

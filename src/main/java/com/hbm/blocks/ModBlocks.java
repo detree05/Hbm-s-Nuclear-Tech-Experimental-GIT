@@ -488,6 +488,24 @@ public class ModBlocks {
 	public static Block plant_dead;
 	public static Block reeds;
 	public static Block vine_phosphor;
+
+	// Grav flora, placed by the extraterrestrial worldgen
+	public static Block plant_hibiscus;
+	public static Block plant_big_lilypad;
+	public static Block plant_tall_grav;
+	public static Block grav_kelp;
+	public static Block grav_seagrass;
+	public static Block grav_glowgrass;
+	public static Block grav_coral;
+	public static Block grav_coral_block;
+	public static Block grav_grass;
+	public static Block extraterrestrial_stem;
+	public static Block extraterrestrial_glowing_stem;
+	public static Block extraterrestrial_leaves;
+	public static Block extraterrestrial_planks;
+	public static Block extraterrestrial_sapling;
+	public static Block extraterrestrial_vine;
+	public static Block extraterrestrial_vine_glowing;
 	public static final Material thick_foliage = new MaterialLogic(MapColor.foliageColor) {
 		@Override public boolean getCanBurn()  { return true; }
 		@Override public boolean isToolNotRequired() { return false; }
@@ -533,6 +551,7 @@ public class ModBlocks {
 
 	public static Block geysir_chlorine;
 	public static Block geysir_nether;
+	public static Block geysir_water;
 
 	public static Block flame_war;
 	public static Block float_bomb;
@@ -1689,6 +1708,23 @@ public class ModBlocks {
 		reeds = new BlockReeds().setBlockName("plant_reeds").setCreativeTab(MainRegistry.blockTab).setStepSound(Block.soundTypeGrass).setHardness(0.0F);
 		vine_phosphor = new BlockHangingVine(thick_foliage).setBlockName("vine_phosphor").setCreativeTab(MainRegistry.blockTab).setStepSound(Block.soundTypeGrass).setHardness(0.5F);
 
+		plant_hibiscus = new BlockHibiscus().setBlockName("plant_hibiscus").setCreativeTab(MainRegistry.blockTab).setStepSound(Block.soundTypeGrass).setHardness(0.0F);
+		plant_big_lilypad = new BlockBigLilypad().setBlockName("plant_big_lilypad").setCreativeTab(MainRegistry.blockTab).setStepSound(Block.soundTypeGrass).setHardness(0.0F);
+		plant_tall_grav = new BlockTallPlantWater().setBlockName("plant_tall_grav").setCreativeTab(MainRegistry.blockTab).setStepSound(Block.soundTypeGrass).setHardness(0.0F);
+		grav_kelp = new BlockKelp().setBlockName("grav_kelp").setCreativeTab(MainRegistry.blockTab).setStepSound(Block.soundTypeGrass).setHardness(0.0F).setBlockTextureName(RefStrings.MODID + ":grav_kelp");
+		grav_seagrass = new BlockWaterPlant().setBlockName("grav_seagrass").setCreativeTab(MainRegistry.blockTab).setStepSound(Block.soundTypeGrass).setHardness(0.0F).setBlockTextureName(RefStrings.MODID + ":grav_seagrass");
+		grav_glowgrass = new BlockWaterPlant().setBlockName("grav_glowgrass").setCreativeTab(MainRegistry.blockTab).setStepSound(Block.soundTypeGrass).setHardness(0.0F).setLightLevel(1.0F).setBlockTextureName(RefStrings.MODID + ":grav_glowgrass");
+		grav_coral = new BlockCoral().setBlockName("grav_coral").setCreativeTab(MainRegistry.blockTab).setStepSound(Block.soundTypeGrass).setHardness(0.0F);
+		grav_coral_block = new BlockEnumMulti(Material.coral, BlockCoral.EnumCoral.class, false, true).setHardness(0.5F).setBlockName("grav_coral_block").setCreativeTab(MainRegistry.blockTab).setStepSound(Block.soundTypeGrass);
+		grav_grass = new BlockGravGrass().setBlockName("grav_grass").setStepSound(Block.soundTypeGrass).setCreativeTab(MainRegistry.blockTab).setHardness(0.6F).setBlockTextureName("grass");
+		extraterrestrial_stem = new BlockLogNT(RefStrings.MODID + ":extraterrestrial_stem", RefStrings.MODID + ":extraterrestrial_stem_top").setBlockName("extraterrestrial_stem").setStepSound(Block.soundTypeWood).setCreativeTab(MainRegistry.blockTab).setHardness(2.0F).setResistance(5.0F);
+		extraterrestrial_glowing_stem = new BlockLogNT(RefStrings.MODID + ":extraterrestrial_glowing_stem", RefStrings.MODID + ":extraterrestrial_stem_top").withGlow(RefStrings.MODID + ":extraterrestrial_stem_glow").dropsAs(extraterrestrial_stem).setBlockName("extraterrestrial_glowing_stem").setStepSound(Block.soundTypeWood).setCreativeTab(MainRegistry.blockTab).setHardness(2.0F).setResistance(5.0F);
+		extraterrestrial_leaves = new BlockExtraterrestrialLeaves().setBlockName("extraterrestrial_leaves").setStepSound(Block.soundTypeGrass).setCreativeTab(MainRegistry.blockTab).setHardness(0.2F);
+		extraterrestrial_planks = new BlockGeneric(Material.wood).setBlockName("extraterrestrial_planks").setStepSound(Block.soundTypeWood).setCreativeTab(MainRegistry.blockTab).setHardness(2.0F).setResistance(5.0F).setBlockTextureName(RefStrings.MODID + ":extraterrestrial_planks");
+		extraterrestrial_sapling = new BlockExtraterrestrialSapling().setBlockName("extraterrestrial_sapling").setStepSound(Block.soundTypeGrass).setCreativeTab(MainRegistry.blockTab).setHardness(0.0F);
+		extraterrestrial_vine = new BlockExtraterrestrialVine().setBlockName("extraterrestrial_vine").setStepSound(Block.soundTypeGrass).setCreativeTab(MainRegistry.blockTab).setHardness(0.2F);
+		extraterrestrial_vine_glowing = new BlockExtraterrestrialHangingVine(thick_foliage).setBlockName("extraterrestrial_vine_glowing").setCreativeTab(MainRegistry.blockTab).setStepSound(Block.soundTypeGrass).setLightLevel(8F/15F).setHardness(0.5F);
+
 		waste_earth = new WasteEarth(Material.ground, true).setBlockName("waste_earth").setStepSound(Block.soundTypeGrass).setCreativeTab(MainRegistry.blockTab).setHardness(0.6F).setBlockTextureName(RefStrings.MODID + ":waste_earth");
 		waste_mycelium = new WasteEarth(Material.ground, true).setBlockName("waste_mycelium").setStepSound(Block.soundTypeGrass).setLightLevel(1F).setCreativeTab(MainRegistry.blockTab).setHardness(0.6F).setBlockTextureName(RefStrings.MODID + ":waste_mycelium_side");
 		waste_trinitite = new BlockTrinitite(Material.sand).noFortune().setBlockName("waste_trinitite").setStepSound(Block.soundTypeSand).setCreativeTab(MainRegistry.blockTab).setHardness(0.5F).setResistance(2.5F).setBlockTextureName(RefStrings.MODID + ":waste_trinitite");
@@ -1728,6 +1764,7 @@ public class ModBlocks {
 
 		geysir_chlorine = new BlockGeysir(Material.rock).setBlockName("geysir_chlorine").setStepSound(Block.soundTypeStone).setHardness(5.0F);
 		geysir_nether = new BlockGeysir(Material.rock).setBlockName("geysir_nether").setLightLevel(1.0F).setStepSound(Block.soundTypeStone).setHardness(2.0F);
+		geysir_water = new BlockGeysir(Material.rock).setBlockName("geysir_water").setStepSound(Block.soundTypeStone).setHardness(5.0F);
 
 		nuke_gadget = new NukeGadget(Material.iron).setBlockName("nuke_gadget").setCreativeTab(MainRegistry.nukeTab).setHardness(5.0F).setResistance(200.0F).setBlockTextureName(RefStrings.MODID + ":theGadget");
 		nuke_boy = new NukeBoy(Material.iron).setBlockName("nuke_boy").setCreativeTab(MainRegistry.nukeTab).setHardness(5.0F).setResistance(200.0F).setBlockTextureName(RefStrings.MODID + ":lilBoy");
@@ -2861,6 +2898,22 @@ public class ModBlocks {
 		register(plant_dead);
 		register(reeds);
 		register(vine_phosphor);
+		register(plant_hibiscus);
+		register(plant_big_lilypad);
+		register(plant_tall_grav);
+		register(grav_kelp);
+		register(grav_seagrass);
+		register(grav_glowgrass);
+		register(grav_coral);
+		register(grav_coral_block);
+		register(grav_grass);
+		register(extraterrestrial_stem);
+		register(extraterrestrial_glowing_stem);
+		register(extraterrestrial_leaves);
+		register(extraterrestrial_planks);
+		register(extraterrestrial_sapling);
+		register(extraterrestrial_vine);
+		register(extraterrestrial_vine_glowing);
 		GameRegistry.registerBlock(mush, mush.getUnlocalizedName());
 		GameRegistry.registerBlock(mush_block, mush_block.getUnlocalizedName());
 		GameRegistry.registerBlock(mush_block_stem, mush_block_stem.getUnlocalizedName());
@@ -2913,6 +2966,7 @@ public class ModBlocks {
 		//Geysirs
 		GameRegistry.registerBlock(geysir_chlorine, geysir_chlorine.getUnlocalizedName());
 		GameRegistry.registerBlock(geysir_nether, geysir_nether.getUnlocalizedName());
+		GameRegistry.registerBlock(geysir_water, geysir_water.getUnlocalizedName());
 
 		//Nukes
 		GameRegistry.registerBlock(nuke_gadget, nuke_gadget.getUnlocalizedName());
@@ -3581,6 +3635,11 @@ public class ModBlocks {
 
 		register(logic_block);
 		register(logic_block_invis);
+	}
+
+	/** Turf that worldgen may plant on. Off-world grasses render differently but generate like the vanilla one. */
+	public static boolean isGrass(Block b) {
+		return b == Blocks.grass || b == grav_grass;
 	}
 
 	private static void register(Block b) {

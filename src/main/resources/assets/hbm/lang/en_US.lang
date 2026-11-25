@@ -6664,6 +6664,29 @@ tile.vent_chlorine_seal.name=Chlorine Seal
 tile.vent_cloud.name=Cloud Vent
 tile.vent_pink_cloud.name=Pink Cloud Vent
 tile.vine_phosphor.name=Phosphor Vines
+
+# Grav flora (extraterrestrial worldgen)
+tile.extraterrestrial_glowing_stem.name=Glowing Extraterrestrial Stem
+tile.extraterrestrial_leaves.name=Extraterrestrial Leaves
+tile.extraterrestrial_planks.name=Extraterrestrial Planks
+tile.extraterrestrial_sapling.name=Extraterrestrial Sapling
+tile.extraterrestrial_stem.name=Extraterrestrial Stem
+tile.extraterrestrial_vine.name=Extraterrestrial Vines
+tile.extraterrestrial_vine_glowing.name=Glowing Extraterrestrial Vines
+tile.geysir_water.name=Steam Geyser
+tile.grav_coral.name=Grav Coral
+tile.grav_coral_block.name=Block of Grav Coral
+tile.grav_glowgrass.name=Grav Glowgrass
+tile.grav_grass.name=Grav Grass
+tile.grav_kelp.name=Grav Kelp
+tile.grav_seagrass.name=Grav Seagrass
+tile.plant_big_lilypad.blue.name=Blue Water Lily
+tile.plant_big_lilypad.pink.name=Pink Water Lily
+tile.plant_big_lilypad.red.name=Red Water Lily
+tile.plant_big_lilypad.white.name=White Water Lily
+tile.plant_hibiscus.name=Hibiscus
+tile.plant_tall_grav.grav.name=Tidegrass
+
 tile.vinyl_tile.large.name=Large Vinyl Tile
 tile.vinyl_tile.small.name=Small Vinyl Tiles
 tile.vitrified_barrel.name=Vitrified Nuclear Waste Drum

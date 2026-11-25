@@ -61,15 +61,15 @@ public class MapGenBedrockOil extends MapGenBaseMeta {
 				int rz = (int)(rand.nextGaussian() * spotWidth) - zCoord;
 
 				if(rx >= 0 && rx < 16 && rz >= 0 && rz < 16) {
-					// find ground level
-					for(int y = 127; y >= 0; y--) {
+					// find ground level (stop at 2: oy reaches -2 below, keep subIndex inside the column)
+					for(int y = 127; y >= 2; y--) {
 						int index = (rx * 16 + rz) * 256 + y;
 
 						if(blocks[index] != null && blocks[index].isOpaqueCube()) {
 							for(int oy = 1; oy > -3; oy--) {
 								int subIndex = index + oy;
 
-								if(blocks[subIndex] == Blocks.grass || blocks[subIndex] == Blocks.dirt) {
+								if(ModBlocks.isGrass(blocks[subIndex]) || blocks[subIndex] == Blocks.dirt) {
 									blocks[subIndex] = rand.nextInt(10) == 0 ? ModBlocks.dirt_oily : ModBlocks.dirt_dead;
 
 									if(addWillows && oy == 0 && rand.nextInt(50) == 0) {

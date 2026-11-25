@@ -42,7 +42,8 @@ public class BlockHangingVine extends Block implements IShearable {
 	@Override
 	public boolean canBlockStay(World world, int x, int y, int z) {
 		Block b = world.getBlock(x, y + 1, z);
-		return b.isSideSolid(world, x, y + 1, z, ForgeDirection.UP) || b == this;
+		// Leaves aren't side solid on fancy graphics; worldgen hangs these off canopies
+		return b.isSideSolid(world, x, y + 1, z, ForgeDirection.UP) || b.isLeaves(world, x, y + 1, z) || b == this;
 	}
 	
 	@Override

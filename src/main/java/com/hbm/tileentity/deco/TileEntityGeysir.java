@@ -58,6 +58,22 @@ public class TileEntityGeysir extends TileEntity {
 
 	}
 
+	// Water vents on Grav: a column of white steam, sent to the clients like the nether vent's fire
+	private void steam() {
+
+		if(timer % 2 != 0) return;
+
+		for(int i = 0; i < 2; i++) {
+			NBTTagCompound data = new NBTTagCompound();
+			data.setString("type", "vanillaExt");
+			data.setString("mode", "cloud");
+			data.setDouble("mX", worldObj.rand.nextGaussian() * 0.05);
+			data.setDouble("mY", 0.6 + worldObj.rand.nextDouble() * 0.4);
+			data.setDouble("mZ", worldObj.rand.nextGaussian() * 0.05);
+			PacketThreading.createAllAroundThreadedPacket(new AuxParticlePacketNT(data, this.xCoord + 0.5F, this.yCoord + 1.1F, this.zCoord + 0.5F), new TargetPoint(worldObj.provider.dimensionId, xCoord, yCoord, zCoord, 75));
+		}
+	}
+
 	private void fire() {
 
 		int range = 32;
@@ -93,6 +109,8 @@ public class TileEntityGeysir extends TileEntity {
 			return (meta == 0 ? 20 : 400 + rand.nextInt(100));
 		} else if(b == ModBlocks.geysir_nether) {
 			return (meta == 0 ? (rand.nextBoolean() ? 300 : 450) : 80 + rand.nextInt(60));
+		} else if(b == ModBlocks.geysir_water) {
+			return (meta == 0 ? 400 + rand.nextInt(200) : 60 + rand.nextInt(40));
 		}
 
 		return 0;
@@ -104,6 +122,7 @@ public class TileEntityGeysir extends TileEntity {
 
 		if(b == ModBlocks.geysir_chlorine) chlorine();
 		else if(b == ModBlocks.geysir_nether) fire();
+		else if(b == ModBlocks.geysir_water) steam();
 	}
 
 }
