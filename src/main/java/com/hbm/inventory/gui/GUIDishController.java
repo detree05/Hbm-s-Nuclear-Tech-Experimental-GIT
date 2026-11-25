@@ -74,7 +74,7 @@ public class GUIDishController extends GuiInfoContainer {
 		super.initGui();
 		if(firstInit) {
 			firstInit = false;
-			playSound(openSound);
+			if(te.jobState == 1) playSound(openSound);
 		}
 	}
 
@@ -92,7 +92,7 @@ public class GUIDishController extends GuiInfoContainer {
 	@Override
 	public void onGuiClosed() {
 		super.onGuiClosed();
-		playSound(closeSound);
+		if(te.jobState == 1) playSound(closeSound);
 	}
 
 	private void playSound(ResourceLocation sound) {
