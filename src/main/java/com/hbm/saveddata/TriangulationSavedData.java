@@ -13,7 +13,8 @@ import net.minecraft.world.WorldServer;
 public class TriangulationSavedData extends WorldSavedData {
 
 	private static final String DATA_NAME = "hbm_triangulation";
-	public static final long TOTAL_TICKS = 1_728_000L;
+	// TEMP TESTING: 10 s instead of 1_728_000L (24 h). Restore before release, see docs/agents/10 "Temporary testing values".
+	public static final long TOTAL_TICKS = 200L;
 
 	private final Map<String, Job> jobs = new LinkedHashMap<String, Job>();
 
