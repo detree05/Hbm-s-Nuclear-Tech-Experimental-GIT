@@ -2,9 +2,6 @@
 	"misc.nullChopper": {"category": "player", "sounds": [{"name": "misc/null", "stream": false}]},
 	"misc.nullCrashing": {"category": "player", "sounds": [{"name": "misc/null", "stream": false}]},
 	"misc.nullMine": {"category": "player", "sounds": [{"name": "misc/null", "stream": false}]},
-	"misc.lpwstart": {"category": "block", "sounds": [{"name": "misc/lpw2start", "stream": false}]},
-	"misc.lpwstop": {"category": "block", "sounds": [{"name": "misc/lpwstop", "stream": false}]},
-	"misc.lpwloop": {"category": "block", "sounds": [{"name": "misc/lpwloop", "stream": false}]},
 	"misc.stationhum": {"category": "ambient", "sounds": [{"name": "misc/stationhum", "stream": false}]},
 
 	"block.crateBreak": {"category": "block", "sounds": ["block/crateBreak1", "block/crateBreak2", "block/crateBreak3", "block/crateBreak4", "block/crateBreak5"]},

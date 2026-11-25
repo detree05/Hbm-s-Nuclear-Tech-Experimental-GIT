@@ -179,24 +179,6 @@ public class AssemblyMachineRecipes extends GenericRecipes<GenericRecipe> {
 						new ComparableStack(ModItems.ingot_rubber, 4),
 						new ComparableStack(ModItems.ducttape, 2)));
 
-		// thrusters
-		this.register(new GenericRecipe("ass.lpw2").setup(600, 100).outputItems(new ItemStack(ModBlocks.machine_lpw2, 1))
-				.inputItems(
-						new OreDictStack(STEEL.plateWelded(), 16),
-						new OreDictStack(STEEL.bolt(), 32),
-						new OreDictStack(TI.shell(), 8),
-						new ComparableStack(ModItems.motor_desh, 2),
-						new ComparableStack(ModItems.coil_gold, 8),
-						new OreDictStack(ANY_HARDPLASTIC.ingot(), 8),
-						new ComparableStack(ModItems.circuit, 2, EnumCircuitType.ADVANCED),
-						new OreDictStack(CU.pipe(), 4))
-				.inputItemsEx(
-						new ComparableStack(ModItems.item_expensive, 8, EnumExpensiveType.HEAVY_FRAME),
-						new OreDictStack(TI.shell(), 8),
-						new ComparableStack(ModItems.motor_desh, 4),
-						new OreDictStack(ANY_HARDPLASTIC.ingot(), 8),
-						new ComparableStack(ModItems.item_expensive, 4, EnumExpensiveType.CIRCUIT)));
-
 		// pile rods
 		String autoPileRod = "autoswitch.pilerod";
 		this.register(new GenericRecipe("ass.pilepabe").setup(40, 200).outputItems(new ItemStack(ModItems.pile_rod, 1, EnumPileRod.RA226BE.ordinal()))
