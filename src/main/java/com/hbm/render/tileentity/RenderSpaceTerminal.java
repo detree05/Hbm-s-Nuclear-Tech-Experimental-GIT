@@ -64,7 +64,7 @@ public class RenderSpaceTerminal extends TileEntitySpecialRenderer implements II
 	private static final double COLUMN_TOP_R = 0.62D;
 
 	private static final Map<String, ResourceLocation> HOLO_TEXTURES = new HashMap<String, ResourceLocation>();
-	private static final ResourceLocation RING_TEXTURE = new ResourceLocation(RefStrings.MODID, "textures/models/machines/space_terminal_holo/rings.png");
+	public static final ResourceLocation RING_TEXTURE = new ResourceLocation(RefStrings.MODID, "textures/models/machines/space_terminal_holo/rings.png");
 
 	private static final Comparator<CelestialBody> BY_SEMI_MAJOR_AXIS = new Comparator<CelestialBody>() {
 		@Override
@@ -216,15 +216,12 @@ public class RenderSpaceTerminal extends TileEntitySpecialRenderer implements II
 				GL11.glEnable(GL11.GL_CULL_FACE);
 				GL11.glColor4f(1F, 1F, 1F, flicker);
 
-				GL11.glRotatef((float) (spin % 360D), 0F, 1F, 0F);
-				boolean rock = ROCKS.contains(node.body.id);
-				if(rock) GL11.glRotatef((float) ((spin * 0.37D + 25D) % 360D), 1F, 0F, 0F);
+				rotateBody(node.body, spin);
 				double size = node.radius * CUBE_SCALE;
 				GL11.glScalef((float) size, (float) size, (float) size);
 
 				bindTexture(holoTexture(node.body.id));
-				if(rock) ResourceManager.space_terminal_rocks.renderPart("Rock_" + node.body.id);
-				else ResourceManager.space_terminal_holo.renderPart("Cube");
+				renderBodyModel(node.body);
 			}
 
 			GL11.glPopMatrix();
@@ -237,10 +234,24 @@ public class RenderSpaceTerminal extends TileEntitySpecialRenderer implements II
 		double half = STAR_R * CUBE_SCALE;
 
 		GL11.glRotatef((float) (spin % 360D), 0F, 1F, 0F);
+		drawBlackHoleWireframe(half, 0.6F, 0.9F, 1F, flicker);
+	}
+
+	public static void rotateBody(CelestialBody body, double spin) {
+		GL11.glRotatef((float) (spin % 360D), 0F, 1F, 0F);
+		if(ROCKS.contains(body.id)) GL11.glRotatef((float) ((spin * 0.37D + 25D) % 360D), 1F, 0F, 0F);
+	}
+
+	public static void renderBodyModel(CelestialBody body) {
+		if(ROCKS.contains(body.id)) ResourceManager.space_terminal_rocks.renderPart("Rock_" + body.id);
+		else ResourceManager.space_terminal_holo.renderPart("Cube");
+	}
+
+	public static void drawBlackHoleWireframe(double half, float red, float green, float blue, float alpha) {
 		GL11.glDisable(GL11.GL_TEXTURE_2D);
 		GL11.glDisable(GL11.GL_CULL_FACE);
 		GL11.glLineWidth(2F);
-		GL11.glColor4f(0.6F, 0.9F, 1F, flicker);
+		GL11.glColor4f(red, green, blue, alpha);
 
 		GL11.glBegin(GL11.GL_LINES);
 		for(int a = -1; a <= 1; a += 2) {
@@ -256,6 +267,11 @@ public class RenderSpaceTerminal extends TileEntitySpecialRenderer implements II
 			}
 		}
 		GL11.glEnd();
+	}
+
+	public static double ringToBodyRatio(CelestialBody body) {
+		double radius = bodyR(body, false);
+		return ringR(body, radius) / (radius * CUBE_SCALE);
 	}
 
 	private void drawRings(Node node, Node root, float flicker, double holoY, Set<String> diskBodies) {
@@ -300,7 +316,7 @@ public class RenderSpaceTerminal extends TileEntitySpecialRenderer implements II
 		return 360D * ticks / period;
 	}
 
-	private ResourceLocation holoTexture(String id) {
+	public static ResourceLocation holoTexture(String id) {
 		ResourceLocation texture = HOLO_TEXTURES.get(id);
 		if(texture == null) {
 			texture = new ResourceLocation(RefStrings.MODID, "textures/models/machines/space_terminal_holo/" + id + ".png");

@@ -6,6 +6,7 @@ import com.hbm.blocks.BlockDummyable;
 import com.hbm.blocks.ModBlocks;
 import com.hbm.dim.CelestialBody;
 import com.hbm.items.ModItems;
+import com.hbm.items.machine.ItemDrive.EnumDriveType;
 import com.hbm.items.machine.PlanetaryData;
 import com.hbm.main.ResourceManager;
 import com.hbm.render.item.ItemRenderBase;
@@ -48,9 +49,14 @@ public class RenderIBMWorkstation extends TileEntitySpecialRenderer implements I
 				ResourceManager.ibm_workstation.renderPart("Disk" + i);
 			} else if(stack.getItem() == ModItems.drive) {
 				CelestialBody body = PlanetaryData.isPlanetFlash(stack) ? PlanetaryData.getBody(stack) : null;
-				if(body != null) GL11.glColor3f(body.color[0], body.color[1], body.color[2]);
+				if(body != null) {
+					GL11.glColor3f(body.color[0], body.color[1], body.color[2]);
+				} else {
+					float[] color = getFlashColor(stack);
+					GL11.glColor3f(color[0], color[1], color[2]);
+				}
 				ResourceManager.ibm_workstation.renderPart("Flash" + i);
-				if(body != null) GL11.glColor3f(1F, 1F, 1F);
+				GL11.glColor3f(1F, 1F, 1F);
 			}
 		}
 
@@ -85,6 +91,23 @@ public class RenderIBMWorkstation extends TileEntitySpecialRenderer implements I
 		}
 
 		GL11.glPopMatrix();
+	}
+
+	private static float[] getFlashColor(ItemStack stack) {
+		int meta = stack.getItemDamage();
+		if(meta < 0 || meta >= EnumDriveType.values().length) return flashTint(59F, 59F, 59F);
+
+		switch(EnumDriveType.values()[meta]) {
+		case FLASH_FLIGHTSIM: return flashTint(59F, 129F, 152F);
+		case FLASH_PARTICLESIM: return flashTint(118F, 64F, 93F);
+		case DISK_FLIGHTDATA:
+		case DISK_FLIGHTDATA_PROCESSED: return flashTint(0F, 118F, 118F);
+		default: return flashTint(59F, 59F, 59F);
+		}
+	}
+
+	private static float[] flashTint(float r, float g, float b) {
+		return new float[] { Math.min(1F, r / 220F), Math.min(1F, g / 222F), Math.min(1F, b / 226F) };
 	}
 
 	@Override

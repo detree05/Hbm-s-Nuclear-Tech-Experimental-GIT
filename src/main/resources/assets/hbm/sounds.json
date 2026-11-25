@@ -102,6 +102,8 @@
     "block.workstationHdd6": {"category": "block", "sounds": [{"name": "block/workstation/hdd6", "stream": false}]},
     "block.workstationHdd7": {"category": "block", "sounds": [{"name": "block/workstation/hdd7", "stream": false}]},
     "block.workstationRunning": {"category": "block", "sounds": [{"name": "block/workstation/running", "stream": true}]},
+    "block.dishControllerTriangulating": {"category": "block", "sounds": [{"name": "block/dish/controllerTriangulating", "stream": true}]},
+    "block.dishControllerServer": {"category": "block", "sounds": [{"name": "block/dish/controllerServer1", "stream": false}, {"name": "block/dish/controllerServer2", "stream": false}, {"name": "block/dish/controllerServer3", "stream": false}]},
 
     "door.TransitionSealOpen": {"category": "block", "sounds": [{"name": "block/door/transition_seal_open", "stream": true}]},
     "door.wghStart": {"category": "block", "sounds": [{"name": "block/door/wgh_start", "stream": true}]},
