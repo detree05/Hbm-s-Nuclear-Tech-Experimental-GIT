@@ -89,6 +89,8 @@ public class RenderCelestialSky extends IRenderHandler {
 	private static final double BLACK_HOLE_BASE_ELEVATION = Math.toRadians(10.8D);
 	// Fixed eye elevation for the distant Kerr disk, which has no local inclination
 	private static final float BLACK_HOLE_DISTANT_ELEVATION = (float) Math.toRadians(20.0D);
+	// Share of the black hole that a fully fogged sky hides (the sun flare loses the same 75% to thick air)
+	private static final float BLACK_HOLE_FOG_EXTINCTION = 0.75F;
 
 	private static final String[] GL_SKY_LIST = new String[] { "glSkyList", "field_72771_w", "G" };
 	private static final String[] GL_SKY_LIST2 = new String[] { "glSkyList2", "field_72781_x", "H" };
@@ -169,9 +171,9 @@ public class RenderCelestialSky extends IRenderHandler {
 		float planetB = skyB;
 
 		float fogIntensity = ModEventHandlerRenderer.lastFogDensity * 30.0F;
-		if(fogIntensity > 0.01F) {
+		float fogBlend = fogIntensity > 0.01F ? MathHelper.clamp_float(fogIntensity, 0.0F, 1.0F) : 0.0F;
+		if(fogBlend > 0.0F) {
 			Vec3 fogColor = world.getFogColor(partialTicks);
-			float fogBlend = MathHelper.clamp_float(fogIntensity, 0.0F, 1.0F);
 			planetR = (float) lerp(skyR, fogColor.xCoord, fogBlend);
 			planetG = (float) lerp(skyG, fogColor.yCoord, fogBlend);
 			planetB = (float) lerp(skyB, fogColor.zCoord, fogBlend);
@@ -218,6 +220,13 @@ public class RenderCelestialSky extends IRenderHandler {
 		float starBrightness = starVisibility * visibility;
 		float deepskyVisibility = (float) (skyLighting.getDeepskyVisibility() * visibility);
 
+		// A black hole star fades into the sky like the sun and the planets do: its disk light with
+		// the atmosphere like the sun's texture, its shadow and haze also with the daylight sky like a
+		// planet's disk; rain and fog take both
+		float fogFade = 1.0F - BLACK_HOLE_FOG_EXTINCTION * fogBlend;
+		float holeEmission = visibility * (1.0F - world.getRainStrength(partialTicks)) * fogFade;
+		float holeOcclusion = visibility * diskVisibility * fogFade;
+
 		renderSunset(partialTicks, world, mc, provider, solarAngle);
 		renderStars(partialTicks, world, mc, starBrightness, deepskyVisibility, solarAngle + siderealAngle, (float) body.axialTilt, sun);
 
@@ -239,7 +248,7 @@ public class RenderCelestialSky extends IRenderHandler {
 			double sunSize = frame.getSunSize() * SolarSystem.SUN_RENDER_SCALE;
 			double coronaSize = sunSize * (3 - MathHelper.clamp_float(pressure, 0.0F, 1.0F));
 
-			renderSun(partialTicks, world, mc, sun, provider, sunSize, coronaSize, visibility, pressure, 0.0D, 0.0D);
+			renderSun(partialTicks, world, mc, sun, provider, sunSize, coronaSize, visibility, holeEmission, holeOcclusion, pressure, 0.0D, 0.0D);
 
 			renderCelestials(world, mc, frame, partialTicks, planetTint, visibility, diskVisibility);
 
@@ -1047,7 +1056,8 @@ public class RenderCelestialSky extends IRenderHandler {
 					if(resolve > 0.0D) {
 						double drawSize = SolarSystem.SKY_DISTANCE * Math.tan(Math.toRadians(radiusDeg));
 						double shaderSize = drawSize * SolarSystem.SUN_RENDER_SCALE * BLACK_HOLE_SCALE;
-						renderBlackHole(world, mc, partialTicks, BLACK_HOLE_DISTANT_ELEVATION, 0.0F, (float) (resolve * starBrightness), shaderSize);
+						float fade = (float) (resolve * starBrightness);
+						renderBlackHole(world, mc, partialTicks, BLACK_HOLE_DISTANT_ELEVATION, 0.0F, fade, fade, shaderSize);
 					}
 
 					// Lockable once the disk is drawn, like any other body
@@ -1064,18 +1074,26 @@ public class RenderCelestialSky extends IRenderHandler {
 		GL11.glPopMatrix();
 	}
 
-	/** Draws the accretion disk shader on the local x/z plane at depth 100 with the given size. */
-	private void renderBlackHole(WorldClient world, Minecraft mc, float partialTicks, float viewElevation, float diskAzimuth, float fade, double shaderSize) {
+	/**
+	 * Draws the accretion disk shader on the local x/z plane at depth 100 with the given size.
+	 * emission scales the disk light, occlusion how much of the sky behind the hole and its haze is
+	 * hidden; equal values are a plain fade. Leaves the premultiplied blend function set.
+	 */
+	private void renderBlackHole(WorldClient world, Minecraft mc, float partialTicks, float viewElevation, float diskAzimuth, float emission, float occlusion, double shaderSize) {
+		if(emission <= 0.001F && occlusion <= 0.001F) return;
+
 		Tessellator tessellator = Tessellator.instance;
 
-		GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
+		// The shader outputs premultiplied colour so light and occlusion can fade separately
+		OpenGlHelper.glBlendFunc(GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
 		GL11.glEnable(GL11.GL_TEXTURE_2D);
 		GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
 
 		BLACK_HOLE_SHADER.use();
 		BLACK_HOLE_SHADER.setUniform1f("viewElevation", viewElevation);
 		BLACK_HOLE_SHADER.setUniform1f("diskAzimuth", diskAzimuth);
-		BLACK_HOLE_SHADER.setUniform1f("fade", fade);
+		BLACK_HOLE_SHADER.setUniform1f("emission", emission);
+		BLACK_HOLE_SHADER.setUniform1f("occlusion", occlusion);
 
 		mc.renderEngine.bindTexture(BLACK_HOLE_NOISE);
 		// The stretched disk noise shows texel edges under Minecraft's default nearest filtering
@@ -1099,7 +1117,7 @@ public class RenderCelestialSky extends IRenderHandler {
 		GL11.glPopMatrix();
 	}
 
-	protected void renderSun(float partialTicks, WorldClient world, Minecraft mc, CelestialBody sun, WorldProviderCelestial provider, double sunSize, double coronaSize, float visibility, float pressure, double sunInclination, double starAzimuth) {
+	protected void renderSun(float partialTicks, WorldClient world, Minecraft mc, CelestialBody sun, WorldProviderCelestial provider, double sunSize, double coronaSize, float visibility, float holeEmission, float holeOcclusion, float pressure, double sunInclination, double starAzimuth) {
 		Tessellator tessellator = Tessellator.instance;
 
 		// Kerr black holes use the accretion disk shader instead of a star texture
@@ -1107,7 +1125,7 @@ public class RenderCelestialSky extends IRenderHandler {
 			double incl = Math.toRadians(sunInclination);
 			float elevation = (float) (incl + BLACK_HOLE_BASE_ELEVATION * Math.cos(incl));
 
-			renderBlackHole(world, mc, partialTicks, elevation, (float) Math.toRadians(starAzimuth), 1.0F, sunSize * BLACK_HOLE_SCALE);
+			renderBlackHole(world, mc, partialTicks, elevation, (float) Math.toRadians(starAzimuth), holeEmission, holeOcclusion, sunSize * BLACK_HOLE_SCALE);
 
 			SkyTargets.report(SkyTargets.starId(sun), visibility);
 

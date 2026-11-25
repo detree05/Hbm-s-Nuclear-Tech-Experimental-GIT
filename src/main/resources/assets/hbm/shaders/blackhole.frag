@@ -3,7 +3,8 @@
 uniform float iTime;
 uniform float viewElevation;
 uniform float diskAzimuth;
-uniform float fade;
+uniform float emission;  // how much of the disk light reaches the viewer
+uniform float occlusion; // how much of the sky behind the hole and its haze may be hidden
 uniform sampler2D iChannel1;
 
 const float pi = 3.1415927;
@@ -120,5 +121,13 @@ void main() {
 	// Map the accumulated brightness to the KSS2 Kerr palette: blue saturates
 	// first, then green, then red, so highlights go pale ice-blue, never pure white
 	vec3 mapped = vec3(1.0) - exp(-max(col.b, 0.0) * 3.0 * vec3(0.13, 0.32, 1.0));
-	gl_FragColor = vec4(mapped, alpha * fade);
+
+	// The haze and the disk tips still have some coverage at the quad border: fade it out
+	// towards the inscribed circle so the quad never shows as a square
+	float edgeFade = 1.0 - smoothstep(0.6, 1.0, length(gl_TexCoord[0].xy * 2.0 - 1.0));
+	float coverage = clamp(alpha, 0.0, 1.0) * edgeFade;
+
+	// Premultiplied alpha (GL_ONE, GL_ONE_MINUS_SRC_ALPHA): with emission == occlusion this is
+	// the plain alpha blend of mapped by coverage; the atmosphere dims the two separately
+	gl_FragColor = vec4(mapped * (coverage * emission), coverage * occlusion);
 }

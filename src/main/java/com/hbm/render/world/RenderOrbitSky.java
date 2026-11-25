@@ -90,7 +90,7 @@ public class RenderOrbitSky extends RenderCelestialSky {
 			GL11.glPushMatrix();
 			{
 				GL11.glRotated(getSunInclination(frame), 0.0, 0.0, 1.0);
-				renderSun(partialTicks, world, mc, body.getStar(), null, sunSize, coronaSize, 1.0F, 0.0F, getSunInclination(frame), frame.getStarAzimuth());
+				renderSun(partialTicks, world, mc, body.getStar(), null, sunSize, coronaSize, 1.0F, 1.0F, 1.0F, 0.0F, getSunInclination(frame), frame.getStarAzimuth());
 			}
 			GL11.glPopMatrix();
 
