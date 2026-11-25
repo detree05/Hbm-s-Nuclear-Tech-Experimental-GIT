@@ -1086,6 +1086,17 @@ public class ModEventHandlerClient {
 		if(mc.theWorld == null || mc.thePlayer == null)
 			return;
 
+		if(event.phase == Phase.START && !mc.isGamePaused() && SpaceConfig.inOrbit(mc.theWorld)) {
+			for(Object o : mc.theWorld.loadedEntityList) {
+				if(o instanceof EntityItem) {
+					EntityItem item = (EntityItem) o;
+					item.motionX *= 0.9D;
+					item.motionY = 0.03999999910593033D; // when entity gravity is applied, this becomes exactly 0
+					item.motionZ *= 0.9D;
+				}
+			}
+		}
+
 		if(event.phase == Phase.START && event.side == Side.CLIENT) {
 
 			if(BlockAshes.ashes > 256) BlockAshes.ashes = 256;
@@ -1723,17 +1734,6 @@ public class ModEventHandlerClient {
 
 		if(event.phase == event.phase.END) {
 			ItemCustomLore.updateSystem();
-		}
-
-		if(event.phase == Phase.START && event.world.isRemote && SpaceConfig.inOrbit(event.world)) {
-			for(Object o : event.world.loadedEntityList) {
-				if(o instanceof EntityItem) {
-					EntityItem item = (EntityItem) o;
-					item.motionX *= 0.81D; // applies twice on server it seems? 0.9 * 0.9
-					item.motionY = 0.03999999910593033D;
-					item.motionZ *= 0.81D;
-				}
-			}
 		}
 	}
 
