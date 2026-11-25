@@ -552,6 +552,9 @@ commands.station.no_match=Станции с таким именем или ID н
 commands.station.invalid_body=Неизвестное небесное тело!
 commands.station.star_body=Станции не могут вращаться вокруг звезды!
 commands.station.not_on_station=Вы не находитесь на станции!
+commands.celestial.teleported=Телепортация на %s.
+commands.celestial.no_dimension=У тела %s нет измерения.
+commands.celestial.already_there=Вы уже находитесь на %s.
 commands.hbm.weather.unsupported=У этого небесного тела нет погодного цикла.
 
 container.ammoBag=Сумка для боеприпасов

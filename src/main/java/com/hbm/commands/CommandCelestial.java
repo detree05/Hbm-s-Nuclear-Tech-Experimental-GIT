@@ -10,6 +10,7 @@ import com.hbm.dim.CelestialBody;
 import com.hbm.dim.CelestialRegistry;
 import com.hbm.dim.CelestialState;
 import com.hbm.dim.OrbitalMechanics;
+import com.hbm.dim.orbit.OrbitTeleporter;
 import com.hbm.dim.trait.CBT_Atmosphere;
 import com.hbm.dim.trait.CBT_Impact;
 import com.hbm.dim.trait.CBT_Temperature;
@@ -22,10 +23,15 @@ import com.hbm.util.AstronomyUtil;
 import net.minecraft.command.CommandBase;
 import net.minecraft.command.CommandException;
 import net.minecraft.command.ICommandSender;
+import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.util.ChatComponentText;
-import net.minecraft.util.ChatStyle;
+import net.minecraft.util.ChatComponentTranslation;
 import net.minecraft.util.EnumChatFormatting;
+import net.minecraft.util.IChatComponent;
+import net.minecraft.util.MathHelper;
 import net.minecraft.world.World;
+import net.minecraft.world.WorldServer;
 
 public class CommandCelestial extends CommandBase {
 
@@ -36,7 +42,7 @@ public class CommandCelestial extends CommandBase {
 
 	@Override
 	public String getCommandUsage(ICommandSender sender) {
-		return "/ntmcelestial list | get <body> | atm <body> set|add <fluid> <atm> | atm <body> clear | temp <body> [set <celsius>|clear] | impact <body> [time] | reset <body>";
+		return "/ntmcelestial list | get <body> | tp <body> | atm <body> set|add <fluid> <atm> | atm <body> clear | temp <body> [set <celsius>|clear] | impact <body> [time] | reset <body>";
 	}
 
 	@Override
@@ -61,6 +67,12 @@ public class CommandCelestial extends CommandBase {
 				return;
 			}
 			get(sender, world, args[1]);
+		} else if(args[0].equals("tp")) {
+			if(args.length < 2) {
+				usage(sender);
+				return;
+			}
+			teleport(sender, args[1]);
 		} else if(args[0].equals("atm")) {
 			atmosphere(sender, world, args);
 		} else if(args[0].equals("temp")) {
@@ -98,6 +110,42 @@ public class CommandCelestial extends CommandBase {
 		for(CelestialBodyTrait trait : traits.values()) {
 			message(sender, describe(trait), EnumChatFormatting.GREEN);
 		}
+	}
+
+	private void teleport(ICommandSender sender, String bodyId) {
+		if(!(sender instanceof EntityPlayerMP)) {
+			message(sender, new ChatComponentTranslation("commands.satellite.should_be_run_as_player"), EnumChatFormatting.RED);
+			return;
+		}
+
+		CelestialBody body = body(sender, bodyId);
+		if(body == null) return;
+
+		if(body.dimensionId == CelestialBody.NO_DIMENSION) {
+			message(sender, new ChatComponentTranslation("commands.celestial.no_dimension", body.id), EnumChatFormatting.RED);
+			return;
+		}
+
+		EntityPlayerMP player = (EntityPlayerMP) sender;
+		if(player.dimension == body.dimensionId) {
+			message(sender, new ChatComponentTranslation("commands.celestial.already_there", body.id), EnumChatFormatting.RED);
+			return;
+		}
+
+		WorldServer targetWorld = MinecraftServer.getServer().worldServerForDimension(body.dimensionId);
+		if(targetWorld == null) {
+			message(sender, new ChatComponentTranslation("commands.celestial.no_dimension", body.id), EnumChatFormatting.RED);
+			return;
+		}
+
+		int x = MathHelper.floor_double(player.posX);
+		int z = MathHelper.floor_double(player.posZ);
+		int y = targetWorld.getTopSolidOrLiquidBlock(x, z);
+
+		player.mountEntity(null);
+		OrbitTeleporter.teleport(player, body.dimensionId, player.posX, y, player.posZ, false);
+
+		message(sender, new ChatComponentTranslation("commands.celestial.teleported", body.id), EnumChatFormatting.GREEN);
 	}
 
 	private void atmosphere(ICommandSender sender, World world, String[] args) {
@@ -290,7 +338,20 @@ public class CommandCelestial extends CommandBase {
 	}
 
 	private static void message(ICommandSender sender, String text, EnumChatFormatting color) {
-		sender.addChatMessage(new ChatComponentText(text).setChatStyle(new ChatStyle().setColor(color)));
+		message(sender, new ChatComponentText(text), color);
+	}
+
+	private static void message(ICommandSender sender, IChatComponent text, EnumChatFormatting color) {
+		text.getChatStyle().setColor(color);
+		sender.addChatMessage(text);
+	}
+
+	private static List<String> dimensionBodyIds() {
+		List<String> ids = new ArrayList<String>();
+		for(CelestialBody body : CelestialRegistry.all()) {
+			if(body.dimensionId != CelestialBody.NO_DIMENSION) ids.add(body.id);
+		}
+		return ids;
 	}
 
 	private static List<String> bodyIds() {
@@ -313,7 +374,11 @@ public class CommandCelestial extends CommandBase {
 	@Override
 	public List addTabCompletionOptions(ICommandSender sender, String[] args) {
 		if(args.length == 1) {
-			return getListOfStringsMatchingLastWord(args, "list", "get", "atm", "temp", "impact", "reset");
+			return getListOfStringsMatchingLastWord(args, "list", "get", "tp", "atm", "temp", "impact", "reset");
+		}
+
+		if(args[0].equals("tp") && args.length == 2) {
+			return getListOfStringsFromIterableMatchingLastWord(args, dimensionBodyIds());
 		}
 
 		if(args[0].equals("temp")) {
