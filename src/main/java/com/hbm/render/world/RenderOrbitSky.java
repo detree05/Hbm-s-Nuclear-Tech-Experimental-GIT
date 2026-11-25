@@ -216,6 +216,9 @@ public class RenderOrbitSky extends RenderCelestialSky {
 			GL11.glRotatef(ORBITAL_TILT, 1.0F, 0.0F, 0.0F);
 			GL11.glRotatef(-90.0F, 0.0F, 1.0F, 0.0F);
 			GL11.glRotatef(solarAngle * 360.0F, 1.0F, 0.0F, 0.0F);
+			// Hold the arrival sun on the tunnel axis as a whole-sky roll, so the planets and
+			// their lit limbs keep their real positions relative to it
+			GL11.glRotated(frame.getArrivalHoldRoll(), 0.0, 0.0, 1.0);
 
 			OpenGlHelper.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ONE, GL11.GL_ZERO);
 
@@ -633,6 +636,9 @@ public class RenderOrbitSky extends RenderCelestialSky {
 		float glowAlpha = alpha * (float)(1.0D - 0.45D * ftl);
 
 		double azimuth = getStarAzimuth(world, partialTicks, destination);
+		double inclination = getStarInclination(world, partialTicks, destination);
+		double incl = Math.toRadians(inclination);
+		float viewElevation = (float)(incl + BLACK_HOLE_BASE_ELEVATION * Math.cos(incl));
 
 		Tessellator tessellator = Tessellator.instance;
 
@@ -657,7 +663,7 @@ public class RenderOrbitSky extends RenderCelestialSky {
 			GL11.glRotatef(270.0F, 1.0F, 0.0F, 0.0F);
 			GL11.glScaled(STAR_DISTANCE / SolarSystem.SKY_DISTANCE, STAR_DISTANCE / SolarSystem.SKY_DISTANCE, STAR_DISTANCE / SolarSystem.SKY_DISTANCE);
 
-			renderBlackHole(world, mc, partialTicks, (float) BLACK_HOLE_BASE_ELEVATION, (float) Math.toRadians(azimuth), alpha, alpha, holeSize);
+			renderBlackHole(world, mc, partialTicks, viewElevation, (float) Math.toRadians(azimuth), alpha, alpha, holeSize);
 		}
 		GL11.glPopMatrix();
 
@@ -671,6 +677,13 @@ public class RenderOrbitSky extends RenderCelestialSky {
 		OrbitalMechanics.AstroPosition observer = new OrbitalMechanics.AstroPosition();
 		OrbitalMechanics.calculateMetricsFromSatellite(world, partialTicks, body, OrbitalMechanics.getOrbitalAltitude(body), destinationMetrics, observer);
 		return Math.toDegrees(Math.atan2(-observer.y, -observer.x));
+	}
+
+	// The sun inclination the orbit sky will show on the first arrival frame, computed for the destination
+	private static double getStarInclination(WorldClient world, float partialTicks, CelestialBody body) {
+		OrbitalMechanics.AstroPosition observer = new OrbitalMechanics.AstroPosition();
+		OrbitalMechanics.calculateMetricsFromSatellite(world, partialTicks, body, OrbitalMechanics.getOrbitalAltitude(body), destinationMetrics, observer);
+		return OrbitalMechanics.getApparentInclinationDegrees(observer, new OrbitalMechanics.AstroPosition());
 	}
 
 	// getUnscaledProgress restarts on every state, so stitch the legs into one 0-1 run

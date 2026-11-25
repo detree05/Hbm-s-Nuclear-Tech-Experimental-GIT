@@ -44,6 +44,7 @@ public final class SkyFrameState {
 	private float travelSolarAngle;
 	private CelestialBody lastBody; // orbit only: the body a station left, remembered through ARRIVING
 	private double sunInclination;
+	private double arrivalHoldRoll; // orbit only: whole-sky roll holding the arrival sun on the tunnel axis
 	private double starAzimuth;
 	private double sunSize;
 	private double starDistanceKm;
@@ -71,6 +72,7 @@ public final class SkyFrameState {
 		this.valid = true;
 		this.sunInclination = 0;
 		this.starAzimuth = 0;
+		this.arrivalHoldRoll = 0;
 
 		if(world.provider instanceof WorldProviderOrbit) {
 			updateOrbit(world, partialTicks);
@@ -182,7 +184,7 @@ public final class SkyFrameState {
 			swing = swing * swing * (3.0D - 2.0D * swing);
 
 			// +X on the tunnel axis is 90 degrees in this function's -180..180 space
-			sunInclination *= swing;
+			arrivalHoldRoll = -sunInclination * (1.0D - swing);
 			return ((float)clerp(swing, 90.0D, orbitAngle) + 180.0F) / 360.0F;
 		}
 
@@ -229,6 +231,14 @@ public final class SkyFrameState {
 	/** Orbit only: apparent inclination of the star (at the origin) as seen from the station. */
 	public double getSunInclination() {
 		return sunInclination;
+	}
+
+	/**
+	 * Orbit only: whole-sky Z roll that keeps the arrival sun on the tunnel axis without moving it
+	 * relative to the planets. Zero outside a cross-system arrival.
+	 */
+	public double getArrivalHoldRoll() {
+		return arrivalHoldRoll;
 	}
 
 	/** Orbit only: sky rotation of the star field, in turns, independent of the star's azimuth flip. */
