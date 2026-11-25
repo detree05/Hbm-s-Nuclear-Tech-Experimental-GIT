@@ -14,7 +14,6 @@ import com.hbm.dim.orbit.OrbitalStationSavedData;
 
 import net.minecraft.command.CommandBase;
 import net.minecraft.command.ICommandSender;
-import net.minecraft.command.WrongUsageException;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.server.MinecraftServer;
@@ -35,16 +34,19 @@ public class CommandStations extends CommandBase {
 
 	@Override
 	public String getCommandUsage(ICommandSender sender) {
-		return String.format(Locale.US,
-			"%s/%s create [bodyId] [name] %s- Creates a station around a body (default: current body) and teleports you to it.\n" +
-			"%s/%s tp <id|name> %s- Teleport to a station.\n" +
-			"%s/%s list %s- Lists all active stations.\n" +
-			"%s/%s leave %s- Leave the station for the body it orbits.",
-			EnumChatFormatting.GREEN, getCommandName(), EnumChatFormatting.LIGHT_PURPLE,
-			EnumChatFormatting.GREEN, getCommandName(), EnumChatFormatting.LIGHT_PURPLE,
-			EnumChatFormatting.GREEN, getCommandName(), EnumChatFormatting.LIGHT_PURPLE,
-			EnumChatFormatting.GREEN, getCommandName(), EnumChatFormatting.LIGHT_PURPLE
-		);
+		return "/" + getCommandName() + " <create|tp|list|leave>";
+	}
+
+	private void showUsage(ICommandSender sender) {
+		sendUsageLine(sender, "create [bodyId] [name]", "Creates a station around a body (default: current body) and teleports you to it.");
+		sendUsageLine(sender, "tp <id|name>", "Teleport to a station.");
+		sendUsageLine(sender, "list", "Lists all active stations.");
+		sendUsageLine(sender, "leave", "Leave the station for the body it orbits.");
+	}
+
+	private void sendUsageLine(ICommandSender sender, String usage, String description) {
+		ChatComponentText message = new ChatComponentText(EnumChatFormatting.GREEN + "/" + getCommandName() + " " + usage + " " + EnumChatFormatting.LIGHT_PURPLE + "- " + description);
+		sender.addChatMessage(message);
 	}
 
 	@Override
@@ -58,7 +60,8 @@ public class CommandStations extends CommandBase {
 			showMessage(sender, "commands.satellite.should_be_run_as_player", true);
 			return;
 		} else if(args.length == 0) {
-			throw new WrongUsageException(getCommandUsage(sender), new Object[0]);
+			showUsage(sender);
+			return;
 		}
 
 		EntityPlayerMP player = getCommandSenderAsPlayer(sender);
@@ -166,7 +169,8 @@ public class CommandStations extends CommandBase {
 			break;
 		}
 		default:
-			throw new WrongUsageException(getCommandUsage(sender), new Object[0]);
+			showUsage(sender);
+			return;
 		}
 	}
 

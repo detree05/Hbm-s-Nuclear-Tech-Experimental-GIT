@@ -16,7 +16,6 @@ import net.minecraft.util.EnumChatFormatting;
 
 import java.util.Collections;
 import java.util.List;
-import java.util.Locale;
 import java.util.stream.Collectors;
 
 public class CommandSatellites extends CommandBase {
@@ -27,13 +26,27 @@ public class CommandSatellites extends CommandBase {
 
 	@Override
 	public String getCommandUsage(ICommandSender iCommandSender) {
-		return String.format(Locale.US, "%s/%s orbit %s- Launch the held satellite.\n" + "%s/%s descend <frequency> %s- Deletes satellite by frequency.\n" + "%s/%s list %s- Lists all active satellites.", EnumChatFormatting.GREEN, getCommandName(), EnumChatFormatting.LIGHT_PURPLE, EnumChatFormatting.GREEN, getCommandName(), EnumChatFormatting.LIGHT_PURPLE, EnumChatFormatting.GREEN, getCommandName(), EnumChatFormatting.LIGHT_PURPLE);
+		return "/" + getCommandName() + " <orbit|descend|list>";
+	}
+
+	private void showUsage(ICommandSender sender) {
+		sendUsageLine(sender, "orbit", "Launch the held satellite.");
+		sendUsageLine(sender, "descend <frequency>", "Deletes satellite by frequency.");
+		sendUsageLine(sender, "list", "Lists all active satellites.");
+	}
+
+	private void sendUsageLine(ICommandSender sender, String usage, String description) {
+		sender.addChatMessage(new ChatComponentText(EnumChatFormatting.GREEN + "/" + getCommandName() + " " + usage + " " + EnumChatFormatting.LIGHT_PURPLE + "- " + description));
 	}
 
 	@Override
 	public void processCommand(ICommandSender sender, String[] args) {
 		if(!(sender instanceof EntityPlayer)) {
 			sender.addChatMessage(new ChatComponentTranslation("commands.satellite.should_be_run_as_player").setChatStyle(new ChatStyle().setColor(EnumChatFormatting.RED)));
+			return;
+		}
+		if(args.length == 0) {
+			showUsage(sender);
 			return;
 		}
 		switch(args[0]) {
@@ -83,7 +96,9 @@ public class CommandSatellites extends CommandBase {
 				});
 			}
 			break;
-
+		default:
+			showUsage(sender);
+			break;
 		}
 	}
 
