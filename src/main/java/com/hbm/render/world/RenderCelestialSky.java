@@ -86,9 +86,7 @@ public class RenderCelestialSky extends IRenderHandler {
 	private static final ResourceLocation BLACK_HOLE_NOISE = new ResourceLocation(RefStrings.MODID, "shaders/iChannel1.png");
 	protected static final double BLACK_HOLE_SCALE = 2.0D; // the shader draws the hole small inside its quad
 	// Eye elevation above the disk at zero inclination; keeps the coplanar look, turns face-on at +-90
-	protected static final double BLACK_HOLE_BASE_ELEVATION = Math.toRadians(10.8D);
-	// Fixed eye elevation for the distant Kerr disk, which has no local inclination
-	private static final float BLACK_HOLE_DISTANT_ELEVATION = (float) Math.toRadians(20.0D);
+	private static final double BLACK_HOLE_BASE_ELEVATION = Math.toRadians(10.8D);
 	// Share of the black hole that a fully fogged sky hides (the sun flare loses the same 75% to thick air)
 	private static final float BLACK_HOLE_FOG_EXTINCTION = 0.75F;
 
@@ -651,8 +649,14 @@ public class RenderCelestialSky extends IRenderHandler {
 		return 0.3D * Math.sqrt(Math.pow(3.0D, -mPrime));
 	}
 
-	private static double lerp(double from, double to, double t) {
+	protected static double lerp(double from, double to, double t) {
 		return from + (to - from) * t;
+	}
+
+	// The eye elevation the black hole disk is viewed from at the given sun inclination
+	protected static float getBlackHoleElevation(double sunInclination) {
+		double incl = Math.toRadians(sunInclination);
+		return (float) (incl + BLACK_HOLE_BASE_ELEVATION * Math.cos(incl));
 	}
 
 	private static double getAltitude(double axialTilt, double solarAngle, AstroMetric metric) {
@@ -1033,8 +1037,7 @@ public class RenderCelestialSky extends IRenderHandler {
 			StarFieldRenderer.render(starBrightness, deepskyVisibility);
 			MeteorRenderer.render(starBrightness, world, partialTicks);
 
-			// The other star system is drawn like a distant body: a point until the view
-			// resolves it, then its real accretion disk
+			// The other star system is drawn as a tinted, star-like point
 			SolarSystem.DistantStar distantStar = SolarSystem.getDistantStar(star);
 			if(distantStar != null) {
 				GL11.glPushMatrix();
@@ -1044,26 +1047,7 @@ public class RenderCelestialSky extends IRenderHandler {
 
 					double scale = SkyView.getScale();
 					double gain = SkyView.getMagnitudeGain();
-					double radiusDeg = Math.toDegrees(Math.atan(distantStar.body.radiusKm / SolarSystem.INTERSTELLAR_DISTANCE_KM));
-					double floor = POINT_RADIUS_DEG * scale;
-					// Only a black hole resolves into its disk; any other distant star stays a point
-					double resolve = distantStar.body.blackHole ? MathHelper.clamp_double((radiusDeg / floor - 0.5D) / 0.5D, 0.0D, 1.0D) : 0.0D;
-
-					if(resolve < 1.0D) {
-						StarFieldRenderer.renderTintedPoint(distantStar.magnitude - gain, distantStar.color[0], distantStar.color[1], distantStar.color[2], (float) ((1.0D - resolve) * starBrightness), scale);
-					}
-
-					if(resolve > 0.0D) {
-						double drawSize = SolarSystem.SKY_DISTANCE * Math.tan(Math.toRadians(radiusDeg));
-						double shaderSize = drawSize * SolarSystem.SUN_RENDER_SCALE * BLACK_HOLE_SCALE;
-						float fade = (float) (resolve * starBrightness);
-						renderBlackHole(world, mc, partialTicks, BLACK_HOLE_DISTANT_ELEVATION, 0.0F, fade, fade, shaderSize);
-					}
-
-					// Lockable once the disk is drawn, like any other body
-					if(resolve > 0.0D) {
-						SkyTargets.report(SkyTargets.starId(distantStar.body), starBrightness);
-					}
+					StarFieldRenderer.renderTintedPoint(distantStar.magnitude - gain, distantStar.color[0], distantStar.color[1], distantStar.color[2], starBrightness, scale);
 
 					// Restore the blend function the rest of the star frame expects
 					OpenGlHelper.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
@@ -1122,8 +1106,7 @@ public class RenderCelestialSky extends IRenderHandler {
 
 		// Kerr black holes use the accretion disk shader instead of a star texture
 		if(sun.blackHole) {
-			double incl = Math.toRadians(sunInclination);
-			float elevation = (float) (incl + BLACK_HOLE_BASE_ELEVATION * Math.cos(incl));
+			float elevation = getBlackHoleElevation(sunInclination);
 
 			renderBlackHole(world, mc, partialTicks, elevation, (float) Math.toRadians(starAzimuth), holeEmission, holeOcclusion, sunSize * BLACK_HOLE_SCALE);
 

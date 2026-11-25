@@ -1322,7 +1322,7 @@ public class ModEventHandlerClient {
 	private static void startFtlLoop(Minecraft mc) {
 		stopFtlLoop(mc);
 
-		ftlLoop = new SoundLoopFTL(new ResourceLocation("hbm:misc.ftlLoop"), 1.0F);
+		ftlLoop = new SoundLoopFTL(new ResourceLocation("hbm:misc.ftlLoop"));
 		mc.getSoundHandler().playSound(ftlLoop);
 	}
 
@@ -1330,7 +1330,6 @@ public class ModEventHandlerClient {
 		ftlLoopDelay = 0;
 
 		if(ftlLoop != null) {
-			ftlLoop.stop();
 			mc.getSoundHandler().stopSound(ftlLoop);
 			ftlLoop = null;
 		}
@@ -1384,12 +1383,12 @@ public class ModEventHandlerClient {
 				// the tear starts closing the moment we drop out, so the loop ends here
 				if(lastWarping && !warping) {
 					stopFtlLoop(mc);
-					if(!ftlStopPlayed) playFtlStop(mc); // jump too short for the lead to have fired
+					if(!ftlStopPlayed) playFtlStop(mc); // covers client/server timer drift, so the stop never gets skipped
 				}
 
 				lastWarping = warping;
 			} else {
-				if(lastWarping || ftlLoop != null || ftlLoopDelay > 0) stopFtlLoop(mc);
+				stopFtlLoop(mc);
 				lastWarping = false;
 			}
 		}

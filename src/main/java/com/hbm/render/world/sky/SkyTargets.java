@@ -6,10 +6,8 @@ import java.util.List;
 import java.util.Map;
 
 import com.hbm.dim.CelestialBody;
-import com.hbm.dim.OrbitalMechanics;
 import com.hbm.dim.OrbitalMechanics.AstroMetric;
 import com.hbm.dim.SkyFrameState;
-import com.hbm.dim.SolarSystem;
 import com.hbm.dim.WorldProviderCelestial;
 import com.hbm.dim.trait.CBT_Atmosphere;
 import com.hbm.saveddata.SatelliteSavedData;
@@ -102,19 +100,6 @@ public final class SkyTargets {
 			rotateX(direction, body.axialTilt);
 
 			addTarget(targets, starId(star), direction);
-		}
-
-		// The other star system is reported like a distant body in the star sphere
-		SolarSystem.DistantStar distantStar = SolarSystem.getDistantStar(star);
-		if(distantStar != null) {
-			double[] direction = { 0.0D, 1.0D, 0.0D };
-			rotateZ(direction, distantStar.roll);
-			rotateX(direction, distantStar.pitch);
-			rotateX(direction, (frame.getSolarAngle() + OrbitalMechanics.calculateSiderealAngle(world, partialTicks, body)) * 360.0D);
-			rotateY(direction, -90.0D);
-			rotateX(direction, body.axialTilt);
-
-			addTarget(targets, starId(distantStar.body), direction);
 		}
 
 		double gain = SkyView.getMagnitudeGain();

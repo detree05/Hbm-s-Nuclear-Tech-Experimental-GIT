@@ -7,6 +7,7 @@ import com.hbm.dim.orbit.OrbitalStation;
 import com.hbm.dim.orbit.OrbitalStation.StationState;
 import com.hbm.dim.orbit.WorldProviderOrbit;
 import com.hbm.dim.trait.CBT_Atmosphere;
+import com.hbm.lib.Library;
 
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
@@ -146,14 +147,9 @@ public final class SkyFrameState {
 		}
 
 		solarAngle = 0.5F - (angle / 360.0F);
-		eclipseAmount = OrbitalMechanics.getEclipseFactor(metrics, sunSize, SolarSystem.MAX_APPARENT_SIZE_ORBIT);
-
-		if(station.state == StationState.FTL) {
-			eclipseAmount = 1;
-		} else if(station.isWarping()) {
-			double warp = station.getUnscaledProgress(partialTicks);
-			eclipseAmount = eclipseAmount + (1 - eclipseAmount) * warp;
-		}
+		eclipseAmount = station.state == StationState.FTL
+			? 1
+			: station.getWarpEclipseAmount(OrbitalMechanics.getEclipseFactor(metrics, sunSize, SolarSystem.MAX_APPARENT_SIZE_ORBIT), partialTicks);
 
 		body = station.state != StationState.ORBIT && progress > 0.5 ? station.target : orbiting;
 		travelSolarAngle = calculateTravelAngle(station, partialTicks);
@@ -162,13 +158,13 @@ public final class SkyFrameState {
 	// All angles within are normalized to -180/180. While leaving or arriving the sun swings between
 	// its orbital position and the direction of travel, during the transfer it points along the route.
 	private float calculateTravelAngle(OrbitalStation station, float partialTicks) {
-		if(station.state == StationState.ORBIT) return solarAngle;
-
 		if(station.state != StationState.ARRIVING) lastBody = station.orbiting;
+
+		if(station.state == StationState.ORBIT) return solarAngle;
 
 		// A jump between star systems never swings the sun towards the route, there is no shared orbiter to draw it from
 		CelestialBody from = station.state == StationState.ARRIVING ? lastBody : station.orbiting;
-		if(from == null || station.target == null) {
+		if(from == null) {
 			return solarAngle;
 		}
 
@@ -180,8 +176,7 @@ public final class SkyFrameState {
 
 			// Hold on the tunnel axis while the tear closes, then smoothstep to the normal orbit view
 			double progress = station.getUnscaledProgress(partialTicks);
-			double swing = MathHelper.clamp_double((progress - 0.3D) / 0.7D, 0.0D, 1.0D);
-			swing = swing * swing * (3.0D - 2.0D * swing);
+			double swing = Library.smoothstep(progress, 0.3D, 1.0D);
 
 			// +X on the tunnel axis is 90 degrees in this function's -180..180 space
 			arrivalHoldRoll = -sunInclination * (1.0D - swing);
@@ -209,6 +204,14 @@ public final class SkyFrameState {
 
 	public CelestialBody getBody() {
 		return body;
+	}
+
+	/**
+	 * Orbit only: the current or last orbited body, refreshed every frame except during ARRIVING,
+	 * where it holds the body the jump left; null if joined mid-arrival.
+	 */
+	public CelestialBody getLastBody() {
+		return lastBody;
 	}
 
 	/** Read-only, far-to-near metrics for the current observer body. */

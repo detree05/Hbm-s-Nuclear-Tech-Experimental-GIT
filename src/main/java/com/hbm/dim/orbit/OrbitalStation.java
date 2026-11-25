@@ -311,7 +311,7 @@ public class OrbitalStation {
 
 	// the wipe plays during the leave burn, not the jump
 	public boolean isWarpingIn() {
-		return state == StationState.LEAVING && orbiting != null && target != null && orbiting.getStar() != target.getStar();
+		return state == StationState.LEAVING && orbiting.getStar() != target.getStar();
 	}
 
 	public boolean isWarping() {
@@ -340,9 +340,20 @@ public class OrbitalStation {
 		return distanceKm;
 	}
 
+	/** Blends the eclipse factor towards full darkening while the warp is active. */
+	public double getWarpEclipseAmount(double eclipse, float partialTicks) {
+		if(!isWarping()) return eclipse;
+		double warp = getUnscaledProgress(partialTicks);
+		return eclipse + (1 - eclipse) * warp;
+	}
+
 	public double getEclipseAmount(World world) {
 		if(eclipseAmount > -1) return eclipseAmount;
 		if(world == null || orbiting == null || target == null) return 0;
+		if(state == StationState.FTL) {
+			eclipseAmount = 1;
+			return eclipseAmount;
+		}
 
 		double progress = getTransferProgress(0);
 
@@ -360,14 +371,7 @@ public class OrbitalStation {
 
 		double sunSize = OrbitalMechanics.calculateSunSize(orbiting, observer.length());
 
-		eclipseAmount = OrbitalMechanics.getEclipseFactor(metrics, sunSize, SolarSystem.MAX_APPARENT_SIZE_ORBIT);
-
-		if(state == StationState.FTL) {
-			eclipseAmount = 1;
-		} else if(isWarping()) {
-			double warp = getUnscaledProgress(0);
-			eclipseAmount = eclipseAmount + (1 - eclipseAmount) * warp;
-		}
+		eclipseAmount = getWarpEclipseAmount(OrbitalMechanics.getEclipseFactor(metrics, sunSize, SolarSystem.MAX_APPARENT_SIZE_ORBIT), 0);
 
 		return eclipseAmount;
 	}

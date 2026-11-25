@@ -14,7 +14,7 @@ public class RenderUtil {
 		buffer = GLAllocation.createDirectByteBuffer(8 * 4).asDoubleBuffer(); // four doubles
 	}
 
-	public static void pushClip(double x, double y, double z, double distance) {
+	public static void setClip(double x, double y, double z, double distance) {
 		buffer.put(new double[] { x, y, z, distance });
 		buffer.rewind();
 
@@ -22,7 +22,7 @@ public class RenderUtil {
 		GL11.glClipPlane(GL11.GL_CLIP_PLANE0, buffer);
 	}
 
-	public static void popClip() {
+	public static void clearClip() {
 		GL11.glDisable(GL11.GL_CLIP_PLANE0);
 	}
 

@@ -46,17 +46,18 @@ public class RenderOrbitSky extends RenderCelestialSky {
 	// Fraction of the real destination size the tunnel hole ends the FTL leg at
 	private static final double DESTINATION_HOLE_END_SCALE = 0.1D;
 
-	private static CelestialBody lastBody;
-
-	public static final ResourceLocation starfield = new ResourceLocation(RefStrings.MODID, "textures/misc/space/starfield.png");
-	public static final ResourceLocation ittyfield = new ResourceLocation(RefStrings.MODID, "textures/misc/space/ittyfield.png");
-	public static final ResourceLocation flare = new ResourceLocation(RefStrings.MODID, "textures/misc/space/flare.png");
-	public static final ResourceLocation star = new ResourceLocation(RefStrings.MODID, "textures/misc/space/star.png");
+	private static final ResourceLocation starfield = new ResourceLocation(RefStrings.MODID, "textures/misc/space/starfield.png");
+	private static final ResourceLocation ittyfield = new ResourceLocation(RefStrings.MODID, "textures/misc/space/ittyfield.png");
+	private static final ResourceLocation flare = new ResourceLocation(RefStrings.MODID, "textures/misc/space/flare.png");
+	private static final ResourceLocation star = new ResourceLocation(RefStrings.MODID, "textures/misc/space/star.png");
 	private static final ResourceLocation nightTexture = new ResourceLocation(RefStrings.MODID, "textures/misc/space/night.png");
 
-	// Must fade to zero alpha before the edge or the quad shows. Not parallel to the palette.
-	public static final ResourceLocation[] nebulae = new ResourceLocation[] {
+	// Each must fade to zero alpha before the edge or the quad shows. Not parallel to the palette.
+	private static final ResourceLocation[] nebulae = new ResourceLocation[] {
 		new ResourceLocation(RefStrings.MODID, "textures/misc/space/nebula.png"),
+		new ResourceLocation(RefStrings.MODID, "textures/misc/space/nebula2.png"),
+		new ResourceLocation(RefStrings.MODID, "textures/misc/space/nebula3.png"),
+		new ResourceLocation(RefStrings.MODID, "textures/misc/space/nebula4.png"),
 	};
 
 	// A white texture takes its colour from here; tint a pre-coloured one with white instead.
@@ -138,8 +139,8 @@ public class RenderOrbitSky extends RenderCelestialSky {
 
 		OpenGlHelper.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
 
-		// Keep the body we left around through ARRIVING, so the tear can close onto the new system
-		if(station.state != StationState.ARRIVING) lastBody = station.orbiting;
+		// The body we left, kept through ARRIVING so the tear can close onto the new system
+		CelestialBody lastBody = frame.getLastBody();
 
 		if(station.state == StationState.FTL) {
 			renderStarfield(partialTicks, world, mc);
@@ -157,7 +158,7 @@ public class RenderOrbitSky extends RenderCelestialSky {
 				double slicePosition = closing * 400 - 200;
 				// The stretched orbit view cannot show the sun on the tunnel axis, so draw it
 				// after the tunnel at the size the destination hole ends the jump with
-				double sunScale = lerp(Library.smoothstep(closing, 0.0D, 1.0D), DESTINATION_HOLE_END_SCALE, 1.0D);
+				double sunScale = lerp(DESTINATION_HOLE_END_SCALE, 1.0D, Library.smoothstep(closing, 0.0D, 1.0D));
 				renderSliced(partialTicks, world, mc, -1, -slicePosition, 1 - closing, false, sunScale);
 			}
 		} else {
@@ -193,14 +194,6 @@ public class RenderOrbitSky extends RenderCelestialSky {
 		if(drawBodies) {
 			renderOrbitBodies(partialTicks, world, mc, frame, true, true, 1.0D);
 		}
-
-		GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
-		GL11.glDisable(GL11.GL_BLEND);
-		GL11.glEnable(GL11.GL_ALPHA_TEST);
-		GL11.glEnable(GL11.GL_FOG);
-
-		GL11.glEnable(GL11.GL_TEXTURE_2D);
-		GL11.glDepthMask(true);
 	}
 
 	// Draws the frame's sun and/or celestial bodies with renderOrbit's transform. Shared so the
@@ -257,11 +250,11 @@ public class RenderOrbitSky extends RenderCelestialSky {
 		}
 		GL11.glPopMatrix();
 
-		RenderUtil.pushClip(normal, 0, 0, slicePosition);
+		RenderUtil.setClip(normal, 0, 0, slicePosition);
 
 		renderStarfield(partialTicks, world, mc);
 
-		RenderUtil.popClip();
+		RenderUtil.clearClip();
 
 		// The tear closing onto the destination: the sun sits on +X past the sky far plane when
 		// stretched, so draw it plainly on top of the finished tunnel at the hole's end size
@@ -272,21 +265,15 @@ public class RenderOrbitSky extends RenderCelestialSky {
 
 			// The planets belong on the orbit side of the tear only, so the destination sun stays
 			// visible through the tunnel half that is not drawn
-			RenderUtil.pushClip(-normal, 0, 0, -slicePosition);
-			renderOrbitBodies(partialTicks, world, mc, frame, false, true, separateSunScale);
-			RenderUtil.popClip();
+			RenderUtil.setClip(-normal, 0, 0, -slicePosition);
+			renderOrbitBodies(partialTicks, world, mc, frame, false, true, 1.0D);
+			RenderUtil.clearClip();
 		}
 	}
 
 	private void renderStarfield(float partialTicks, WorldClient world, Minecraft mc) {
 		GL11.glPushMatrix();
 		{
-			// renderOrbit hands these back on and renderSliced runs it first; leave them
-			// and the spindle occludes the skybox everywhere but straight down the axis
-			GL11.glDepthMask(false);
-			GL11.glDisable(GL11.GL_ALPHA_TEST);
-			GL11.glDisable(GL11.GL_FOG);
-
 			GL11.glColor3f(0, 0, 0);
 			GL11.glDisable(GL11.GL_TEXTURE_2D);
 			GL11.glDisable(GL11.GL_BLEND);
@@ -428,7 +415,7 @@ public class RenderOrbitSky extends RenderCelestialSky {
 					GL11.glTranslated(x, oy, oz);
 					faceCamera(x, oy, oz);
 
-					renderFacingQuad(tessellator, s);
+					renderFacingQuad(tessellator, 0.0D, s);
 				}
 				GL11.glPopMatrix();
 			}
@@ -455,13 +442,14 @@ public class RenderOrbitSky extends RenderCelestialSky {
 		GL11.glRotated(Math.toDegrees(Math.acos(cos)), 0.0D, axisY, axisZ);
 	}
 
-	// Lies in the local YZ plane, so it faces down -X until faceCamera turns it
-	private void renderFacingQuad(Tessellator tessellator, double size) {
+	// Lies in the local YZ plane, so it faces down -X until faceCamera turns it; also used for
+	// un-turned billboards at an x offset, such as the destination star
+	private void renderFacingQuad(Tessellator tessellator, double x, double size) {
 		tessellator.startDrawingQuads();
-		tessellator.addVertexWithUV(0, -size, -size, 0.0D, 0.0D);
-		tessellator.addVertexWithUV(0, -size, size, 1.0D, 0.0D);
-		tessellator.addVertexWithUV(0, size, size, 1.0D, 1.0D);
-		tessellator.addVertexWithUV(0, size, -size, 0.0D, 1.0D);
+		tessellator.addVertexWithUV(x, -size, -size, 0.0D, 0.0D);
+		tessellator.addVertexWithUV(x, -size, size, 1.0D, 0.0D);
+		tessellator.addVertexWithUV(x, size, size, 1.0D, 1.0D);
+		tessellator.addVertexWithUV(x, size, -size, 0.0D, 1.0D);
 		tessellator.draw();
 	}
 
@@ -502,7 +490,7 @@ public class RenderOrbitSky extends RenderCelestialSky {
 
 				float[] primary = NEBULA_PALETTE[pick(seed, 4, NEBULA_PALETTE.length)];
 				GL11.glColor4f(primary[0], primary[1], primary[2], alpha);
-				renderFacingQuad(tessellator, NEBULA_SIZE);
+				renderFacingQuad(tessellator, 0.0D, NEBULA_SIZE);
 
 				if(hash01(seed, 5) < NEBULA_TWOTONE) {
 					float[] secondary = NEBULA_PALETTE[pick(seed, 6, NEBULA_PALETTE.length)];
@@ -512,7 +500,7 @@ public class RenderOrbitSky extends RenderCelestialSky {
 					GL11.glRotated(hash01(seed, 9) * 360.0D, 1.0D, 0.0D, 0.0D);
 
 					GL11.glColor4f(secondary[0], secondary[1], secondary[2], alpha * 0.8F);
-					renderFacingQuad(tessellator, NEBULA_SIZE * 0.8D);
+					renderFacingQuad(tessellator, 0.0D, NEBULA_SIZE * 0.8D);
 				}
 			}
 			GL11.glPopMatrix();
@@ -560,7 +548,7 @@ public class RenderOrbitSky extends RenderCelestialSky {
 	}
 
 	// is just drawing a big cube with UVs prepared to draw a gradient
-	protected void renderSkyboxSide(Tessellator tessellator, int side) {
+	private void renderSkyboxSide(Tessellator tessellator, int side) {
 		double u = side % 3 / 3.0D;
 		double v = side / 3 / 2.0D;
 		tessellator.startDrawingQuads();
@@ -573,16 +561,11 @@ public class RenderOrbitSky extends RenderCelestialSky {
 
 	private void renderDestinationStar(float partialTicks, WorldClient world, Minecraft mc) {
 		OrbitalStation station = OrbitalStation.clientStation;
-		if(station == null || station.state == StationState.ARRIVING) return; // on arrival the real destination shows through the closing tear
+		if(station.state == StationState.ARRIVING) return; // on arrival the real destination shows through the closing tear
 
-		CelestialBody destination = station.target != null ? station.target : station.orbiting;
-		if(destination == null) return;
-
+		CelestialBody destination = station.target;
 		CelestialBody destinationStar = destination.getStar();
-		if(destinationStar == null) return;
-
 		float[] color = destinationStar.color;
-		if(color.length < 3) return;
 
 		if(destinationStar.blackHole) {
 			renderDestinationBlackHole(partialTicks, world, mc, station, destination);
@@ -593,12 +576,10 @@ public class RenderOrbitSky extends RenderCelestialSky {
 
 		double progress = getJourneyProgress(partialTicks, station);
 
-		float size = (float)lerp(progress * progress, 1.4D, 5.2D); // scales with STAR_DISTANCE
-		float alpha = (float)lerp(Library.smoothstep(progress, 0.0D, 0.85D), 0.35D, 1.0D);
+		float size = (float)lerp(1.4D, 5.2D, (progress * 0.85D) * (progress * 0.85D)); // scales with STAR_DISTANCE
+		float alpha = (float)lerp(0.35D, 1.0D, Library.smoothstep(progress, 0.0D, 1.0D));
 
 		Tessellator tessellator = Tessellator.instance;
-
-		boolean cullWasOn = GL11.glIsEnabled(GL11.GL_CULL_FACE);
 
 		OpenGlHelper.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ONE, GL11.GL_ZERO);
 		GL11.glDisable(GL11.GL_CULL_FACE);
@@ -606,25 +587,21 @@ public class RenderOrbitSky extends RenderCelestialSky {
 		mc.renderEngine.bindTexture(flare);
 
 		GL11.glColor4f(color[0], color[1], color[2], alpha * 0.55F);
-		renderBillboard(tessellator, size * 2.4F);
+		renderFacingQuad(tessellator, STAR_DISTANCE, size * 2.4F);
 
 		mc.renderEngine.bindTexture(star);
 
 		GL11.glColor4f(core[0], core[1], core[2], alpha);
-		renderBillboard(tessellator, size * 0.8F);
+		renderFacingQuad(tessellator, STAR_DISTANCE, size * 0.8F);
 
-		if(cullWasOn) GL11.glEnable(GL11.GL_CULL_FACE); else GL11.glDisable(GL11.GL_CULL_FACE);
+		GL11.glEnable(GL11.GL_CULL_FACE);
 	}
 
 	// The destination black hole seen down the tunnel: the real accretion disk shader plus a blue
 	// warp glow, sized to match the orbit sky at the moment the tear closes.
 	private void renderDestinationBlackHole(float partialTicks, WorldClient world, Minecraft mc, OrbitalStation station, CelestialBody destination) {
-		CelestialBody destinationStar = destination.getStar();
-		if(destinationStar == null || !destinationStar.blackHole) return;
-
 		double journey = getJourneyProgress(partialTicks, station);
-		double ftl = Math.min(1.0D, journey / 0.85D);
-		double grow = lerp(ftl * ftl, 0.2D, 1.0D);
+		double grow = lerp(0.2D, 1.0D, journey * journey);
 
 		// The size the orbit sky would draw at arrival, moved out to STAR_DISTANCE
 		double targetSunSize = OrbitalMechanics.calculateSunSize(destination, OrbitalMechanics.calculateDistanceFromStar(world, destination));
@@ -632,27 +609,23 @@ public class RenderOrbitSky extends RenderCelestialSky {
 		double holeSize = orbitHoleSize * grow * DESTINATION_HOLE_END_SCALE; // a tiny pinpoint far down the tunnel, not the arrival size
 		double billboardSize = holeSize * (STAR_DISTANCE / SolarSystem.SKY_DISTANCE);
 
-		float alpha = (float)lerp(Library.smoothstep(journey, 0.0D, 0.85D), 0.35D, 1.0D);
-		float glowAlpha = alpha * (float)(1.0D - 0.45D * ftl);
+		float alpha = (float)lerp(0.35D, 1.0D, Library.smoothstep(journey, 0.0D, 1.0D));
+		float glowAlpha = alpha * (float)(1.0D - 0.45D * journey);
 
-		double azimuth = getStarAzimuth(world, partialTicks, destination);
-		double inclination = getStarInclination(world, partialTicks, destination);
-		double incl = Math.toRadians(inclination);
-		float viewElevation = (float)(incl + BLACK_HOLE_BASE_ELEVATION * Math.cos(incl));
+		OrbitalMechanics.AstroPosition observer = getDestinationObserver(world, partialTicks, destination);
+		double azimuth = Math.toDegrees(Math.atan2(-observer.y, -observer.x));
+		float viewElevation = getBlackHoleElevation(OrbitalMechanics.getApparentInclinationDegrees(observer, new OrbitalMechanics.AstroPosition()));
 
 		Tessellator tessellator = Tessellator.instance;
 
-		boolean cullWasOn = GL11.glIsEnabled(GL11.GL_CULL_FACE);
-
 		OpenGlHelper.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ONE, GL11.GL_ZERO);
-		GL11.glDisable(GL11.GL_CULL_FACE);
 
 		// Soft glow from the flare texture in the shader palette; blue all the way, never white
 		mc.renderEngine.bindTexture(flare);
 		GL11.glColor4f(0.20F, 0.47F, 0.81F, glowAlpha * 0.45F);
-		renderBillboard(tessellator, billboardSize * 0.85D);
+		renderFacingQuad(tessellator, STAR_DISTANCE, billboardSize * 0.85D);
 		GL11.glColor4f(0.49F, 0.73F, 0.97F, glowAlpha * 0.65F);
-		renderBillboard(tessellator, billboardSize * 0.5D);
+		renderFacingQuad(tessellator, STAR_DISTANCE, billboardSize * 0.5D);
 
 		// Same transform the orbit sky uses for a sun sitting on +X (solar angle 270), scaled
 		// from its sky distance of 100 out to STAR_DISTANCE so the first arrival frame lines up
@@ -666,48 +639,19 @@ public class RenderOrbitSky extends RenderCelestialSky {
 			renderBlackHole(world, mc, partialTicks, viewElevation, (float) Math.toRadians(azimuth), alpha, alpha, holeSize);
 		}
 		GL11.glPopMatrix();
-
-		OpenGlHelper.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ONE, GL11.GL_ZERO);
-
-		if(cullWasOn) GL11.glEnable(GL11.GL_CULL_FACE); else GL11.glDisable(GL11.GL_CULL_FACE);
 	}
 
-	// The azimuth the orbit sky will show on the first arrival frame, computed for the destination
-	private static double getStarAzimuth(WorldClient world, float partialTicks, CelestialBody body) {
+	// The observer position the orbit sky will show on the first arrival frame, computed for the destination
+	private static OrbitalMechanics.AstroPosition getDestinationObserver(WorldClient world, float partialTicks, CelestialBody body) {
 		OrbitalMechanics.AstroPosition observer = new OrbitalMechanics.AstroPosition();
 		OrbitalMechanics.calculateMetricsFromSatellite(world, partialTicks, body, OrbitalMechanics.getOrbitalAltitude(body), destinationMetrics, observer);
-		return Math.toDegrees(Math.atan2(-observer.y, -observer.x));
+		return observer;
 	}
 
-	// The sun inclination the orbit sky will show on the first arrival frame, computed for the destination
-	private static double getStarInclination(WorldClient world, float partialTicks, CelestialBody body) {
-		OrbitalMechanics.AstroPosition observer = new OrbitalMechanics.AstroPosition();
-		OrbitalMechanics.calculateMetricsFromSatellite(world, partialTicks, body, OrbitalMechanics.getOrbitalAltitude(body), destinationMetrics, observer);
-		return OrbitalMechanics.getApparentInclinationDegrees(observer, new OrbitalMechanics.AstroPosition());
-	}
-
-	// getUnscaledProgress restarts on every state, so stitch the legs into one 0-1 run
+	// getUnscaledProgress restarts on every state, so stitch the leaving and FTL legs into one 0-1 run
 	private double getJourneyProgress(float partialTicks, OrbitalStation station) {
 		double leg = station.getUnscaledProgress(partialTicks);
-
-		switch(station.state) {
-		case LEAVING: return leg * 0.25D;
-		case FTL: return 0.25D + leg * 0.6D;
-		case ARRIVING: return 0.85D + leg * 0.15D;
-		default: return 0;
-		}
-	}
-
-	private void renderBillboard(Tessellator tessellator, double size) {
-		tessellator.startDrawingQuads();
-		tessellator.addVertexWithUV(STAR_DISTANCE, -size, -size, 0.0D, 0.0D);
-		tessellator.addVertexWithUV(STAR_DISTANCE, -size, size, 1.0D, 0.0D);
-		tessellator.addVertexWithUV(STAR_DISTANCE, size, size, 1.0D, 1.0D);
-		tessellator.addVertexWithUV(STAR_DISTANCE, size, -size, 0.0D, 1.0D);
-		tessellator.draw();
-	}
-
-	private static double lerp(double t, double from, double to) {
-		return from + (to - from) * t;
+		double progress = station.state == StationState.LEAVING ? leg * 0.25D : 0.25D + leg * 0.6D;
+		return progress / 0.85D;
 	}
 }
