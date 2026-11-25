@@ -14,17 +14,14 @@ import com.hbm.dim.WorldProviderCelestial;
 import com.hbm.dim.trait.CBT_Atmosphere;
 import com.hbm.saveddata.SatelliteSavedData;
 import com.hbm.saveddata.satellites.SatelliteOrbit;
-import com.hbm.saveddata.satellites.XSatelliteRegistry;
-import com.hbm.util.i18n.I18nUtil;
 
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
-import net.minecraft.item.ItemStack;
 import net.minecraft.util.MathHelper;
 import net.minecraft.world.World;
 
 /**
- * Lists the sky objects a telescope can lock on to for the current client frame.
+ * Lists the sky objects a telescope can aim at for the current client frame.
  *
  * <p>The transform chains mirror the ones used by the celestial sky renderer, so a direction here
  * points exactly where the renderer draws the object. Only objects at or above the horizon are
@@ -70,7 +67,7 @@ public final class SkyTargets {
 		return visibility != null ? visibility.floatValue() : 0F;
 	}
 
-	/** Returns only the targets that the renderer drew clearly enough to lock on to. */
+	/** Returns only the targets that the renderer drew clearly enough to aim at. */
 	public static List<SkyTarget> filterVisible(List<SkyTarget> targets) {
 		List<SkyTarget> visible = new ArrayList<SkyTarget>();
 
@@ -81,7 +78,7 @@ public final class SkyTargets {
 		return visible;
 	}
 
-	/** Returns every lockable sky object for the given client world and frame. */
+	/** Returns every targetable sky object for the given client world and frame. */
 	public static List<SkyTarget> get(World world, float partialTicks) {
 		List<SkyTarget> targets = new ArrayList<SkyTarget>();
 
@@ -100,8 +97,7 @@ public final class SkyTargets {
 			rotateY(direction, -90.0D);
 			rotateX(direction, body.axialTilt);
 
-			String name = star.getUnlocalizedName();
-			addTarget(targets, starId(star), I18nUtil.resolveKey("body." + name), direction);
+			addTarget(targets, starId(star), direction);
 		}
 
 		// The other star system is reported like a distant body in the star sphere
@@ -114,8 +110,7 @@ public final class SkyTargets {
 			rotateY(direction, -90.0D);
 			rotateX(direction, body.axialTilt);
 
-			String name = distantStar.body.getUnlocalizedName();
-			addTarget(targets, starId(distantStar.body), I18nUtil.resolveKey("body." + name), direction);
+			addTarget(targets, starId(distantStar.body), direction);
 		}
 
 		double gain = SkyView.getMagnitudeGain();
@@ -125,9 +120,7 @@ public final class SkyTargets {
 			if(!Double.isFinite(metric.magnitude) || metric.magnitude - gain > 20.0D) continue;
 
 			double[] direction = metricDirection(metric, solarDegrees, body);
-
-			String name = metric.body.getUnlocalizedName();
-			addTarget(targets, bodyId(metric.body), I18nUtil.resolveKey("body." + name), direction);
+			addTarget(targets, bodyId(metric.body), direction);
 		}
 
 		CBT_Atmosphere atmosphere = frame.getAtmosphere();
@@ -149,9 +142,7 @@ public final class SkyTargets {
 				rotateY(direction, -90.0D);
 				rotateX(direction, body.axialTilt);
 
-				ItemStack icon = XSatelliteRegistry.getItemForId(orbit.typeId);
-				String name = (icon != null ? icon.getDisplayName() : "?") + " (" + frequency + ")";
-				addTarget(targets, satelliteId(frequency), name, direction);
+				addTarget(targets, satelliteId(frequency), direction);
 			}
 		}
 
@@ -190,21 +181,10 @@ public final class SkyTargets {
 		return direction;
 	}
 
-	/** Returns the target with the given id, or {@code null} when it is not in the list. */
-	public static SkyTarget find(List<SkyTarget> targets, String id) {
-		if(id == null) return null;
-
-		for(SkyTarget target : targets) {
-			if(id.equals(target.id)) return target;
-		}
-
-		return null;
-	}
-
-	private static void addTarget(List<SkyTarget> targets, String id, String name, double[] direction) {
+	private static void addTarget(List<SkyTarget> targets, String id, double[] direction) {
 		if(direction[1] < 0.0D) return;
 
-		targets.add(new SkyTarget(id, name, direction[0], direction[1], direction[2], getVisibility(id)));
+		targets.add(new SkyTarget(id, direction[0], direction[1], direction[2], getVisibility(id)));
 	}
 
 	private static void rotateX(double[] v, double degrees) {
@@ -237,34 +217,21 @@ public final class SkyTargets {
 		v[1] = y;
 	}
 
-	/** A lockable sky object with a stable id, a resolved display name and a world-space direction. */
+	/** A targetable sky object with a stable id and a world-space direction. */
 	public static final class SkyTarget {
 
 		public final String id;
-		public final String name;
 		public final double x;
 		public final double y;
 		public final double z;
 		public final float visibility;
 
-		public SkyTarget(String id, String name, double x, double y, double z, float visibility) {
+		public SkyTarget(String id, double x, double y, double z, float visibility) {
 			this.id = id;
-			this.name = name;
 			this.x = x;
 			this.y = y;
 			this.z = z;
 			this.visibility = visibility;
-		}
-
-		public float getAzimuth(float facing) {
-			float azimuth = (float) Math.toDegrees(Math.atan2(-this.x, this.z)) + facing;
-			azimuth %= 360F;
-			if(azimuth < 0F) azimuth += 360F;
-			return azimuth;
-		}
-
-		public float getElevation() {
-			return (float) Math.toDegrees(Math.asin(MathHelper.clamp_double(this.y, -1.0D, 1.0D)));
 		}
 	}
 }

@@ -4,8 +4,6 @@ import java.lang.reflect.Field;
 import java.util.EnumSet;
 
 import com.hbm.render.tileentity.RenderObservatory;
-import com.hbm.render.world.sky.SkyTargets;
-import com.hbm.render.world.sky.SkyTargets.SkyTarget;
 import com.hbm.tileentity.deco.TileEntityObservatory;
 
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
@@ -18,7 +16,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.EntityRenderer;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.item.ItemStack;
-import net.minecraft.util.MathHelper;
 import net.minecraft.world.World;
 import net.minecraftforge.client.event.RenderGameOverlayEvent;
 import net.minecraftforge.client.event.RenderGameOverlayEvent.ElementType;
@@ -34,7 +31,6 @@ public class ObservatoryCamera {
 	private static final double TIP_OFFSET_Z = 2.24976D;
 	private static final double TIP_LENGTH = Math.sqrt(TIP_OFFSET_Y * TIP_OFFSET_Y + TIP_OFFSET_Z * TIP_OFFSET_Z);
 	private static final double CAMERA_PUSH = 0.3D;
-	private static final float TRACK_BLEND_TICKS = 6F;
 	private static final EnumSet<ElementType> HIDDEN_HUD = EnumSet.of(ElementType.CHAT, ElementType.HOTBAR, ElementType.TEXT, ElementType.HEALTH, ElementType.ARMOR, ElementType.FOOD, ElementType.AIR, ElementType.EXPERIENCE, ElementType.JUMPBAR, ElementType.HEALTHMOUNT, ElementType.CROSSHAIRS);
 
 	private static final Field FOV_MODIFIER_HAND = findFovField("fovModifierHand", "field_78507_R");
@@ -44,14 +40,6 @@ public class ObservatoryCamera {
 	private static TelescopeCamera camera;
 	private static boolean active;
 	private static int savedThirdPersonView;
-	private static String lockedId;
-	private static float trackingWeight;
-	private static float prevTrackingWeight;
-	private static float lockedAzimuth;
-	private static float lockedElevation;
-	private static boolean hasLockedAngles;
-	private static float viewAzimuth;
-	private static float viewElevation;
 
 	private ObservatoryCamera() { }
 
@@ -74,10 +62,6 @@ public class ObservatoryCamera {
 		if(!active) savedThirdPersonView = mc.gameSettings.thirdPersonView;
 		mc.gameSettings.thirdPersonView = 0;
 		active = true;
-		lockedId = null;
-		trackingWeight = 0F;
-		prevTrackingWeight = 0F;
-		hasLockedAngles = false;
 		mc.renderViewEntity = camera;
 		updateCamera(0F);
 	}
@@ -91,27 +75,7 @@ public class ObservatoryCamera {
 		active = false;
 		telescope = null;
 		camera = null;
-		lockedId = null;
-		trackingWeight = 0F;
-		prevTrackingWeight = 0F;
-		hasLockedAngles = false;
 		applyFov(1F);
-	}
-
-	public static void setLockedTarget(String id) {
-		lockedId = id;
-	}
-
-	public static void clearLockedTarget() {
-		lockedId = null;
-	}
-
-	public static float getViewAzimuth() {
-		return viewAzimuth;
-	}
-
-	public static float getViewElevation() {
-		return viewElevation;
 	}
 
 	private static void applyFov(float fov) {
@@ -140,28 +104,6 @@ public class ObservatoryCamera {
 		float elevation = telescope.getInterpElevation(partialTicks);
 		float zoom = telescope.getInterpZoom(partialTicks);
 		float facing = telescope.getFacingAngle();
-
-		float weight = MathHelper.clamp_float(prevTrackingWeight + (trackingWeight - prevTrackingWeight) * partialTicks, 0F, 1F);
-		if(weight > 0F) {
-			if(lockedId != null && telescope.tracking) {
-				SkyTarget target = SkyTargets.find(SkyTargets.get(mc.theWorld, partialTicks), lockedId);
-				if(target != null) {
-					lockedAzimuth = target.getAzimuth(facing);
-					lockedElevation = MathHelper.clamp_float(target.getElevation(), 0F, 90F);
-					hasLockedAngles = true;
-				}
-			}
-			if(hasLockedAngles) {
-				float delta = MathHelper.wrapAngleTo180_float(lockedAzimuth - azimuth);
-				azimuth += delta * weight;
-				elevation += (lockedElevation - elevation) * weight;
-			}
-		}
-		azimuth %= 360F;
-		if(azimuth < 0F) azimuth += 360F;
-		elevation = MathHelper.clamp_float(elevation, 0F, 90F);
-		viewAzimuth = azimuth;
-		viewElevation = elevation;
 
 		double azimuthRad = Math.toRadians(azimuth);
 		double pitchRad = Math.toRadians((90D - elevation) - RenderObservatory.TUBE_PITCH_OFFSET);
@@ -208,11 +150,6 @@ public class ObservatoryCamera {
 	@SubscribeEvent
 	public void onClientTick(TickEvent.ClientTickEvent event) {
 		if(event.phase != Phase.END || !active) return;
-		prevTrackingWeight = trackingWeight;
-		boolean locked = lockedId != null && telescope != null && telescope.tracking;
-		float step = 1F / TRACK_BLEND_TICKS;
-		if(locked) trackingWeight = Math.min(1F, trackingWeight + step);
-		else trackingWeight = Math.max(0F, trackingWeight - step);
 		updateCamera(1F);
 	}
 

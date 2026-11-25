@@ -19,6 +19,7 @@ import com.hbm.util.i18n.I18nUtil;
 
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
+import net.minecraft.client.audio.ISound;
 import net.minecraft.client.audio.PositionedSoundRecord;
 import net.minecraft.client.gui.GuiScreen;
 import net.minecraft.client.renderer.Tessellator;
@@ -30,17 +31,16 @@ public class GUIScreenObservatory extends GuiScreen {
 
 	protected static final int RETICLE_RADIUS = 16;
 	protected static final int RETICLE_SEGMENTS = 48;
-	protected static final int RETICLE_COLOR_FOUND = 0x40FF40;
-	protected static final int RETICLE_COLOR_MISSING = 0xFF4040;
+	protected static final int RETICLE_COLOR = 0xFFFFFF;
+	protected static final int RETICLE_SHADOW_COLOR = (RETICLE_COLOR & 0xFCFCFC) >> 2;
+	protected static final int RIPPLE_LIFETIME = 20;
 
 	protected final TileEntityObservatory telescope;
 	protected int lastMask;
-	protected boolean trackSent;
 	protected SkyTarget hoveredTarget;
-	protected String lockedId;
-	protected String lockedName;
-	/** Set once the server ran a scan for the current lock, so a finished scan is not repeated. */
-	protected boolean scanStarted;
+	protected int rippleTicks = -1;
+	protected byte lastScanPhase;
+	protected ISound fetchingSound;
 
 	public GUIScreenObservatory(TileEntityObservatory telescope) {
 		this.telescope = telescope;
@@ -123,8 +123,8 @@ public class GUIScreenObservatory extends GuiScreen {
 	protected void drawReticle(float partialTicks) {
 		if(this.mc.theWorld == null) return;
 
-		float azimuth = ObservatoryCamera.getViewAzimuth();
-		float elevation = ObservatoryCamera.getViewElevation();
+		float azimuth = this.telescope.getInterpAzimuth(partialTicks);
+		float elevation = this.telescope.getInterpElevation(partialTicks);
 		float zoom = this.telescope.getInterpZoom(partialTicks);
 		float facing = this.telescope.getFacingAngle();
 
@@ -157,9 +157,6 @@ public class GUIScreenObservatory extends GuiScreen {
 
 		if(bestAngle > maxAngle) this.hoveredTarget = null;
 
-		boolean locked = this.lockedId != null;
-		int color = locked || this.hoveredTarget != null ? RETICLE_COLOR_FOUND : RETICLE_COLOR_MISSING;
-
 		int centerX = this.width / 2;
 		int centerY = this.height / 2;
 
@@ -169,52 +166,90 @@ public class GUIScreenObservatory extends GuiScreen {
 		GL11.glEnable(GL11.GL_BLEND);
 		GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
 		GL11.glLineWidth(2F);
-		GL11.glColor4f(((color >> 16) & 0xFF) / 255F, ((color >> 8) & 0xFF) / 255F, (color & 0xFF) / 255F, 1F);
+		GL11.glDisable(GL11.GL_CULL_FACE);
 
 		Tessellator tessellator = Tessellator.instance;
-		tessellator.startDrawing(GL11.GL_LINE_LOOP);
-		for(int i = 0; i < RETICLE_SEGMENTS; i++) {
-			double angle = Math.PI * 2.0D * i / RETICLE_SEGMENTS;
-			tessellator.addVertex(centerX + Math.cos(angle) * RETICLE_RADIUS, centerY + Math.sin(angle) * RETICLE_RADIUS, 0.0D);
+
+		setColor(RETICLE_SHADOW_COLOR, 1F);
+		drawReticleShape(tessellator, centerX + 1, centerY + 1);
+		setColor(RETICLE_COLOR, 1F);
+		drawReticleShape(tessellator, centerX, centerY);
+
+		if(this.rippleTicks >= 0) {
+			double progress = (this.rippleTicks + partialTicks) / (double) RIPPLE_LIFETIME;
+			if(progress > 1.0D) progress = 1.0D;
+
+			double radius = RETICLE_RADIUS * (1.0D + 5.0D * progress);
+			float alpha = (float) (1.0D - progress);
+
+			setColor(RETICLE_SHADOW_COLOR, alpha);
+			drawCircle(tessellator, centerX + 1, centerY + 1, radius);
+			setColor(RETICLE_COLOR, alpha);
+			drawCircle(tessellator, centerX, centerY, radius);
 		}
-		tessellator.draw();
 
 		GL11.glPopAttrib();
 
-		String label = null;
-		if(locked && this.lockedName != null) {
-			label = I18nUtil.resolveKey("gui.observatory.locked", this.lockedName);
-		} else if(this.hoveredTarget != null) {
-			label = this.hoveredTarget.name;
-		}
-
-		if(label != null) {
-			int labelX = (int) (centerX + RETICLE_RADIUS * 0.7D + 4);
-			int labelY = (int) (centerY - RETICLE_RADIUS * 0.7D) - this.fontRendererObj.FONT_HEIGHT - 2;
-			this.fontRendererObj.drawStringWithShadow(label, labelX, labelY, color);
-		}
-
 		String status;
-		int statusColor = RETICLE_COLOR_FOUND;
 		boolean mine = this.isScanOwner();
 
 		if(mine && this.telescope.scanResult == TileEntityObservatory.SCAN_RESULT_FAIL) {
 			status = I18nUtil.resolveKey("gui.observatory.scan.failed");
-			statusColor = RETICLE_COLOR_MISSING;
 		} else if(mine && this.telescope.scanResult == TileEntityObservatory.SCAN_RESULT_SUCCESS) {
 			status = I18nUtil.resolveKey("gui.observatory.scan.success");
-		} else if(mine && this.telescope.scanActive) {
-			status = I18nUtil.resolveKey("gui.observatory.scan.progress", this.telescope.scanProgress * 100 / TileEntityObservatory.SCAN_DURATION);
+		} else if(mine && this.telescope.scanPhase == TileEntityObservatory.SCAN_PHASE_FETCHING) {
+			status = I18nUtil.resolveKey("gui.observatory.scan.fetching", this.telescope.scanProgress * 100 / TileEntityObservatory.FETCH_DURATION);
+		} else if(mine && this.telescope.scanPhase == TileEntityObservatory.SCAN_PHASE_SEARCHING) {
+			status = I18nUtil.resolveKey("gui.observatory.scan.searching");
 		} else if(PlanetaryData.findEmptyFlash(this.mc.thePlayer.inventory) >= 0) {
 			status = I18nUtil.resolveKey("gui.observatory.scan.ready");
 		} else {
 			status = I18nUtil.resolveKey("gui.observatory.scan.not_inserted");
-			statusColor = RETICLE_COLOR_MISSING;
 		}
 
-		int statusX = (int) (centerX + RETICLE_RADIUS * 0.7D + 4);
-		int statusY = (int) (centerY + RETICLE_RADIUS * 0.7D + 2);
-		this.fontRendererObj.drawStringWithShadow(status, statusX, statusY, statusColor);
+		int statusX = (int) (centerX + RETICLE_RADIUS * 1.25D + 2);
+		int statusY = (int) (centerY + RETICLE_RADIUS * 1.25D);
+		this.fontRendererObj.drawStringWithShadow(status, statusX, statusY, RETICLE_COLOR);
+	}
+
+	protected static void setColor(int color, float alpha) {
+		GL11.glColor4f(((color >> 16) & 0xFF) / 255F, ((color >> 8) & 0xFF) / 255F, (color & 0xFF) / 255F, alpha);
+	}
+
+	protected static void drawReticleShape(Tessellator tessellator, double centerX, double centerY) {
+		drawCircle(tessellator, centerX, centerY, RETICLE_RADIUS);
+
+		double[] axisX = { 0.0D, 0.0D, -1.0D, 1.0D };
+		double[] axisY = { -1.0D, 1.0D, 0.0D, 0.0D };
+
+		double stemOuter = RETICLE_RADIUS * 1.75D;
+		tessellator.startDrawing(GL11.GL_LINES);
+		for(int i = 0; i < 4; i++) {
+			tessellator.addVertex(centerX + axisX[i] * RETICLE_RADIUS, centerY + axisY[i] * RETICLE_RADIUS, 0.0D);
+			tessellator.addVertex(centerX + axisX[i] * stemOuter, centerY + axisY[i] * stemOuter, 0.0D);
+		}
+		tessellator.draw();
+
+		double ringRadius = RETICLE_RADIUS * 1.45D;
+		double ringHalf = Math.toRadians(40.0D);
+		for(int i = 0; i < 4; i++) {
+			double arcCenter = Math.PI * 0.5D * i;
+			tessellator.startDrawing(GL11.GL_LINE_STRIP);
+			for(int j = 0; j <= 12; j++) {
+				double angle = arcCenter - ringHalf + ringHalf * 2.0D * j / 12.0D;
+				tessellator.addVertex(centerX + Math.cos(angle) * ringRadius, centerY + Math.sin(angle) * ringRadius, 0.0D);
+			}
+			tessellator.draw();
+		}
+	}
+
+	protected static void drawCircle(Tessellator tessellator, double centerX, double centerY, double radius) {
+		tessellator.startDrawing(GL11.GL_LINE_LOOP);
+		for(int i = 0; i < RETICLE_SEGMENTS; i++) {
+			double angle = Math.PI * 2.0D * i / RETICLE_SEGMENTS;
+			tessellator.addVertex(centerX + Math.cos(angle) * radius, centerY + Math.sin(angle) * radius, 0.0D);
+		}
+		tessellator.draw();
 	}
 
 	protected boolean isScanOwner() {
@@ -240,39 +275,56 @@ public class GUIScreenObservatory extends GuiScreen {
 			return;
 		}
 
-		List<SkyTarget> targets = SkyTargets.get(this.mc.theWorld, 3F);
-		int mask = this.buildMask();
-
-		SkyTarget locked = this.lockedId != null ? SkyTargets.find(targets, this.lockedId) : null;
-
-		if(this.lockedId != null) {
-			if(locked == null) {
-				this.unlock();
-			} else {
-				this.lockedName = locked.name;
-			}
+		if(this.rippleTicks >= 0) {
+			this.rippleTicks++;
+			if(this.rippleTicks > RIPPLE_LIFETIME) this.rippleTicks = -1;
 		}
 
-		if(locked != null) {
-			float azimuth = locked.getAzimuth(this.telescope.getFacingAngle());
-			float elevation = locked.getElevation();
+		int mask = this.buildMask();
+		byte phase = this.telescope.scanPhase;
+		boolean owner = this.isScanOwner();
 
-			NBTTagCompound data = new NBTTagCompound();
-			data.setInteger("keys", mask & (TileEntityObservatory.KEY_ZOOM_IN | TileEntityObservatory.KEY_ZOOM_OUT));
-			data.setFloat("trackAz", azimuth);
-			data.setFloat("trackEl", elevation);
-			// repeated every tick until the scan runs, so it also starts once the player picks up an empty flash drive
-			if(!this.scanStarted && this.lockedId.startsWith("body:")) data.setString("scanStart", this.lockedId.substring("body:".length()));
-			PacketDispatcher.wrapper.sendToServer(new NBTControlPacket(data, this.telescope.xCoord, this.telescope.yCoord, this.telescope.zCoord));
-			this.lastMask = mask;
-			this.trackSent = true;
-			if(this.telescope.scanActive && this.isScanOwner()) this.scanStarted = true;
-		} else if(this.trackSent || mask != 0 || this.lastMask != 0) {
+		// while the owner's scan runs this is repeated every tick, so the server knows the owner is still watching it
+		if((owner && phase != TileEntityObservatory.SCAN_PHASE_NONE) || mask != 0 || this.lastMask != 0) {
 			NBTTagCompound data = new NBTTagCompound();
 			data.setInteger("keys", mask);
 			PacketDispatcher.wrapper.sendToServer(new NBTControlPacket(data, this.telescope.xCoord, this.telescope.yCoord, this.telescope.zCoord));
 			this.lastMask = mask;
-			this.trackSent = false;
+		}
+
+		this.updateScanSounds(phase, owner);
+	}
+
+	protected void updateScanSounds(byte phase, boolean owner) {
+		if(owner) {
+			if(this.lastScanPhase == TileEntityObservatory.SCAN_PHASE_SEARCHING && phase == TileEntityObservatory.SCAN_PHASE_FETCHING) {
+				this.mc.getSoundHandler().playSound(PositionedSoundRecord.func_147674_a(new ResourceLocation(NTMSounds.OBSERVATORY_SCAN_FOUND), 1.0F));
+				this.startFetchingSound();
+			}
+
+			if(this.lastScanPhase != TileEntityObservatory.SCAN_PHASE_NONE && phase == TileEntityObservatory.SCAN_PHASE_NONE) {
+				this.stopFetchingSound();
+				if(this.telescope.scanResult == TileEntityObservatory.SCAN_RESULT_FAIL) {
+					this.mc.getSoundHandler().playSound(PositionedSoundRecord.func_147674_a(new ResourceLocation(NTMSounds.OBSERVATORY_SCAN_FAIL), 1.0F));
+				}
+			}
+		} else {
+			this.stopFetchingSound();
+		}
+
+		this.lastScanPhase = phase;
+	}
+
+	protected void startFetchingSound() {
+		this.stopFetchingSound();
+		this.fetchingSound = PositionedSoundRecord.func_147674_a(new ResourceLocation(NTMSounds.OBSERVATORY_SCAN_FETCHING), 1.0F);
+		this.mc.getSoundHandler().playSound(this.fetchingSound);
+	}
+
+	protected void stopFetchingSound() {
+		if(this.fetchingSound != null) {
+			this.mc.getSoundHandler().stopSound(this.fetchingSound);
+			this.fetchingSound = null;
 		}
 	}
 
@@ -297,38 +349,24 @@ public class GUIScreenObservatory extends GuiScreen {
 		}
 
 		if(keyCode == Keyboard.KEY_F) {
-			if(this.lockedId != null) {
-				this.unlock();
-			} else if(this.hoveredTarget != null) {
-				this.lockedId = this.hoveredTarget.id;
-				this.lockedName = this.hoveredTarget.name;
-				this.scanStarted = false;
-				ObservatoryCamera.setLockedTarget(this.lockedId);
-				this.mc.getSoundHandler().playSound(PositionedSoundRecord.func_147674_a(new ResourceLocation(NTMSounds.BLOCK_FALLOUT_3_POPUP), 1.0F));
+			if(this.telescope.scanPhase == TileEntityObservatory.SCAN_PHASE_NONE
+					&& PlanetaryData.findEmptyFlash(this.mc.thePlayer.inventory) >= 0) {
+				String body = "";
+				if(this.hoveredTarget != null && this.hoveredTarget.id.startsWith("body:")) {
+					body = this.hoveredTarget.id.substring("body:".length());
+				}
+
+				NBTTagCompound data = new NBTTagCompound();
+				data.setString("scanStart", body);
+				PacketDispatcher.wrapper.sendToServer(new NBTControlPacket(data, this.telescope.xCoord, this.telescope.yCoord, this.telescope.zCoord));
+
+				this.mc.getSoundHandler().playSound(PositionedSoundRecord.func_147674_a(new ResourceLocation("hbm:block.sonarPing"), 1.0F));
+				this.rippleTicks = 0;
 			}
 			return;
 		}
 
-		if(!Keyboard.isRepeatEvent() && (keyCode == this.mc.gameSettings.keyBindLeft.getKeyCode()
-				|| keyCode == this.mc.gameSettings.keyBindRight.getKeyCode()
-				|| keyCode == this.mc.gameSettings.keyBindForward.getKeyCode()
-				|| keyCode == this.mc.gameSettings.keyBindBack.getKeyCode())) {
-			this.unlock();
-		}
-
 		super.keyTyped(typedChar, keyCode);
-	}
-
-	protected void unlock() {
-		if(this.lockedId == null) return;
-
-		this.lockedId = null;
-		this.lockedName = null;
-		ObservatoryCamera.clearLockedTarget();
-
-		NBTTagCompound data = new NBTTagCompound();
-		data.setBoolean("scanAbort", true);
-		PacketDispatcher.wrapper.sendToServer(new NBTControlPacket(data, this.telescope.xCoord, this.telescope.yCoord, this.telescope.zCoord));
 	}
 
 	@Override
@@ -338,10 +376,9 @@ public class GUIScreenObservatory extends GuiScreen {
 			data.setInteger("keys", 0);
 			data.setBoolean("scanAbort", true);
 			PacketDispatcher.wrapper.sendToServer(new NBTControlPacket(data, this.telescope.xCoord, this.telescope.yCoord, this.telescope.zCoord));
-			this.lastMask = 0;
-			this.trackSent = false;
 		}
 
+		this.stopFetchingSound();
 		ObservatoryCamera.deactivate();
 	}
 

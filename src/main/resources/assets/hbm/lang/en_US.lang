@@ -1289,10 +1289,10 @@ gui.observatory.azimuth=Azimuth: %s°
 gui.observatory.elevation=Elevation: %s°
 gui.observatory.zoom=Zoom: x%s
 gui.observatory.power=Power: %s / %s HE
-gui.observatory.locked=Locked: %s
 gui.observatory.scan.not_inserted=Flash Drive not Inserted!
 gui.observatory.scan.ready=Flash Drive ready!
-gui.observatory.scan.progress=Scanning... %s%%
+gui.observatory.scan.searching=Scanning...
+gui.observatory.scan.fetching=Fetching Data . . . %s%%
 gui.observatory.scan.failed=Scan Failed!
 gui.observatory.scan.success=Scan Succeeded!
 

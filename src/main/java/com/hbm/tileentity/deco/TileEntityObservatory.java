@@ -47,11 +47,10 @@ public class TileEntityObservatory extends TileEntityLoadedBase implements IEner
 	public int turnProgress;
 	public boolean domeMoving;
 	public boolean tubeMoving;
-	public boolean tracking;
 	public int zoomState;
 	private boolean firstSync = true;
 
-	public boolean scanActive;
+	public byte scanPhase;
 	public int scanProgress;
 	public byte scanResult;
 	public String scanOwner = "";
@@ -74,7 +73,11 @@ public class TileEntityObservatory extends TileEntityLoadedBase implements IEner
 	public static final int KEY_ZOOM_IN = 16;
 	public static final int KEY_ZOOM_OUT = 32;
 
-	public static final int SCAN_DURATION = 1200;
+	public static final byte SCAN_PHASE_NONE = 0;
+	public static final byte SCAN_PHASE_SEARCHING = 1;
+	public static final byte SCAN_PHASE_FETCHING = 2;
+	public static final int SEARCH_DURATION = 60;
+	public static final int FETCH_DURATION = 412;
 	public static final byte SCAN_RESULT_NONE = 0;
 	public static final byte SCAN_RESULT_FAIL = 1;
 	public static final byte SCAN_RESULT_SUCCESS = 2;
@@ -84,15 +87,11 @@ public class TileEntityObservatory extends TileEntityLoadedBase implements IEner
 
 	private static final long CONTROL_COST = 1_000L;
 	private static final int CONTROL_TIMEOUT = 5;
-	private static final float TRACK_MAX_STEP = 1F;
 	// zoom exponent that keeps the step at 1 degree at zoom 1 and doubles it at zoom 100
 	private static final double STEP_EXPONENT = -Math.log(50D) / Math.log(100D);
 
 	protected int controlMask;
 	protected long controlTime = -1000L;
-	protected float trackAzimuth;
-	protected float trackElevation;
-	protected long trackTime = -1000L;
 
 	private AxisAlignedBB bb = null;
 	private PortDef[] cachedPorts = null;
@@ -160,42 +159,25 @@ public class TileEntityObservatory extends TileEntityLoadedBase implements IEner
 		this.zoomState = 0;
 		long now = worldObj.getTotalWorldTime();
 		int mask = now - this.controlTime <= CONTROL_TIMEOUT ? this.controlMask : 0;
-		boolean trackRequested = now - this.trackTime <= CONTROL_TIMEOUT;
-		boolean manualDirection = (mask & (KEY_LEFT | KEY_RIGHT | KEY_UP | KEY_DOWN)) != 0;
-		boolean active = mask != 0 || trackRequested;
 
 		this.domeMoving = false;
 		this.tubeMoving = false;
-		this.tracking = trackRequested && !manualDirection && this.power >= CONTROL_COST;
 
-		if(active && this.power >= CONTROL_COST) {
+		if(mask != 0 && this.power >= CONTROL_COST) {
 			float oldAzimuth = this.azimuth;
 			float oldElevation = this.elevation;
 			float oldZoom = this.zoom;
 
-			if(mask != 0) {
-				float step = (float) Math.pow(this.zoom, STEP_EXPONENT);
+			float step = (float) Math.pow(this.zoom, STEP_EXPONENT);
 
-				if((mask & KEY_LEFT) != 0) this.azimuth -= step;
-				if((mask & KEY_RIGHT) != 0) this.azimuth += step;
+			if((mask & KEY_LEFT) != 0) this.azimuth -= step;
+			if((mask & KEY_RIGHT) != 0) this.azimuth += step;
 
-				if((mask & KEY_UP) != 0) this.elevation += step;
-				if((mask & KEY_DOWN) != 0) this.elevation -= step;
+			if((mask & KEY_UP) != 0) this.elevation += step;
+			if((mask & KEY_DOWN) != 0) this.elevation -= step;
 
-				if((mask & KEY_ZOOM_IN) != 0) this.zoom *= 1.05F;
-				if((mask & KEY_ZOOM_OUT) != 0) this.zoom /= 1.05F;
-			}
-
-			if(trackRequested && !manualDirection) {
-				float targetElevation = MathHelper.clamp_float(this.trackElevation, 0F, 90F);
-
-				float azimuthDelta = MathHelper.wrapAngleTo180_float(this.trackAzimuth - this.azimuth);
-				azimuthDelta = MathHelper.clamp_float(azimuthDelta, -TRACK_MAX_STEP, TRACK_MAX_STEP);
-				this.azimuth += azimuthDelta;
-
-				float elevationDelta = MathHelper.clamp_float(targetElevation - this.elevation, -TRACK_MAX_STEP, TRACK_MAX_STEP);
-				this.elevation += elevationDelta;
-			}
+			if((mask & KEY_ZOOM_IN) != 0) this.zoom *= 1.05F;
+			if((mask & KEY_ZOOM_OUT) != 0) this.zoom /= 1.05F;
 
 			this.azimuth %= 360F;
 			if(this.azimuth < 0F) this.azimuth += 360F;
@@ -222,7 +204,7 @@ public class TileEntityObservatory extends TileEntityLoadedBase implements IEner
 			this.scanResult = SCAN_RESULT_NONE;
 		}
 
-		if(!this.scanActive) {
+		if(this.scanPhase == SCAN_PHASE_NONE) {
 			// a flash drive loaded from NBT: its scan did not survive the reload
 			if(this.scanStack != null) this.returnScanStack(null);
 			return;
@@ -235,41 +217,51 @@ public class TileEntityObservatory extends TileEntityLoadedBase implements IEner
 		} else {
 			this.scanProgress++;
 
-			if(this.scanProgress % 100 == 1) {
-				this.worldObj.playSoundEffect(this.xCoord + 0.5D, this.yCoord + 4D, this.zCoord + 0.5D, "hbm:block.sonarPing", 5.0F, 1.0F);
-			}
-
-			if(this.scanProgress >= SCAN_DURATION) {
-				PlanetaryData.makeScan(this.scanStack, this.scanBody);
-				this.endScan(SCAN_RESULT_SUCCESS);
+			if(this.scanPhase == SCAN_PHASE_SEARCHING) {
+				if(this.scanProgress >= SEARCH_DURATION) {
+					if(this.scanBody != null) {
+						this.scanPhase = SCAN_PHASE_FETCHING;
+						this.scanProgress = 0;
+					} else {
+						this.endScan(SCAN_RESULT_FAIL);
+					}
+				}
+			} else if(this.scanPhase == SCAN_PHASE_FETCHING) {
+				if(this.scanProgress >= FETCH_DURATION) {
+					PlanetaryData.makeScan(this.scanStack, this.scanBody);
+					this.endScan(SCAN_RESULT_SUCCESS);
+				}
 			}
 		}
 	}
 
 	protected void startScan(EntityPlayer player, String bodyId) {
-		if(this.scanActive) return;
-
-		CelestialBody body = CelestialRegistry.byId(bodyId);
-		if(!PlanetaryData.isScannable(body)) return;
-
-		CelestialBody here = CelestialRegistry.getBody(this.worldObj);
-		if(here == null || here.getStar() != body.getStar()) return;
+		if(this.scanPhase != SCAN_PHASE_NONE) return;
 
 		int slot = PlanetaryData.findEmptyFlash(player.inventory);
 		if(slot < 0) return;
+
+		CelestialBody body = CelestialRegistry.byId(bodyId);
+
+		if(!PlanetaryData.isScannable(body)) {
+			body = null;
+		} else {
+			CelestialBody here = CelestialRegistry.getBody(this.worldObj);
+			if(here == null || here.getStar() != body.getStar()) body = null;
+		}
 
 		this.scanStack = player.inventory.decrStackSize(slot, 1);
 		this.scanBody = body;
 		this.scanOwner = player.getCommandSenderName();
 		this.scanLastContact = this.worldObj.getTotalWorldTime();
-		this.scanActive = true;
+		this.scanPhase = SCAN_PHASE_SEARCHING;
 		this.scanProgress = 0;
 		this.scanResult = SCAN_RESULT_NONE;
 		this.markDirty();
 	}
 
 	protected void endScan(byte result) {
-		this.scanActive = false;
+		this.scanPhase = SCAN_PHASE_NONE;
 		this.scanResult = result;
 		this.scanResultTime = SCAN_RESULT_TIME;
 		this.returnScanStack(this.worldObj.getPlayerEntityByName(this.scanOwner));
@@ -312,9 +304,8 @@ public class TileEntityObservatory extends TileEntityLoadedBase implements IEner
 		buf.writeFloat(this.zoom);
 		buf.writeBoolean(this.domeMoving);
 		buf.writeBoolean(this.tubeMoving);
-		buf.writeBoolean(this.tracking);
 		buf.writeByte(this.zoomState);
-		buf.writeBoolean(this.scanActive);
+		buf.writeByte(this.scanPhase);
 		buf.writeInt(this.scanProgress);
 		buf.writeByte(this.scanResult);
 		ByteBufUtils.writeUTF8String(buf, this.scanOwner);
@@ -329,9 +320,8 @@ public class TileEntityObservatory extends TileEntityLoadedBase implements IEner
 		this.targetZoom = buf.readFloat();
 		this.domeMoving = buf.readBoolean();
 		this.tubeMoving = buf.readBoolean();
-		this.tracking = buf.readBoolean();
 		this.zoomState = buf.readByte();
-		this.scanActive = buf.readBoolean();
+		this.scanPhase = buf.readByte();
 		this.scanProgress = buf.readInt();
 		this.scanResult = buf.readByte();
 		this.scanOwner = ByteBufUtils.readUTF8String(buf);
@@ -408,15 +398,8 @@ public class TileEntityObservatory extends TileEntityLoadedBase implements IEner
 			this.controlMask = data.getInteger("keys");
 			this.controlTime = this.worldObj.getTotalWorldTime();
 		}
-		if(data.hasKey("trackAz") && data.hasKey("trackEl")) {
-			this.trackAzimuth = data.getFloat("trackAz");
-			this.trackElevation = data.getFloat("trackEl");
-			this.trackTime = this.worldObj.getTotalWorldTime();
-		} else {
-			this.trackTime = -1000L;
-		}
 
-		if(this.scanActive && player.getCommandSenderName().equals(this.scanOwner)) {
+		if(this.scanPhase != SCAN_PHASE_NONE && player.getCommandSenderName().equals(this.scanOwner)) {
 			if(data.hasKey("scanAbort")) {
 				this.endScan(SCAN_RESULT_FAIL);
 			} else {
@@ -460,7 +443,7 @@ public class TileEntityObservatory extends TileEntityLoadedBase implements IEner
 		this.stopAudio();
 		// the reserved flash drive only exists on the server
 		if(this.scanStack != null) {
-			if(this.scanActive) this.endScan(SCAN_RESULT_FAIL); else this.returnScanStack(null);
+			if(this.scanPhase != SCAN_PHASE_NONE) this.endScan(SCAN_RESULT_FAIL); else this.returnScanStack(null);
 		}
 	}
 
