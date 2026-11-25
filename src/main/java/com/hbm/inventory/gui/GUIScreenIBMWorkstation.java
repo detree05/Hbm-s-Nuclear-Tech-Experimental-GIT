@@ -400,7 +400,7 @@ public class GUIScreenIBMWorkstation extends GuiScreen {
 	}
 
 	protected void playClick() {
-		this.mc.getSoundHandler().playSound(PositionedSoundRecord.func_147674_a(new ResourceLocation("gui.button.press"), 1.0F));
+		this.mc.getSoundHandler().playSound(PositionedSoundRecord.func_147674_a(new ResourceLocation("hbm:block.workstationClick"), 1.0F));
 	}
 
 	@Override
