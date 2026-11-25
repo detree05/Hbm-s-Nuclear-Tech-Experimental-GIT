@@ -332,8 +332,9 @@ public abstract class WorldProviderCelestial extends WorldProviderSurface {
 		float distanceStart = 20_000_000.0F;
 		float distanceEnd = 80_000_000.0F;
 
-		float semiMajorAxisKm = (float)body.getPlanet().semiMajorAxisKm;
-		float distanceFactor = MathHelper.clamp_float((semiMajorAxisKm - distanceStart) / (distanceEnd - distanceStart), 0.0F, 1.0F);
+		SkyFrameState frame = SkyFrameState.get(worldObj, partialTicks);
+		float distanceKm = (float)frame.getStarDistanceKm();
+		float distanceFactor = MathHelper.clamp_float((distanceKm - distanceStart) / (distanceEnd - distanceStart), 0.0F, 1.0F);
 
 		float starBrightness = super.getStarBrightness(partialTicks);
 

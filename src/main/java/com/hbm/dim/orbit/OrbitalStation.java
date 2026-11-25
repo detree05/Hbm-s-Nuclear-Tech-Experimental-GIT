@@ -280,27 +280,37 @@ public class OrbitalStation {
 		return easeInOutCirc(getUnscaledProgress(partialTicks));
 	}
 
+	public double getStarDistanceKm(World world, float partialTicks) {
+		double distanceKm = OrbitalMechanics.calculateDistanceFromStar(world, orbiting);
+
+		double progress = getTransferProgress(partialTicks);
+		if(progress > 0 && target != null) {
+			double targetKm = OrbitalMechanics.calculateDistanceFromStar(world, target);
+			distanceKm = distanceKm + (targetKm - distanceKm) * progress;
+		}
+
+		return distanceKm;
+	}
+
 	public double getEclipseAmount(World world) {
 		if(eclipseAmount > -1) return eclipseAmount;
 		if(world == null || orbiting == null || target == null) return 0;
 
-		double sunSize = OrbitalMechanics.calculateSunSize(orbiting);
-
 		double progress = getTransferProgress(0);
 
 		List<AstroMetric> metrics = new ArrayList<AstroMetric>();
+		OrbitalMechanics.AstroPosition observer = new OrbitalMechanics.AstroPosition();
 
 		if(state == StationState.ORBIT) {
 			double altitude = OrbitalMechanics.getOrbitalAltitude(orbiting);
-			OrbitalMechanics.calculateMetricsFromSatellite(world, 0, orbiting, altitude, metrics);
+			OrbitalMechanics.calculateMetricsFromSatellite(world, 0, orbiting, altitude, metrics, observer);
 		} else {
 			double fromAlt = OrbitalMechanics.getOrbitalAltitude(orbiting);
 			double toAlt = OrbitalMechanics.getOrbitalAltitude(target);
-			OrbitalMechanics.calculateMetricsBetweenSatelliteOrbits(world, 0, orbiting, target, fromAlt, toAlt, progress, metrics);
-
-			double sunTargetSize = OrbitalMechanics.calculateSunSize(target);
-			sunSize = sunSize + (sunTargetSize - sunSize) * MathHelper.clamp_double(progress, 0, 1);
+			OrbitalMechanics.calculateMetricsBetweenSatelliteOrbits(world, 0, orbiting, target, fromAlt, toAlt, progress, metrics, observer);
 		}
+
+		double sunSize = OrbitalMechanics.calculateSunSize(orbiting, observer.length());
 
 		eclipseAmount = OrbitalMechanics.getEclipseFactor(metrics, sunSize, SolarSystem.MAX_APPARENT_SIZE_ORBIT);
 

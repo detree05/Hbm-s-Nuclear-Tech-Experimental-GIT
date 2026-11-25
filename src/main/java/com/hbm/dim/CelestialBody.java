@@ -13,6 +13,7 @@ import com.hbm.lib.RefStrings;
 import com.hbm.util.AstronomyUtil;
 
 import net.minecraft.util.ResourceLocation;
+import net.minecraft.world.World;
 
 /**
  * Immutable definition of a celestial body.
@@ -187,8 +188,11 @@ public class CelestialBody {
 	}
 
 	/** Power multiplier for sun based machines. */
-	public float getSunPower() {
-		double distanceAU = getPlanet().semiMajorAxisKm / AstronomyUtil.KM_IN_AU;
+	public float getSunPower(World world) {
+		double distanceKm = OrbitalMechanics.calculateDistanceFromStar(world, this);
+		if(distanceKm <= 0) return 0;
+
+		double distanceAU = distanceKm / AstronomyUtil.KM_IN_AU;
 		return (float)(1 / (distanceAU * distanceAU));
 	}
 

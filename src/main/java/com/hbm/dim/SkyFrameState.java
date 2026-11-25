@@ -46,6 +46,7 @@ public final class SkyFrameState {
 	private double sunInclination;
 	private double starAzimuth;
 	private double sunSize;
+	private double starDistanceKm;
 	private double eclipseAmount;
 	private CBT_Atmosphere atmosphere;
 
@@ -83,14 +84,15 @@ public final class SkyFrameState {
 		if(this.body == null) {
 			metrics.clear();
 			sunSize = 0;
+			starDistanceKm = 0;
 			eclipseAmount = 0;
 			atmosphere = null;
 			return;
 		}
 
-		sunSize = OrbitalMechanics.calculateSunSize(body);
-
 		OrbitalMechanics.calculateMetricsFromBody(world, partialTicks, body, solarAngle, metrics);
+		starDistanceKm = OrbitalMechanics.calculateDistanceFromStar(world, body);
+		sunSize = OrbitalMechanics.calculateSunSize(body, starDistanceKm);
 		eclipseAmount = OrbitalMechanics.getEclipseFactor(metrics, sunSize, SolarSystem.MAX_APPARENT_SIZE_SURFACE);
 
 		atmosphere = CelestialState.getTrait(world, body, CBT_Atmosphere.class);
@@ -109,6 +111,7 @@ public final class SkyFrameState {
 			starAzimuth = 0;
 			metrics.clear();
 			sunSize = 0;
+			starDistanceKm = 0;
 			eclipseAmount = 0;
 			return;
 		}
@@ -117,8 +120,6 @@ public final class SkyFrameState {
 		double progress = station.getTransferProgress(partialTicks);
 		double fromAltitude = OrbitalMechanics.getOrbitalAltitude(orbiting);
 
-		sunSize = OrbitalMechanics.calculateSunSize(orbiting);
-
 		OrbitalMechanics.AstroPosition observer = new OrbitalMechanics.AstroPosition();
 
 		if(station.state == StationState.ORBIT) {
@@ -126,10 +127,10 @@ public final class SkyFrameState {
 		} else {
 			double toAltitude = OrbitalMechanics.getOrbitalAltitude(station.target);
 			OrbitalMechanics.calculateMetricsBetweenSatelliteOrbits(world, partialTicks, orbiting, station.target, fromAltitude, toAltitude, progress, metrics, observer);
-
-			double sunTargetSize = OrbitalMechanics.calculateSunSize(station.target);
-			sunSize = sunSize + (sunTargetSize - sunSize) * MathHelper.clamp_double(progress, 0, 1);
 		}
+
+		starDistanceKm = observer.length();
+		sunSize = OrbitalMechanics.calculateSunSize(orbiting, starDistanceKm);
 
 		OrbitalMechanics.AstroPosition origin = new OrbitalMechanics.AstroPosition();
 		sunInclination = OrbitalMechanics.getApparentInclinationDegrees(observer, origin);
@@ -215,6 +216,10 @@ public final class SkyFrameState {
 
 	public double getSunSize() {
 		return sunSize;
+	}
+
+	public double getStarDistanceKm() {
+		return starDistanceKm;
 	}
 
 	public double getEclipseAmount() {

@@ -28,9 +28,9 @@ public class WorldProviderOrbit extends WorldProvider {
 		OrbitalStation station = OrbitalStation.getStationFromPosition(x, z);
 
 		double progress = station.getTransferProgress(0);
-		float sunPower = station.orbiting.getSunPower();
+		float sunPower = station.orbiting.getSunPower(worldObj);
 		if(progress > 0) {
-			return (float)(sunPower + (station.target.getSunPower() - sunPower) * progress);
+			return (float)(sunPower + (station.target.getSunPower(worldObj) - sunPower) * progress);
 		}
 
 		double eclipseAmount = station.getEclipseAmount(worldObj);
@@ -116,13 +116,9 @@ public class WorldProviderOrbit extends WorldProvider {
 		OrbitalStation station = OrbitalStation.clientStation;
 		if(station == null || station.orbiting == null || station.target == null) return 0;
 
-		double progress = station.getTransferProgress(par1);
-		float semiMajorAxisKm = (float)station.orbiting.getPlanet().semiMajorAxisKm;
-		if(progress > 0) {
-			semiMajorAxisKm = (float)(semiMajorAxisKm + (station.target.getPlanet().semiMajorAxisKm - semiMajorAxisKm) * MathHelper.clamp_double(progress, 0, 1));
-		}
+		float distanceKm = (float)station.getStarDistanceKm(worldObj, par1);
 
-		float distanceFactor = MathHelper.clamp_float((semiMajorAxisKm - distanceStart) / (distanceEnd - distanceStart), 0F, 1F);
+		float distanceFactor = MathHelper.clamp_float((distanceKm - distanceStart) / (distanceEnd - distanceStart), 0F, 1F);
 
 		float starBrightness = (float)eclipseAmount;
 

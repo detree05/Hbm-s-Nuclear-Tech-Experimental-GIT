@@ -64,7 +64,7 @@ public final class SkyPhotometry {
 	private static double baseMagnitude(AstroMetric metric) {
 		double diameter = 2.0D * metric.body.radiusKm;
 		double albedoTerm = diameter * Math.sqrt(metric.body.albedo);
-		double starDistance = length(metric.position);
+		double starDistance = metric.position.length();
 
 		if(albedoTerm <= 0.0D || starDistance <= 0.0D || metric.distance <= 0.0D) {
 			return Double.POSITIVE_INFINITY;
@@ -110,7 +110,7 @@ public final class SkyPhotometry {
 	private static double calculateShadow(List<AstroMetric> metrics, AstroMetric target, CelestialBody star) {
 		if(star == null) return 0.0D;
 
-		double targetDistance = length(target.position);
+		double targetDistance = target.position.length();
 		if(targetDistance <= 0.0D) return 0.0D;
 
 		double sunRadius = Math.asin(Math.min(1.0D, star.radiusKm / targetDistance));
@@ -175,9 +175,5 @@ public final class SkyPhotometry {
 		dot = Math.max(-1.0D, Math.min(1.0D, dot));
 
 		return Math.acos(dot);
-	}
-
-	private static double length(AstroPosition position) {
-		return Math.sqrt(position.x * position.x + position.y * position.y + position.z * position.z);
 	}
 }

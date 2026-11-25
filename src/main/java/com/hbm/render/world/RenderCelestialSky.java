@@ -204,7 +204,7 @@ public class RenderCelestialSky extends IRenderHandler {
 
 		double sunAngle = solarAngle * 360.0D;
 		skyLighting.reset(skyPressure, world.getRainStrength(partialTicks));
-		skyLighting.addLight(OrbitalMechanics.getStarMagnitude(OrbitalMechanics.calculateDistanceFromStar(world, body)), getAltitude(body.axialTilt, sunAngle, null));
+		skyLighting.addLight(OrbitalMechanics.getStarMagnitude(frame.getStarDistanceKm()), getAltitude(body.axialTilt, sunAngle, null));
 
 		for(AstroMetric metric : frame.getMetrics()) {
 			if(metric.distance == 0.0D || metric.body == null) continue;

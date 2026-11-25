@@ -166,14 +166,7 @@ public class CBT_Temperature extends CelestialBodyTrait {
 		if(world != null && world.provider instanceof WorldProviderOrbit) {
 			OrbitalStation station = getStation(world, x, z);
 
-			double distanceKm = OrbitalMechanics.calculateDistanceFromStar(world, station != null ? station.orbiting : body);
-			if(station != null && station.target != null) {
-				double progress = station.getTransferProgress(0);
-				if(progress > 0) {
-					double targetKm = OrbitalMechanics.calculateDistanceFromStar(world, station.target);
-					distanceKm = distanceKm + (targetKm - distanceKm) * MathHelper.clamp_double(progress, 0, 1);
-				}
-			}
+			double distanceKm = station != null ? station.getStarDistanceKm(world, 0) : OrbitalMechanics.calculateDistanceFromStar(world, body);
 
 			float temperature = calculateOrbitTemperature(distanceKm);
 
