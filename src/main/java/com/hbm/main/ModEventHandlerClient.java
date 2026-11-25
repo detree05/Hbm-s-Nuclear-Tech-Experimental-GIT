@@ -13,6 +13,8 @@ import com.hbm.dim.OrbitalMechanics;
 import com.hbm.dim.SolarSystem;
 import com.hbm.dim.WorldProviderCelestial;
 import com.hbm.dim.orbit.OrbitalStation;
+import com.hbm.dim.orbit.OrbitalStation.StationState;
+import com.hbm.dim.orbit.WorldProviderOrbit;
 import com.hbm.dim.state.ClientCelestialState;
 import com.hbm.dim.trait.CBT_Temperature;
 import com.hbm.entity.mob.EntityHunterChopper;
@@ -68,6 +70,7 @@ import com.hbm.sound.MovingSoundChopperMine;
 import com.hbm.sound.MovingSoundCrashing;
 import com.hbm.sound.MovingSoundPlayerLoop;
 import com.hbm.sound.MovingSoundPlayerLoop.EnumHbmSound;
+import com.hbm.sound.SoundLoopFTL;
 import com.hbm.tileentity.bomb.TileEntityNukeCustom;
 import com.hbm.tileentity.bomb.TileEntityNukeCustom.CustomNukeEntry;
 import com.hbm.tileentity.bomb.TileEntityNukeCustom.EnumEntryType;
@@ -97,6 +100,7 @@ import net.minecraft.block.Block;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.audio.ISound;
 import net.minecraft.client.audio.MusicTicker;
+import net.minecraft.client.audio.PositionedSoundRecord;
 import net.minecraft.client.audio.SoundCategory;
 import net.minecraft.client.audio.SoundEventAccessorComposite;
 import net.minecraft.client.audio.SoundHandler;
@@ -1300,8 +1304,37 @@ public class ModEventHandlerClient {
 	public static int loadingScreenReplacementRetry = 0;
 	private static AudioWrapper shipHum;
 	private static AudioWrapper altarLoop;
+	private static SoundLoopFTL ftlLoop;
+	private static int ftlLoopDelay = 0;
+	private static boolean lastWarping = false;
+	private static boolean ftlStopPlayed = false;
 	private boolean wasVacuumMuted = false;
 	private static boolean vacuumSoundReflectionFailed = false;
+
+	private static final int FTL_LOOP_DELAY = 6; // let the start sound breathe before the loop comes in
+	private static final int FTL_STOP_LEAD = 15; // and let the stop sound overlap the tail of the loop
+
+	private static void playFtlStop(Minecraft mc) {
+		ftlStopPlayed = true;
+		mc.getSoundHandler().playSound(PositionedSoundRecord.func_147673_a(new ResourceLocation("hbm:misc.ftlStop")));
+	}
+
+	private static void startFtlLoop(Minecraft mc) {
+		stopFtlLoop(mc);
+
+		ftlLoop = new SoundLoopFTL(new ResourceLocation("hbm:misc.ftlLoop"), 1.0F);
+		mc.getSoundHandler().playSound(ftlLoop);
+	}
+
+	private static void stopFtlLoop(Minecraft mc) {
+		ftlLoopDelay = 0;
+
+		if(ftlLoop != null) {
+			ftlLoop.stop();
+			mc.getSoundHandler().stopSound(ftlLoop);
+			ftlLoop = null;
+		}
+	}
 
 	@SideOnly(Side.CLIENT)
 	@SubscribeEvent(priority = EventPriority.LOWEST)
@@ -1315,6 +1348,50 @@ public class ModEventHandlerClient {
 			mc.loadingScreen = new LoadingScreenRendererNT(mc);
 			lastLoadScreenReplacement = millis;
 			loadingScreenReplacementRetry++; // this might not do anything, but at least it should prevent a metric fuckton of framebuffers from being created
+		}
+
+		// FTL start / loop / stop sounds. Ahead of the skybox block below, which returns early without a world,
+		// so that the loop is also stopped when the player leaves the world
+		if(event.phase == Phase.START) {
+			World ftlWorld = mc.theWorld;
+			OrbitalStation station = ftlWorld != null && ftlWorld.provider instanceof WorldProviderOrbit ? OrbitalStation.clientStation : null;
+
+			if(station != null) {
+				boolean warping = station.isWarping();
+
+				if(ftlLoopDelay > 0) {
+					ftlLoopDelay--;
+					if(ftlLoopDelay == 0) startFtlLoop(mc);
+				}
+
+				if(warping && !lastWarping) {
+					ftlStopPlayed = false;
+
+					// non-positional, so vacuum doesn't muffle it
+					if(station.isWarpingIn() && station.stateTimer < 20) {
+						mc.getSoundHandler().playSound(PositionedSoundRecord.func_147673_a(new ResourceLocation("hbm:misc.ftlStart")));
+						ftlLoopDelay = FTL_LOOP_DELAY;
+					} else {
+						startFtlLoop(mc); // joined mid-jump, there is no start to wait for
+					}
+				}
+
+				// dropout lands the tick after the timer runs out, so lead it to overlap the loop's tail
+				if(!ftlStopPlayed && station.state == StationState.FTL && station.stateTimer >= station.maxStateTimer + 1 - FTL_STOP_LEAD) {
+					playFtlStop(mc);
+				}
+
+				// the tear starts closing the moment we drop out, so the loop ends here
+				if(lastWarping && !warping) {
+					stopFtlLoop(mc);
+					if(!ftlStopPlayed) playFtlStop(mc); // jump too short for the lead to have fired
+				}
+
+				lastWarping = warping;
+			} else {
+				if(lastWarping || ftlLoop != null || ftlLoopDelay > 0) stopFtlLoop(mc);
+				lastWarping = false;
+			}
 		}
 
 		if(event.phase == Phase.START && GeneralConfig.enableSkyboxes) {
@@ -1408,7 +1485,8 @@ public class ModEventHandlerClient {
 			World musicWorld = mc.theWorld;
 			boolean kerrStation = musicPlayer != null && musicWorld != null && SpaceConfig.inOrbit(musicWorld)
 					&& OrbitalStation.clientStation != null && OrbitalStation.clientStation.orbiting != null
-					&& OrbitalStation.clientStation.orbiting.getStar() == SolarSystem.kerr;
+					&& OrbitalStation.clientStation.orbiting.getStar() == SolarSystem.kerr
+					&& !OrbitalStation.clientStation.isWarping();
 
 			if(kerrStation) {
 				if(altarLoop == null || !altarLoop.isPlaying()) {

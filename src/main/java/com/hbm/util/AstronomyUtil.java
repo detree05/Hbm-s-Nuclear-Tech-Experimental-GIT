@@ -24,6 +24,7 @@ public class AstronomyUtil {
 	public static final float PLAYER_GRAVITY_MODIFIER = STANDARD_GRAVITY / 9.81F;
 
 	public static final float KM_IN_AU = 13_599_840F; // Kerbin orbit is 1 AU
+	public static final double KM_IN_LIGHT_YEAR = 9.4607e12D;
 
 	// How quickly time moves, for testing celestial mechanics (final: the debug wand is not ported)
 	public static long TIME_MULTIPLIER = 1;

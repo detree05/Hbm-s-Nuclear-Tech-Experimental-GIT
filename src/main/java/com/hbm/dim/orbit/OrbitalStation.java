@@ -57,6 +57,15 @@ public class OrbitalStation {
 		LEAVING, // prepare engines for transfer
 		TRANSFER, // going from A to B
 		ARRIVING, // spool down engines
+		FTL, // infinite nyoom
+	}
+
+	public enum TravelResult {
+		SUCCESS_TRANSFER,
+		SUCCESS_FTL,
+		ALREADY_TRAVELLING,
+		ALREADY_ORBITING,
+		CANNOT_TRAVEL,
 	}
 
 	private TileEntityOrbitalStation mainPort;
@@ -69,6 +78,10 @@ public class OrbitalStation {
 	public static final int STATION_SIZE = 1024; // total area for each station
 	public static final int BUFFER_SIZE = 256; // size of the buffer region that drops you out of orbit (preventing seeing other stations)
 	public static final int WARNING_SIZE = 32; // size of the region that warns the player about falling out of orbit
+
+	public static final int FTL_TICKS_PER_LIGHT_YEAR = 140; // 7 seconds per lightyear
+	public static final int FTL_MIN_TIME = 400; // 20 seconds, so the warp effect and sounds play out
+	public static final int FTL_ARRIVE_TIME = 120; // long enough to watch the tear close and the sky swing round
 
 
 	/**
@@ -92,12 +105,15 @@ public class OrbitalStation {
 		this.dZ = z;
 	}
 
-	public void travelTo(World world, CelestialBody target) {
-		if(state != StationState.ORBIT) return; // only when at rest can we start a new journey
-		if(!canTravel(orbiting, target)) return;
+	public TravelResult travelTo(World world, CelestialBody target) {
+		if(state != StationState.ORBIT) return TravelResult.ALREADY_TRAVELLING; // only when at rest can we start a new journey
+		if(target == orbiting) return TravelResult.ALREADY_ORBITING;
+		if(!canTravel(orbiting, target)) return TravelResult.CANNOT_TRAVEL;
 
+		boolean crossSystem = orbiting.getStar() != target.getStar();
 		setState(StationState.LEAVING, getLeaveTime());
 		this.target = target;
+		return crossSystem ? TravelResult.SUCCESS_FTL : TravelResult.SUCCESS_TRANSFER;
 	}
 
 	public void update(World world) {
@@ -106,11 +122,17 @@ public class OrbitalStation {
 
 			if(state == StationState.LEAVING) {
 				if(stateTimer > maxStateTimer) {
-					setState(StationState.TRANSFER, getTransferTime());
+					if(orbiting.getStar() == target.getStar()) {
+						setState(StationState.TRANSFER, getTransferTime());
+					} else {
+						setState(StationState.FTL, getFtlTime());
+					}
 				}
-			} else if(state == StationState.TRANSFER) {
+			} else if(state == StationState.TRANSFER || state == StationState.FTL) {
 				if(stateTimer > maxStateTimer) {
-					setState(StationState.ARRIVING, getArriveTime());
+					int arriveTime = getArriveTime();
+					if(state == StationState.FTL) arriveTime = Math.max(arriveTime, FTL_ARRIVE_TIME);
+					setState(StationState.ARRIVING, arriveTime);
 					orbiting = target;
 				}
 			} else if(state == StationState.ARRIVING) {
@@ -137,14 +159,26 @@ public class OrbitalStation {
 	private boolean canTravel(CelestialBody from, CelestialBody to) {
 		if(engines.size() == 0) return false;
 
-		double deltaV = OrbitalMechanics.getDeltaVBetween(from, to);
+		boolean crossSystem = from.getStar() != to.getStar();
+		double deltaV = crossSystem ? 0 : OrbitalMechanics.getDeltaVBetween(from, to);
 		int shipMass = 200_000; // Always static, to not punish building big cool stations
-		float totalThrust = getTotalThrust();
+
+		float totalThrust = 0;
+		if(crossSystem) {
+			for(IPropulsion engine : engines) {
+				if(engine.isFtlCapable()) totalThrust += engine.getThrust();
+			}
+			if(totalThrust <= 0) return false; // no FTL engine, no jump
+		} else {
+			totalThrust = getTotalThrust();
+		}
 
 		boolean canTravel = true;
 		errorsAt = new ArrayList<ThreeInts>();
 
 		for(IPropulsion engine : engines) {
+			if(crossSystem && !engine.isFtlCapable()) continue; // only FTL engines take part in a jump
+
 			float massPortion = engine.getThrust() / totalThrust;
 			if(!engine.canPerformBurn(Math.round(shipMass * massPortion), deltaV)) {
 				TileEntity te = engine.getTileEntity();
@@ -183,6 +217,11 @@ public class OrbitalStation {
 			if(time > arriveTime) arriveTime = time;
 		}
 		return arriveTime;
+	}
+
+	private int getFtlTime() {
+		double lightYears = SolarSystem.getLightYearsBetweenSystems(orbiting, target);
+		return Math.max(FTL_MIN_TIME, (int)Math.round(lightYears * FTL_TICKS_PER_LIGHT_YEAR));
 	}
 
 	private int getTransferTime() {
@@ -270,6 +309,15 @@ public class OrbitalStation {
 		return Math.abs(pos.x - mainPort.xCoord) < 5 && Math.abs(pos.z - mainPort.zCoord) < 5; // minimum station size
 	}
 
+	// the wipe plays during the leave burn, not the jump
+	public boolean isWarpingIn() {
+		return state == StationState.LEAVING && orbiting != null && target != null && orbiting.getStar() != target.getStar();
+	}
+
+	public boolean isWarping() {
+		return state == StationState.FTL || isWarpingIn();
+	}
+
 	public double getUnscaledProgress(float partialTicks) {
 		if(state == StationState.ORBIT) return 0;
 		return MathHelper.clamp_double(((double)stateTimer + partialTicks) / (double)maxStateTimer, 0, 1);
@@ -313,6 +361,13 @@ public class OrbitalStation {
 		double sunSize = OrbitalMechanics.calculateSunSize(orbiting, observer.length());
 
 		eclipseAmount = OrbitalMechanics.getEclipseFactor(metrics, sunSize, SolarSystem.MAX_APPARENT_SIZE_ORBIT);
+
+		if(state == StationState.FTL) {
+			eclipseAmount = 1;
+		} else if(isWarping()) {
+			double warp = getUnscaledProgress(0);
+			eclipseAmount = eclipseAmount + (1 - eclipseAmount) * warp;
+		}
 
 		return eclipseAmount;
 	}

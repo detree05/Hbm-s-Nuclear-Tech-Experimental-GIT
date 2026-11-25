@@ -1,13 +1,24 @@
 package com.hbm.render.world;
 
+import java.nio.FloatBuffer;
+import java.util.ArrayList;
+import java.util.List;
+
+import org.lwjgl.BufferUtils;
 import org.lwjgl.opengl.GL11;
 
 import com.hbm.dim.CelestialBody;
+import com.hbm.dim.OrbitalMechanics;
+import com.hbm.dim.OrbitalMechanics.AstroMetric;
 import com.hbm.dim.SkyFrameState;
 import com.hbm.dim.SolarSystem;
 import com.hbm.dim.orbit.OrbitalStation;
+import com.hbm.dim.orbit.OrbitalStation.StationState;
 import com.hbm.dim.orbit.WorldProviderOrbit;
 import com.hbm.lib.Library;
+import com.hbm.lib.RefStrings;
+import com.hbm.main.ResourceManager;
+import com.hbm.render.util.RenderUtil;
 import com.hbm.render.world.sky.SkyTargets;
 import com.hbm.render.world.sky.SkyView;
 
@@ -17,6 +28,8 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.WorldClient;
 import net.minecraft.client.renderer.OpenGlHelper;
 import net.minecraft.client.renderer.RenderHelper;
+import net.minecraft.client.renderer.Tessellator;
+import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.Vec3;
 
 /**
@@ -29,6 +42,62 @@ import net.minecraft.util.Vec3;
 public class RenderOrbitSky extends RenderCelestialSky {
 
 	private static final float ORBITAL_TILT = 80.0F;
+
+	// Fraction of the real destination size the tunnel hole ends the FTL leg at
+	private static final double DESTINATION_HOLE_END_SCALE = 0.1D;
+
+	private static CelestialBody lastBody;
+
+	public static final ResourceLocation starfield = new ResourceLocation(RefStrings.MODID, "textures/misc/space/starfield.png");
+	public static final ResourceLocation ittyfield = new ResourceLocation(RefStrings.MODID, "textures/misc/space/ittyfield.png");
+	public static final ResourceLocation flare = new ResourceLocation(RefStrings.MODID, "textures/misc/space/flare.png");
+	public static final ResourceLocation star = new ResourceLocation(RefStrings.MODID, "textures/misc/space/star.png");
+	private static final ResourceLocation nightTexture = new ResourceLocation(RefStrings.MODID, "textures/misc/space/night.png");
+
+	// Must fade to zero alpha before the edge or the quad shows. Not parallel to the palette.
+	public static final ResourceLocation[] nebulae = new ResourceLocation[] {
+		new ResourceLocation(RefStrings.MODID, "textures/misc/space/nebula.png"),
+	};
+
+	// A white texture takes its colour from here; tint a pre-coloured one with white instead.
+	private static final float[][] NEBULA_PALETTE = new float[][] {
+		{0.42F, 0.50F, 0.95F}, // blue
+		{0.62F, 0.38F, 0.92F}, // violet
+		{0.85F, 0.35F, 0.80F}, // magenta
+		{0.30F, 0.65F, 0.88F}, // cyan
+		{0.90F, 0.42F, 0.45F}, // rose
+		{0.45F, 0.72F, 0.70F}, // teal
+	};
+
+	// bubble.obj is a spindle down X, so +X is forward and everything closes in along it.
+	// Sky zFar is renderDistanceChunks * 32, only 256 at RD 8 - distances here must stay inside that.
+	private static final double NEBULA_CYCLE = 9000.0D;
+	private static final int NEBULA_BANKS = 4;
+	private static final double NEBULA_FAR = 220.0D;
+	private static final double NEBULA_NEAR = -60.0D;
+	private static final double NEBULA_SIZE = 130.0D;
+	private static final double NEBULA_SPREAD = 45.0D;
+	private static final double NEBULA_TWOTONE = 0.5D;
+
+	private static final float[][] STAR_PALETTE = new float[][] {
+		{0.55F, 0.70F, 1.00F}, // blue
+		{0.72F, 0.83F, 1.00F}, // blue-white
+		{1.00F, 1.00F, 1.00F}, // white
+		{1.00F, 0.95F, 0.80F}, // yellow-white
+		{1.00F, 0.80F, 0.55F}, // amber
+		{1.00F, 0.58F, 0.40F}, // red
+	};
+
+	private static final int PASSING_STARS = 5;
+	private static final double PASSING_CYCLE = 7000.0D;
+	private static final double PASSING_FAR = 230.0D;
+	private static final double PASSING_NEAR = -60.0D; // carries on past us, so they genuinely sweep by
+	private static final double PASSING_SPREAD = 190.0D; // wide, so they clear out sideways instead of looming
+
+	private static final double STAR_DISTANCE = 200.0D;
+
+	private static final FloatBuffer fogColor = BufferUtils.createFloatBuffer(16);
+	private static final List<AstroMetric> destinationMetrics = new ArrayList<AstroMetric>();
 
 	@Override
 	protected double getMaxApparentSize() {
@@ -57,6 +126,8 @@ public class RenderOrbitSky extends RenderCelestialSky {
 
 		SkyView.update(partialTicks);
 
+		boolean cullWasOn = GL11.glIsEnabled(GL11.GL_CULL_FACE);
+
 		GL11.glDepthMask(false);
 		GL11.glDisable(GL11.GL_FOG);
 		GL11.glDisable(GL11.GL_ALPHA_TEST);
@@ -67,13 +138,78 @@ public class RenderOrbitSky extends RenderCelestialSky {
 
 		OpenGlHelper.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
 
-		// Includes the swing towards the direction of travel while leaving / in transfer / arriving
-		float solarAngle = frame.getTravelSolarAngle();
-		float celestialPhase = (1 - (solarAngle + 0.5F) % 1) * 2 - 1;
+		// Keep the body we left around through ARRIVING, so the tear can close onto the new system
+		if(station.state != StationState.ARRIVING) lastBody = station.orbiting;
+
+		if(station.state == StationState.FTL) {
+			renderStarfield(partialTicks, world, mc);
+		} else if(station.isWarping()) {
+			double unscaled = station.getUnscaledProgress(partialTicks);
+			double slicePosition = unscaled * 400 - 200;
+			renderSliced(partialTicks, world, mc, 1, slicePosition, unscaled, true, 1.0D);
+		} else if(lastBody != null && station.state == StationState.ARRIVING && lastBody.getStar() != station.orbiting.getStar()) {
+			// The tear has to be gone well before the sky finishes swinging round
+			double unscaled = station.getUnscaledProgress(partialTicks);
+			double closing = Math.min(1.0D, unscaled / 0.3D);
+			if(closing >= 1.0D) {
+				renderOrbit(partialTicks, world, mc);
+			} else {
+				double slicePosition = closing * 400 - 200;
+				// The stretched orbit view cannot show the sun on the tunnel axis, so draw it
+				// after the tunnel at the size the destination hole ends the jump with
+				double sunScale = lerp(Library.smoothstep(closing, 0.0D, 1.0D), DESTINATION_HOLE_END_SCALE, 1.0D);
+				renderSliced(partialTicks, world, mc, -1, -slicePosition, 1 - closing, false, sunScale);
+			}
+		} else {
+			renderOrbit(partialTicks, world, mc);
+		}
+
+		GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
+		GL11.glDisable(GL11.GL_BLEND);
+		GL11.glEnable(GL11.GL_ALPHA_TEST);
+		GL11.glEnable(GL11.GL_FOG);
+
+		GL11.glEnable(GL11.GL_TEXTURE_2D);
+		GL11.glDepthMask(true);
+
+		// the warp passes leave the cull face and the additive blend func behind
+		if(cullWasOn) GL11.glEnable(GL11.GL_CULL_FACE); else GL11.glDisable(GL11.GL_CULL_FACE);
+		OpenGlHelper.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
+	}
+
+	private void renderOrbit(float partialTicks, WorldClient world, Minecraft mc) {
+		renderOrbit(partialTicks, world, mc, true);
+	}
+
+	private void renderOrbit(float partialTicks, WorldClient world, Minecraft mc, boolean drawBodies) {
+		SkyFrameState frame = SkyFrameState.get(world, partialTicks);
+		CelestialBody body = frame.getBody();
+		if(body == null) return;
 
 		float starBrightness = world.getStarBrightness(partialTicks);
 
 		renderStars(partialTicks, world, mc, starBrightness, 1.0F, frame.getStarFieldAngle(), ORBITAL_TILT, body.getStar());
+
+		if(drawBodies) {
+			renderOrbitBodies(partialTicks, world, mc, frame, true, true, 1.0D);
+		}
+
+		GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
+		GL11.glDisable(GL11.GL_BLEND);
+		GL11.glEnable(GL11.GL_ALPHA_TEST);
+		GL11.glEnable(GL11.GL_FOG);
+
+		GL11.glEnable(GL11.GL_TEXTURE_2D);
+		GL11.glDepthMask(true);
+	}
+
+	// Draws the frame's sun and/or celestial bodies with renderOrbit's transform. Shared so the
+	// separate tunnel handoff cannot drift away from the plain orbit pass.
+	private void renderOrbitBodies(float partialTicks, WorldClient world, Minecraft mc, SkyFrameState frame, boolean drawSun, boolean drawCelestials, double sunSizeScale) {
+		CelestialBody body = frame.getBody();
+		if(body == null) return;
+
+		float solarAngle = frame.getTravelSolarAngle();
 
 		GL11.glPushMatrix();
 		{
@@ -83,28 +219,482 @@ public class RenderOrbitSky extends RenderCelestialSky {
 
 			OpenGlHelper.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ONE, GL11.GL_ZERO);
 
-			// Sun size is already lerped between both orbits by the frame
-			double sunSize = frame.getSunSize() * SolarSystem.SUN_RENDER_SCALE;
-			double coronaSize = sunSize * (3 - Library.smoothstep(Math.abs(celestialPhase), 0.7, 0.8));
+			if(drawSun) {
+				float celestialPhase = (1 - (solarAngle + 0.5F) % 1) * 2 - 1;
 
-			GL11.glPushMatrix();
-			{
-				GL11.glRotated(getSunInclination(frame), 0.0, 0.0, 1.0);
-				renderSun(partialTicks, world, mc, body.getStar(), null, sunSize, coronaSize, 1.0F, 1.0F, 1.0F, 0.0F, getSunInclination(frame), frame.getStarAzimuth());
+				// Sun size is already lerped between both orbits by the frame
+				double sunSize = frame.getSunSize() * SolarSystem.SUN_RENDER_SCALE * sunSizeScale;
+				double coronaSize = sunSize * (3 - Library.smoothstep(Math.abs(celestialPhase), 0.7, 0.8));
+
+				GL11.glPushMatrix();
+				{
+					GL11.glRotated(getSunInclination(frame), 0.0, 0.0, 1.0);
+					renderSun(partialTicks, world, mc, body.getStar(), null, sunSize, coronaSize, 1.0F, 1.0F, 1.0F, 0.0F, getSunInclination(frame), frame.getStarAzimuth());
+				}
+				GL11.glPopMatrix();
 			}
-			GL11.glPopMatrix();
 
-			// No atmosphere and therefore no daylight: stars and disks are always fully visible
-			renderCelestials(world, mc, frame, partialTicks, Vec3.createVectorHelper(0, 0, 0), 1.0F, 1.0F);
+			if(drawCelestials) {
+				// No atmosphere and therefore no daylight: stars and disks are always fully visible
+				renderCelestials(world, mc, frame, partialTicks, Vec3.createVectorHelper(0, 0, 0), 1.0F, 1.0F);
+			}
+		}
+		GL11.glPopMatrix();
+	}
+
+	private void renderSliced(float partialTicks, WorldClient world, Minecraft mc, double normal, double slicePosition, double stretch, boolean drawSunInside, double separateSunScale) {
+		// Inner orbits draw no starfield, which left the warp tearing open against pure black
+		float starBrightness = world.getStarBrightness(partialTicks);
+		if(starBrightness < 0.5F) renderNightBackdrop(mc, 0.75F * (1.0F - starBrightness * 2.0F) * (float) stretch);
+
+		GL11.glPushMatrix();
+		{
+			GL11.glScaled(stretch * 4 + 1, 1, 1);
+			renderOrbit(partialTicks, world, mc, drawSunInside);
 		}
 		GL11.glPopMatrix();
 
-		GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
-		GL11.glDisable(GL11.GL_BLEND);
-		GL11.glEnable(GL11.GL_ALPHA_TEST);
-		GL11.glEnable(GL11.GL_FOG);
+		RenderUtil.pushClip(normal, 0, 0, slicePosition);
 
-		GL11.glEnable(GL11.GL_TEXTURE_2D);
-		GL11.glDepthMask(true);
+		renderStarfield(partialTicks, world, mc);
+
+		RenderUtil.popClip();
+
+		// The tear closing onto the destination: the sun sits on +X past the sky far plane when
+		// stretched, so draw it plainly on top of the finished tunnel at the hole's end size
+		if(!drawSunInside) {
+			SkyFrameState frame = SkyFrameState.get(world, partialTicks);
+
+			renderOrbitBodies(partialTicks, world, mc, frame, true, false, separateSunScale);
+
+			// The planets belong on the orbit side of the tear only, so the destination sun stays
+			// visible through the tunnel half that is not drawn
+			RenderUtil.pushClip(-normal, 0, 0, -slicePosition);
+			renderOrbitBodies(partialTicks, world, mc, frame, false, true, separateSunScale);
+			RenderUtil.popClip();
+		}
+	}
+
+	private void renderStarfield(float partialTicks, WorldClient world, Minecraft mc) {
+		GL11.glPushMatrix();
+		{
+			// renderOrbit hands these back on and renderSliced runs it first; leave them
+			// and the spindle occludes the skybox everywhere but straight down the axis
+			GL11.glDepthMask(false);
+			GL11.glDisable(GL11.GL_ALPHA_TEST);
+			GL11.glDisable(GL11.GL_FOG);
+
+			GL11.glColor3f(0, 0, 0);
+			GL11.glDisable(GL11.GL_TEXTURE_2D);
+			GL11.glDisable(GL11.GL_BLEND);
+
+			ResourceManager.bubble.renderAll();
+
+			GL11.glEnable(GL11.GL_TEXTURE_2D);
+			GL11.glEnable(GL11.GL_BLEND);
+
+			renderNightBackdrop(mc, 0.75F);
+
+			// Unfogged deliberately - the tunnel fog is tuned for the spindle at ~40 units and
+			// wipes out anything standing off at 100+. These carry their own distance fade.
+			renderNebula(mc);
+			renderPassingStars(mc);
+			renderDestinationStar(partialTicks, world, mc);
+
+			GL11.glEnable(GL11.GL_FOG);
+			GL11.glPushAttrib(GL11.GL_FOG_BIT);
+			{
+				GL11.glFogf(GL11.GL_FOG_START, 50.0F);
+				GL11.glFogf(GL11.GL_FOG_END, 200.0F);
+
+				fogColor.clear();
+				fogColor.put(0.02F).put(0.02F).put(0.05F).put(1.0F);
+				fogColor.flip();
+				GL11.glFog(GL11.GL_FOG_COLOR, fogColor);
+
+				OpenGlHelper.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_CONSTANT_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
+
+				GL11.glMatrixMode(GL11.GL_TEXTURE);
+
+				GL11.glPushMatrix();
+				{
+					GL11.glTranslated(((double)System.currentTimeMillis() * 0.0001) % 1, ((double)System.currentTimeMillis() * 0.0014) % 1, 0);
+					GL11.glScalef(8.0F, 4.0F, 1.0F);
+
+					mc.renderEngine.bindTexture(starfield);
+
+					GL11.glColor3f(0.85F, 0.92F, 1.0F);
+					ResourceManager.bubble.renderAll();
+
+					GL11.glTranslated(Math.sin(System.currentTimeMillis() * 0.001) * 0.004, 0.005, 0);
+
+					GL11.glColor3f(0.35F, 0.55F, 0.95F);
+					ResourceManager.bubble.renderAll();
+				}
+				GL11.glPopMatrix();
+
+				GL11.glMatrixMode(GL11.GL_MODELVIEW);
+
+				GL11.glScaled(1.25, 0.75, 1.5);
+
+				GL11.glMatrixMode(GL11.GL_TEXTURE);
+
+				GL11.glPushMatrix();
+				{
+					mc.renderEngine.bindTexture(ittyfield);
+
+					GL11.glTranslated(Math.sin(System.currentTimeMillis() * 0.0001) * 3, ((double)System.currentTimeMillis() * 0.0004) % 1, 0);
+					GL11.glScalef(8.0F, 4.0F, 1.0F);
+
+					GL11.glColor3f(0.7F, 0.85F, 1.0F);
+					ResourceManager.bubble.renderAll();
+
+					GL11.glTranslated(Math.sin(System.currentTimeMillis() * 0.001) * 0.002, 0.001, 0);
+
+					GL11.glColor3f(0.3F, 0.5F, 0.9F);
+					ResourceManager.bubble.renderAll();
+				}
+				GL11.glPopMatrix();
+
+				GL11.glMatrixMode(GL11.GL_MODELVIEW);
+			}
+			GL11.glPopAttrib();
+			GL11.glDisable(GL11.GL_FOG);
+		}
+		GL11.glPopMatrix();
+	}
+
+	// Salts let one seed drive every property of a bank without them correlating
+	private static double hash01(long seed, int salt) {
+		long h = seed * 6364136223846793005L + salt * 1442695040888963407L;
+		h ^= h >>> 33;
+		h *= 0xff51afd7ed558ccdL;
+		h ^= h >>> 33;
+		return (double)(h >>> 11) / (double)(1L << 53);
+	}
+
+	private static int pick(long seed, int salt, int length) {
+		int i = (int)(hash01(seed, salt) * length);
+		return i >= length ? length - 1 : i;
+	}
+
+	private void renderPassingStars(Minecraft mc) {
+		Tessellator tessellator = Tessellator.instance;
+		double now = (double)System.currentTimeMillis() / PASSING_CYCLE;
+
+		OpenGlHelper.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ONE, GL11.GL_ZERO);
+		GL11.glDisable(GL11.GL_CULL_FACE);
+
+		// pass 0 is the flare glow, pass 1 the disc inside it; batched so each texture binds once
+		for(int pass = 0; pass < 2; pass++) {
+			mc.renderEngine.bindTexture(pass == 0 ? flare : star);
+
+			for(int i = 0; i < PASSING_STARS; i++) {
+				double cycle = now + (double)i / PASSING_STARS;
+				int index = (int)Math.floor(cycle);
+				double u = cycle - index;
+
+				// holds most of the way past, only dropping once it is off to the side and behind
+				float alpha = (float)(Library.smoothstep(u, 0.0D, 0.22D) * (1.0D - Library.smoothstep(u, 0.70D, 0.94D)));
+				if(alpha < 0.01F) continue;
+
+				long seed = (long)index * 6364136223846793005L + i * 2654435761L;
+
+				double x = PASSING_FAR + (PASSING_NEAR - PASSING_FAR) * u;
+				double angle = hash01(seed, 1) * Math.PI * 2.0D;
+
+				double radius = hash01(seed, 2);
+				radius = (0.12D + 0.88D * radius * radius) * PASSING_SPREAD;
+
+				double oy = Math.sin(angle) * radius;
+				double oz = Math.cos(angle) * radius;
+				double size = 1.2D + hash01(seed, 3) * 1.8D; // small, so they read as distant suns rather than nearby lamps
+
+				float[] c = STAR_PALETTE[pick(seed, 4, STAR_PALETTE.length)];
+
+				if(pass == 0) {
+					GL11.glColor4f(c[0], c[1], c[2], alpha * 0.8F);
+				} else {
+					GL11.glColor4f(c[0] * 0.35F + 0.65F, c[1] * 0.35F + 0.65F, c[2] * 0.35F + 0.65F, alpha);
+				}
+
+				double s = pass == 0 ? size : size * 0.4D; // disc sits well inside the flare
+
+				GL11.glPushMatrix();
+				{
+					GL11.glTranslated(x, oy, oz);
+					faceCamera(x, oy, oz);
+
+					renderFacingQuad(tessellator, s);
+				}
+				GL11.glPopMatrix();
+			}
+		}
+
+		GL11.glEnable(GL11.GL_CULL_FACE);
+	}
+
+	// Swing the quad round so its face is square to the camera. Without this you catch them edge-on
+	// on the way past and the illusion collapses into what it actually is, a flat sheet.
+	// Rotates (1,0,0) onto the direction of the quad's own position, about the axis perpendicular to both.
+	private void faceCamera(double x, double y, double z) {
+		double length = Math.sqrt(x * x + y * y + z * z);
+		if(length < 1.0E-4D) return;
+
+		// cross((1,0,0), position) - vanishes when the quad is already dead ahead, where it needs no turn
+		double axisY = -z;
+		double axisZ = y;
+		if(axisY * axisY + axisZ * axisZ < 1.0E-8D) return;
+
+		double cos = x / length;
+		cos = cos < -1.0D ? -1.0D : (cos > 1.0D ? 1.0D : cos);
+
+		GL11.glRotated(Math.toDegrees(Math.acos(cos)), 0.0D, axisY, axisZ);
+	}
+
+	// Lies in the local YZ plane, so it faces down -X until faceCamera turns it
+	private void renderFacingQuad(Tessellator tessellator, double size) {
+		tessellator.startDrawingQuads();
+		tessellator.addVertexWithUV(0, -size, -size, 0.0D, 0.0D);
+		tessellator.addVertexWithUV(0, -size, size, 1.0D, 0.0D);
+		tessellator.addVertexWithUV(0, size, size, 1.0D, 1.0D);
+		tessellator.addVertexWithUV(0, size, -size, 0.0D, 1.0D);
+		tessellator.draw();
+	}
+
+	// Quads rather than the spindle mesh: no model UVs, so nothing can seam
+	private void renderNebula(Minecraft mc) {
+		Tessellator tessellator = Tessellator.instance;
+		double now = (double)System.currentTimeMillis() / NEBULA_CYCLE;
+
+		OpenGlHelper.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ONE, GL11.GL_ZERO);
+		GL11.glDisable(GL11.GL_CULL_FACE);
+
+		for(int bank = 0; bank < NEBULA_BANKS; bank++) {
+			double cycle = now + (double)bank / NEBULA_BANKS;
+			int index = (int)Math.floor(cycle);
+			double u = cycle - index;
+
+			float alpha = (float)(Library.smoothstep(u, 0.0D, 0.28D) * (1.0D - Library.smoothstep(u, 0.65D, 0.92D)) * 0.55D);
+			if(alpha < 0.01F) continue;
+
+			long seed = (long)index * 2654435761L + bank * 40503L;
+
+			int tex = pick(seed, 1, nebulae.length);
+
+			double x = NEBULA_FAR + (NEBULA_NEAR - NEBULA_FAR) * u;
+			double angle = hash01(seed, 2) * Math.PI * 2.0D;
+			double oy = Math.sin(angle) * NEBULA_SPREAD;
+			double oz = Math.cos(angle) * NEBULA_SPREAD;
+
+			GL11.glPushMatrix();
+			{
+				mc.renderEngine.bindTexture(nebulae[tex]);
+
+				GL11.glTranslated(x, oy, oz);
+				faceCamera(x, oy, oz);
+
+				// after faceCamera local X is the quad's own normal, so this spins it in its own plane
+				GL11.glRotated(hash01(seed, 3) * 360.0D, 1.0D, 0.0D, 0.0D);
+
+				float[] primary = NEBULA_PALETTE[pick(seed, 4, NEBULA_PALETTE.length)];
+				GL11.glColor4f(primary[0], primary[1], primary[2], alpha);
+				renderFacingQuad(tessellator, NEBULA_SIZE);
+
+				if(hash01(seed, 5) < NEBULA_TWOTONE) {
+					float[] secondary = NEBULA_PALETTE[pick(seed, 6, NEBULA_PALETTE.length)];
+
+					// offset within the quad's plane, so the lobe stays square to the camera too
+					GL11.glTranslated(0, (hash01(seed, 7) - 0.5D) * NEBULA_SIZE * 0.7D, (hash01(seed, 8) - 0.5D) * NEBULA_SIZE * 0.7D);
+					GL11.glRotated(hash01(seed, 9) * 360.0D, 1.0D, 0.0D, 0.0D);
+
+					GL11.glColor4f(secondary[0], secondary[1], secondary[2], alpha * 0.8F);
+					renderFacingQuad(tessellator, NEBULA_SIZE * 0.8D);
+				}
+			}
+			GL11.glPopMatrix();
+		}
+
+		GL11.glEnable(GL11.GL_CULL_FACE);
+	}
+
+	private void renderNightBackdrop(Minecraft mc, float alpha) {
+		Tessellator tessellator = Tessellator.instance;
+
+		OpenGlHelper.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ONE, GL11.GL_ZERO);
+
+		GL11.glPushMatrix();
+		{
+			mc.renderEngine.bindTexture(nightTexture);
+			GL11.glColor4f(1.0F, 1.0F, 1.0F, alpha);
+
+			GL11.glRotated(((double)System.currentTimeMillis() * 0.0002D) % 360, 0.2D, 1.0D, 0.1D);
+
+			GL11.glRotatef(90.0F, 1.0F, 0.0F, 0.0F);
+			GL11.glRotatef(-90.0F, 0.0F, 0.0F, 1.0F);
+			renderSkyboxSide(tessellator, 4);
+
+			GL11.glPushMatrix();
+			GL11.glRotatef(90.0F, 1.0F, 0.0F, 0.0F);
+			renderSkyboxSide(tessellator, 1);
+			GL11.glPopMatrix();
+
+			GL11.glPushMatrix();
+			GL11.glRotatef(-90.0F, 1.0F, 0.0F, 0.0F);
+			renderSkyboxSide(tessellator, 0);
+			GL11.glPopMatrix();
+
+			GL11.glRotatef(90.0F, 0.0F, 0.0F, 1.0F);
+			renderSkyboxSide(tessellator, 5);
+
+			GL11.glRotatef(90.0F, 0.0F, 0.0F, 1.0F);
+			renderSkyboxSide(tessellator, 2);
+
+			GL11.glRotatef(90.0F, 0.0F, 0.0F, 1.0F);
+			renderSkyboxSide(tessellator, 3);
+		}
+		GL11.glPopMatrix();
+	}
+
+	// is just drawing a big cube with UVs prepared to draw a gradient
+	protected void renderSkyboxSide(Tessellator tessellator, int side) {
+		double u = side % 3 / 3.0D;
+		double v = side / 3 / 2.0D;
+		tessellator.startDrawingQuads();
+		tessellator.addVertexWithUV(-100.0D, -100.0D, -100.0D, u, v);
+		tessellator.addVertexWithUV(-100.0D, -100.0D, 100.0D, u, v + 0.5D);
+		tessellator.addVertexWithUV(100.0D, -100.0D, 100.0D, u + 0.3333333333333333D, v + 0.5D);
+		tessellator.addVertexWithUV(100.0D, -100.0D, -100.0D, u + 0.3333333333333333D, v);
+		tessellator.draw();
+	}
+
+	private void renderDestinationStar(float partialTicks, WorldClient world, Minecraft mc) {
+		OrbitalStation station = OrbitalStation.clientStation;
+		if(station == null || station.state == StationState.ARRIVING) return; // on arrival the real destination shows through the closing tear
+
+		CelestialBody destination = station.target != null ? station.target : station.orbiting;
+		if(destination == null) return;
+
+		CelestialBody destinationStar = destination.getStar();
+		if(destinationStar == null) return;
+
+		float[] color = destinationStar.color;
+		if(color.length < 3) return;
+
+		if(destinationStar.blackHole) {
+			renderDestinationBlackHole(partialTicks, world, mc, station, destination);
+			return;
+		}
+
+		float[] core = { color[0] * 0.75F + 0.25F, color[1] * 0.75F + 0.25F, color[2] * 0.75F + 0.25F };
+
+		double progress = getJourneyProgress(partialTicks, station);
+
+		float size = (float)lerp(progress * progress, 1.4D, 5.2D); // scales with STAR_DISTANCE
+		float alpha = (float)lerp(Library.smoothstep(progress, 0.0D, 0.85D), 0.35D, 1.0D);
+
+		Tessellator tessellator = Tessellator.instance;
+
+		boolean cullWasOn = GL11.glIsEnabled(GL11.GL_CULL_FACE);
+
+		OpenGlHelper.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ONE, GL11.GL_ZERO);
+		GL11.glDisable(GL11.GL_CULL_FACE);
+
+		mc.renderEngine.bindTexture(flare);
+
+		GL11.glColor4f(color[0], color[1], color[2], alpha * 0.55F);
+		renderBillboard(tessellator, size * 2.4F);
+
+		mc.renderEngine.bindTexture(star);
+
+		GL11.glColor4f(core[0], core[1], core[2], alpha);
+		renderBillboard(tessellator, size * 0.8F);
+
+		if(cullWasOn) GL11.glEnable(GL11.GL_CULL_FACE); else GL11.glDisable(GL11.GL_CULL_FACE);
+	}
+
+	// The destination black hole seen down the tunnel: the real accretion disk shader plus a blue
+	// warp glow, sized to match the orbit sky at the moment the tear closes.
+	private void renderDestinationBlackHole(float partialTicks, WorldClient world, Minecraft mc, OrbitalStation station, CelestialBody destination) {
+		CelestialBody destinationStar = destination.getStar();
+		if(destinationStar == null || !destinationStar.blackHole) return;
+
+		double journey = getJourneyProgress(partialTicks, station);
+		double ftl = Math.min(1.0D, journey / 0.85D);
+		double grow = lerp(ftl * ftl, 0.2D, 1.0D);
+
+		// The size the orbit sky would draw at arrival, moved out to STAR_DISTANCE
+		double targetSunSize = OrbitalMechanics.calculateSunSize(destination, OrbitalMechanics.calculateDistanceFromStar(world, destination));
+		double orbitHoleSize = targetSunSize * SolarSystem.SUN_RENDER_SCALE * BLACK_HOLE_SCALE;
+		double holeSize = orbitHoleSize * grow * DESTINATION_HOLE_END_SCALE; // a tiny pinpoint far down the tunnel, not the arrival size
+		double billboardSize = holeSize * (STAR_DISTANCE / SolarSystem.SKY_DISTANCE);
+
+		float alpha = (float)lerp(Library.smoothstep(journey, 0.0D, 0.85D), 0.35D, 1.0D);
+		float glowAlpha = alpha * (float)(1.0D - 0.45D * ftl);
+
+		double azimuth = getStarAzimuth(world, partialTicks, destination);
+
+		Tessellator tessellator = Tessellator.instance;
+
+		boolean cullWasOn = GL11.glIsEnabled(GL11.GL_CULL_FACE);
+
+		OpenGlHelper.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ONE, GL11.GL_ZERO);
+		GL11.glDisable(GL11.GL_CULL_FACE);
+
+		// Soft glow from the flare texture in the shader palette; blue all the way, never white
+		mc.renderEngine.bindTexture(flare);
+		GL11.glColor4f(0.20F, 0.47F, 0.81F, glowAlpha * 0.45F);
+		renderBillboard(tessellator, billboardSize * 0.85D);
+		GL11.glColor4f(0.49F, 0.73F, 0.97F, glowAlpha * 0.65F);
+		renderBillboard(tessellator, billboardSize * 0.5D);
+
+		// Same transform the orbit sky uses for a sun sitting on +X (solar angle 270), scaled
+		// from its sky distance of 100 out to STAR_DISTANCE so the first arrival frame lines up
+		GL11.glPushMatrix();
+		{
+			GL11.glRotatef(ORBITAL_TILT, 1.0F, 0.0F, 0.0F);
+			GL11.glRotatef(-90.0F, 0.0F, 1.0F, 0.0F);
+			GL11.glRotatef(270.0F, 1.0F, 0.0F, 0.0F);
+			GL11.glScaled(STAR_DISTANCE / SolarSystem.SKY_DISTANCE, STAR_DISTANCE / SolarSystem.SKY_DISTANCE, STAR_DISTANCE / SolarSystem.SKY_DISTANCE);
+
+			renderBlackHole(world, mc, partialTicks, (float) BLACK_HOLE_BASE_ELEVATION, (float) Math.toRadians(azimuth), alpha, alpha, holeSize);
+		}
+		GL11.glPopMatrix();
+
+		OpenGlHelper.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ONE, GL11.GL_ZERO);
+
+		if(cullWasOn) GL11.glEnable(GL11.GL_CULL_FACE); else GL11.glDisable(GL11.GL_CULL_FACE);
+	}
+
+	// The azimuth the orbit sky will show on the first arrival frame, computed for the destination
+	private static double getStarAzimuth(WorldClient world, float partialTicks, CelestialBody body) {
+		OrbitalMechanics.AstroPosition observer = new OrbitalMechanics.AstroPosition();
+		OrbitalMechanics.calculateMetricsFromSatellite(world, partialTicks, body, OrbitalMechanics.getOrbitalAltitude(body), destinationMetrics, observer);
+		return Math.toDegrees(Math.atan2(-observer.y, -observer.x));
+	}
+
+	// getUnscaledProgress restarts on every state, so stitch the legs into one 0-1 run
+	private double getJourneyProgress(float partialTicks, OrbitalStation station) {
+		double leg = station.getUnscaledProgress(partialTicks);
+
+		switch(station.state) {
+		case LEAVING: return leg * 0.25D;
+		case FTL: return 0.25D + leg * 0.6D;
+		case ARRIVING: return 0.85D + leg * 0.15D;
+		default: return 0;
+		}
+	}
+
+	private void renderBillboard(Tessellator tessellator, double size) {
+		tessellator.startDrawingQuads();
+		tessellator.addVertexWithUV(STAR_DISTANCE, -size, -size, 0.0D, 0.0D);
+		tessellator.addVertexWithUV(STAR_DISTANCE, -size, size, 1.0D, 0.0D);
+		tessellator.addVertexWithUV(STAR_DISTANCE, size, size, 1.0D, 1.0D);
+		tessellator.addVertexWithUV(STAR_DISTANCE, size, -size, 0.0D, 1.0D);
+		tessellator.draw();
+	}
+
+	private static double lerp(double t, double from, double to) {
+		return from + (to - from) * t;
 	}
 }

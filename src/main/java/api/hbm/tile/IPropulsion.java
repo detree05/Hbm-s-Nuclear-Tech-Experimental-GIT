@@ -35,6 +35,9 @@ public interface IPropulsion {
 	// How much thrust does this engine produce? Higher = faster travel
 	public float getThrust();
 
+	// Can the ship travel superluminally
+	public boolean isFtlCapable();
+
 	// Turns the engine on if not already running
 	// returns a number of ticks to wait before the engine can provide thrust
 	public int startBurn();

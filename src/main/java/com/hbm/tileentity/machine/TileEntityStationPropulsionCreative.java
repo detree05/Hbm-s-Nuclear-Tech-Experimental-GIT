@@ -62,6 +62,11 @@ public class TileEntityStationPropulsionCreative extends TileEntity implements I
 	}
 
 	@Override
+	public boolean isFtlCapable() {
+		return true;
+	}
+
+	@Override
 	public int startBurn() {
 		return 20;
 	}

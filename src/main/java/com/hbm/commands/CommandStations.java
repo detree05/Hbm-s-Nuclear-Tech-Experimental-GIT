@@ -34,7 +34,7 @@ public class CommandStations extends CommandBase {
 
 	@Override
 	public String getCommandUsage(ICommandSender sender) {
-		return "/" + getCommandName() + " <create|tp|list|leave>";
+		return "/" + getCommandName() + " <create|tp|list|leave|travel>";
 	}
 
 	private void showUsage(ICommandSender sender) {
@@ -42,6 +42,7 @@ public class CommandStations extends CommandBase {
 		sendUsageLine(sender, "tp <id|name>", "Teleport to a station.");
 		sendUsageLine(sender, "list", "Lists all active stations.");
 		sendUsageLine(sender, "leave", "Leave the station for the body it orbits.");
+		sendUsageLine(sender, "travel <bodyId>", "Starts a transfer or FTL jump to the given body.");
 	}
 
 	private void sendUsageLine(ICommandSender sender, String usage, String description) {
@@ -168,6 +169,55 @@ public class CommandStations extends CommandBase {
 			showMessage(sender, "commands.station.left", false);
 			break;
 		}
+		case "travel": {
+			if(args.length < 2) {
+				showMessage(sender, "commands.station.invalid_body", true);
+				return;
+			}
+
+			if(!SpaceConfig.inOrbit(player.worldObj)) {
+				showMessage(sender, "commands.station.not_on_station", true);
+				return;
+			}
+
+			OrbitalStation station = data.getStationFromPosition((int) player.posX, (int) player.posZ);
+			if(station == null) {
+				showMessage(sender, "commands.station.not_on_station", true);
+				return;
+			}
+
+			CelestialBody body = CelestialRegistry.byId(args[1].toLowerCase(Locale.US));
+			if(body == null) {
+				showMessage(sender, "commands.station.invalid_body", true);
+				return;
+			}
+
+			if(body.parent == null) {
+				showMessage(sender, "commands.station.star_body", true);
+				return;
+			}
+
+			OrbitalStation.TravelResult result = station.travelTo(player.worldObj, body);
+			switch(result) {
+			case SUCCESS_TRANSFER:
+				showBodyMessage(sender, "commands.station.travel_transfer", body, false);
+				break;
+			case SUCCESS_FTL:
+				showBodyMessage(sender, "commands.station.travel_ftl", body, false);
+				break;
+			case ALREADY_TRAVELLING:
+				showMessage(sender, "commands.station.travel_busy", true);
+				break;
+			case ALREADY_ORBITING:
+				showBodyMessage(sender, "commands.station.travel_already_orbiting", body, true);
+				break;
+			case CANNOT_TRAVEL:
+			default:
+				showMessage(sender, "commands.station.travel_cannot", true);
+				break;
+			}
+			break;
+		}
 		default:
 			showUsage(sender);
 			return;
@@ -227,6 +277,12 @@ public class CommandStations extends CommandBase {
 		sender.addChatMessage(message);
 	}
 
+	private static void showBodyMessage(ICommandSender sender, String key, CelestialBody body, boolean isError) {
+		ChatComponentTranslation message = new ChatComponentTranslation(key, new ChatComponentTranslation("body." + body.id));
+		message.getChatStyle().setColor(isError ? EnumChatFormatting.RED : EnumChatFormatting.GREEN);
+		sender.addChatMessage(message);
+	}
+
 	@SuppressWarnings("rawtypes")
 	@Override
 	public List addTabCompletionOptions(ICommandSender sender, String[] args) {
@@ -234,9 +290,9 @@ public class CommandStations extends CommandBase {
 			return Collections.emptyList();
 		}
 		if(args.length == 1) {
-			return getListOfStringsMatchingLastWord(args, "create", "tp", "list", "leave");
+			return getListOfStringsMatchingLastWord(args, "create", "tp", "list", "leave", "travel");
 		}
-		if(args.length == 2 && args[0].equals("create")) {
+		if(args.length == 2 && (args[0].equals("create") || args[0].equals("travel"))) {
 			List<String> ids = new ArrayList<String>();
 			for(CelestialBody body : CelestialRegistry.all()) {
 				if(body.parent != null) ids.add(body.id);

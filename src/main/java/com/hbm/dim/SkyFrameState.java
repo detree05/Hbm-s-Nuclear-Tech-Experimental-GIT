@@ -146,6 +146,13 @@ public final class SkyFrameState {
 		solarAngle = 0.5F - (angle / 360.0F);
 		eclipseAmount = OrbitalMechanics.getEclipseFactor(metrics, sunSize, SolarSystem.MAX_APPARENT_SIZE_ORBIT);
 
+		if(station.state == StationState.FTL) {
+			eclipseAmount = 1;
+		} else if(station.isWarping()) {
+			double warp = station.getUnscaledProgress(partialTicks);
+			eclipseAmount = eclipseAmount + (1 - eclipseAmount) * warp;
+		}
+
 		body = station.state != StationState.ORBIT && progress > 0.5 ? station.target : orbiting;
 		travelSolarAngle = calculateTravelAngle(station, partialTicks);
 	}
@@ -155,9 +162,29 @@ public final class SkyFrameState {
 	private float calculateTravelAngle(OrbitalStation station, float partialTicks) {
 		if(station.state == StationState.ORBIT) return solarAngle;
 
+		if(station.state != StationState.ARRIVING) lastBody = station.orbiting;
+
+		// A jump between star systems never swings the sun towards the route, there is no shared orbiter to draw it from
+		CelestialBody from = station.state == StationState.ARRIVING ? lastBody : station.orbiting;
+		if(from == null || station.target == null) {
+			return solarAngle;
+		}
+
 		float orbitAngle = solarAngle * 360.0F - 180.0F;
 
-		if(station.state != StationState.ARRIVING) lastBody = station.orbiting;
+		if(from.getStar() != station.target.getStar()) {
+			// Leaving a system keeps the plain view; only an arrival swings away from the tunnel axis
+			if(station.state != StationState.ARRIVING) return solarAngle;
+
+			// Hold on the tunnel axis while the tear closes, then smoothstep to the normal orbit view
+			double progress = station.getUnscaledProgress(partialTicks);
+			double swing = MathHelper.clamp_double((progress - 0.3D) / 0.7D, 0.0D, 1.0D);
+			swing = swing * swing * (3.0D - 2.0D * swing);
+
+			// +X on the tunnel axis is 90 degrees in this function's -180..180 space
+			sunInclination *= swing;
+			return ((float)clerp(swing, 90.0D, orbitAngle) + 180.0F) / 360.0F;
+		}
 
 		double progress = station.getUnscaledProgress(partialTicks);
 		float travelAngle = -(float)OrbitalMechanics.calculateSingleAngle(metrics, lastBody, station.target);

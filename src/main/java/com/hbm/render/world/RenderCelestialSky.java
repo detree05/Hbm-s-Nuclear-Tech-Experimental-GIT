@@ -84,9 +84,9 @@ public class RenderCelestialSky extends IRenderHandler {
 	// Tilt of the relay rings away from face-on
 	private static final float SWARM_TILT = 80.0F;
 	private static final ResourceLocation BLACK_HOLE_NOISE = new ResourceLocation(RefStrings.MODID, "shaders/iChannel1.png");
-	private static final double BLACK_HOLE_SCALE = 2.0D; // the shader draws the hole small inside its quad
+	protected static final double BLACK_HOLE_SCALE = 2.0D; // the shader draws the hole small inside its quad
 	// Eye elevation above the disk at zero inclination; keeps the coplanar look, turns face-on at +-90
-	private static final double BLACK_HOLE_BASE_ELEVATION = Math.toRadians(10.8D);
+	protected static final double BLACK_HOLE_BASE_ELEVATION = Math.toRadians(10.8D);
 	// Fixed eye elevation for the distant Kerr disk, which has no local inclination
 	private static final float BLACK_HOLE_DISTANT_ELEVATION = (float) Math.toRadians(20.0D);
 	// Share of the black hole that a fully fogged sky hides (the sun flare loses the same 75% to thick air)
@@ -1079,7 +1079,7 @@ public class RenderCelestialSky extends IRenderHandler {
 	 * emission scales the disk light, occlusion how much of the sky behind the hole and its haze is
 	 * hidden; equal values are a plain fade. Leaves the premultiplied blend function set.
 	 */
-	private void renderBlackHole(WorldClient world, Minecraft mc, float partialTicks, float viewElevation, float diskAzimuth, float emission, float occlusion, double shaderSize) {
+	protected void renderBlackHole(WorldClient world, Minecraft mc, float partialTicks, float viewElevation, float diskAzimuth, float emission, float occlusion, double shaderSize) {
 		if(emission <= 0.001F && occlusion <= 0.001F) return;
 
 		Tessellator tessellator = Tessellator.instance;

@@ -111,6 +111,8 @@ public class BlockOrbitalStationComputer extends BlockDummyable implements ILook
 				text.add(EnumChatFormatting.AQUA + I18nUtil.resolveKey("station.engage") + ": " + EnumChatFormatting.RESET + I18nUtil.resolveKey("body." + station.target.id));
 			} else if(station.state == StationState.ARRIVING) {
 				text.add(EnumChatFormatting.AQUA + I18nUtil.resolveKey("station.disengage"));
+			} else if(station.state == StationState.FTL) {
+				text.add(EnumChatFormatting.AQUA + I18nUtil.resolveKey("station.ftl") + ": " + EnumChatFormatting.RESET + I18nUtil.resolveKey("body." + station.target.id));
 			} else {
 				text.add(EnumChatFormatting.AQUA + I18nUtil.resolveKey("station.travelling") + ": " + EnumChatFormatting.RESET + I18nUtil.resolveKey("body." + station.target.id));
 			}

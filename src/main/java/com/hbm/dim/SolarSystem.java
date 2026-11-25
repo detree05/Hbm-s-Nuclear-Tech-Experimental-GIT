@@ -6,6 +6,7 @@ import com.hbm.dim.trait.CBT_Liquid;
 import com.hbm.dim.trait.CBT_Temperature;
 import com.hbm.inventory.fluid.Fluids;
 import com.hbm.lib.RefStrings;
+import com.hbm.util.AstronomyUtil;
 
 import net.minecraft.util.ResourceLocation;
 
@@ -49,8 +50,14 @@ public class SolarSystem {
 	public static DistantStar getDistantStar(CelestialBody star) {
 		// Built here so the instances pick up the bodies created later in init()
 		if(star == kerbol) return new DistantStar(kerr, 140.0D, -40.0D, -1.5D, new float[] { 0.25F, 0.55F, 1.0F });
-		if(star == kerr) return new DistantStar(kerbol, 140.0D, 140.0D, -1.0D, new float[] { 1.0F, 0.8F, 0.25F });
+		if(star == kerr) return new DistantStar(kerbol, 140.0D, 140.0D, -1.0D, new float[] { 1.0F, 0.75F, 0.42F });
 		return null;
+	}
+
+	/** Distance in light years between the systems of the two bodies; 0 when they share a star. */
+	public static double getLightYearsBetweenSystems(CelestialBody from, CelestialBody to) {
+		if(from == null || to == null || from.getStar() == to.getStar()) return 0;
+		return INTERSTELLAR_DISTANCE_KM / AstronomyUtil.KM_IN_LIGHT_YEAR;
 	}
 
 	// Kerbin's orbit is the 1 AU reference, so it receives one solar constant of sunlight
@@ -68,7 +75,7 @@ public class SolarSystem {
 		kerbol = CelestialBody.builder("kerbol")
 			.massRadius(1.757e28D, 261_600D)
 			.rotationalPeriod(432_000D)
-			.color(1.0F, 0.8667F, 0.0F)
+			.color(1.0F, 0.75F, 0.42F)
 			.satellites(
 
 				CelestialBody.builder("moho")
