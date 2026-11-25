@@ -6,8 +6,6 @@ import java.util.Locale;
 import org.lwjgl.input.Keyboard;
 import org.lwjgl.opengl.GL11;
 
-import com.hbm.items.machine.PlanetaryData;
-import com.hbm.main.NTMSounds;
 import com.hbm.packet.PacketDispatcher;
 import com.hbm.packet.toserver.NBTControlPacket;
 import com.hbm.render.util.ObservatoryCamera;
@@ -19,12 +17,9 @@ import com.hbm.util.i18n.I18nUtil;
 
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
-import net.minecraft.client.audio.ISound;
-import net.minecraft.client.audio.PositionedSoundRecord;
 import net.minecraft.client.gui.GuiScreen;
 import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.nbt.NBTTagCompound;
-import net.minecraft.util.ResourceLocation;
 
 @SideOnly(Side.CLIENT)
 public class GUIScreenObservatory extends GuiScreen {
@@ -39,8 +34,6 @@ public class GUIScreenObservatory extends GuiScreen {
 	protected int lastMask;
 	protected SkyTarget hoveredTarget;
 	protected int rippleTicks = -1;
-	protected byte lastScanPhase;
-	protected ISound fetchingSound;
 
 	public GUIScreenObservatory(TileEntityObservatory telescope) {
 		this.telescope = telescope;
@@ -191,18 +184,19 @@ public class GUIScreenObservatory extends GuiScreen {
 		GL11.glPopAttrib();
 
 		String status;
-		boolean mine = this.isScanOwner();
 
-		if(mine && this.telescope.scanResult == TileEntityObservatory.SCAN_RESULT_FAIL) {
+		if(this.telescope.scanResult == TileEntityObservatory.SCAN_RESULT_FAIL) {
 			status = I18nUtil.resolveKey("gui.observatory.scan.failed");
-		} else if(mine && this.telescope.scanResult == TileEntityObservatory.SCAN_RESULT_SUCCESS) {
+		} else if(this.telescope.scanResult == TileEntityObservatory.SCAN_RESULT_SUCCESS) {
 			status = I18nUtil.resolveKey("gui.observatory.scan.success");
-		} else if(mine && this.telescope.scanPhase == TileEntityObservatory.SCAN_PHASE_FETCHING) {
+		} else if(this.telescope.scanPhase == TileEntityObservatory.SCAN_PHASE_FETCHING) {
 			status = I18nUtil.resolveKey("gui.observatory.scan.fetching", this.telescope.scanProgress * 100 / TileEntityObservatory.FETCH_DURATION);
-		} else if(mine && this.telescope.scanPhase == TileEntityObservatory.SCAN_PHASE_SEARCHING) {
+		} else if(this.telescope.scanPhase == TileEntityObservatory.SCAN_PHASE_SEARCHING) {
 			status = I18nUtil.resolveKey("gui.observatory.scan.searching");
-		} else if(PlanetaryData.findEmptyFlash(this.mc.thePlayer.inventory) >= 0) {
+		} else if(this.telescope.flashState == 1) {
 			status = I18nUtil.resolveKey("gui.observatory.scan.ready");
+		} else if(this.telescope.flashState == 2) {
+			status = I18nUtil.resolveKey("gui.observatory.scan.used");
 		} else {
 			status = I18nUtil.resolveKey("gui.observatory.scan.not_inserted");
 		}
@@ -252,10 +246,6 @@ public class GUIScreenObservatory extends GuiScreen {
 		tessellator.draw();
 	}
 
-	protected boolean isScanOwner() {
-		return this.telescope.scanOwner.equals(this.mc.thePlayer.getCommandSenderName());
-	}
-
 	protected String decimal(float value) {
 		return String.format(Locale.US, "%.1f", value);
 	}
@@ -281,52 +271,12 @@ public class GUIScreenObservatory extends GuiScreen {
 		}
 
 		int mask = this.buildMask();
-		byte phase = this.telescope.scanPhase;
-		boolean owner = this.isScanOwner();
 
-		// while the owner's scan runs this is repeated every tick, so the server knows the owner is still watching it
-		if((owner && phase != TileEntityObservatory.SCAN_PHASE_NONE) || mask != 0 || this.lastMask != 0) {
+		if(mask != 0 || mask != this.lastMask) {
 			NBTTagCompound data = new NBTTagCompound();
 			data.setInteger("keys", mask);
 			PacketDispatcher.wrapper.sendToServer(new NBTControlPacket(data, this.telescope.xCoord, this.telescope.yCoord, this.telescope.zCoord));
 			this.lastMask = mask;
-		}
-
-		this.updateScanSounds(phase, owner);
-	}
-
-	protected void updateScanSounds(byte phase, boolean owner) {
-		if(owner) {
-			if(this.lastScanPhase == TileEntityObservatory.SCAN_PHASE_SEARCHING && phase == TileEntityObservatory.SCAN_PHASE_FETCHING) {
-				this.mc.getSoundHandler().playSound(PositionedSoundRecord.func_147674_a(new ResourceLocation(NTMSounds.OBSERVATORY_SCAN_FOUND), 1.0F));
-				this.startFetchingSound();
-			}
-
-			if(this.lastScanPhase != TileEntityObservatory.SCAN_PHASE_NONE && phase == TileEntityObservatory.SCAN_PHASE_NONE) {
-				this.stopFetchingSound();
-				if(this.telescope.scanResult == TileEntityObservatory.SCAN_RESULT_FAIL) {
-					this.mc.getSoundHandler().playSound(PositionedSoundRecord.func_147674_a(new ResourceLocation(NTMSounds.OBSERVATORY_SCAN_FAIL), 1.0F));
-				} else if(this.telescope.scanResult == TileEntityObservatory.SCAN_RESULT_SUCCESS) {
-					this.mc.getSoundHandler().playSound(PositionedSoundRecord.func_147674_a(new ResourceLocation(NTMSounds.OBSERVATORY_SCAN_SUCCESS), 1.0F));
-				}
-			}
-		} else {
-			this.stopFetchingSound();
-		}
-
-		this.lastScanPhase = phase;
-	}
-
-	protected void startFetchingSound() {
-		this.stopFetchingSound();
-		this.fetchingSound = PositionedSoundRecord.func_147674_a(new ResourceLocation(NTMSounds.OBSERVATORY_SCAN_FETCHING), 1.0F);
-		this.mc.getSoundHandler().playSound(this.fetchingSound);
-	}
-
-	protected void stopFetchingSound() {
-		if(this.fetchingSound != null) {
-			this.mc.getSoundHandler().stopSound(this.fetchingSound);
-			this.fetchingSound = null;
 		}
 	}
 
@@ -352,7 +302,7 @@ public class GUIScreenObservatory extends GuiScreen {
 
 		if(keyCode == Keyboard.KEY_F) {
 			if(this.telescope.scanPhase == TileEntityObservatory.SCAN_PHASE_NONE
-					&& PlanetaryData.findEmptyFlash(this.mc.thePlayer.inventory) >= 0) {
+					&& this.telescope.flashState == 1) {
 				String body = "";
 				if(this.hoveredTarget != null && this.hoveredTarget.id.startsWith("body:")) {
 					body = this.hoveredTarget.id.substring("body:".length());
@@ -362,7 +312,7 @@ public class GUIScreenObservatory extends GuiScreen {
 				data.setString("scanStart", body);
 				PacketDispatcher.wrapper.sendToServer(new NBTControlPacket(data, this.telescope.xCoord, this.telescope.yCoord, this.telescope.zCoord));
 
-				this.mc.getSoundHandler().playSound(PositionedSoundRecord.func_147674_a(new ResourceLocation("hbm:block.sonarPing"), 1.0F));
+				// the ping itself is played by the observatory once the server starts the scan
 				this.rippleTicks = 0;
 			}
 			return;
@@ -376,11 +326,9 @@ public class GUIScreenObservatory extends GuiScreen {
 		if(!this.telescope.isInvalid()) {
 			NBTTagCompound data = new NBTTagCompound();
 			data.setInteger("keys", 0);
-			data.setBoolean("scanAbort", true);
 			PacketDispatcher.wrapper.sendToServer(new NBTControlPacket(data, this.telescope.xCoord, this.telescope.yCoord, this.telescope.zCoord));
 		}
 
-		this.stopFetchingSound();
 		ObservatoryCamera.deactivate();
 	}
 

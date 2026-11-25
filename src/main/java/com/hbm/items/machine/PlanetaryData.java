@@ -9,7 +9,6 @@ import com.hbm.dim.CelestialRegistry;
 import com.hbm.items.ModItems;
 import com.hbm.items.machine.ItemDrive.EnumDriveType;
 
-import net.minecraft.entity.player.InventoryPlayer;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
@@ -29,13 +28,8 @@ public class PlanetaryData {
 		return stack != null && stack.getItem() == ModItems.hard_drive;
 	}
 
-	/** Returns the main inventory slot of the first empty flash drive, or -1 if there is none. */
-	public static int findEmptyFlash(InventoryPlayer inventory) {
-		for(int i = 0; i < inventory.mainInventory.length; i++) {
-			ItemStack stack = inventory.mainInventory[i];
-			if(stack != null && stack.stackSize > 0 && stack.getItem() == ModItems.drive && stack.getItemDamage() == EnumDriveType.FLASH_EMPTY.ordinal()) return i;
-		}
-		return -1;
+	public static boolean isEmptyFlash(ItemStack stack) {
+		return stack != null && stack.getItem() == ModItems.drive && stack.getItemDamage() == EnumDriveType.FLASH_EMPTY.ordinal();
 	}
 
 	public static boolean isScannable(CelestialBody body) {

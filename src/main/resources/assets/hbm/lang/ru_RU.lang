@@ -1075,6 +1075,7 @@ gui.observatory.zoom=Зум: x%s
 gui.observatory.power=Энергия: %s / %s HE
 gui.observatory.scan.not_inserted=Флешка не вставлена!
 gui.observatory.scan.ready=Флешка готова!
+gui.observatory.scan.used=На флешке уже есть скан!
 gui.observatory.scan.searching=Сканирование...
 gui.observatory.scan.fetching=Получение данных . . . %s%%
 gui.observatory.scan.failed=Сканирование не удалось!

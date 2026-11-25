@@ -3,6 +3,8 @@ package com.hbm.render.tileentity;
 import org.lwjgl.opengl.GL11;
 
 import com.hbm.blocks.ModBlocks;
+import com.hbm.dim.CelestialBody;
+import com.hbm.dim.CelestialRegistry;
 import com.hbm.main.ResourceManager;
 import com.hbm.render.item.ItemRenderBase;
 import com.hbm.tileentity.deco.TileEntityObservatory;
@@ -34,6 +36,18 @@ public class RenderObservatory extends TileEntitySpecialRenderer implements IIte
 		GL11.glShadeModel(GL11.GL_SMOOTH);
 
 		ResourceManager.observatory.renderPart("Base");
+
+		if(observatory.flashState != 0) {
+			CelestialBody body = CelestialRegistry.byId(observatory.flashBody);
+			if(body != null) {
+				GL11.glColor3f(body.color[0], body.color[1], body.color[2]);
+			} else {
+				float[] color = RenderIBMWorkstation.getEmptyFlashColor();
+				GL11.glColor3f(color[0], color[1], color[2]);
+			}
+			ResourceManager.observatory.renderPart("Flash");
+			GL11.glColor3f(1F, 1F, 1F);
+		}
 
 		GL11.glPushMatrix();
 		// increasing azimuth turns the view to the right as seen from the lens, i.e. clockwise seen from above
@@ -76,7 +90,11 @@ public class RenderObservatory extends TileEntitySpecialRenderer implements IIte
 				GL11.glScaled(0.5, 0.5, 0.5);
 				GL11.glShadeModel(GL11.GL_SMOOTH);
 				bindTexture(ResourceManager.observatory_tex);
-				ResourceManager.observatory.renderAll();
+				ResourceManager.observatory.renderPart("Base");
+				ResourceManager.observatory.renderPart("Dome");
+				ResourceManager.observatory.renderPart("Mount");
+				ResourceManager.observatory.renderPart("Tube");
+				ResourceManager.observatory.renderPart("Lens");
 				GL11.glShadeModel(GL11.GL_FLAT);
 			}};
 	}

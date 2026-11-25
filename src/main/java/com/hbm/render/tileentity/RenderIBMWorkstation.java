@@ -106,6 +106,10 @@ public class RenderIBMWorkstation extends TileEntitySpecialRenderer implements I
 		}
 	}
 
+	public static float[] getEmptyFlashColor() {
+		return flashTint(59F, 59F, 59F);
+	}
+
 	private static float[] flashTint(float r, float g, float b) {
 		return new float[] { Math.min(1F, r / 220F), Math.min(1F, g / 222F), Math.min(1F, b / 226F) };
 	}

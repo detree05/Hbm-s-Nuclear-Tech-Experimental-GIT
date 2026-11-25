@@ -18,7 +18,6 @@ import cpw.mods.fml.common.network.ByteBufUtils;
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
 import io.netty.buffer.ByteBuf;
-import net.minecraft.entity.item.EntityItem;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.inventory.Container;
 import net.minecraft.item.ItemStack;
@@ -50,20 +49,23 @@ public class TileEntityObservatory extends TileEntityLoadedBase implements IEner
 	public int zoomState;
 	private boolean firstSync = true;
 
+	/** A started scan runs to the end on its own (GUI closed, player gone); it is saved with the world. */
 	public byte scanPhase;
 	public int scanProgress;
 	public byte scanResult;
-	public String scanOwner = "";
+
+	public byte flashState;
+	public String flashBody = "";
 
 	private int scanResultTime;
 	private CelestialBody scanBody;
-	private long scanLastContact;
-	/** The reserved flash drive; outside of an active scan only set when loaded from NBT, then dropped on the next tick. */
-	private ItemStack scanStack;
+	/** The inserted flash drive. */
+	private ItemStack flash;
 
 	private AudioWrapper audio;
 	private AudioWrapper audioTube;
 	private AudioWrapper audioZoom;
+	private AudioWrapper audioFetching;
 	private int zoomSoundState;
 
 	public static final int KEY_LEFT = 1;
@@ -83,9 +85,9 @@ public class TileEntityObservatory extends TileEntityLoadedBase implements IEner
 	public static final byte SCAN_RESULT_SUCCESS = 2;
 
 	private static final int SCAN_RESULT_TIME = 60;
-	private static final int SCAN_CONTACT_TIMEOUT = 40;
 
 	private static final long CONTROL_COST = 1_000L;
+	private static final long SCAN_COST = CONTROL_COST * 5;
 	private static final int CONTROL_TIMEOUT = 5;
 	// zoom exponent that keeps the step at 1 degree at zoom 1 and doubles it at zoom 100
 	private static final double STEP_EXPONENT = -Math.log(50D) / Math.log(100D);
@@ -134,6 +136,22 @@ public class TileEntityObservatory extends TileEntityLoadedBase implements IEner
 
 			this.audio = updateLoop(this.audio, this.domeMoving, NTMSounds.OBSERVATORY_DOME_MOVE, NTMSounds.OBSERVATORY_DOME_STOP);
 			this.audioTube = updateLoop(this.audioTube, this.tubeMoving, NTMSounds.OBSERVATORY_TUBE_MOVE, NTMSounds.OBSERVATORY_TUBE_STOP);
+
+			if(this.scanPhase == SCAN_PHASE_FETCHING) {
+				if(this.audioFetching == null) {
+					ForgeDirection front = ForgeDirection.getOrientation(this.getBlockMetadata() - BlockDummyable.offset);
+					this.audioFetching = MainRegistry.proxy.getLoopedSound(NTMSounds.OBSERVATORY_SCAN_FETCHING,
+							(float) (this.xCoord + 0.5D + front.offsetX * 3),
+							this.yCoord + 1,
+							(float) (this.zCoord + 0.5D + front.offsetZ * 3),
+							1F, 10F, 1F);
+					this.audioFetching.startSound();
+				}
+				this.audioFetching.keepAlive();
+			} else if(this.audioFetching != null) {
+				this.audioFetching.stopSound();
+				this.audioFetching = null;
+			}
 
 			if(this.zoomState != 0) {
 				if(this.audioZoom != null && this.zoomSoundState != this.zoomState) {
@@ -204,42 +222,56 @@ public class TileEntityObservatory extends TileEntityLoadedBase implements IEner
 			this.scanResult = SCAN_RESULT_NONE;
 		}
 
-		if(this.scanPhase == SCAN_PHASE_NONE) {
-			// a flash drive loaded from NBT: its scan did not survive the reload
-			if(this.scanStack != null) this.returnScanStack(null);
-			return;
-		}
+		if(this.scanPhase == SCAN_PHASE_NONE) return;
 
-		EntityPlayer player = this.worldObj.getPlayerEntityByName(this.scanOwner);
+		if(this.power < SCAN_COST) return;
 
-		if(player == null || !this.hasPermission(player) || this.worldObj.getTotalWorldTime() - this.scanLastContact > SCAN_CONTACT_TIMEOUT) {
-			this.endScan(SCAN_RESULT_FAIL);
-		} else {
-			this.scanProgress++;
+		this.power -= SCAN_COST;
+		this.markDirty();
 
-			if(this.scanPhase == SCAN_PHASE_SEARCHING) {
-				if(this.scanProgress >= SEARCH_DURATION) {
-					if(this.scanBody != null) {
-						this.scanPhase = SCAN_PHASE_FETCHING;
-						this.scanProgress = 0;
-					} else {
-						this.endScan(SCAN_RESULT_FAIL);
-					}
+		this.scanProgress++;
+
+		if(this.scanPhase == SCAN_PHASE_SEARCHING) {
+			if(this.scanProgress >= SEARCH_DURATION) {
+				if(this.scanBody != null) {
+					this.scanPhase = SCAN_PHASE_FETCHING;
+					this.scanProgress = 0;
+					this.playConsoleSound(NTMSounds.OBSERVATORY_SCAN_FOUND);
+					this.markDirty();
+				} else {
+					this.playConsoleSound(NTMSounds.OBSERVATORY_SCAN_FAIL);
+					this.endScan(SCAN_RESULT_FAIL);
 				}
-			} else if(this.scanPhase == SCAN_PHASE_FETCHING) {
-				if(this.scanProgress >= FETCH_DURATION) {
-					PlanetaryData.makeScan(this.scanStack, this.scanBody);
-					this.endScan(SCAN_RESULT_SUCCESS);
+			}
+		} else if(this.scanPhase == SCAN_PHASE_FETCHING) {
+			if(this.scanProgress >= FETCH_DURATION) {
+				// a scan restored from NBT whose body id no longer resolves
+				if(this.scanBody == null || !PlanetaryData.isEmptyFlash(this.flash)) {
+					this.playConsoleSound(NTMSounds.OBSERVATORY_SCAN_FAIL);
+					this.endScan(SCAN_RESULT_FAIL);
+					return;
 				}
+				PlanetaryData.makeScan(this.flash, this.scanBody);
+				this.updateFlash();
+				this.markDirty();
+				this.playConsoleSound(NTMSounds.OBSERVATORY_SCAN_SUCCESS);
+				this.endScan(SCAN_RESULT_SUCCESS);
 			}
 		}
 	}
 
-	protected void startScan(EntityPlayer player, String bodyId) {
-		if(this.scanPhase != SCAN_PHASE_NONE) return;
+	private void playConsoleSound(String sound) {
+		ForgeDirection front = ForgeDirection.getOrientation(this.getBlockMetadata() - BlockDummyable.offset);
+		this.worldObj.playSoundEffect(
+				this.xCoord + 0.5D + front.offsetX * 3,
+				this.yCoord + 1,
+				this.zCoord + 0.5D + front.offsetZ * 3,
+				sound, 1F, 1F);
+	}
 
-		int slot = PlanetaryData.findEmptyFlash(player.inventory);
-		if(slot < 0) return;
+	protected void startScan(String bodyId) {
+		if(this.scanPhase != SCAN_PHASE_NONE) return;
+		if(!PlanetaryData.isEmptyFlash(this.flash)) return;
 
 		CelestialBody body = CelestialRegistry.byId(bodyId);
 
@@ -250,13 +282,11 @@ public class TileEntityObservatory extends TileEntityLoadedBase implements IEner
 			if(here == null || here.getStar() != body.getStar()) body = null;
 		}
 
-		this.scanStack = player.inventory.decrStackSize(slot, 1);
 		this.scanBody = body;
-		this.scanOwner = player.getCommandSenderName();
-		this.scanLastContact = this.worldObj.getTotalWorldTime();
 		this.scanPhase = SCAN_PHASE_SEARCHING;
 		this.scanProgress = 0;
 		this.scanResult = SCAN_RESULT_NONE;
+		this.playConsoleSound("hbm:block.sonarPing");
 		this.markDirty();
 	}
 
@@ -264,20 +294,58 @@ public class TileEntityObservatory extends TileEntityLoadedBase implements IEner
 		this.scanPhase = SCAN_PHASE_NONE;
 		this.scanResult = result;
 		this.scanResultTime = SCAN_RESULT_TIME;
-		this.returnScanStack(this.worldObj.getPlayerEntityByName(this.scanOwner));
+		this.markDirty();
 	}
 
-	/** Gives the reserved flash drive back to the player, or drops it at the observatory if the player is gone. */
-	private void returnScanStack(EntityPlayer player) {
-		ItemStack stack = this.scanStack;
-		this.scanStack = null;
+	public void insert(EntityPlayer player) {
+		if(this.scanPhase != SCAN_PHASE_NONE || this.flash != null) return;
 
-		if(player == null) {
-			this.worldObj.spawnEntityInWorld(new EntityItem(this.worldObj, this.xCoord + 0.5D, this.yCoord + 1.0D, this.zCoord + 0.5D, stack));
-		} else if(!player.inventory.addItemStackToInventory(stack)) {
-			player.dropPlayerItemWithRandomChoice(stack, false);
-		}
+		ItemStack held = player.getHeldItem();
+		if(!PlanetaryData.isEmptyFlash(held)) return;
+
+		this.flash = held.splitStack(1);
+		if(held.stackSize <= 0) player.inventory.setInventorySlotContents(player.inventory.currentItem, null);
+
+		this.playConsoleSound("hbm:block.workstationInsert");
+
 		this.markDirty();
+		this.updateFlash();
+	}
+
+	public void extract(EntityPlayer player) {
+		if(this.scanPhase != SCAN_PHASE_NONE || this.flash == null) return;
+		// the flash goes into the empty hand; never overwrite a held stack
+		if(player.getHeldItem() != null) return;
+
+		ItemStack stack = this.flash;
+		this.flash = null;
+
+		player.inventory.setInventorySlotContents(player.inventory.currentItem, stack);
+
+		this.playConsoleSound("hbm:block.workstationEject");
+
+		this.markDirty();
+		this.updateFlash();
+	}
+
+	public ItemStack takeFlash() {
+		ItemStack stack = this.flash;
+		this.flash = null;
+		this.updateFlash();
+		this.markDirty();
+		return stack;
+	}
+
+	private void updateFlash() {
+		if(this.flash == null) {
+			this.flashState = 0;
+			this.flashBody = "";
+			return;
+		}
+
+		CelestialBody body = PlanetaryData.getBody(this.flash);
+		this.flashBody = body != null ? body.id : "";
+		this.flashState = PlanetaryData.isPlanetFlash(this.flash) ? (byte) 2 : (byte) 1;
 	}
 
 	private AudioWrapper updateLoop(AudioWrapper audio, boolean moving, String loop, String stop) {
@@ -308,7 +376,8 @@ public class TileEntityObservatory extends TileEntityLoadedBase implements IEner
 		buf.writeByte(this.scanPhase);
 		buf.writeInt(this.scanProgress);
 		buf.writeByte(this.scanResult);
-		ByteBufUtils.writeUTF8String(buf, this.scanOwner);
+		buf.writeByte(this.flashState);
+		ByteBufUtils.writeUTF8String(buf, this.flashBody);
 	}
 
 	@Override
@@ -324,7 +393,8 @@ public class TileEntityObservatory extends TileEntityLoadedBase implements IEner
 		this.scanPhase = buf.readByte();
 		this.scanProgress = buf.readInt();
 		this.scanResult = buf.readByte();
-		this.scanOwner = ByteBufUtils.readUTF8String(buf);
+		this.flashState = buf.readByte();
+		this.flashBody = ByteBufUtils.readUTF8String(buf);
 
 		if(this.firstSync) {
 			this.azimuth = this.targetAzimuth;
@@ -374,7 +444,12 @@ public class TileEntityObservatory extends TileEntityLoadedBase implements IEner
 		this.azimuth = nbt.getFloat("azimuth");
 		this.elevation = nbt.getFloat("elevation");
 		this.zoom = nbt.getFloat("zoom");
-		this.scanStack = ItemStack.loadItemStackFromNBT(nbt.getCompoundTag("scanStack"));
+		this.flash = ItemStack.loadItemStackFromNBT(nbt.getCompoundTag("flash"));
+		this.scanPhase = nbt.getByte("scanPhase");
+		this.scanProgress = nbt.getInteger("scanProgress");
+		String bodyId = nbt.getString("scanBody");
+		this.scanBody = bodyId.isEmpty() ? null : CelestialRegistry.byId(bodyId);
+		this.updateFlash();
 	}
 
 	@Override
@@ -384,7 +459,10 @@ public class TileEntityObservatory extends TileEntityLoadedBase implements IEner
 		nbt.setFloat("azimuth", azimuth);
 		nbt.setFloat("elevation", elevation);
 		nbt.setFloat("zoom", zoom);
-		if(this.scanStack != null) nbt.setTag("scanStack", this.scanStack.writeToNBT(new NBTTagCompound()));
+		if(this.flash != null) nbt.setTag("flash", this.flash.writeToNBT(new NBTTagCompound()));
+		nbt.setByte("scanPhase", this.scanPhase);
+		nbt.setInteger("scanProgress", this.scanProgress);
+		nbt.setString("scanBody", this.scanBody != null ? this.scanBody.id : "");
 	}
 
 	@Override
@@ -399,15 +477,8 @@ public class TileEntityObservatory extends TileEntityLoadedBase implements IEner
 			this.controlTime = this.worldObj.getTotalWorldTime();
 		}
 
-		if(this.scanPhase != SCAN_PHASE_NONE && player.getCommandSenderName().equals(this.scanOwner)) {
-			if(data.hasKey("scanAbort")) {
-				this.endScan(SCAN_RESULT_FAIL);
-			} else {
-				this.scanLastContact = this.worldObj.getTotalWorldTime();
-			}
-		}
 		if(data.hasKey("scanStart")) {
-			this.startScan(player, data.getString("scanStart"));
+			this.startScan(data.getString("scanStart"));
 		}
 	}
 
@@ -441,10 +512,6 @@ public class TileEntityObservatory extends TileEntityLoadedBase implements IEner
 	public void invalidate() {
 		super.invalidate();
 		this.stopAudio();
-		// the reserved flash drive only exists on the server
-		if(this.scanStack != null) {
-			if(this.scanPhase != SCAN_PHASE_NONE) this.endScan(SCAN_RESULT_FAIL); else this.returnScanStack(null);
-		}
 	}
 
 	private void stopAudio() {
@@ -459,6 +526,10 @@ public class TileEntityObservatory extends TileEntityLoadedBase implements IEner
 		if(this.audioZoom != null) {
 			this.audioZoom.stopSound();
 			this.audioZoom = null;
+		}
+		if(this.audioFetching != null) {
+			this.audioFetching.stopSound();
+			this.audioFetching = null;
 		}
 	}
 

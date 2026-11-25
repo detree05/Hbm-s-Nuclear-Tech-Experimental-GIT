@@ -1291,6 +1291,7 @@ gui.observatory.zoom=Zoom: x%s
 gui.observatory.power=Power: %s / %s HE
 gui.observatory.scan.not_inserted=Flash Drive not Inserted!
 gui.observatory.scan.ready=Flash Drive ready!
+gui.observatory.scan.used=Flash Drive already holds a scan!
 gui.observatory.scan.searching=Scanning...
 gui.observatory.scan.fetching=Fetching Data . . . %s%%
 gui.observatory.scan.failed=Scan Failed!
