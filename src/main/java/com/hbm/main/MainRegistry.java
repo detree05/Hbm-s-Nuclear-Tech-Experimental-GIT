@@ -9,6 +9,8 @@ import com.hbm.config.*;
 import com.hbm.crafting.RodRecipes;
 import com.hbm.creativetabs.*;
 import com.hbm.dim.SolarSystem;
+import com.hbm.dim.moon.WorldGeneratorMoon;
+import com.hbm.dim.moon.WorldProviderMoon;
 import com.hbm.dim.orbit.WorldProviderOrbit;
 import com.hbm.dim.state.CelestialSyncHandler;
 import com.hbm.entity.EntityMappings;
@@ -277,12 +279,18 @@ public class MainRegistry {
 			DimensionManager.registerDimension(SpaceConfig.orbitDimension, SpaceConfig.orbitDimension);
 		}
 
+		if(!DimensionManager.isDimensionRegistered(SpaceConfig.moonDimension)) {
+			DimensionManager.registerProviderType(SpaceConfig.moonDimension, WorldProviderMoon.class, false);
+			DimensionManager.registerDimension(SpaceConfig.moonDimension, SpaceConfig.moonDimension);
+		}
+
 		MaterialShapes.customShapesInit();
 		proxy.registerPreRenderInfo();
 		ModBlocks.mainRegistry();
 		ModItems.mainRegistry();
 		proxy.registerRenderInfo();
 		HbmWorld.mainRegistry();
+		GameRegistry.registerWorldGenerator(new WorldGeneratorMoon(), 1);
 		GameRegistry.registerFuelHandler(new FuelHandler());
 		BulletConfigSyncingUtil.loadConfigsForSync();
 		CellularDungeonFactory.init();

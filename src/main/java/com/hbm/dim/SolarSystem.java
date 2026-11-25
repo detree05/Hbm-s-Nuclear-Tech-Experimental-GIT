@@ -1,5 +1,6 @@
 package com.hbm.dim;
 
+import com.hbm.config.SpaceConfig;
 import com.hbm.dim.trait.CBT_Atmosphere;
 import com.hbm.dim.trait.CBT_Liquid;
 import com.hbm.dim.trait.CBT_Temperature;
@@ -116,6 +117,7 @@ public class SolarSystem {
 							.rotationalPeriod(138_984D)
 							.color(0.51F, 0.51F, 0.51F)
 							.albedo(0.12D)
+							.dimensionId(SpaceConfig.moonDimension)
 							.tidalLockingTo("kerbin"),
 
 						CelestialBody.builder("minmus")

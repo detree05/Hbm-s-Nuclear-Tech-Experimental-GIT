@@ -103,6 +103,7 @@ public class BlockOre extends Block {
 			return null;
 		}
 		if(this == ModBlocks.ore_oil) return ModItems.oil_tar;
+		if(this == ModBlocks.ore_quartz) return Items.quartz;
 
 		return Item.getItemFromBlock(this);
 	}
