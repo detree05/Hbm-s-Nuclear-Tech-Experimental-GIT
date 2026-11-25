@@ -13,6 +13,7 @@ import com.hbm.main.MainRegistry;
 import com.hbm.saveddata.satellites.SatelliteOrbit;
 import com.hbm.saveddata.satellites.XSatelliteRegistry;
 import com.hbm.tileentity.IGUIProvider;
+import com.hbm.util.EnumUtil;
 import com.hbm.util.i18n.I18nUtil;
 
 import cpw.mods.fml.relauncher.Side;
@@ -47,11 +48,13 @@ public class ItemSatellite extends ItemEnumMulti implements ISatChip, IGUIProvid
 		SCIENCE_SENSOR,
 		ASAT,
 		ASAT_AMMO,
+		DATA_RELAY,
+		KERBONET_RELAY,
 	}
 
 	@Override
 	public ItemStack onItemRightClick(ItemStack stack, World world, EntityPlayer player) {
-		if(player.isSneaking() && isRegisteredSatellite(stack) && world.isRemote) {
+		if(player.isSneaking() && isConfigurable(stack) && world.isRemote) {
 			player.openGui(MainRegistry.instance, 0, world, 0, 0, 0);
 		}
 		return stack;
@@ -65,13 +68,13 @@ public class ItemSatellite extends ItemEnumMulti implements ISatChip, IGUIProvid
 	@Override
 	@SideOnly(Side.CLIENT)
 	public Object provideGUI(int ID, EntityPlayer player, World world, int x, int y, int z) {
-		if(!isRegisteredSatellite(player.getHeldItem())) return null;
+		if(!isConfigurable(player.getHeldItem())) return null;
 		return new GUIScreenSatSettings(player);
 	}
 
 	@Override
 	public void receiveControl(EntityPlayer player, ItemStack stack, NBTTagCompound data) {
-		if(!isRegisteredSatellite(stack)) return;
+		if(!isConfigurable(stack)) return;
 
 		SatelliteOrbit orbit = new SatelliteOrbit();
 		orbit.readFromNBT(data, XSatelliteRegistry.getDefaultColor(stack));
@@ -83,7 +86,8 @@ public class ItemSatellite extends ItemEnumMulti implements ISatChip, IGUIProvid
 	public void addInformation(ItemStack stack, EntityPlayer player, List list, boolean bool) {
 		list.add(EnumChatFormatting.AQUA + I18nUtil.resolveKey("satchip.frequency") + ": " + getFreq(stack));
 
-		if(!isRegisteredSatellite(stack)) return;
+		// relay constellations fly on fixed shared paths, their orbit settings mean nothing
+		if(!isConfigurable(stack)) return;
 
 		SatelliteOrbit orbit = SatelliteOrbit.fromStack(stack);
 		list.add(formatTooltipEntry(I18nUtil.resolveKey("item.sat.desc.speed"), formatValue(orbit.orbitSpeed) + I18nUtil.resolveKey("gui.sat.settings.unit.km_per_second")));
@@ -97,6 +101,12 @@ public class ItemSatellite extends ItemEnumMulti implements ISatChip, IGUIProvid
 	public static boolean isRegisteredSatellite(ItemStack stack) {
 		if(stack == null || stack.getItem() != ModItems.satellite) return false;
 		return XSatelliteRegistry.itemToClass.containsKey(new ComparableStack(stack).makeSingular());
+	}
+
+	public static boolean isConfigurable(ItemStack stack) {
+		if(!isRegisteredSatellite(stack)) return false;
+		EnumSatType type = EnumUtil.grabEnumSafely(EnumSatType.class, stack.getItemDamage());
+		return type != EnumSatType.DATA_RELAY && type != EnumSatType.KERBONET_RELAY;
 	}
 
 	public static String formatValue(float value) {

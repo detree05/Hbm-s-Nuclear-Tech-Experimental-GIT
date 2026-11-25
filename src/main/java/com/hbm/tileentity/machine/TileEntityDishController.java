@@ -5,6 +5,8 @@ import com.hbm.dim.CelestialRegistry;
 import com.hbm.interfaces.IControlReceiver;
 import com.hbm.inventory.container.ContainerDishController;
 import com.hbm.inventory.gui.GUIDishController;
+import com.hbm.items.ISatChip;
+import com.hbm.items.machine.ItemSatChip;
 import com.hbm.items.machine.PlanetaryData;
 import com.hbm.main.MainRegistry;
 import com.hbm.saveddata.TriangulationSavedData;
@@ -36,7 +38,10 @@ public class TileEntityDishController extends TileEntityMachineBase implements I
 
 	public byte[] dishStatus = new byte[MAX_DISHES];
 	public byte jobState;
-	public long progress;
+	public double progress;
+	public float hoursBonus;
+	public float accuracyBonus;
+	public boolean hasChip;
 	public String bodyId = "";
 	// synced for the renderer, the client has no slot contents without an open GUI
 	public String flashBody = "";
@@ -46,7 +51,7 @@ public class TileEntityDishController extends TileEntityMachineBase implements I
 	private AudioWrapper audio;
 
 	public TileEntityDishController() {
-		super(1);
+		super(2);
 	}
 
 	@Override
@@ -108,33 +113,45 @@ public class TileEntityDishController extends TileEntityMachineBase implements I
 		return !flashBody.isEmpty();
 	}
 
-	public void insert(EntityPlayer player) {
-		if(isBusy() || slots[0] != null) return;
+	public void insert(EntityPlayer player, int slot) {
+		if(slots[slot] != null) return;
+		if(slot == 0 && isBusy()) return;
 
 		ItemStack held = player.getHeldItem();
 		if(held == null) return;
+		if(slot == 1 && !(held.getItem() instanceof ItemSatChip)) return;
 
-		slots[0] = held.splitStack(1);
+		slots[slot] = held.splitStack(1);
 		if(held.stackSize <= 0) player.inventory.setInventorySlotContents(player.inventory.currentItem, null);
 
 		worldObj.playSoundEffect(xCoord + 0.5D, yCoord + 0.5D, zCoord + 0.5D, "hbm:block.workstationInsert", 1F, 1F);
 
 		this.markDirty();
-		this.updateFlash();
+		if(slot == 0) this.updateFlash();
 	}
 
 	public void extract(EntityPlayer player) {
-		if(isBusy() || slots[0] == null) return;
+		// a running job holds the flash, so the chip comes out instead
+		int slot = slots[0] != null && !isBusy() ? 0 : 1;
+		if(slots[slot] == null) return;
 
-		ItemStack stack = slots[0];
-		slots[0] = null;
+		ItemStack stack = slots[slot];
+		slots[slot] = null;
 
 		player.inventory.setInventorySlotContents(player.inventory.currentItem, stack);
 
 		worldObj.playSoundEffect(xCoord + 0.5D, yCoord + 0.5D, zCoord + 0.5D, "hbm:block.workstationEject", 1F, 1F);
 
 		this.markDirty();
-		this.updateFlash();
+		if(slot == 0) this.updateFlash();
+	}
+
+	private void updateJobChip(Job job) {
+		int chipFreq = slots[1] == null ? -1 : ISatChip.getFreqS(slots[1]);
+		if(job.chipFreq == chipFreq) return;
+
+		job.chipFreq = chipFreq;
+		TriangulationSavedData.get().markDirty();
 	}
 
 	@SideOnly(Side.CLIENT)
@@ -168,9 +185,14 @@ public class TileEntityDishController extends TileEntityMachineBase implements I
 
 		Job job = getJob();
 
+		if(job != null) updateJobChip(job);
+
 		if(job != null && TriangulationSavedData.isDone(job)) {
 			ItemStack flash = slots[0];
-			if(PlanetaryData.isPlanetFlash(flash)) PlanetaryData.setTriangulated(flash, 0.05F + worldObj.rand.nextFloat() * 0.10F);
+			if(PlanetaryData.isPlanetFlash(flash)) {
+				float accuracy = 0.05F + worldObj.rand.nextFloat() * 0.10F + (float) (job.accuracyBonusSum / TriangulationSavedData.TOTAL_TICKS);
+				PlanetaryData.setTriangulated(flash, Math.min(1F, accuracy));
+			}
 			TriangulationSavedData.get().removeJob(key());
 			markDirty();
 		}
@@ -210,6 +232,8 @@ public class TileEntityDishController extends TileEntityMachineBase implements I
 
 		updateFlash();
 
+		hasChip = slots[1] != null;
+
 		if(job == null || TriangulationSavedData.isDone(job)) {
 			jobState = 0;
 		} else if(TriangulationSavedData.isRunning(job)) {
@@ -219,6 +243,8 @@ public class TileEntityDishController extends TileEntityMachineBase implements I
 		}
 
 		progress = job == null ? 0 : job.progress;
+		hoursBonus = job == null ? 0F : job.hoursBonus;
+		accuracyBonus = job == null ? 0F : job.accuracyBonus;
 		bodyId = job == null ? "" : job.body;
 	}
 
@@ -230,11 +256,14 @@ public class TileEntityDishController extends TileEntityMachineBase implements I
 
 	@Override
 	public boolean isItemValidForSlot(int slot, ItemStack itemStack) {
-		return PlanetaryData.isPlanetFlash(itemStack);
+		if(slot == 0) return PlanetaryData.isPlanetFlash(itemStack);
+		if(slot == 1) return itemStack != null && itemStack.getItem() instanceof ItemSatChip;
+		return false;
 	}
 
 	@Override
 	public boolean canExtractItem(int slot, ItemStack itemStack, int side) {
+		if(slot == 1) return true;
 		return !isBusy();
 	}
 
@@ -354,7 +383,10 @@ public class TileEntityDishController extends TileEntityMachineBase implements I
 		super.serialize(buf);
 		for(int i = 0; i < MAX_DISHES; i++) buf.writeByte(dishStatus[i]);
 		buf.writeByte(jobState);
-		buf.writeLong(progress);
+		buf.writeDouble(progress);
+		buf.writeFloat(hoursBonus);
+		buf.writeFloat(accuracyBonus);
+		buf.writeBoolean(hasChip);
 		BufferUtil.writeString(buf, bodyId);
 		BufferUtil.writeString(buf, flashBody);
 		buf.writeBoolean(flashTriangulated);
@@ -365,7 +397,10 @@ public class TileEntityDishController extends TileEntityMachineBase implements I
 		super.deserialize(buf);
 		for(int i = 0; i < MAX_DISHES; i++) dishStatus[i] = buf.readByte();
 		jobState = buf.readByte();
-		progress = buf.readLong();
+		progress = buf.readDouble();
+		hoursBonus = buf.readFloat();
+		accuracyBonus = buf.readFloat();
+		hasChip = buf.readBoolean();
 		bodyId = BufferUtil.readString(buf);
 		flashBody = BufferUtil.readString(buf);
 		flashTriangulated = buf.readBoolean();

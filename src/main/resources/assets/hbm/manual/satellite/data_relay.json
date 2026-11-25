@@ -1,0 +1,13 @@
+{
+	"name": "Data Relay Satellite",
+	"icon": ["hbm:item.satellite", 1, 16],
+	"trigger": [["hbm:item.satellite", 1, 16]],
+	"title": {
+		"en_US": "Data Relay Satellite",
+		"ru_RU": "Спутник-ретранслятор данных"
+	},
+	"content": {
+		"en_US": "The data relay is a [[satellite|Satellite]] that speeds up triangulation of celestial bodies with the [[satellite dish controller|Satellite Dish Controller]]. A single relay does little on its own, so it is meant to be launched in groups.<br><br>Every data relay or [[KerboNet relay|KerboNet Relay Satellite]] launched with the same frequency from the same body joins one constellation, with each launch adding one unit; both relay types can share a frequency. Relays have no orbit settings, they fly on fixed shared paths and show up in the sky as a red swarm.<br><br>To use a constellation, insert a satellite chip with its frequency into the dish controller, which shows the current bonus. Each unit of the constellation cuts one hour off the 24 hour triangulation, but only 4 units per constellation count, so the total bonus is capped at -4 hours. Constellations on the same frequency around other bodies also count, but get weaker with distance: full strength within 1 AU of the target, falling off with distance squared and ignored past roughly 4.5 AU, while a constellation orbiting the target body itself always counts in full.<br><br>{{Template:SatOverview}}",
+		"ru_RU": "Ретранслятор данных — это [[спутник|Satellite]], ускоряющий триангуляцию небесных тел [[контроллером спутниковых тарелок|Satellite Dish Controller]]. Один ретранслятор мало что даёт, поэтому их запускают группами.<br><br>Каждый ретранслятор данных или [[ретранслятор KerboNet|KerboNet Relay Satellite]], запущенный с одной частотой с одного и того же тела, входит в одно созвездие, и каждый запуск добавляет одну единицу; оба типа ретрансляторов могут использовать одну частоту. У ретрансляторов нет настроек орбиты — они летают по фиксированным общим траекториям и видны в небе как красный рой.<br><br>Чтобы использовать созвездие, вставьте спутниковый чип с его частотой в контроллер тарелок, который показывает текущий бонус. Каждая единица сокращает 24-часовую триангуляцию на 1 час, но учитываются только 4 единицы созвездия, поэтому общий бонус ограничен -4 часами. Созвездия с той же частотой у других тел тоже учитываются, но слабеют с расстоянием: полная сила в пределах 1 а.е. от цели, дальше спад пропорционально квадрату расстояния, а дальше примерно 4,5 а.е. они не учитываются, тогда как созвездие на орбите самой цели всегда учитывается полностью.<br><br>{{Template:SatOverview}}"
+	}
+}

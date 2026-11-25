@@ -97,7 +97,9 @@ public class TriangulationSavedData extends WorldSavedData {
 			NBTTagCompound tag = list.getCompoundTagAt(i);
 			Job job = new Job();
 			job.body = tag.getString("body");
-			job.progress = tag.getLong("progress");
+			job.progress = tag.getDouble("progress");
+			job.chipFreq = tag.getInteger("chipFreq");
+			job.accuracyBonusSum = tag.getDouble("accuracyBonusSum");
 			job.dishOk = new boolean[4];
 			for(int j = 0; j < 4; j++) job.dishOk[j] = tag.getBoolean("ok" + j);
 			job.dishes = new int[4][3];
@@ -121,7 +123,9 @@ public class TriangulationSavedData extends WorldSavedData {
 			NBTTagCompound tag = new NBTTagCompound();
 			tag.setString("key", entry.getKey());
 			tag.setString("body", job.body);
-			tag.setLong("progress", job.progress);
+			tag.setDouble("progress", job.progress);
+			tag.setInteger("chipFreq", job.chipFreq);
+			tag.setDouble("accuracyBonusSum", job.accuracyBonusSum);
 			for(int j = 0; j < 4; j++) tag.setBoolean("ok" + j, job.dishOk[j]);
 
 			int[] dishes = new int[12];
@@ -140,7 +144,11 @@ public class TriangulationSavedData extends WorldSavedData {
 
 	public static class Job {
 		public String body;
-		public long progress;
+		public double progress;
+		public int chipFreq = -1;
+		public double accuracyBonusSum;
+		public float hoursBonus;
+		public float accuracyBonus;
 		public boolean[] dishOk;
 		public int[][] dishes;
 	}

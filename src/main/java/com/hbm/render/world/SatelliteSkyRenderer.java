@@ -5,6 +5,7 @@ import java.util.Map;
 import org.lwjgl.opengl.GL11;
 
 import com.hbm.items.ISatChip;
+import com.hbm.items.ModItems;
 import com.hbm.items.special.ItemSatellite;
 import com.hbm.lib.RefStrings;
 import com.hbm.render.world.sky.SkyTargets;
@@ -36,7 +37,9 @@ public class SatelliteSkyRenderer {
 	private static final float DETAIL_START_FACTOR = 6F;
 	private static final float DETAIL_FULL_FACTOR = 12F;
 
-	public static void renderSatellites(float partialTicks, WorldClient world, Minecraft mc, float solarAngle, float visibility) {
+	public static void renderSatellites(float partialTicks, WorldClient world, Minecraft mc, float solarAngle, float visibility, float daylight) {
+		visibility *= daylight;
+
 		if(visibility <= 0F) return;
 
 		double worldTicks = world.getTotalWorldTime() + partialTicks;
@@ -50,13 +53,14 @@ public class SatelliteSkyRenderer {
 			Map<Integer, SatelliteOrbit> orbits = SatelliteSavedData.clientOrbits;
 			for(Map.Entry<Integer, SatelliteOrbit> entry : orbits.entrySet()) {
 				SatelliteOrbit orbit = entry.getValue();
+
 				float blinkAlpha = orbit.getBlinkAlpha(worldTicks);
 				float orbitAngle = orbit.getAngle(worldTicks, entry.getKey());
 				ItemStack icon = XSatelliteRegistry.getItemForId(orbit.typeId);
-
-				renderSatellite(mc, solarAngle, orbit, orbitAngle, blinkAlpha, visibility, icon, entry.getKey());
+				renderSatellite(mc, solarAngle, orbit, orbitAngle, blinkAlpha, visibility, icon, SkyTargets.satelliteId(entry.getKey()));
 			}
 
+			renderConstellationSlots(mc, solarAngle, visibility, worldTicks);
 			renderHeldSatellitePreview(mc, solarAngle, visibility, worldTicks);
 		}
 		GL11.glPopAttrib();
@@ -79,17 +83,47 @@ public class SatelliteSkyRenderer {
 		if(mc.thePlayer == null) return;
 
 		ItemStack held = mc.thePlayer.getHeldItem();
-		if(!ItemSatellite.isRegisteredSatellite(held)) return;
+		if(!ItemSatellite.isConfigurable(held)) return;
 
 		SatelliteOrbit orbit = SatelliteOrbit.fromStack(held);
 		float blinkAlpha = orbit.getBlinkAlpha(worldTicks);
 
 		renderOrbitLine(solarAngle, orbit, blinkAlpha * visibility);
 		float orbitAngle = orbit.getAngle(worldTicks, ISatChip.getFreqS(held));
-		renderSatellite(mc, solarAngle, orbit, orbitAngle, blinkAlpha, visibility, held, -1);
+		renderSatellite(mc, solarAngle, orbit, orbitAngle, blinkAlpha, visibility, held, null);
 	}
 
-	private static void renderSatellite(Minecraft mc, float solarAngle, SatelliteOrbit orbit, float orbitAngle, float blinkAlpha, float visibility, ItemStack iconStack, int frequency) {
+	private static void renderConstellationSlots(Minecraft mc, float solarAngle, float visibility, double worldTicks) {
+		int[] slots = SatelliteSavedData.clientSlotTypes;
+
+		for(int slot = 0; slot < slots.length; slot++) {
+			int slotType = slots[slot];
+			if(slotType == SatelliteSavedData.SLOT_EMPTY) continue;
+
+			SatelliteOrbit orbit = SatelliteSavedData.createSlotOrbit(slot);
+
+			if(slotType == SatelliteSavedData.SLOT_DATA_RELAY) {
+				orbit.color = SatelliteSavedData.COLOR_DATA_RELAY;
+				orbit.isBlinking = true;
+				orbit.blinkPeriod = 1.0F;
+			} else {
+				orbit.color = SatelliteSavedData.COLOR_KERBONET;
+			}
+
+			ItemStack icon = getSlotIcon(slotType);
+			float blinkAlpha = orbit.getBlinkAlpha(worldTicks);
+			float orbitAngle = orbit.getAngle(worldTicks, 0);
+
+			renderSatellite(mc, solarAngle, orbit, orbitAngle, blinkAlpha, visibility, icon, SkyTargets.satelliteSlotId(slot));
+		}
+	}
+
+	private static ItemStack getSlotIcon(int slotType) {
+		int meta = slotType == SatelliteSavedData.SLOT_DATA_RELAY ? ItemSatellite.EnumSatType.DATA_RELAY.ordinal() : ItemSatellite.EnumSatType.KERBONET_RELAY.ordinal();
+		return new ItemStack(ModItems.satellite, 1, meta);
+	}
+
+	private static void renderSatellite(Minecraft mc, float solarAngle, SatelliteOrbit orbit, float orbitAngle, float blinkAlpha, float visibility, ItemStack iconStack, String targetId) {
 		Tessellator tessellator = Tessellator.instance;
 		float renderAltitude = orbit.getRadius();
 		float r = ((orbit.color >> 16) & 0xFF) / 255F;
@@ -99,7 +133,7 @@ public class SatelliteSkyRenderer {
 		float crossAlpha = blinkAlpha * visibility * (1F - detail);
 		float iconAlpha = visibility * detail;
 
-		if(frequency >= 0) SkyTargets.report(SkyTargets.satelliteId(frequency), Math.max(visibility * (1F - detail), iconAlpha));
+		if(targetId != null) SkyTargets.report(targetId, Math.max(visibility * (1F - detail), iconAlpha));
 
 		IIcon icon = iconStack == null ? null : iconStack.getIconIndex();
 		boolean drawCross = crossAlpha > 0.001F;

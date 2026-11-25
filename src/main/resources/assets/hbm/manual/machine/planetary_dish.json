@@ -1,0 +1,13 @@
+{
+	"name": "Planetary Satellite Dish",
+	"icon": ["hbm:tile.machine_planetary_dish", 1, 0],
+	"trigger": [["hbm:tile.machine_planetary_dish"]],
+	"title": {
+		"en_US": "Planetary Satellite Dish",
+		"ru_RU": "Планетарная спутниковая тарелка"
+	},
+	"content": {
+		"en_US": "The planetary satellite dish is a large dish with a 7x7 base. Four of them are needed by the [[satellite dish controller|Satellite Dish Controller]] to triangulate a celestial body, arranged in a square around their common centre, each 50 blocks (±5) from it along X and Z, one per corner.<br><br>Link a dish to a controller with the satellite dish linker by right-clicking the controller, then the dish. A dish needs open sky above it and consumes 100,000 HE per tick while a triangulation runs; power can be connected at the middle of each of its four sides at ground level. If a dish loses power or sky, the whole triangulation pauses until it is fixed.<br><br>Looking at the dish shows its power and whether it is linked, and while a triangulation runs the dish turns to aim at the target body.<br><br>See also:<br>[[Satellite Dish Controller]]",
+		"ru_RU": "Планетарная спутниковая тарелка — это большая тарелка с основанием 7x7. Для триангуляции небесного тела нужно четыре такие тарелки и [[контроллер спутниковых тарелок|Satellite Dish Controller]]; они должны образовывать квадрат вокруг общего центра, каждая — в 50 блоках (±5) от него по X и Z, по одной в каждом углу.<br><br>Привяжите тарелку к контроллеру линкером спутниковых тарелок: нажмите ПКМ по контроллеру, затем по тарелке. Тарелке нужно открытое небо над ней, и во время триангуляции она потребляет 100 000 HE за тик; энергию можно подвести в середине каждой из четырёх её сторон на уровне земли. Если тарелка теряет энергию или небо, вся триангуляция приостанавливается до исправления.<br><br>При взгляде на тарелку видны её энергия и привязана ли она, а во время триангуляции тарелка поворачивается к целевому телу.<br><br>См. также:<br>[[Контроллер спутниковых тарелок|Satellite Dish Controller]]"
+	}
+}

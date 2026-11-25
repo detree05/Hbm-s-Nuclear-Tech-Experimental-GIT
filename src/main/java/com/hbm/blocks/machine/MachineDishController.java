@@ -2,6 +2,7 @@ package com.hbm.blocks.machine;
 
 import com.hbm.blocks.BlockDummyable;
 import com.hbm.handler.MultiblockHandlerXR;
+import com.hbm.items.machine.ItemSatChip;
 import com.hbm.items.machine.PlanetaryData;
 import com.hbm.items.tool.ItemDishLinker;
 import com.hbm.saveddata.TriangulationSavedData;
@@ -75,7 +76,11 @@ public class MachineDishController extends BlockDummyable {
 		if(held != null) {
 			if(held.getItem() instanceof ItemDishLinker) return false;
 			if(PlanetaryData.isPlanetFlash(held)) {
-				if(!world.isRemote) te.insert(player);
+				if(!world.isRemote) te.insert(player, 0);
+				return true;
+			}
+			if(held.getItem() instanceof ItemSatChip) {
+				if(!world.isRemote) te.insert(player, 1);
 				return true;
 			}
 			if(player.isSneaking()) return false;

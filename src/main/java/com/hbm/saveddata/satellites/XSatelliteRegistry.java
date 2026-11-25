@@ -36,6 +36,8 @@ public class XSatelliteRegistry {
 		idToClass.put(11, SatelliteRayScan.class);
 		idToClass.put(12, SatelliteScience.class);
 		idToClass.put(13, SatelliteASAT.class);
+		idToClass.put(14, SatelliteDataRelay.class);
+		idToClass.put(15, SatelliteKerboNetRelay.class);
 
 		// default colors per satellite class
 		registerColor(SatelliteMapper.class,					0x89FF85);
@@ -68,6 +70,8 @@ public class XSatelliteRegistry {
 		registerSatellite(SatelliteRayScan.class,			new ComparableStack(ModItems.satellite, 1, EnumSatType.RAY_SCAN));
 		registerSatellite(SatelliteScience.class,			new ComparableStack(ModItems.satellite, 1, EnumSatType.SCIENCE));
 		registerSatellite(SatelliteASAT.class,				new ComparableStack(ModItems.satellite, 1, EnumSatType.ASAT));
+		registerSatellite(SatelliteDataRelay.class,			new ComparableStack(ModItems.satellite, 1, EnumSatType.DATA_RELAY));
+		registerSatellite(SatelliteKerboNetRelay.class,		new ComparableStack(ModItems.satellite, 1, EnumSatType.KERBONET_RELAY));
 		
 		// and all the legacy crap
 		registerSatellite(SatelliteMapper.class, ModItems.sat_mapper);
@@ -126,6 +130,14 @@ public class XSatelliteRegistry {
 		
 		if(existing != null) {
 			existing.onPartDelivered(world, stack);
+
+			if(existing instanceof SatelliteConstellation) {
+				int type = getRelayType(stack);
+				if(type != SatelliteSavedData.SLOT_EMPTY) {
+					((SatelliteConstellation) existing).addUnit(type);
+					if(data.assignSlot(freq, type)) data.markDirty();
+				}
+			}
 			
 		} else {
 			
@@ -134,10 +146,26 @@ public class XSatelliteRegistry {
 			if(sat != null) {
 				sat.orbit = SatelliteOrbit.fromStack(stack);
 				data.sats.put(freq, sat);
+
+				if(sat instanceof SatelliteConstellation) {
+					int type = getRelayType(stack);
+					((SatelliteConstellation) sat).addUnit(type);
+					data.assignSlot(freq, type);
+				}
+
 				sat.onOrbit(world, x, y, z);
 				data.markDirty();
 			}
 		}
+	}
+
+	/** Slot type of the relay item, or {@link SatelliteSavedData#SLOT_EMPTY} for anything else. */
+	public static int getRelayType(ItemStack stack) {
+		Class<? extends SatelliteBase> satelliteClass = itemToClass.get(new ComparableStack(stack).makeSingular());
+
+		if(satelliteClass == SatelliteDataRelay.class) return SatelliteSavedData.SLOT_DATA_RELAY;
+		if(satelliteClass == SatelliteKerboNetRelay.class) return SatelliteSavedData.SLOT_KERBONET;
+		return SatelliteSavedData.SLOT_EMPTY;
 	}
 	
 	public static int getFreqFromTargetId(World world, String targetId) {

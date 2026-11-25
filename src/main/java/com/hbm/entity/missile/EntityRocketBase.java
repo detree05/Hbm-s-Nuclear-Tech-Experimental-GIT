@@ -2,6 +2,7 @@ package com.hbm.entity.missile;
 
 import java.util.List;
 
+import com.hbm.dim.CelestialRegistry;
 import com.hbm.items.ISatChip;
 import com.hbm.saveddata.satellites.XSatelliteRegistry;
 
@@ -64,7 +65,7 @@ public abstract class EntityRocketBase extends Entity {
 			
 			ItemStack load = payload[0];
 			
-			if(load.getItem() instanceof ISatChip) {
+			if(load.getItem() instanceof ISatChip && CelestialRegistry.canHoldSatellites(worldObj)) {
 				int freq = ISatChip.getFreqS(load);
 				XSatelliteRegistry.orbit(worldObj, load, freq, posX, posY, posZ);
 			}

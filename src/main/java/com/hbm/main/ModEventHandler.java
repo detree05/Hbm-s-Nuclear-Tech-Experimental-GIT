@@ -62,6 +62,7 @@ import com.hbm.packet.toclient.PlayerInformPacket;
 import com.hbm.packet.toclient.SerializableRecipePacket;
 import com.hbm.particle.helper.BlackPowderCreator;
 import com.hbm.potion.HbmPotion;
+import com.hbm.saveddata.SatelliteConstellationIndex;
 import com.hbm.saveddata.SatelliteSavedData;
 import com.hbm.saveddata.satellites.SatelliteBase;
 import com.hbm.saveddata.satellites.SatelliteDetector;
@@ -762,6 +763,12 @@ public class ModEventHandler {
 				if(dirty) dat.markDirty();
 			}
 			
+			// unloaded dimensions keep their last indexed entry, so there is deliberately no refresh on world unload
+			if(time % 20 == 0) {
+				if(dat.reconcileSlots()) dat.markDirty();
+				SatelliteConstellationIndex.get().refresh(dat, world);
+			}
+
 			if(world.getTotalWorldTime() % 20 == 10)
 				SatelliteRayScan.updateSystem(world);
 		}

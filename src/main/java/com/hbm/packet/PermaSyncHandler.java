@@ -14,9 +14,11 @@ import com.hbm.handler.pollution.PollutionHandler;
 import com.hbm.handler.pollution.PollutionHandler.PollutionData;
 import com.hbm.handler.pollution.PollutionHandler.PollutionType;
 import com.hbm.potion.HbmPotion;
+import com.hbm.saveddata.SatelliteConstellationIndex;
 import com.hbm.saveddata.SatelliteSavedData;
 import com.hbm.saveddata.TomSaveData;
 import com.hbm.saveddata.satellites.SatelliteBase;
+import com.hbm.saveddata.satellites.SatelliteConstellation;
 import com.hbm.saveddata.satellites.SatelliteOrbit;
 import com.hbm.saveddata.satellites.XSatelliteRegistry;
 import com.hbm.util.AstronomyUtil;
@@ -79,13 +81,32 @@ public class PermaSyncHandler {
 		if(world.getTotalWorldTime() % 20 == 0) {
 			SatelliteSavedData satData = SatelliteSavedData.getData(world);
 			buf.writeBoolean(true);
-			buf.writeInt(satData.sats.size());
-			for(Integer freq : satData.sats.keySet()) {
-				SatelliteBase sat = satData.sats.get(freq);
+			int orbitCount = 0;
+			for(SatelliteBase sat : satData.sats.values()) {
+				if(!(sat instanceof SatelliteConstellation)) orbitCount++;
+			}
+			buf.writeInt(orbitCount);
+			for(Map.Entry<Integer, SatelliteBase> entry : satData.sats.entrySet()) {
+				SatelliteBase sat = entry.getValue();
+				if(sat instanceof SatelliteConstellation) continue;
+
 				Integer typeId = XSatelliteRegistry.idToClass.inverse().get(sat.getClass());
-				buf.writeInt(freq);
+				buf.writeInt(entry.getKey());
 				buf.writeInt(typeId != null ? typeId : -1);
 				sat.orbit.serialize(buf);
+			}
+
+			for(int slot = 0; slot < SatelliteSavedData.SLOT_COUNT; slot++) {
+				buf.writeByte(satData.slotTypes[slot]);
+			}
+
+			Map<Integer, SatelliteConstellationIndex.ConstellationCounts> drawnCounts = SatelliteConstellationIndex.get().getDrawn();
+			buf.writeShort(drawnCounts.size());
+			for(Map.Entry<Integer, SatelliteConstellationIndex.ConstellationCounts> entry : drawnCounts.entrySet()) {
+				SatelliteConstellationIndex.ConstellationCounts counts = entry.getValue();
+				buf.writeInt(entry.getKey());
+				buf.writeShort(counts.dataRelayCount);
+				buf.writeShort(counts.kerboNetCount);
 			}
 		} else {
 			buf.writeBoolean(false);
@@ -136,6 +157,20 @@ public class PermaSyncHandler {
 				orbits.put(freq, orbit);
 			}
 			SatelliteSavedData.clientOrbits = orbits;
+
+			int[] slotTypes = new int[SatelliteSavedData.SLOT_COUNT];
+			for(int slot = 0; slot < SatelliteSavedData.SLOT_COUNT; slot++) slotTypes[slot] = buf.readByte();
+			SatelliteSavedData.clientSlotTypes = slotTypes;
+
+			int drawnDimensions = buf.readShort();
+			Map<Integer, SatelliteConstellationIndex.ConstellationCounts> drawnCounts = new LinkedHashMap<>();
+			for(int i = 0; i < drawnDimensions; i++) {
+				int dimension = buf.readInt();
+				int drawnDataRelay = buf.readShort();
+				int drawnKerboNet = buf.readShort();
+				drawnCounts.put(dimension, new SatelliteConstellationIndex.ConstellationCounts(drawnDataRelay, drawnKerboNet));
+			}
+			SatelliteConstellationIndex.setClientDrawn(drawnCounts);
 		}
 		/// SATELLITES ///
 	}

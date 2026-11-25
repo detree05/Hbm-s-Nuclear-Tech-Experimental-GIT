@@ -3,6 +3,7 @@ package com.hbm.tileentity.machine;
 import java.util.ArrayList;
 import java.util.List;
 
+import com.hbm.dim.CelestialRegistry;
 import com.hbm.entity.missile.EntityRocketSoyuz;
 import com.hbm.interfaces.IControlReceiver;
 import com.hbm.inventory.container.ContainerLaunchpadSoyuz;
@@ -530,7 +531,8 @@ public class TileEntityLaunchpadSoyuz extends TileEntityMachineBase implements I
 			
 			if(this.orbital() == 1) return false;
 			if(slots[2] == null) return false;
-			
+			if(slots[2].getItem() instanceof ISatChip && !CelestialRegistry.canHoldSatellites(worldObj)) return false;
+
 			return true;
 		}
 	}

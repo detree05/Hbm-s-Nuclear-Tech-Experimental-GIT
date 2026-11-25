@@ -89,6 +89,12 @@ public class CelestialRegistry {
 		return byDimension.get(dimensionId);
 	}
 
+	/** Returns false for standalone bodies like the Nether and the End, which cannot hold satellites. */
+	public static boolean canHoldSatellites(World world) {
+		CelestialBody body = getBody(world);
+		return body == null || !body.isStandalone();
+	}
+
 	/** Returns the body for this world, falling back to Kerbin for unknown dimensions. */
 	public static CelestialBody getBodyOrKerbin(World world) {
 		CelestialBody body = getBody(world);

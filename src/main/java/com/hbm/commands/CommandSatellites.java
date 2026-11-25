@@ -1,8 +1,10 @@
 package com.hbm.commands;
 
+import com.hbm.dim.CelestialRegistry;
 import com.hbm.items.ISatChip;
 import com.hbm.items.ModItems;
 import com.hbm.saveddata.SatelliteSavedData;
+import com.hbm.saveddata.satellites.SatelliteConstellation;
 import com.hbm.saveddata.satellites.XSatelliteRegistry;
 import net.minecraft.command.CommandBase;
 import net.minecraft.command.ICommandSender;
@@ -37,7 +39,11 @@ public class CommandSatellites extends CommandBase {
 		switch(args[0]) {
 		case "orbit":
 			EntityPlayer player = getCommandSenderAsPlayer(sender);
-			if(player.getHeldItem().getItem() instanceof ISatChip && player.getHeldItem().getItem() != ModItems.sat_chip) {
+			if(player.getHeldItem() != null && player.getHeldItem().getItem() instanceof ISatChip && player.getHeldItem().getItem() != ModItems.sat_chip) {
+				if(!CelestialRegistry.canHoldSatellites(player.worldObj)) {
+					sender.addChatMessage(new ChatComponentTranslation("commands.satellite.cannot_orbit").setChatStyle(new ChatStyle().setColor(EnumChatFormatting.RED)));
+					break;
+				}
 				XSatelliteRegistry.orbit(player.worldObj, player.getHeldItem(), ISatChip.getFreqS(player.getHeldItem()), player.posX, player.posY, player.posZ);
 				player.getHeldItem().stackSize -= 1;
 				sender.addChatMessage(new ChatComponentTranslation("commands.satellite.satellite_orbited").setChatStyle(new ChatStyle().setColor(EnumChatFormatting.GREEN)));
@@ -65,6 +71,12 @@ public class CommandSatellites extends CommandBase {
 			} else {
 				data.sats.forEach((listFreq, sat) -> {
 					String messageText = String.valueOf(listFreq) + " - " + sat.getClass().getSimpleName();
+
+					if(sat instanceof SatelliteConstellation) {
+						SatelliteConstellation constellation = (SatelliteConstellation) sat;
+						messageText += " (Data Relay: " + constellation.dataRelayCount + ", KerboNet: " + constellation.kerboNetCount + ")";
+					}
+
 					ChatComponentText message = new ChatComponentText(messageText);
 					message.getChatStyle().setColor(EnumChatFormatting.GREEN);
 					sender.addChatMessage(message);

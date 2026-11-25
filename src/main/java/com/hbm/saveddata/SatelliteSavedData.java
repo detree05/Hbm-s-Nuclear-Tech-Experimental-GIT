@@ -1,18 +1,35 @@
 package com.hbm.saveddata;
 
 import com.hbm.saveddata.satellites.SatelliteBase;
+import com.hbm.saveddata.satellites.SatelliteConstellation;
 import com.hbm.saveddata.satellites.SatelliteOrbit;
 import com.hbm.saveddata.satellites.XSatelliteRegistry;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.world.World;
 import net.minecraft.world.WorldSavedData;
 
+import java.util.Arrays;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Map.Entry;
 
 public class SatelliteSavedData extends WorldSavedData {
-	
+
+	public static final int PATHS = 3;
+	public static final float PHASE_STEP = 3F;
+	public static final int SLOT_COUNT = PATHS * (int) (360F / PHASE_STEP);
+	public static final int SLOT_EMPTY = -1;
+	public static final int SLOT_DATA_RELAY = 0;
+	public static final int SLOT_KERBONET = 1;
+	public static final int COLOR_DATA_RELAY = 0xFF2020;
+	public static final int COLOR_KERBONET = 0x33FF33;
+	public static final float[] SLOT_INCLINATIONS = { 0F, 45F, -45F };
+
+	public final int[] slotFrequencies = createEmptySlots();
+	public final int[] slotTypes = createEmptySlots();
+	public static volatile int[] clientSlotTypes = createEmptySlots();
+
 	public final LinkedHashMap<Integer, SatelliteBase> sats = new LinkedHashMap();
 	public static volatile Map<Integer, SatelliteOrbit> clientOrbits = new LinkedHashMap<>();
 
@@ -46,6 +63,9 @@ public class SatelliteSavedData extends WorldSavedData {
 			int freq = nbt.getInteger("sat_freq_" + i);
 			sats.put(freq, sat);
 		}
+
+		System.arraycopy(nbt.getIntArray("slotFrequencies"), 0, slotFrequencies, 0, SLOT_COUNT);
+		System.arraycopy(nbt.getIntArray("slotTypes"), 0, slotTypes, 0, SLOT_COUNT);
 	}
 
 	@Override
@@ -63,6 +83,112 @@ public class SatelliteSavedData extends WorldSavedData {
 			nbt.setInteger("sat_freq_" + i, struct.getKey());
 			i++;
 		}
+
+		nbt.setIntArray("slotFrequencies", slotFrequencies);
+		nbt.setIntArray("slotTypes", slotTypes);
+	}
+
+	/** Frees invalid or surplus slots, then gives every missing unit of a constellation the lowest free slot. Returns true if anything changed. */
+	public boolean reconcileSlots() {
+		int[] oldFrequencies = slotFrequencies.clone();
+		int[] oldTypes = slotTypes.clone();
+		Map<Long, Integer> kept = new HashMap<Long, Integer>();
+
+		for(int slot = 0; slot < SLOT_COUNT; slot++) {
+			int frequency = slotFrequencies[slot];
+			int type = slotTypes[slot];
+
+			if(frequency < 0 || (type != SLOT_DATA_RELAY && type != SLOT_KERBONET)) {
+				clearSlot(slot);
+				continue;
+			}
+
+			SatelliteBase satellite = sats.get(frequency);
+			if(!(satellite instanceof SatelliteConstellation)) {
+				clearSlot(slot);
+				continue;
+			}
+
+			SatelliteConstellation constellation = (SatelliteConstellation) satellite;
+			int available = type == SLOT_DATA_RELAY ? constellation.dataRelayCount : constellation.kerboNetCount;
+
+			Long key = Long.valueOf(((long) frequency << 1) | type);
+			Integer used = kept.get(key);
+			int count = used != null ? used.intValue() : 0;
+
+			if(count >= available) {
+				clearSlot(slot);
+				continue;
+			}
+
+			kept.put(key, count + 1);
+		}
+
+		for(Entry<Integer, SatelliteBase> entry : sats.entrySet()) {
+			SatelliteBase satellite = entry.getValue();
+			if(!(satellite instanceof SatelliteConstellation)) continue;
+
+			SatelliteConstellation constellation = (SatelliteConstellation) satellite;
+			int frequency = entry.getKey();
+
+			fillMissingUnits(frequency, SLOT_DATA_RELAY, constellation.dataRelayCount);
+			fillMissingUnits(frequency, SLOT_KERBONET, constellation.kerboNetCount);
+		}
+
+		return !Arrays.equals(oldFrequencies, slotFrequencies) || !Arrays.equals(oldTypes, slotTypes);
+	}
+
+	private void fillMissingUnits(int frequency, int type, int target) {
+		int existing = 0;
+
+		for(int slot = 0; slot < SLOT_COUNT; slot++) {
+			if(slotFrequencies[slot] == frequency && slotTypes[slot] == type) existing++;
+		}
+
+		for(int i = existing; i < target; i++) {
+			if(!assignSlot(frequency, type)) break;
+		}
+	}
+
+	/** Gives the unit the lowest free slot. Returns false if there is no room. */
+	public boolean assignSlot(int frequency, int type) {
+		int free = findFreeSlot();
+		if(free < 0) return false;
+
+		slotFrequencies[free] = frequency;
+		slotTypes[free] = type;
+		return true;
+	}
+
+	private int findFreeSlot() {
+		for(int slot = 0; slot < SLOT_COUNT; slot++) {
+			if(slotFrequencies[slot] < 0) return slot;
+		}
+
+		return -1;
+	}
+
+	private void clearSlot(int slot) {
+		slotFrequencies[slot] = SLOT_EMPTY;
+		slotTypes[slot] = SLOT_EMPTY;
+	}
+
+	/** Client-side only. Builds the synthetic orbit shared by every unit in the given slot. */
+	public static SatelliteOrbit createSlotOrbit(int slot) {
+		int path = slot % PATHS;
+		int position = slot / PATHS;
+
+		SatelliteOrbit orbit = new SatelliteOrbit();
+		orbit.inclination = SLOT_INCLINATIONS[path];
+		orbit.orbitSpeed = SatelliteOrbit.DEFAULT_ORBIT_SPEED;
+		orbit.phaseOffset = -position * PHASE_STEP - path * (PHASE_STEP / PATHS);
+		return orbit;
+	}
+
+	private static int[] createEmptySlots() {
+		int[] slots = new int[SLOT_COUNT];
+		Arrays.fill(slots, SLOT_EMPTY);
+		return slots;
 	}
 	
 	public static SatelliteSavedData getData(World worldObj) {

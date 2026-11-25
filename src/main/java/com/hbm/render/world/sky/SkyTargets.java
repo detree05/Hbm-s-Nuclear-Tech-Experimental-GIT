@@ -49,6 +49,10 @@ public final class SkyTargets {
 		return "sat:" + frequency;
 	}
 
+	public static String satelliteSlotId(int slot) {
+		return "sat:slot:" + slot;
+	}
+
 	/** Clears the visibility reported by the sky renderers for the previous frame. */
 	public static void beginFrame() {
 		VISIBILITY.clear();
@@ -136,13 +140,16 @@ public final class SkyTargets {
 
 				int frequency = entry.getKey();
 
-				double[] direction = { 0.0D, 1.0D, 0.0D };
-				rotateX(direction, orbit.getAngle(worldTicks, frequency));
-				rotateZ(direction, orbit.inclination);
-				rotateY(direction, -90.0D);
-				rotateX(direction, body.axialTilt);
+				addTarget(targets, satelliteId(frequency), orbitDirection(orbit, worldTicks, frequency, body));
+			}
 
-				addTarget(targets, satelliteId(frequency), direction);
+			int[] slots = SatelliteSavedData.clientSlotTypes;
+			for(int slot = 0; slot < slots.length; slot++) {
+				if(slots[slot] == SatelliteSavedData.SLOT_EMPTY) continue;
+
+				SatelliteOrbit orbit = SatelliteSavedData.createSlotOrbit(slot);
+
+				addTarget(targets, satelliteSlotId(slot), orbitDirection(orbit, worldTicks, 0, body));
 			}
 		}
 
@@ -176,6 +183,15 @@ public final class SkyTargets {
 		rotateZ(direction, metric.inclination);
 		rotateX(direction, metric.angle);
 		rotateX(direction, solarDegrees);
+		rotateY(direction, -90.0D);
+		rotateX(direction, body.axialTilt);
+		return direction;
+	}
+
+	private static double[] orbitDirection(SatelliteOrbit orbit, double worldTicks, int frequency, CelestialBody body) {
+		double[] direction = { 0.0D, 1.0D, 0.0D };
+		rotateX(direction, orbit.getAngle(worldTicks, frequency));
+		rotateZ(direction, orbit.inclination);
 		rotateY(direction, -90.0D);
 		rotateX(direction, body.axialTilt);
 		return direction;

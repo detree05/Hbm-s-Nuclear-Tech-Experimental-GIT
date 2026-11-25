@@ -3,11 +3,13 @@ package com.hbm.tileentity.machine;
 import java.util.ArrayList;
 import java.util.List;
 
+import com.hbm.dim.CelestialRegistry;
 import com.hbm.entity.missile.EntityRocketSoyuz;
 import com.hbm.inventory.container.ContainerSoyuzLauncher;
 import com.hbm.inventory.fluid.Fluids;
 import com.hbm.inventory.fluid.tank.FluidTank;
 import com.hbm.inventory.gui.GUISoyuzLauncher;
+import com.hbm.items.ISatChip;
 import com.hbm.items.ModItems;
 import com.hbm.items.special.ItemSatellite.EnumSatType;
 import com.hbm.lib.Library;
@@ -247,6 +249,7 @@ public class TileEntitySoyuzLauncher extends TileEntityMachineBase implements IS
 	
 	public boolean canLaunch() {
 		
+		if(mode == 0 && slots[2] != null && slots[2].getItem() instanceof ISatChip && !CelestialRegistry.canHoldSatellites(worldObj)) return false;
 		return hasRocket() && hasFuel() && hasRocket() && hasPower() && designator() != 1 && orbital() != 1 && satellite() != 1;
 	}
 	

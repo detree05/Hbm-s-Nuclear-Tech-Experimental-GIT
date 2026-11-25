@@ -2,7 +2,9 @@ package com.hbm.inventory.gui;
 
 import org.lwjgl.opengl.GL11;
 
+import com.hbm.dim.CelestialRegistry;
 import com.hbm.inventory.container.ContainerLaunchpadSoyuz;
+import com.hbm.items.ISatChip;
 import com.hbm.lib.RefStrings;
 import com.hbm.packet.PacketDispatcher;
 import com.hbm.packet.toserver.NBTControlPacket;
@@ -89,6 +91,8 @@ public class GUILaunchpadSoyuz extends GuiInfoContainer {
 			this.fontRendererObj.drawString(secs + ":" + cents, (int)(85 / scale), (int)(121 / scale), 0xff0000);
 			GL11.glScalef(1 / scale, 1 / scale, 1);
 			
+		} else if(!launcher.cargoMode && launcher.slots[2] != null && launcher.slots[2].getItem() instanceof ISatChip && !CelestialRegistry.canHoldSatellites(launcher.getWorldObj())) {
+			drawConstrainedLabel(I18nUtil.resolveKey("commands.satellite.cannot_orbit"), 97, 125, 0xff0000, 1F, 22F);
 		} else if(launcher.soyuzStatus == SoyuzStatus.ABSENT) {
 			drawConstrainedLabel(I18nUtil.resolveKey("desc.gui.soyuz.idle"), 97, 125, 0xff0000, 1F, 22F);
 		} else if(launcher.soyuzStatus == SoyuzStatus.LOADING) {

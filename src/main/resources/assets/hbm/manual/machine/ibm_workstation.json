@@ -1,0 +1,13 @@
+{
+	"name": "IBM Workstation",
+	"icon": ["hbm:tile.ibm_workstation", 1, 0],
+	"trigger": [["hbm:tile.ibm_workstation"], ["hbm:item.hard_drive"]],
+	"title": {
+		"en_US": "IBM Workstation",
+		"ru_RU": "Рабочая станция IBM"
+	},
+	"content": {
+		"en_US": "The IBM workstation copies planetary data onto hard drives; it is the hard drive that decides which bodies the space terminal shows. Each copy takes 15 seconds and requires no power.<br><br>The workstation has two docks. Right-click it with a hard drive or a flash drive (planetary data) to insert one, up to two items in total and at most one flash drive, and not while it is copying; sneak + right-click with an empty hand takes out the last inserted item, while right-click with an empty hand opens the GUI.<br><br>With \"Copy from Flash Drive\", insert a flash drive triangulated by the [[satellite dish controller|Satellite Dish Controller]] and a hard drive. The body is written to the drive, and each of its moons not yet on the drive is added with a chance equal to the triangulation accuracy; copying the same body again re-rolls only the missing moons, and the flash drive is wiped afterwards. With \"Copy from Disk\", insert two hard drives and choose \"Dock 1 -> Dock 2\" or \"Dock 2 -> Dock 1\"; the target receives all bodies it is missing.<br><br>See also:<br>[[Satellite Dish Controller]]",
+		"ru_RU": "Рабочая станция IBM копирует планетарные данные на жёсткие диски; именно жёсткий диск определяет, какие тела показывает космический терминал. Каждая копия занимает 15 секунд и не требует энергии.<br><br>У станции два слота. Нажмите ПКМ с жёстким диском или флеш-накопителем (планетарные данные), чтобы вставить его — всего до двух предметов, но не более одного флеш-накопителя, и не во время копирования; Shift+ПКМ пустой рукой вынимает последний вставленный предмет, а ПКМ пустой рукой открывает интерфейс.<br><br>С помощью кнопки «Copy from Flash Drive» вставьте флеш-накопитель, триангулированный [[контроллером спутниковых тарелок|Satellite Dish Controller]], и жёсткий диск. Тело записывается на диск, а каждый его спутник, которого ещё нет на диске, добавляется с шансом, равным точности триангуляции; повторное копирование того же тела перебрасывает только недостающих спутников, после чего флеш-накопитель очищается. С помощью кнопки «Copy from Disk» вставьте два жёстких диска и выберите «Dock 1 -> Dock 2» или «Dock 2 -> Dock 1»; целевой диск получает все тела, которых ему не хватает.<br><br>См. также:<br>[[Контроллер спутниковых тарелок|Satellite Dish Controller]]"
+	}
+}

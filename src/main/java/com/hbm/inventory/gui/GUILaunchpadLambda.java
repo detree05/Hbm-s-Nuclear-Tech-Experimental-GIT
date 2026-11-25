@@ -2,7 +2,9 @@ package com.hbm.inventory.gui;
 
 import org.lwjgl.opengl.GL11;
 
+import com.hbm.dim.CelestialRegistry;
 import com.hbm.inventory.container.ContainerLaunchpadLambda;
+import com.hbm.items.ISatChip;
 import com.hbm.lib.RefStrings;
 import com.hbm.packet.PacketDispatcher;
 import com.hbm.packet.toserver.NBTControlPacket;
@@ -86,6 +88,8 @@ public class GUILaunchpadLambda extends GuiInfoContainer {
 			this.fontRendererObj.drawString(secs + ":" + cents, (int)(40 / scale), (int)(103 / scale), 0xff0000);
 			GL11.glScalef(1 / scale, 1 / scale, 1);
 			
+		} else if(launcher.slots[1] != null && launcher.slots[1].getItem() instanceof ISatChip && !CelestialRegistry.canHoldSatellites(launcher.getWorldObj())) {
+			drawConstrainedLabel(I18nUtil.resolveKey("commands.satellite.cannot_orbit"), 53, 107, 0xff0000, 1F, 22F);
 		} else if(!launcher.hasRocketLoaded()) {
 			drawConstrainedLabel(I18nUtil.resolveKey("desc.gui.soyuz.idle"), 53, 107, 0xff0000, 1F, 22F);
 		} else if(!launcher.erected) {

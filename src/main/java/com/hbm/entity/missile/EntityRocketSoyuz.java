@@ -2,6 +2,7 @@ package com.hbm.entity.missile;
 
 import java.util.List;
 
+import com.hbm.dim.CelestialRegistry;
 import com.hbm.explosion.ExplosionLarge;
 import com.hbm.items.ISatChip;
 import com.hbm.items.ModItems;
@@ -90,7 +91,7 @@ public class EntityRocketSoyuz extends EntityRocketBase {
 						((EntityPlayer)p).triggerAchievement(MainRegistry.achSpace);
 				}
 				
-				if(load.getItem() instanceof ISatChip) {
+				if(load.getItem() instanceof ISatChip && CelestialRegistry.canHoldSatellites(worldObj)) {
 					int freq = ISatChip.getFreqS(load);
 					XSatelliteRegistry.orbit(worldObj, load, freq, posX, posY, posZ);
 				}

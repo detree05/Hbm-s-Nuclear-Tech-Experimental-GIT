@@ -40,15 +40,21 @@ public class GUIDishController extends GuiInfoContainer {
 	private static final int COLOR_BRIGHT = 0x8CFF9E;
 	private static final int COLOR_HOVER = 0xD0FFD8;
 	private static final int COLOR_DIM = 0x2E6B3A;
-	private static final int HOLO_X = 98;
-	private static final int HOLO_Y = 60;
+	private static final int TEXT_X = 12;
+	private static final int TEXT_Y = 12;
+	private static final int TEXT_LINE = 10;
+	private static final int TEXT_LINES = 4;
+	private static final int TEXT_BOTTOM = TEXT_Y + TEXT_LINE * (TEXT_LINES - 1) + 9;
+	private static final int HOLO_X = 124;
+	private static final int HOLO_VERTICAL_HALF = 40;
+	private static final int HOLO_Y = TEXT_BOTTOM + 8 + HOLO_VERTICAL_HALF;
 	private static final float HOLO_HALF = 18F;
 	private static final double TRIANGLE_RADIUS = 70D;
 	private static final float HOLO_ANIM_MS = 450F;
 	private static final float HOLO_DOT_PHASE = 0.15F;
 	private static final float HOLO_LINE_PHASE = 0.5F;
 	private static final float HOLO_LINE_HALF = 75F;
-	private static final int BUTTON_Y = 112;
+	private static final int BUTTON_Y = HOLO_Y + HOLO_VERTICAL_HALF + 8;
 	private static final int BUTTON_PAD = 2;
 
 	private static final ResourceLocation openSound = new ResourceLocation("hbm:block.storageOpen");
@@ -64,8 +70,8 @@ public class GUIDishController extends GuiInfoContainer {
 	public GUIDishController(InventoryPlayer inv, TileEntityDishController te) {
 		super(new ContainerDishController(inv, te));
 		this.te = te;
-		this.xSize = 196;
-		this.ySize = 132;
+		this.xSize = 248;
+		this.ySize = 168;
 		this.lastJobState = te.jobState;
 	}
 
@@ -103,6 +109,7 @@ public class GUIDishController extends GuiInfoContainer {
 	protected void drawGuiContainerBackgroundLayer(float partialTicks, int mouseX, int mouseY) {
 		GL11.glColor4f(1F, 1F, 1F, 1F);
 		this.mc.getTextureManager().bindTexture(texture);
+
 		drawTexturedModalRect(guiLeft, guiTop, 0, 0, xSize, ySize);
 
 		drawHologram(guiLeft + HOLO_X, guiTop + HOLO_Y);
@@ -128,14 +135,22 @@ public class GUIDishController extends GuiInfoContainer {
 		String progressValue = idle ? "--" : String.format(Locale.US, "%.1f%%", 100.0D * te.progress / TriangulationSavedData.TOTAL_TICKS);
 		if(te.jobState == 2) progressValue += " " + I18nUtil.resolveKey("dish_controller.state.paused");
 
-		long seconds = Math.max(0L, TriangulationSavedData.TOTAL_TICKS - te.progress) / 20L;
+		double rate = 24D / (24D - te.hoursBonus);
+		long seconds = idle ? 0L : (long) (Math.max(0D, TriangulationSavedData.TOTAL_TICKS - te.progress) / rate / 20D);
 		String etaValue = idle ? "--" : String.format(Locale.US, "%02d:%02d:%02d", seconds / 3600L, (seconds % 3600L) / 60L, seconds % 60L);
 
-		this.fontRendererObj.drawString(I18nUtil.resolveKey("dish_controller.progress", progressValue), 12, 12, idle ? COLOR_DIM : COLOR_BRIGHT);
-		this.fontRendererObj.drawString(I18nUtil.resolveKey("dish_controller.eta", etaValue), 12, 22, idle ? COLOR_DIM : COLOR_BRIGHT);
+		this.fontRendererObj.drawString(I18nUtil.resolveKey("dish_controller.progress", progressValue), TEXT_X, TEXT_Y, idle ? COLOR_DIM : COLOR_BRIGHT);
+		this.fontRendererObj.drawString(I18nUtil.resolveKey("dish_controller.eta", etaValue), TEXT_X, TEXT_Y + TEXT_LINE, idle ? COLOR_DIM : COLOR_BRIGHT);
+
+		if(te.hasChip) {
+			this.fontRendererObj.drawString(I18nUtil.resolveKey("dish_controller.data_relay", String.format(Locale.US, "%.1f", te.hoursBonus)), TEXT_X, TEXT_Y + TEXT_LINE * 2, idle ? COLOR_DIM : COLOR_BRIGHT);
+			this.fontRendererObj.drawString(I18nUtil.resolveKey("dish_controller.kerbonet", String.format(Locale.US, "%.1f", te.accuracyBonus * 100F)), TEXT_X, TEXT_Y + TEXT_LINE * 3, idle ? COLOR_DIM : COLOR_BRIGHT);
+		} else {
+			this.fontRendererObj.drawString(I18nUtil.resolveKey("dish_controller.no_chip"), TEXT_X, TEXT_Y + TEXT_LINE * 2, idle ? COLOR_DIM : COLOR_BRIGHT);
+		}
 
 		String name = te.getBodyName();
-		this.fontRendererObj.drawString(name, 184 - this.fontRendererObj.getStringWidth(name), 12, COLOR_BRIGHT);
+		this.fontRendererObj.drawString(name, this.xSize - TEXT_X - this.fontRendererObj.getStringWidth(name), TEXT_Y, COLOR_BRIGHT);
 
 		String label = buttonLabel();
 		boolean clickable = isClickable();

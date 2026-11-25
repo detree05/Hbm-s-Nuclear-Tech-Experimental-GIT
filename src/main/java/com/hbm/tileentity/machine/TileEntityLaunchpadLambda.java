@@ -1,5 +1,6 @@
 package com.hbm.tileentity.machine;
 
+import com.hbm.dim.CelestialRegistry;
 import com.hbm.entity.missile.EntityRocketLambda;
 import com.hbm.interfaces.IControlReceiver;
 import com.hbm.inventory.container.ContainerLaunchpadLambda;
@@ -505,6 +506,7 @@ public class TileEntityLaunchpadLambda extends TileEntityMachineBase implements 
 		if(slots[1] == null) return false;
 		if(!this.isItemValidForSlot(1, slots[1])) return false;
 		if(TileEntityLaunchpadSoyuz.needsOrbiter(slots[1])) return false;
+		if(slots[1].getItem() instanceof ISatChip && !CelestialRegistry.canHoldSatellites(worldObj)) return false;
 		
 		return true;
 	}

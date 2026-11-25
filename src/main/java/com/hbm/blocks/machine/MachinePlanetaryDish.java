@@ -121,7 +121,6 @@ public class MachinePlanetaryDish extends BlockDummyable implements ILookOverlay
 		List<String> text = new ArrayList<String>();
 		text.add(I18nUtil.resolveKey("planetary_dish.power", BobMathUtil.getShortNumber(dish.getPower()), BobMathUtil.getShortNumber(dish.getMaxPower())));
 		text.add(I18nUtil.resolveKey(dish.hasController ? "planetary_dish.linked" : "planetary_dish.not_linked"));
-		text.add(I18nUtil.resolveKey(dish.hasSky() ? "planetary_dish.sky" : "planetary_dish.no_sky"));
 
 		ILookOverlay.printGeneric(event, I18nUtil.resolveKey(getUnlocalizedName() + ".name"), 0xffff00, 0x404000, text);
 	}

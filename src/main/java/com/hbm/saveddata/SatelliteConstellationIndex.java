@@ -1,0 +1,196 @@
+package com.hbm.saveddata;
+
+import java.util.LinkedHashMap;
+import java.util.Map;
+
+import com.hbm.saveddata.satellites.SatelliteBase;
+import com.hbm.saveddata.satellites.SatelliteConstellation;
+
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.nbt.NBTTagList;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.world.World;
+import net.minecraft.world.WorldSavedData;
+import net.minecraft.world.WorldServer;
+
+public class SatelliteConstellationIndex extends WorldSavedData {
+
+	private static final String DATA_NAME = "hbm_satellite_constellations";
+	private static final ConstellationCounts ZERO = new ConstellationCounts(0, 0);
+
+	private final Map<Integer, Map<Integer, ConstellationCounts>> dimensions = new LinkedHashMap<Integer, Map<Integer, ConstellationCounts>>();
+	private final Map<Integer, ConstellationCounts> drawnCounts = new LinkedHashMap<Integer, ConstellationCounts>();
+	private static volatile Map<Integer, ConstellationCounts> clientDrawn = new LinkedHashMap<Integer, ConstellationCounts>();
+
+	public SatelliteConstellationIndex(String name) {
+		super(name);
+	}
+
+	/** Server side only. */
+	public static SatelliteConstellationIndex get() {
+		WorldServer overworld = MinecraftServer.getServer().worldServerForDimension(0);
+
+		SatelliteConstellationIndex data = (SatelliteConstellationIndex) overworld.mapStorage.loadData(SatelliteConstellationIndex.class, DATA_NAME);
+		if(data == null) {
+			data = new SatelliteConstellationIndex(DATA_NAME);
+			overworld.mapStorage.setData(DATA_NAME, data);
+		}
+
+		return data;
+	}
+
+	/** Rebuilds the entry of the given (loaded, server) world. Dimensions that are not loaded are never touched and keep their last entry. */
+	public void refresh(SatelliteSavedData data, World world) {
+		Map<Integer, ConstellationCounts> entries = new LinkedHashMap<Integer, ConstellationCounts>();
+
+		for(Map.Entry<Integer, SatelliteBase> entry : data.sats.entrySet()) {
+			SatelliteBase satellite = entry.getValue();
+			if(!(satellite instanceof SatelliteConstellation)) continue;
+
+			SatelliteConstellation constellation = (SatelliteConstellation) satellite;
+			entries.put(entry.getKey(), new ConstellationCounts(constellation.dataRelayCount, constellation.kerboNetCount));
+		}
+
+		int dimension = world.provider.dimensionId;
+		Map<Integer, ConstellationCounts> old = dimensions.get(dimension);
+
+		int drawnDataRelay = 0;
+		int drawnKerboNet = 0;
+
+		for(int slot = 0; slot < SatelliteSavedData.SLOT_COUNT; slot++) {
+			int type = data.slotTypes[slot];
+			if(type == SatelliteSavedData.SLOT_DATA_RELAY) drawnDataRelay++;
+			if(type == SatelliteSavedData.SLOT_KERBONET) drawnKerboNet++;
+		}
+
+		ConstellationCounts oldDrawn = drawnCounts.get(dimension);
+		boolean drawnChanged = oldDrawn == null || oldDrawn.dataRelayCount != drawnDataRelay || oldDrawn.kerboNetCount != drawnKerboNet;
+
+		if(old == null && entries.isEmpty()) return; // nothing to index, don't create empty entries for every dimension
+
+		if(!entries.equals(old) || drawnChanged) {
+			dimensions.put(dimension, entries);
+
+			if(drawnDataRelay == 0 && drawnKerboNet == 0) {
+				drawnCounts.remove(dimension);
+			} else {
+				drawnCounts.put(dimension, new ConstellationCounts(drawnDataRelay, drawnKerboNet));
+			}
+
+			markDirty();
+		}
+	}
+
+	/** Returns the relay constellation counts per dimension for the given frequency. */
+	public Map<Integer, ConstellationCounts> getCounts(int frequency) {
+		Map<Integer, ConstellationCounts> counts = new LinkedHashMap<Integer, ConstellationCounts>();
+
+		for(Map.Entry<Integer, Map<Integer, ConstellationCounts>> dimension : dimensions.entrySet()) {
+			ConstellationCounts frequencyCounts = dimension.getValue().get(frequency);
+
+			if(frequencyCounts != null && (frequencyCounts.dataRelayCount > 0 || frequencyCounts.kerboNetCount > 0)) {
+				counts.put(dimension.getKey(), frequencyCounts);
+			}
+		}
+
+		return counts;
+	}
+
+	/** Returns the number of drawn slots per type for every dimension, omitting dimensions without drawn relay satellites. */
+	public Map<Integer, ConstellationCounts> getDrawn() {
+		return drawnCounts;
+	}
+
+	/** Client side only. Replaces the per-dimension drawn slot counts synced by {@link com.hbm.packet.PermaSyncHandler}. */
+	public static void setClientDrawn(Map<Integer, ConstellationCounts> counts) {
+		clientDrawn = counts;
+	}
+
+	/** Client side only. Drawn slot counts for a dimension, never null. */
+	public static ConstellationCounts getClientDrawn(int dimension) {
+		ConstellationCounts counts = clientDrawn.get(dimension);
+		return counts != null ? counts : ZERO;
+	}
+
+	@Override
+	public void readFromNBT(NBTTagCompound nbt) {
+		dimensions.clear();
+		drawnCounts.clear();
+		NBTTagList dimensionList = nbt.getTagList("dimensions", 10);
+
+		for(int i = 0; i < dimensionList.tagCount(); i++) {
+			NBTTagCompound dimensionTag = dimensionList.getCompoundTagAt(i);
+			Map<Integer, ConstellationCounts> entries = new LinkedHashMap<Integer, ConstellationCounts>();
+
+			NBTTagList entryList = dimensionTag.getTagList("entries", 10);
+			for(int j = 0; j < entryList.tagCount(); j++) {
+				NBTTagCompound entryTag = entryList.getCompoundTagAt(j);
+				entries.put(entryTag.getInteger("frequency"), new ConstellationCounts(entryTag.getInteger("dataRelayCount"), entryTag.getInteger("kerboNetCount")));
+			}
+
+			int dimension = dimensionTag.getInteger("dimension");
+			dimensions.put(dimension, entries);
+
+			int drawnDataRelay = dimensionTag.getInteger("drawnDataRelay");
+			int drawnKerboNet = dimensionTag.getInteger("drawnKerboNet");
+			if(drawnDataRelay > 0 || drawnKerboNet > 0) drawnCounts.put(dimension, new ConstellationCounts(drawnDataRelay, drawnKerboNet));
+		}
+	}
+
+	@Override
+	public void writeToNBT(NBTTagCompound nbt) {
+		NBTTagList dimensionList = new NBTTagList();
+
+		for(Map.Entry<Integer, Map<Integer, ConstellationCounts>> dimension : dimensions.entrySet()) {
+			NBTTagCompound dimensionTag = new NBTTagCompound();
+			dimensionTag.setInteger("dimension", dimension.getKey());
+
+			NBTTagList entryList = new NBTTagList();
+			for(Map.Entry<Integer, ConstellationCounts> entry : dimension.getValue().entrySet()) {
+				NBTTagCompound entryTag = new NBTTagCompound();
+				entryTag.setInteger("frequency", entry.getKey());
+				entryTag.setInteger("dataRelayCount", entry.getValue().dataRelayCount);
+				entryTag.setInteger("kerboNetCount", entry.getValue().kerboNetCount);
+				entryList.appendTag(entryTag);
+			}
+
+			ConstellationCounts drawn = drawnCounts.get(dimension.getKey());
+			if(drawn != null) {
+				dimensionTag.setInteger("drawnDataRelay", drawn.dataRelayCount);
+				dimensionTag.setInteger("drawnKerboNet", drawn.kerboNetCount);
+			}
+
+			dimensionTag.setTag("entries", entryList);
+			dimensionList.appendTag(dimensionTag);
+		}
+
+		nbt.setTag("dimensions", dimensionList);
+	}
+
+	public static class ConstellationCounts {
+
+		public final int dataRelayCount;
+		public final int kerboNetCount;
+
+		public ConstellationCounts(int dataRelayCount, int kerboNetCount) {
+			this.dataRelayCount = dataRelayCount;
+			this.kerboNetCount = kerboNetCount;
+		}
+
+		@Override
+		public boolean equals(Object object) {
+			if(this == object) return true;
+			if(!(object instanceof ConstellationCounts)) return false;
+
+			ConstellationCounts counts = (ConstellationCounts) object;
+			return this.dataRelayCount == counts.dataRelayCount && this.kerboNetCount == counts.kerboNetCount;
+		}
+
+		@Override
+		public int hashCode() {
+			int result = this.dataRelayCount;
+			result = 31 * result + this.kerboNetCount;
+			return result;
+		}
+	}
+}
