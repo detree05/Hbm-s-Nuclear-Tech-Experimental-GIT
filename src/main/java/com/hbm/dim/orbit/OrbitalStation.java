@@ -13,6 +13,7 @@ import com.hbm.dim.CelestialRegistry;
 import com.hbm.dim.OrbitalMechanics;
 import com.hbm.dim.OrbitalMechanics.AstroMetric;
 import com.hbm.dim.SolarSystem;
+import com.hbm.extprop.HbmLivingProps;
 import com.hbm.handler.ThreeInts;
 import com.hbm.tileentity.machine.TileEntityOrbitalStation;
 import com.hbm.util.AstronomyUtil;
@@ -21,7 +22,6 @@ import com.hbm.util.BufferUtil;
 import api.hbm.tile.IPropulsion;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.entity.EntityLivingBase;
-import net.minecraft.entity.passive.EntityWaterMob;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.MathHelper;
 import net.minecraft.world.World;
@@ -407,9 +407,10 @@ public class OrbitalStation {
 		BlockDummyable.safeRem = false;
 	}
 
-	// Gravity inside the orbit dimension, as dictated by the station the entity is in
+	// Gravity inside the orbit dimension, as dictated by the station the entity is in.
+	// Artificial gravity only acts inside the station's sealed atmosphere, open space stays weightless.
 	public static float getGravity(EntityLivingBase entity) {
-		if(entity instanceof EntityWaterMob) return AstronomyUtil.STANDARD_GRAVITY;
+		if(!HbmLivingProps.isInAtmosphere(entity)) return 0;
 
 		OrbitalStation station = entity.worldObj.isRemote
 			? clientStation

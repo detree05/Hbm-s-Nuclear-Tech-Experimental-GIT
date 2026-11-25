@@ -9,6 +9,7 @@ import com.hbm.blocks.generic.BlockAshes;
 import com.hbm.blocks.generic.BlockPedestal;
 import com.hbm.config.SpaceConfig;
 import com.hbm.dim.CelestialBody;
+import com.hbm.dim.CelestialGravity;
 import com.hbm.dim.CelestialRegistry;
 import com.hbm.dim.CelestialState;
 import com.hbm.dim.WorldProviderCelestial;
@@ -99,7 +100,6 @@ import net.minecraft.command.ICommand;
 import net.minecraft.command.ICommandSender;
 import net.minecraft.command.WrongUsageException;
 import net.minecraft.entity.Entity;
-import net.minecraft.entity.EntityFlying;
 import net.minecraft.entity.EntityLiving;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.SharedMonsterAttributes;
@@ -107,7 +107,6 @@ import net.minecraft.entity.ai.attributes.AttributeModifier;
 import net.minecraft.entity.item.EntityItem;
 import net.minecraft.entity.monster.*;
 import net.minecraft.entity.passive.EntityAnimal;
-import net.minecraft.entity.passive.EntityChicken;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.event.ClickEvent;
@@ -553,9 +552,7 @@ public class ModEventHandler {
 			ItemModDefuser.castrateCreeper((EntityCreeper) event.entityLiving, null, false);
 		}
 
-		if(SpaceConfig.inOrbit(event.entityLiving.worldObj)) {
-			applyOrbitMotion(event.entityLiving);
-		}
+		CelestialGravity.applyMotion(event.entityLiving);
 		ItemStack[] prevArmor = event.entityLiving.previousEquipment;
 
 		if(event.entityLiving instanceof EntityPlayerMP && prevArmor != null && event.entityLiving.getHeldItem() != null
@@ -626,40 +623,6 @@ public class ModEventHandler {
 		NeutronNodeWorld.streamWorlds.remove(event.world);
 	}
 
-	/** Orbital stations have their own gravity, so remove vanilla gravity and apply the station's instead */
-	private static void applyOrbitMotion(EntityLivingBase entity) {
-		if(entity instanceof EntityPlayer && ((EntityPlayer) entity).capabilities.isFlying) return;
-		if(entity instanceof EntityFlying) return;
-
-		float gravity = OrbitalStation.getGravity(entity);
-
-		if(gravity == 0) {
-			entity.motionY /= 0.98F;
-			entity.motionY += (AstronomyUtil.STANDARD_GRAVITY / 20F);
-
-			if(entity instanceof EntityPlayer) {
-				EntityPlayer player = (EntityPlayer) entity;
-				if(player.isSneaking()) entity.motionY -= 0.01F;
-				if(player.isJumping) entity.motionY += 0.01F;
-			} else if(entity instanceof EntityChicken) {
-				entity.motionY = 0;
-			}
-
-			entity.motionY *= 0.91F;
-		} else if(!entity.isInWater() && entity.ticksExisted > 20 && (gravity < 1.5F || gravity > 1.7F)) {
-			// If gravity is basically the same as normal, do nothing
-			// Also do nothing in water, or if we've been alive less than a second (so we don't glitch into the ground)
-
-			// Undo falling, and add our intended falling speed
-			// With high gravity, only apply falling speed when descending, so we can still jump up single blocks
-			if((gravity < 1.5F || entity.motionY < 0) && !(entity instanceof EntityChicken)) {
-				entity.motionY /= 0.98F;
-				entity.motionY += (AstronomyUtil.STANDARD_GRAVITY / 20F);
-				entity.motionY -= (gravity / 20F);
-				entity.motionY *= 0.98F;
-			}
-		}
-	}
 	public static boolean didSit = false;
 	public static Field reference = null;
 
@@ -922,6 +885,9 @@ public class ModEventHandler {
 	public void onEntityFall(LivingFallEvent event) {
 
 		EntityLivingBase e = event.entityLiving;
+
+		// Fall damage follows the local gravity
+		event.distance = CelestialGravity.scaleFallDistance(e, event.distance);
 
 		if(e instanceof EntityPlayer && ((EntityPlayer)e).inventory.armorInventory[2] != null && ((EntityPlayer)e).inventory.armorInventory[2].getItem() instanceof ArmorFSB)
 			((ArmorFSB)((EntityPlayer)e).inventory.armorInventory[2].getItem()).handleFall((EntityPlayer)e);

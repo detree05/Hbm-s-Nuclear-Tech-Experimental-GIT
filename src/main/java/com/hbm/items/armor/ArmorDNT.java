@@ -6,6 +6,7 @@ import java.util.UUID;
 import org.lwjgl.opengl.GL11;
 
 import com.google.common.collect.Multimap;
+import com.hbm.dim.CelestialGravity;
 import com.hbm.extprop.HbmPlayerProps;
 import com.hbm.handler.threading.PacketThreading;
 import com.hbm.items.ModItems;
@@ -16,6 +17,7 @@ import com.hbm.render.item.ItemRenderBase;
 import com.hbm.render.model.ModelArmorDNT;
 import com.hbm.render.tileentity.IItemRendererProvider;
 import com.hbm.util.ArmorUtil;
+import com.hbm.util.AstronomyUtil;
 import com.hbm.util.BobMathUtil;
 import com.hbm.util.i18n.I18nUtil;
 
@@ -98,6 +100,9 @@ public class ArmorDNT extends ArmorFSBPowered implements IItemRendererProvider {
 
 			ArmorUtil.resetFlightTime(player);
 
+			// Hovering on heavy bodies needs proportionally wider descent thresholds
+			float hoverThresholdMultiplier = Math.max(CelestialGravity.getGravity(player) / AstronomyUtil.STANDARD_GRAVITY, 1F);
+
 			if(props.isJetpackActive()) {
 
 				if(player.motionY < 0.6D)
@@ -110,9 +115,9 @@ public class ArmorDNT extends ArmorFSBPowered implements IItemRendererProvider {
 			} else if(!player.isSneaking() && !player.onGround && props.enableBackpack) {
 				player.fallDistance = 0;
 
-				if(player.motionY < -1)
+				if(player.motionY < -1 * hoverThresholdMultiplier)
 					player.motionY += 0.4D;
-				else if(player.motionY < -0.1)
+				else if(player.motionY < -0.1 * hoverThresholdMultiplier)
 					player.motionY += 0.2D;
 				else if(player.motionY < 0)
 					player.motionY = 0;
@@ -128,7 +133,8 @@ public class ArmorDNT extends ArmorFSBPowered implements IItemRendererProvider {
 				world.playSoundEffect(player.posX, player.posY, player.posZ, "hbm:weapon.immolatorShoot", 0.125F, 1.5F);
 			}
 
-			if(player.isSneaking() && !player.onGround) {
+			// Weightless, sneaking only descends while the backpack is on
+			if(player.isSneaking() && !player.onGround && (props.enableBackpack || CelestialGravity.getGravity(player) > 0)) {
 				player.motionY -= 0.1D;
 			}
 		}

@@ -1,10 +1,12 @@
 package com.hbm.items.armor;
 
+import com.hbm.dim.CelestialGravity;
 import com.hbm.extprop.HbmPlayerProps;
 import com.hbm.items.ModItems;
 import com.hbm.main.ResourceManager;
 import com.hbm.render.model.ModelArmorWings;
 import com.hbm.util.ArmorUtil;
+import com.hbm.util.AstronomyUtil;
 
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
@@ -78,12 +80,16 @@ public class WingsMurk extends JetpackBase {
 		
 		if(this == ModItems.wings_murk) {
 
+			// Hovering on heavy bodies needs proportionally wider descent thresholds
+			float gravity = CelestialGravity.getGravity(player);
+			float hoverThresholdMultiplier = Math.max(gravity / AstronomyUtil.STANDARD_GRAVITY, 1F);
+
 			if(props.isJetpackActive()) {
 
 				if(player.isSneaking()) {
-					if(player.motionY < -1)
+					if(player.motionY < -1 * hoverThresholdMultiplier)
 						player.motionY += 0.4D;
-					else if(player.motionY < -0.1)
+					else if(player.motionY < -0.1 * hoverThresholdMultiplier)
 						player.motionY += 0.2D;
 					else if(player.motionY < 0)
 						player.motionY = 0;
@@ -101,14 +107,26 @@ public class WingsMurk extends JetpackBase {
 						player.motionY = 0.8D;
 				}
 				
-			} else if(props.enableBackpack && !player.isSneaking()) {
-				
-				if(player.motionY < -1)
-					player.motionY += 0.4D;
-				else if(player.motionY < -0.1)
-					player.motionY += 0.2D;
-				else if(player.motionY < 0)
-					player.motionY = 0;
+			} else if(props.enableBackpack) {
+
+				if(!player.isSneaking()) {
+					if(player.motionY < -1 * hoverThresholdMultiplier)
+						player.motionY += 0.4D;
+					else if(player.motionY < -0.1 * hoverThresholdMultiplier)
+						player.motionY += 0.2D;
+					else if(player.motionY < 0)
+						player.motionY = 0;
+				} else {
+					// Sneaking dives at Kerbin gravity, so low gravity doesn't make the descent crawl
+					if(gravity < 1.5F) {
+						if(gravity != 0 && gravity < CelestialGravity.MIN_GRAVITY) gravity = CelestialGravity.MIN_GRAVITY;
+
+						player.motionY /= 0.98F;
+						player.motionY += (gravity / 20F);
+						player.motionY -= (AstronomyUtil.STANDARD_GRAVITY / 20F);
+						player.motionY *= 0.98F;
+					}
+				}
 			}
 			
 			if(props.enableBackpack) {

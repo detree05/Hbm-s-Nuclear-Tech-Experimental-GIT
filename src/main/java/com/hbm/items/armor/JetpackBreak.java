@@ -2,11 +2,13 @@ package com.hbm.items.armor;
 
 import java.util.List;
 
+import com.hbm.dim.CelestialGravity;
 import com.hbm.extprop.HbmPlayerProps;
 import com.hbm.handler.threading.PacketThreading;
 import com.hbm.inventory.fluid.FluidType;
 import com.hbm.packet.toclient.AuxParticlePacketNT;
 import com.hbm.util.ArmorUtil;
+import com.hbm.util.AstronomyUtil;
 
 import cpw.mods.fml.common.network.NetworkRegistry.TargetPoint;
 import cpw.mods.fml.relauncher.Side;
@@ -33,10 +35,11 @@ public class JetpackBreak extends JetpackFueledBase {
 	public void onArmorTick(World world, EntityPlayer player, ItemStack stack) {
 
 		HbmPlayerProps props = HbmPlayerProps.getData(player);
+		float gravity = CelestialGravity.getGravity(player);
 
 		if(!world.isRemote) {
 
-			if(getFuel(stack) > 0 && (props.isJetpackActive() || (!player.onGround && !player.isSneaking() && props.enableBackpack))) {
+			if(getFuel(stack) > 0 && (props.isJetpackActive() || (!player.onGround && !player.isSneaking() && props.enableBackpack && gravity > 0))) {
 
 				NBTTagCompound data = new NBTTagCompound();
 				data.setString("type", "jetpack");
@@ -53,19 +56,21 @@ public class JetpackBreak extends JetpackFueledBase {
 			if(props.isJetpackActive() && !playerTriesToHover) {
 				player.fallDistance = 0;
 
-				if(player.motionY < 0.4D)
-					player.motionY += 0.1D;
+				thrust(player, gravity);
 
 				world.playSoundEffect(player.posX, player.posY, player.posZ, "hbm:weapon.flamethrowerShoot", 0.25F, 1.5F);
 				this.useUpFuel(player, stack, 5);
 
-			} else if(playerShouldHover && !player.onGround && props.enableBackpack) {
+			} else if(playerShouldHover && !player.onGround && props.enableBackpack && gravity > 0) {
 				player.fallDistance = 0;
 
-				if(player.motionY < -1)
-					player.motionY += 0.2D;
-				else if(player.motionY < -0.1)
-					player.motionY += 0.1D;
+				// Hovering on heavy bodies needs proportionally more thrust
+				float thrustMultiplier = Math.max(gravity / AstronomyUtil.STANDARD_GRAVITY, 1);
+
+				if(player.motionY < -1 * thrustMultiplier)
+					player.motionY += 0.2D * thrustMultiplier;
+				else if(player.motionY < -0.1 * thrustMultiplier)
+					player.motionY += 0.1D * thrustMultiplier;
 				else if(player.motionY < 0)
 					player.motionY = 0;
 

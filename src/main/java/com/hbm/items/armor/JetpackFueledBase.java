@@ -4,12 +4,14 @@ import java.util.List;
 
 import com.hbm.handler.ArmorModHandler;
 import com.hbm.inventory.fluid.FluidType;
+import com.hbm.util.AstronomyUtil;
 
 import api.hbm.fluidmk2.IFillableItem;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.EnumChatFormatting;
+import net.minecraft.util.Vec3;
 
 public abstract class JetpackFueledBase extends JetpackBase implements IFillableItem {
 
@@ -40,6 +42,19 @@ public abstract class JetpackFueledBase extends JetpackBase implements IFillable
 		list.add(EnumChatFormatting.RED + "  " + stack.getDisplayName() + " (" + fuel.getLocalizedName() + ": " + this.getFuel(jetpack) + "mB / " + this.maxFuel + "mB)");
 	}
 	
+	/** Upward thrust that grows on heavy bodies; weightless, it pushes along the view direction instead. */
+	protected static void thrust(EntityPlayer player, float gravity) {
+		if(gravity == 0) {
+			Vec3 look = player.getLookVec();
+
+			player.motionX += look.xCoord * 0.05;
+			player.motionY += look.yCoord * 0.05;
+			player.motionZ += look.zCoord * 0.05;
+		} else if(player.motionY < 0.4D) {
+			player.motionY += 0.1D * Math.max(gravity / AstronomyUtil.STANDARD_GRAVITY, 1);
+		}
+	}
+
 	protected void useUpFuel(EntityPlayer player, ItemStack stack, int rate) {
 		if(player.ticksExisted % rate == 0){
 			this.setFuel(stack, this.getFuel(stack) - 1);

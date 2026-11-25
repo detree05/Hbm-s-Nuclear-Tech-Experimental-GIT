@@ -2,12 +2,14 @@ package com.hbm.items.armor;
 
 import java.util.List;
 
+import com.hbm.dim.CelestialGravity;
 import com.hbm.extprop.HbmPlayerProps;
 import com.hbm.handler.threading.PacketThreading;
 import com.hbm.inventory.fluid.FluidType;
 
 import com.hbm.packet.toclient.AuxParticlePacketNT;
 import com.hbm.util.ArmorUtil;
+import com.hbm.util.AstronomyUtil;
 
 import cpw.mods.fml.common.network.NetworkRegistry.TargetPoint;
 import cpw.mods.fml.relauncher.Side;
@@ -47,9 +49,11 @@ public class JetpackBooster extends JetpackFueledBase {
 		}
 
 		if(getFuel(stack) > 0 && props.isJetpackActive()) {
+			float gravity = CelestialGravity.getGravity(player);
 
+			// The upward boost only fights gravity, so it weakens on light bodies and vanishes when weightless
 			if(player.motionY < 0.6D)
-				player.motionY += 0.1D;
+				player.motionY += 0.1D * Math.min(gravity / AstronomyUtil.STANDARD_GRAVITY, 1);
 
 			Vec3 look = player.getLookVec();
 

@@ -2,6 +2,7 @@ package com.hbm.items.armor;
 
 import java.util.List;
 
+import com.hbm.dim.CelestialGravity;
 import com.hbm.extprop.HbmPlayerProps;
 import com.hbm.handler.threading.PacketThreading;
 import com.hbm.inventory.fluid.FluidType;
@@ -46,8 +47,7 @@ public class JetpackRegular extends JetpackFueledBase {
 		if(getFuel(stack) > 0 && props.isJetpackActive()) {
 			player.fallDistance = 0;
 
-			if(player.motionY < 0.4D)
-				player.motionY += 0.1D;
+			thrust(player, CelestialGravity.getGravity(player));
 
 			world.playSoundEffect(player.posX, player.posY, player.posZ, "hbm:weapon.flamethrowerShoot", 0.25F, 1.5F);
 			this.useUpFuel(player, stack, 5);
