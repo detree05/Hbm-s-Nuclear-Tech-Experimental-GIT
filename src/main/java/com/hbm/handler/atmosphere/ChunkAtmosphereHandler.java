@@ -22,6 +22,8 @@ import com.hbm.handler.EntityEffectHandler;
 import com.hbm.handler.ThreeInts;
 import com.hbm.inventory.fluid.Fluids;
 import com.hbm.inventory.fluid.trait.FT_Corrosive;
+import com.hbm.inventory.fluid.trait.FT_Poison;
+import com.hbm.inventory.fluid.trait.FT_Toxin;
 import com.hbm.main.MainRegistry;
 import com.hbm.util.Tuple.Pair;
 
@@ -69,6 +71,9 @@ public class ChunkAtmosphereHandler {
 
 	// Blob temperature eases once per this many ticks; thermal-power machines spread a cycle's worth across it
 	public static final int TEMPERATURE_INTERVAL = 20;
+
+	// Partial pressure (in bar, ~10 mbar) at which a toxic or poisonous gas makes an atmosphere lethal
+	private static final double TOXIC_PRESSURE = 0.01D;
 
 	// How much oxygen is produced by various growing plants, in blob units.
 	// CO2 is not consumed by growth events; leaf blocks absorb it continuously instead.
@@ -246,6 +251,11 @@ public class ChunkAtmosphereHandler {
 		return atmosphere != null && atmosphere.hasTrait(FT_Corrosive.class, 0.2);
 	}
 
+	// Is the atmosphere harmful enough to be lethal, from toxins, poisons or corrosive gases
+	public boolean isToxic(CBT_Atmosphere atmosphere) {
+		return atmosphere != null && (atmosphere.hasTrait(FT_Toxin.class, TOXIC_PRESSURE) || atmosphere.hasTrait(FT_Poison.class, TOXIC_PRESSURE) || willCorrode(atmosphere));
+	}
+
 	/**
 	 * Actions to rectify world status based on atmosphere
 	 */
@@ -406,7 +416,7 @@ public class ChunkAtmosphereHandler {
 		if(temperature < EntityEffectHandler.TEMP_COLD_THRESHOLD) return true;
 
 		CBT_Atmosphere atmosphere = CelestialState.getTrait(world, body, CBT_Atmosphere.class);
-		return !canBreathe(atmosphere);
+		return !canBreathe(atmosphere) || isToxic(atmosphere);
 	}
 
 	public void receiveWorldTick(TickEvent.WorldTickEvent tick) {
