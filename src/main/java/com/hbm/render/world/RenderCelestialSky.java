@@ -81,6 +81,8 @@ public class RenderCelestialSky extends IRenderHandler {
 	private static final Shader BLACK_HOLE_SHADER = new Shader(new ResourceLocation(RefStrings.MODID, "shaders/blackhole.frag"));
 	private static final Shader NUKE_SHADER = new Shader(new ResourceLocation(RefStrings.MODID, "shaders/nuke.frag"));
 	private static final Shader SWARM_SHADER = new Shader(new ResourceLocation(RefStrings.MODID, "shaders/swarm.vert"), new ResourceLocation(RefStrings.MODID, "shaders/swarm.frag"));
+	// Tilt of the relay rings away from face-on
+	private static final float SWARM_TILT = 80.0F;
 	private static final ResourceLocation BLACK_HOLE_NOISE = new ResourceLocation(RefStrings.MODID, "shaders/iChannel1.png");
 	private static final double BLACK_HOLE_SCALE = 2.0D; // the shader draws the hole small inside its quad
 	// Eye elevation above the disk at zero inclination; keeps the coplanar look, turns face-on at +-90
@@ -504,19 +506,24 @@ public class RenderCelestialSky extends IRenderHandler {
 
 	/**
 	 * Draws the relay constellation swarms around a body: KerboNet points in bright green and Data
-	 * Relay points in blinking red. A depth-only disk at the body plane hides the points that orbit
-	 * behind the body itself.
+	 * Relay points in blinking red, on three nearly edge-on rings. A depth-only square at the body
+	 * plane hides the points that orbit behind the body itself.
 	 */
-	private void renderRelaySwarm(WorldClient world, Minecraft mc, CelestialBody body, double bodySize, float partialTicks, float daylight) {
+	private static void renderRelaySwarm(WorldClient world, Minecraft mc, CelestialBody body, double bodySize, float partialTicks, float daylight) {
 		SatelliteConstellationIndex.ConstellationCounts counts = SatelliteConstellationIndex.getClientDrawn(body.dimensionId);
 
-		long phase = world.getTotalWorldTime() % 20L;
-
 		boolean drawKerboNet = counts.kerboNetCount > 0;
-		boolean drawDataRelay = counts.dataRelayCount > 0 && phase < 10L;
+		boolean drawDataRelay = counts.dataRelayCount > 0 && world.getTotalWorldTime() % 20L < 10L;
 		if(!drawKerboNet && !drawDataRelay) return;
 
-		double swarmRadius = bodySize * 1.25D;
+		double swarmRadius = bodySize * 2.0D;
+
+		float fov = Math.max(1.0F, (float) Math.toDegrees(2.0D * Math.atan(Math.tan(Math.toRadians(mc.gameSettings.fovSetting / 2.0D)) * SkyView.getScale())));
+		float screenSize = (float) ((mc.displayHeight / fov) * swarmRadius * 0.002D);
+		float alpha = MathHelper.clamp_float(screenSize, 0.0F, 1.0F) * daylight;
+		if(alpha <= 0.001F) return;
+
+		float time = ((float) world.getWorldTime() + partialTicks) / 800.0F;
 
 		Tessellator tessellator = Tessellator.instance;
 
@@ -527,20 +534,20 @@ public class RenderCelestialSky extends IRenderHandler {
 			GL11.glDepthMask(true);
 			GL11.glColorMask(false, false, false, false);
 
-			// Depth-only disk matching the body's rendered disk, so points behind it are culled
-			tessellator.startDrawing(GL11.GL_TRIANGLE_FAN);
-			tessellator.addVertex(0.0D, 100.0D, 0.0D);
-			for(int i = 0; i <= 32; i++) {
-				double angle = Math.PI * 2.0D * i / 32.0D;
-				tessellator.addVertex(Math.cos(angle) * bodySize, 100.0D, Math.sin(angle) * bodySize);
-			}
+			// Depth-only square matching the body's rendered quad, so points behind it are culled
+			tessellator.startDrawingQuads();
+			tessellator.addVertex(-bodySize, 100.0D, -bodySize);
+			tessellator.addVertex(bodySize, 100.0D, -bodySize);
+			tessellator.addVertex(bodySize, 100.0D, bodySize);
+			tessellator.addVertex(-bodySize, 100.0D, bodySize);
 			tessellator.draw();
 
 			GL11.glColorMask(true, true, true, true);
 			GL11.glDepthMask(false);
 
-			if(drawKerboNet) renderSwarm(mc, tessellator, world, partialTicks, swarmRadius, counts.kerboNetCount, SatelliteSavedData.COLOR_KERBONET, daylight);
-			if(drawDataRelay) renderSwarm(mc, tessellator, world, partialTicks, swarmRadius, counts.dataRelayCount, SatelliteSavedData.COLOR_DATA_RELAY, daylight);
+			// separate index ranges so points never coincide
+			if(drawKerboNet) renderSwarm(swarmRadius, 0, counts.kerboNetCount, SatelliteSavedData.COLOR_KERBONET, alpha, time);
+			if(drawDataRelay) renderSwarm(swarmRadius, counts.kerboNetCount, counts.dataRelayCount, SatelliteSavedData.COLOR_DATA_RELAY, alpha, time);
 
 			// The depth writes only exist to occlude the swarm; clear them so the world pass is unaffected
 			GL11.glDepthMask(true);
@@ -549,27 +556,20 @@ public class RenderCelestialSky extends IRenderHandler {
 		GL11.glPopAttrib();
 
 		GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
-		OpenGlHelper.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ONE, GL11.GL_ZERO);
 	}
 
-	private static void renderSwarm(Minecraft mc, Tessellator tessellator, WorldClient world, float partialTicks, double swarmRadius, int swarmCount, int color, float daylight) {
+	private static void renderSwarm(double swarmRadius, int startIndex, int swarmCount, int color, float alpha, float time) {
 		float red = ((color >> 16) & 0xFF) / 255F;
 		float green = ((color >> 8) & 0xFF) / 255F;
 		float blue = (color & 0xFF) / 255F;
-		float fov = Math.max(1.0F, (float) Math.toDegrees(2.0D * Math.atan(Math.tan(Math.toRadians(mc.gameSettings.fovSetting / 2.0D)) * SkyView.getScale())));
-		float screenSize = (float) ((mc.displayHeight / fov) * swarmRadius * 0.002D);
-		float alpha = MathHelper.clamp_float(screenSize, 0.0F, 1.0F) * daylight;
-		if(alpha <= 0.001F) return;
-
-		float time = ((float) world.getWorldTime() + partialTicks) / 800.0F;
 
 		SWARM_SHADER.use();
 		SWARM_SHADER.setUniform1f("iTime", time);
 
-		GL11.glEnable(GL11.GL_BLEND);
 		GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
-		GL11.glDisable(GL11.GL_TEXTURE_2D);
 		GL11.glColor4f(red, green, blue, alpha);
+
+		Tessellator tessellator = Tessellator.instance;
 
 		GL11.glPushMatrix();
 		{
@@ -579,10 +579,11 @@ public class RenderCelestialSky extends IRenderHandler {
 			for(int ring = 0; ring < SatelliteSavedData.SLOT_INCLINATIONS.length; ring++) {
 				GL11.glPushMatrix();
 				{
-					GL11.glRotatef(SatelliteSavedData.SLOT_INCLINATIONS[ring], 1.0F, 0.0F, 0.0F);
+					GL11.glRotatef(SatelliteSavedData.SLOT_INCLINATIONS[ring], 0.0F, 1.0F, 0.0F);
+					GL11.glRotatef(SWARM_TILT, 1.0F, 0.0F, 0.0F);
 
 					tessellator.startDrawing(GL11.GL_POINTS);
-					for(int i = ring; i < swarmCount; i += 3) {
+					for(int i = startIndex + ring; i < startIndex + swarmCount; i += 3) {
 						float t = i + time;
 						tessellator.addVertex(Math.cos(t), 0.0D, Math.sin(t));
 					}
@@ -594,9 +595,6 @@ public class RenderCelestialSky extends IRenderHandler {
 		GL11.glPopMatrix();
 
 		SWARM_SHADER.stop();
-
-		GL11.glEnable(GL11.GL_TEXTURE_2D);
-		GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
 	}
 
 	// Start from the sun at (0,1,0) rotated about Z by sunInclination, then undo the body's GL
