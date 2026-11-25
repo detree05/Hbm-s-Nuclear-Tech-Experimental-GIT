@@ -165,7 +165,7 @@ public class SolarSystem {
 					.albedo(0.52D)
 					.gasGiant()
 					.traits(new CBT_Atmosphere(Fluids.HELIUM3, 6.0D).and(Fluids.HYDROGEN, 4.5D).and(Fluids.CHLORINE, 3.0D).and(Fluids.NEON, 1.5D))
-					.atmosphereTint(150F / 255F, 181F / 255F, 150F / 255F)
+					.atmosphereTint(120F / 255F, 178F / 255F, 72F / 255F)
 					.satellites(
 
 						CelestialBody.builder("laythe")
@@ -279,7 +279,7 @@ public class SolarSystem {
 					.rings(6.0D, 3D, 0.6F, 0.8F, 0.9F)
 					.gasGiant()
 					.traits(new CBT_Atmosphere(Fluids.HYDROGEN, 5.81D).and(Fluids.HELIUM4, 1.05D).and(Fluids.GAS, 0.14D))
-					.atmosphereTint(0.67F, 0.86F, 0.922F)
+					.atmosphereTint(118F / 255F, 158F / 255F, 165F / 255F)
 					.satellites(
 
 						CelestialBody.builder("polta")

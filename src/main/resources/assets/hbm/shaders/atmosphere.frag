@@ -28,6 +28,7 @@ const int MAX_NUKE_SHOCKS = 4;
 const vec2 IMPACT_CENTER = vec2(0.25, 0.7);
 const float IMPACT_RECOVERY_TIME_SCALE = 1.5;
 const float NUKE_RECOVERY_TIME_SCALE = 1.5;
+const float STORM_SPEED = 1.0 / 300.0; // atmosphereTime is seconds: 1.0 UV per 300 s (~5 min) at |laneWind| = 1.0
 
 float hash(vec2 p) {
 	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
@@ -56,6 +57,12 @@ float fbm(vec2 p) {
 	}
 
 	return value;
+}
+
+float laneWind(float lane, float seed) {
+	float magnitude = 0.5 + 0.5 * hash(vec2(lane, seed));
+	float direction = mod(lane, 2.0) < 0.5 ? 1.0 : -1.0;
+	return direction * magnitude;
 }
 
 vec4 getImpactField(vec2 localUV, float time) {
@@ -166,11 +173,14 @@ void main() {
 	float overlayAlpha = atmosphereAlpha * alphaBoost;
 
 	if (atmosphereStyle == 3) {
-		float bandWarp = fbm(uv * vec2(2.5, 5.5) + vec2(atmosphereTime * 0.005, -atmosphereTime * 0.0025));
-		float fineWarp = fbm(uv * vec2(5.0, 11.0) + vec2(-atmosphereTime * 0.007, atmosphereTime * 0.0035));
+		float seed = dot(baseColor, vec3(12.9898, 78.233, 37.719));
+		float lane = floor(uv.y * 8.0);
+		float laneDrift = laneWind(lane, seed) * STORM_SPEED * atmosphereTime;
+		float bandWarp = fbm(vec2((uv.x - laneDrift) * 2.5, uv.y * 5.5 - atmosphereTime * 0.0025));
+		float fineWarp = fbm(vec2((uv.x - laneDrift) * 5.0, uv.y * 11.0 + atmosphereTime * 0.0035));
 		float bands = 0.5 + 0.5 * sin((uv.y * PIXEL_GRID + bandWarp * 3.5) * 1.8 + atmosphereTime * 0.22);
 		float thinBands = 0.5 + 0.5 * sin((uv.y * PIXEL_GRID + fineWarp * 5.0) * 4.6 - atmosphereTime * 0.11);
-		float storm = smoothstep(0.64, 0.9, fbm(uv * vec2(6.0, 3.0) + vec2(atmosphereTime * 0.0035, -atmosphereTime * 0.006)));
+		float storm = smoothstep(0.64, 0.9, fbm(vec2((uv.x - laneDrift) * 6.0, uv.y * 3.0 - atmosphereTime * 0.006)));
 
 		vec3 bandDark = baseColor * 0.74;
 		vec3 bandLight = min(baseColor * 1.28 + vec3(0.08), vec3(1.0));
