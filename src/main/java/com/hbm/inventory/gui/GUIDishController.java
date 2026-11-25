@@ -25,6 +25,7 @@ import com.hbm.util.i18n.I18nUtil;
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.audio.PositionedSoundRecord;
 import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.entity.player.InventoryPlayer;
 import net.minecraft.nbt.NBTTagCompound;
@@ -50,16 +51,52 @@ public class GUIDishController extends GuiInfoContainer {
 	private static final int BUTTON_Y = 112;
 	private static final int BUTTON_PAD = 2;
 
+	private static final ResourceLocation openSound = new ResourceLocation("hbm:block.storageOpen");
+	private static final ResourceLocation closeSound = new ResourceLocation("hbm:block.storageClose");
+
 	private final TileEntityDishController te;
 	private long lastRenderTime = -1L;
 	private float holoPower = 0F;
 	private String lastBodyId;
+	private boolean firstInit = true;
+	private byte lastJobState;
 
 	public GUIDishController(InventoryPlayer inv, TileEntityDishController te) {
 		super(new ContainerDishController(inv, te));
 		this.te = te;
 		this.xSize = 196;
 		this.ySize = 132;
+		this.lastJobState = te.jobState;
+	}
+
+	@Override
+	public void initGui() {
+		super.initGui();
+		if(firstInit) {
+			firstInit = false;
+			playSound(openSound);
+		}
+	}
+
+	@Override
+	public void updateScreen() {
+		super.updateScreen();
+		if(lastJobState != 1 && te.jobState == 1) {
+			playSound(openSound);
+		} else if(lastJobState == 1 && te.jobState != 1) {
+			playSound(closeSound);
+		}
+		lastJobState = te.jobState;
+	}
+
+	@Override
+	public void onGuiClosed() {
+		super.onGuiClosed();
+		playSound(closeSound);
+	}
+
+	private void playSound(ResourceLocation sound) {
+		mc.getSoundHandler().playSound(PositionedSoundRecord.func_147674_a(sound, 1.0F));
 	}
 
 	@Override

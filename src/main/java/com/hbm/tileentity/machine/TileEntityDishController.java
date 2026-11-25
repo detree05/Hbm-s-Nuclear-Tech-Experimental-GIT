@@ -172,7 +172,6 @@ public class TileEntityDishController extends TileEntityMachineBase implements I
 			ItemStack flash = slots[0];
 			if(PlanetaryData.isPlanetFlash(flash)) PlanetaryData.setTriangulated(flash, 0.05F + worldObj.rand.nextFloat() * 0.10F);
 			TriangulationSavedData.get().removeJob(key());
-			worldObj.playSoundEffect(xCoord + 0.5, yCoord + 0.5, zCoord + 0.5, "hbm:block.storageClose", 1.0F, 1.0F);
 			markDirty();
 		}
 
@@ -247,7 +246,6 @@ public class TileEntityDishController extends TileEntityMachineBase implements I
 
 		if(data.getBoolean("cancel") && getJob() != null) {
 			TriangulationSavedData.get().removeJob(key());
-			worldObj.playSoundEffect(xCoord + 0.5, yCoord + 0.5, zCoord + 0.5, "hbm:block.storageClose", 1.0F, 1.0F);
 		}
 	}
 
@@ -260,7 +258,6 @@ public class TileEntityDishController extends TileEntityMachineBase implements I
 		if(!canStart(flash, body)) return;
 
 		TriangulationSavedData.get().startJob(key(), body.id, dishes);
-		worldObj.playSoundEffect(xCoord + 0.5, yCoord + 0.5, zCoord + 0.5, "hbm:block.storageOpen", 1.0F, 1.0F);
 	}
 
 	private boolean canStart(ItemStack flash, CelestialBody body) {
