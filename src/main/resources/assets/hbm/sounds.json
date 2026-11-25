@@ -91,6 +91,7 @@
     "block.observatoryZoomOut": {"category": "block", "sounds": [{"name": "block/motor", "pitch": 1.2, "stream": false}]},
     "block.observatoryScanFound": {"category": "block", "sounds": [{"name": "block/observatory/scanFound", "stream": false}]},
     "block.observatoryScanFail": {"category": "block", "sounds": [{"name": "block/observatory/scanFail", "stream": false}]},
+    "block.observatoryScanSuccess": {"category": "block", "sounds": [{"name": "block/observatory/scanSuccess", "stream": false}]},
     "block.observatoryFetching": {"category": "block", "sounds": [{"name": "block/observatory/fetching", "stream": false}]},
     "block.workstationInsert": {"category": "block", "sounds": [{"name": "block/workstation/insert", "stream": false}]},
     "block.workstationEject": {"category": "block", "sounds": [{"name": "block/workstation/eject", "stream": false}]},

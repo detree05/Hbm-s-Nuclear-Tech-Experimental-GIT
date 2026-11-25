@@ -119,6 +119,7 @@ public class NTMSounds {
 	public static final String OBSERVATORY_ZOOM_OUT = "hbm:block.observatoryZoomOut";
 	public static final String OBSERVATORY_SCAN_FOUND = "hbm:block.observatoryScanFound";
 	public static final String OBSERVATORY_SCAN_FAIL = "hbm:block.observatoryScanFail";
+	public static final String OBSERVATORY_SCAN_SUCCESS = "hbm:block.observatoryScanSuccess";
 	public static final String OBSERVATORY_SCAN_FETCHING = "hbm:block.observatoryFetching";
 	
 	/// MACHINE SOUNDS, MOSTLY LOOPS ///

@@ -306,6 +306,8 @@ public class GUIScreenObservatory extends GuiScreen {
 				this.stopFetchingSound();
 				if(this.telescope.scanResult == TileEntityObservatory.SCAN_RESULT_FAIL) {
 					this.mc.getSoundHandler().playSound(PositionedSoundRecord.func_147674_a(new ResourceLocation(NTMSounds.OBSERVATORY_SCAN_FAIL), 1.0F));
+				} else if(this.telescope.scanResult == TileEntityObservatory.SCAN_RESULT_SUCCESS) {
+					this.mc.getSoundHandler().playSound(PositionedSoundRecord.func_147674_a(new ResourceLocation(NTMSounds.OBSERVATORY_SCAN_SUCCESS), 1.0F));
 				}
 			}
 		} else {
