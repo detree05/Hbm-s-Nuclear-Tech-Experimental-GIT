@@ -108,10 +108,9 @@ public class ItemDrive extends ItemEnumMulti {
 	public void addInformation(ItemStack stack, EntityPlayer player, List list, boolean bool) {
 		if(!PlanetaryData.isPlanetFlash(stack)) return;
 
-		CelestialBody body = PlanetaryData.getBody(stack);
-		if(body != null) list.add(I18nUtil.resolveKey("body." + body.id));
-
 		if(PlanetaryData.getStage(stack) == PlanetaryData.STAGE_TRIANGULATION) {
+			CelestialBody body = PlanetaryData.getBody(stack);
+			if(body != null) list.add(I18nUtil.resolveKey("desc.drive.planet.body", I18nUtil.resolveKey("body." + body.id)));
 			list.add(I18nUtil.resolveKey("desc.drive.planet.triangulation"));
 			list.add(EnumChatFormatting.AQUA + I18nUtil.resolveKey("desc.drive.planet.accuracy", String.format(Locale.US, "%.1f", PlanetaryData.getAccuracy(stack) * 100F)));
 		} else {

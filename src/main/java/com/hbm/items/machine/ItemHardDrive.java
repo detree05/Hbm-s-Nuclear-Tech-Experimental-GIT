@@ -28,10 +28,5 @@ public class ItemHardDrive extends Item {
 		}
 
 		list.add(I18nUtil.resolveKey("desc.hard_drive.count", bodies.size()));
-
-		int shown = Math.min(8, bodies.size());
-		for(int i = 0; i < shown; i++) list.add(I18nUtil.resolveKey("body." + bodies.get(i)));
-
-		if(bodies.size() > shown) list.add(I18nUtil.resolveKey("desc.hard_drive.more", bodies.size() - shown));
 	}
 }
