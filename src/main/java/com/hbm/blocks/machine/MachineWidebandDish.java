@@ -10,7 +10,7 @@ import com.hbm.saveddata.TriangulationSavedData;
 import com.hbm.saveddata.TriangulationSavedData.Job;
 import com.hbm.tileentity.TileEntityProxyCombo;
 import com.hbm.tileentity.machine.TileEntityDishController;
-import com.hbm.tileentity.machine.TileEntityPlanetaryDish;
+import com.hbm.tileentity.machine.TileEntityWidebandDish;
 import com.hbm.util.BobMathUtil;
 import com.hbm.util.Compat;
 import com.hbm.util.CompatExternal;
@@ -25,15 +25,15 @@ import net.minecraft.world.World;
 import net.minecraftforge.client.event.RenderGameOverlayEvent.Pre;
 import net.minecraftforge.common.util.ForgeDirection;
 
-public class MachinePlanetaryDish extends BlockDummyable implements ILookOverlay {
+public class MachineWidebandDish extends BlockDummyable implements ILookOverlay {
 
-	public MachinePlanetaryDish() {
+	public MachineWidebandDish() {
 		super(Material.iron);
 	}
 
 	@Override
 	public TileEntity createNewTileEntity(World world, int meta) {
-		if(meta >= 12) return new TileEntityPlanetaryDish();
+		if(meta >= 12) return new TileEntityWidebandDish();
 		if(meta >= 6) return new TileEntityProxyCombo().power();
 		return null;
 	}
@@ -93,8 +93,8 @@ public class MachinePlanetaryDish extends BlockDummyable implements ILookOverlay
 	public void breakBlock(World world, int x, int y, int z, Block block, int meta) {
 		TileEntity tile = world.getTileEntity(x, y, z);
 
-		if(!world.isRemote && tile instanceof TileEntityPlanetaryDish) {
-			TileEntityPlanetaryDish dish = (TileEntityPlanetaryDish) tile;
+		if(!world.isRemote && tile instanceof TileEntityWidebandDish) {
+			TileEntityWidebandDish dish = (TileEntityWidebandDish) tile;
 
 			if(dish.hasController) {
 				TriangulationSavedData data = TriangulationSavedData.get();
@@ -114,13 +114,13 @@ public class MachinePlanetaryDish extends BlockDummyable implements ILookOverlay
 	@SideOnly(Side.CLIENT)
 	public void printHook(Pre event, World world, int x, int y, int z) {
 		TileEntity tile = CompatExternal.getCoreFromPos(world, x, y, z);
-		if(!(tile instanceof TileEntityPlanetaryDish)) return;
+		if(!(tile instanceof TileEntityWidebandDish)) return;
 
-		TileEntityPlanetaryDish dish = (TileEntityPlanetaryDish) tile;
+		TileEntityWidebandDish dish = (TileEntityWidebandDish) tile;
 
 		List<String> text = new ArrayList<String>();
-		text.add(I18nUtil.resolveKey("planetary_dish.power", BobMathUtil.getShortNumber(dish.getPower()), BobMathUtil.getShortNumber(dish.getMaxPower())));
-		text.add(I18nUtil.resolveKey(dish.hasController ? "planetary_dish.linked" : "planetary_dish.not_linked"));
+		text.add(I18nUtil.resolveKey("wideband_dish.power", BobMathUtil.getShortNumber(dish.getPower()), BobMathUtil.getShortNumber(dish.getMaxPower())));
+		text.add(I18nUtil.resolveKey(dish.hasController ? "wideband_dish.linked" : "wideband_dish.not_linked"));
 
 		ILookOverlay.printGeneric(event, I18nUtil.resolveKey(getUnlocalizedName() + ".name"), 0xffff00, 0x404000, text);
 	}

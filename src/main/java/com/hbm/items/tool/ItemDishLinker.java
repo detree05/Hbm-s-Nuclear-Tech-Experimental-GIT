@@ -5,7 +5,7 @@ import java.util.List;
 import com.hbm.saveddata.TriangulationSavedData;
 import com.hbm.saveddata.TriangulationSavedData.Job;
 import com.hbm.tileentity.machine.TileEntityDishController;
-import com.hbm.tileentity.machine.TileEntityPlanetaryDish;
+import com.hbm.tileentity.machine.TileEntityWidebandDish;
 import com.hbm.util.Compat;
 import com.hbm.util.CompatExternal;
 import com.hbm.util.i18n.I18nUtil;
@@ -40,7 +40,7 @@ public class ItemDishLinker extends Item {
 			return true;
 		}
 
-		if(core instanceof TileEntityPlanetaryDish) {
+		if(core instanceof TileEntityWidebandDish) {
 			if(!world.isRemote) {
 				if(stack.hasTagCompound() && stack.stackTagCompound.hasKey("ctrlX")) {
 					int dim = stack.stackTagCompound.getInteger("dim");
@@ -59,7 +59,7 @@ public class ItemDishLinker extends Item {
 						return true;
 					}
 
-					TileEntityPlanetaryDish dish = (TileEntityPlanetaryDish) core;
+					TileEntityWidebandDish dish = (TileEntityWidebandDish) core;
 					TileEntityDishController controller = (TileEntityDishController) ctrl;
 
 					TileEntity old = dish.hasController && !dish.isLinkedTo(cx, cy, cz) ? Compat.getTileStandard(world, dish.ctrlX, dish.ctrlY, dish.ctrlZ) : null;

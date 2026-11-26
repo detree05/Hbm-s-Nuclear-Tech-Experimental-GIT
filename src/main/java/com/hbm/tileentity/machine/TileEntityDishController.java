@@ -69,7 +69,7 @@ public class TileEntityDishController extends TileEntityMachineBase implements I
 				if(!Compat.isPositionLoaded(worldObj, dishes[i][0], dishes[i][2])) continue;
 
 				TileEntity te = worldObj.getTileEntity(dishes[i][0], dishes[i][1], dishes[i][2]);
-				if(te instanceof TileEntityPlanetaryDish && ((TileEntityPlanetaryDish) te).isLinkedTo(xCoord, yCoord, zCoord)) continue;
+				if(te instanceof TileEntityWidebandDish && ((TileEntityWidebandDish) te).isLinkedTo(xCoord, yCoord, zCoord)) continue;
 
 				removeDish(i);
 			}
@@ -221,8 +221,8 @@ public class TileEntityDishController extends TileEntityMachineBase implements I
 			TileEntity te = Compat.getTileStandard(worldObj, x, y, z);
 			int jobIndex = TriangulationSavedData.indexOfDish(job, x, y, z);
 
-			if(te instanceof TileEntityPlanetaryDish) {
-				dishStatus[i] = (byte) ((TileEntityPlanetaryDish) te).getStatusCode();
+			if(te instanceof TileEntityWidebandDish) {
+				dishStatus[i] = (byte) ((TileEntityWidebandDish) te).getStatusCode();
 			} else if(jobIndex >= 0) {
 				dishStatus[i] = job.dishOk[jobIndex] ? (byte) 1 : (byte) 2;
 			} else {
@@ -324,14 +324,14 @@ public class TileEntityDishController extends TileEntityMachineBase implements I
 		for(int i = 0; i < MAX_DISHES; i++) {
 			TileEntity te = Compat.getTileStandard(worldObj, dishes[i][0], dishes[i][1], dishes[i][2]);
 
-			if(!(te instanceof TileEntityPlanetaryDish)) return false;
+			if(!(te instanceof TileEntityWidebandDish)) return false;
 
-			TileEntityPlanetaryDish dish = (TileEntityPlanetaryDish) te;
+			TileEntityWidebandDish dish = (TileEntityWidebandDish) te;
 
 			if(!dish.isLinkedTo(xCoord, yCoord, zCoord)) return false;
 
 			if(!dish.hasSky()) return false;
-			if(dish.getPower() < TileEntityPlanetaryDish.CONSUMPTION) return false;
+			if(dish.getPower() < TileEntityWidebandDish.CONSUMPTION) return false;
 		}
 
 		return true;

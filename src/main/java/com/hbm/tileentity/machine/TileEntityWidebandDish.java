@@ -17,7 +17,7 @@ import net.minecraft.util.AxisAlignedBB;
 import net.minecraft.util.MathHelper;
 import net.minecraftforge.common.util.ForgeDirection;
 
-public class TileEntityPlanetaryDish extends TileEntityLoadedBase implements IEnergyReceiverMK2 {
+public class TileEntityWidebandDish extends TileEntityLoadedBase implements IEnergyReceiverMK2 {
 
 	public static final long CONSUMPTION = 100_000L;
 	public static final long maxPower = 2_000_000L;
@@ -46,7 +46,7 @@ public class TileEntityPlanetaryDish extends TileEntityLoadedBase implements IEn
 	/** aimed: false until the next aim update, which snaps; synced: false until the first state packet arrives */
 	private boolean aimed, synced;
 
-	public TileEntityPlanetaryDish() {
+	public TileEntityWidebandDish() {
 		modulePowerPorts = new ModulePortManPower(this).onlyInput();
 	}
 

@@ -5,20 +5,21 @@ import org.lwjgl.opengl.GL11;
 import com.hbm.blocks.ModBlocks;
 import com.hbm.main.ResourceManager;
 import com.hbm.render.item.ItemRenderBase;
-import com.hbm.tileentity.machine.TileEntityPlanetaryDish;
+import com.hbm.tileentity.machine.TileEntityWidebandDish;
 
 import net.minecraft.client.renderer.tileentity.TileEntitySpecialRenderer;
 import net.minecraft.item.Item;
+import net.minecraft.item.ItemStack;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraftforge.client.IItemRenderer;
 
-public class RenderPlanetaryDish extends TileEntitySpecialRenderer implements IItemRendererProvider {
+public class RenderWidebandDish extends TileEntitySpecialRenderer implements IItemRendererProvider {
 
 	private static final float PIVOT_Y = 9.75F;
 
 	@Override
 	public void renderTileEntityAt(TileEntity tile, double x, double y, double z, float interp) {
-		TileEntityPlanetaryDish dish = (TileEntityPlanetaryDish) tile;
+		TileEntityWidebandDish dish = (TileEntityWidebandDish) tile;
 
 		GL11.glPushMatrix();
 		GL11.glTranslated(x + 0.5D, y, z + 0.5D);
@@ -28,24 +29,24 @@ public class RenderPlanetaryDish extends TileEntitySpecialRenderer implements II
 		float yaw = dish.prevYaw + (dish.yaw - dish.prevYaw) * interp;
 		float elevation = dish.prevPitch + (dish.pitch - dish.prevPitch) * interp;
 
-		bindTexture(ResourceManager.planetary_dish_tex);
+		bindTexture(ResourceManager.wideband_dish_tex);
 
-		ResourceManager.planetary_dish.renderPart("Base");
+		ResourceManager.wideband_dish.renderPart("Base");
 
 		GL11.glRotated(yaw, 0, 1, 0);
-		ResourceManager.planetary_dish.renderPart("Rotation");
+		ResourceManager.wideband_dish.renderPart("Rotation");
 
 		GL11.glTranslated(0, PIVOT_Y, 0);
 		GL11.glRotated(90 - elevation, 1, 0, 0);
 		GL11.glTranslated(0, -PIVOT_Y, 0);
-		ResourceManager.planetary_dish.renderPart("Dish");
+		ResourceManager.wideband_dish.renderPart("Dish");
 
 		GL11.glPopMatrix();
 	}
 
 	@Override
 	public Item getItemForRenderer() {
-		return Item.getItemFromBlock(ModBlocks.machine_planetary_dish);
+		return Item.getItemFromBlock(ModBlocks.machine_wideband_dish);
 	}
 
 	@Override
@@ -53,18 +54,24 @@ public class RenderPlanetaryDish extends TileEntitySpecialRenderer implements II
 		return new ItemRenderBase() {
 			public void renderInventory() {
 				GL11.glRotated(90, 0, 1, 0);
-				GL11.glTranslated(0, -4.5, 0);
-				GL11.glScaled(0.5, 0.5, 0.5);
+				GL11.glTranslated(2, -2.75, 0);
+				GL11.glScaled(1.3, 1.3, 1.3);
 			}
 			public void renderNonInv() {
 				GL11.glRotated(90, 0, 1, 0);
-				GL11.glScaled(0.11, 0.11, 0.11);
 			}
-			public void renderCommon() {
-				bindTexture(ResourceManager.planetary_dish_tex);
-				ResourceManager.planetary_dish.renderPart("Base");
-				ResourceManager.planetary_dish.renderPart("Rotation");
-				ResourceManager.planetary_dish.renderPart("Dish");
+			public void renderCommonWithStack(ItemStack item) {
+				GL11.glScaled(0.5, 0.5, 0.5);
+				GL11.glShadeModel(GL11.GL_SMOOTH);
+				bindTexture(ResourceManager.wideband_dish_tex);
+				ResourceManager.wideband_dish.renderPart("Base");
+				GL11.glRotated(15, 0, 1, 0);
+				ResourceManager.wideband_dish.renderPart("Rotation");
+				GL11.glTranslated(0, PIVOT_Y, 0);
+				GL11.glRotated(45, 1, 0, 0);
+				GL11.glTranslated(0, -PIVOT_Y, 0);
+				ResourceManager.wideband_dish.renderPart("Dish");
+				GL11.glShadeModel(GL11.GL_FLAT);
 			}
 		};
 	}
