@@ -125,7 +125,6 @@ public class CraftingManager {
 		addRecipeAuto(DictFrame.fromOne(ModItems.circuit, EnumCircuitType.CONTROLLER_CHASSIS), new Object[] { "PPP", "CBB", "PPP", 'P', ANY_PLASTIC.ingot(), 'C', ModItems.crt_display, 'B', DictFrame.fromOne(ModItems.circuit, EnumCircuitType.PCB) });
 
 		addRecipeAuto(new ItemStack(ModItems.hard_drive, 1), new Object[] { " P ", "PDP", " P ", 'P', STEEL.plate(), 'D', DictFrame.fromOne(ModItems.drive, EnumDriveType.DISK_EMPTY) });
-		addRecipeAuto(new ItemStack(ModBlocks.ibm_workstation, 1), new Object[] { "CW", "PP", 'C', ModBlocks.deco_computer, 'W', ModBlocks.red_cable, 'P', STEEL.plate() });
 
 		addRecipeAuto(new ItemStack(ModItems.crt_display, 4), new Object[] { " A ", "SGS", " T ", 'A', AL.dust(), 'S', STEEL.plate(), 'G', KEY_ANYPANE, 'T', DictFrame.fromOne(ModItems.circuit, EnumCircuitType.VACUUM_TUBE) });
 

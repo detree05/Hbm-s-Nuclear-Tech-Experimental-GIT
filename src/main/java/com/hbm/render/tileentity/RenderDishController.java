@@ -43,6 +43,8 @@ public class RenderDishController extends TileEntitySpecialRenderer implements I
 			if(body != null) GL11.glColor3f(1F, 1F, 1F);
 		}
 
+		if(controller.hasChip) ResourceManager.dish_controller.renderPart("Chip");
+
 		if(controller.jobState != 1) ResourceManager.dish_controller.renderPart("ScreenOff");
 
 		float lastBrightnessX = OpenGlHelper.lastBrightnessX;
