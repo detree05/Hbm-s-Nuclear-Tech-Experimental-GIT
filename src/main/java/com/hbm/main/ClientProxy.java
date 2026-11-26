@@ -77,6 +77,7 @@ import com.hbm.render.util.RenderOverhead.Marker;
 import com.hbm.render.world.RenderSkyEffects;
 import com.hbm.sound.AudioWrapper;
 import com.hbm.sound.AudioWrapperClient;
+import com.hbm.sound.LoopedSoundManager;
 import com.hbm.tileentity.TileEntityDoorGeneric;
 import com.hbm.tileentity.bomb.*;
 import com.hbm.tileentity.deco.*;
@@ -164,6 +165,7 @@ public class ClientProxy extends ServerProxy {
 		registerClientEventHandler(new EventHandlerParticleEngine());
 		registerClientEventHandler(RenderSkyEffects.RENDER_INSTANCE);
 		registerClientEventHandler(theInfoSystem);
+		registerClientEventHandler(LoopedSoundManager.getInstance());
 
 		registerTileEntitySpecialRenderer();
 		registerItemRenderer();

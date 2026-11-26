@@ -57,23 +57,49 @@ public class AudioDynamic extends MovingSound {
 			if(player == parentEntity) this.setPosition((float) parentEntity.posX, (float) parentEntity.posY + 10, (float) parentEntity.posZ);
 			volume = maxVolume;
 		}
+	}
+	
+	public void start() {
+		LoopedSoundManager.getInstance().register(this);
+	}
+	
+	public void stop() {
+		LoopedSoundManager.getInstance().unregister(this);
 		
+		if(this.isSoundHandlerPlaying()) {
+			Minecraft.getMinecraft().getSoundHandler().stopSound(this);
+		}
+	}
+	
+	public boolean isSoundHandlerPlaying() {
+		return Minecraft.getMinecraft().getSoundHandler().isSoundPlaying(this);
+	}
+	
+	public ResourceLocation getSoundLocation() {
+		return this.field_147664_a;
+	}
+	
+	public float getXPos() {
+		return this.xPosF;
+	}
+	
+	public float getYPos() {
+		return this.yPosF;
+	}
+	
+	public float getZPos() {
+		return this.zPosF;
+	}
+	
+	public void tickKeepAlive() {
 		if(this.shouldExpire) {
 			
 			if(this.timeSinceKA > this.keepAlive) {
 				this.stop();
+			} else {
+				this.timeSinceKA++;
 			}
-			
-			this.timeSinceKA++;
 		}
-	}
-	
-	public void start() {
-		Minecraft.getMinecraft().getSoundHandler().playSound(this);
-	}
-	
-	public void stop() {
-		Minecraft.getMinecraft().getSoundHandler().stopSound(this);
 	}
 	
 	public void setVolume(float volume) {
@@ -102,6 +128,6 @@ public class AudioDynamic extends MovingSound {
 	}
 
 	public boolean isPlaying() {
-		return Minecraft.getMinecraft().getSoundHandler().isSoundPlaying(this);
+		return LoopedSoundManager.getInstance().isRegistered(this);
 	}
 }
