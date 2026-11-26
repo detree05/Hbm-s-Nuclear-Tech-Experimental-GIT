@@ -32,8 +32,6 @@ public class ItemDrive extends ItemEnumMulti {
 	public static enum EnumDriveType {
 		FLASH_EMPTY,
 		DISK_EMPTY,
-		FLASH_BROKEN,
-		DISK_BROKEN,
 		
 		FLASH_FLIGHTSIM,			// precalc for spaceflight
 		FLASH_PARTICLESIM,			// precalc for fusion
@@ -74,23 +72,25 @@ public class ItemDrive extends ItemEnumMulti {
 	@Override
 	@SideOnly(Side.CLIENT)
 	public IIcon getIcon(ItemStack stack, int pass) {
-		if(pass == 1) {
-			CelestialBody body = PlanetaryData.getBody(stack);
-			if(body != null) return planetIcons.get(body.id);
-		}
+		if(pass == 1 && stack.getItemDamage() == EnumDriveType.FLASH_PLANET.ordinal()) return planetIcons.get(getDisplayBody(stack).id);
 		return getIconFromDamageForRenderPass(stack.getItemDamage(), pass);
 	}
 
 	@Override
 	@SideOnly(Side.CLIENT)
 	public int getColorFromItemStack(ItemStack stack, int pass) {
-		if(pass == 0) {
-			CelestialBody body = PlanetaryData.getBody(stack);
-			if(body != null) {
-				return Math.round(body.color[0] * 255F) << 16 | Math.round(body.color[1] * 255F) << 8 | Math.round(body.color[2] * 255F);
-			}
+		if(pass == 0 && stack.getItemDamage() == EnumDriveType.FLASH_PLANET.ordinal()) {
+			CelestialBody body = getDisplayBody(stack);
+			return Math.round(body.color[0] * 255F) << 16 | Math.round(body.color[1] * 255F) << 8 | Math.round(body.color[2] * 255F);
 		}
 		return 0xFFFFFF;
+	}
+
+	/** A planet flash without a body (e.g. a recipe preview) renders as the Kerbin flash */
+	@SideOnly(Side.CLIENT)
+	private static CelestialBody getDisplayBody(ItemStack stack) {
+		CelestialBody body = PlanetaryData.getBody(stack);
+		return body != null ? body : CelestialRegistry.kerbin();
 	}
 
 	@Override
@@ -113,6 +113,7 @@ public class ItemDrive extends ItemEnumMulti {
 			if(body != null) list.add(I18nUtil.resolveKey("desc.drive.planet.body", I18nUtil.resolveKey("body." + body.id)));
 			list.add(I18nUtil.resolveKey("desc.drive.planet.triangulation"));
 			list.add(EnumChatFormatting.AQUA + I18nUtil.resolveKey("desc.drive.planet.accuracy", String.format(Locale.US, "%.1f", PlanetaryData.getAccuracy(stack) * 100F)));
+			if(PlanetaryData.getSupercomputed(stack)) list.add(EnumChatFormatting.GREEN + I18nUtil.resolveKey("desc.drive.planet.supercomputed"));
 		} else {
 			list.add(I18nUtil.resolveKey("desc.drive.planet.scan"));
 		}

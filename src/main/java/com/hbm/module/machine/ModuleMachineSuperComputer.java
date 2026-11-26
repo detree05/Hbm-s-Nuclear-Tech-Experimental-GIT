@@ -4,12 +4,21 @@ import com.hbm.inventory.fluid.tank.FluidTank;
 import com.hbm.inventory.recipes.SuperComputerRecipes;
 import com.hbm.inventory.recipes.loader.GenericRecipe;
 import com.hbm.inventory.recipes.loader.GenericRecipes;
+import com.hbm.items.machine.PlanetaryData;
 import com.hbm.util.BobMathUtil;
 
 import api.hbm.energymk2.IEnergyHandlerMK2;
 import net.minecraft.item.ItemStack;
 
 public class ModuleMachineSuperComputer extends ModuleMachineBase {
+
+	private static final String RECIPE_REFINE_PLANET = "com.refineplanet";
+	private static final String RECIPE_FLASH_TO_DISK = "com.flashdisk";
+	private static final String RECIPE_COPY_DISK = "com.copydisk";
+
+	/** Planetary recipes keep the NBT of their inputs, so the consumed stacks are kept until the output is made */
+	protected ItemStack lastInput0;
+	protected ItemStack lastInput1;
 
 	public ModuleMachineSuperComputer(int index, IEnergyHandlerMK2 battery, ItemStack[] slots) {
 		super(index, battery, slots);
@@ -22,6 +31,97 @@ public class ModuleMachineSuperComputer extends ModuleMachineBase {
 	@Override
 	public GenericRecipes getRecipeSet() {
 		return SuperComputerRecipes.INSTANCE;
+	}
+
+	private static boolean isRefinablePlanetFlash(ItemStack stack) {
+		return PlanetaryData.getStage(stack) == PlanetaryData.STAGE_TRIANGULATION && !PlanetaryData.getSupercomputed(stack);
+	}
+
+	private static boolean isTriangulatedPlanetFlash(ItemStack stack) {
+		return PlanetaryData.getStage(stack) == PlanetaryData.STAGE_TRIANGULATION && PlanetaryData.getBody(stack) != null;
+	}
+
+	private static boolean canCopyDisk(ItemStack source, ItemStack target) {
+		if(!PlanetaryData.isDisk(source) || !PlanetaryData.isDisk(target)) return false;
+		return !PlanetaryData.getDiskBodies(target).containsAll(PlanetaryData.getDiskBodies(source));
+	}
+
+	/** Planetary recipes are registered as one coolant variant per suffix: name_water, name_pfm, name_helium */
+	private static boolean isRecipe(GenericRecipe recipe, String base) {
+		return recipe != null && recipe.getInternalName().startsWith(base + "_");
+	}
+
+	private static boolean isPlanetaryRecipe(GenericRecipe recipe) {
+		return isRecipe(recipe, RECIPE_REFINE_PLANET) || isRecipe(recipe, RECIPE_FLASH_TO_DISK) || isRecipe(recipe, RECIPE_COPY_DISK);
+	}
+
+	@Override
+	public boolean canProcess(GenericRecipe recipe, double speed, double power) {
+		if(isRecipe(recipe, RECIPE_REFINE_PLANET) && !isRefinablePlanetFlash(slots[inputSlots[0]])) return false;
+		if(isRecipe(recipe, RECIPE_FLASH_TO_DISK) && (!isTriangulatedPlanetFlash(slots[inputSlots[0]]) || !PlanetaryData.isDisk(slots[inputSlots[1]]))) return false;
+		if(isRecipe(recipe, RECIPE_COPY_DISK) && !canCopyDisk(slots[inputSlots[0]], slots[inputSlots[1]])) return false;
+		return super.canProcess(recipe, speed, power);
+	}
+
+	@Override
+	protected boolean canFitOutput(GenericRecipe recipe) {
+		if(isPlanetaryRecipe(recipe)) {
+			for(int i = 0; i < recipe.outputItem.length; i++) {
+				if(slots[outputSlots[i]] != null) return false; // never merge NBT-specific drives
+			}
+		}
+		return super.canFitOutput(recipe);
+	}
+
+	@Override
+	protected void consumeInput(GenericRecipe recipe) {
+		if(isPlanetaryRecipe(recipe)) {
+			this.lastInput0 = copySingle(slots[inputSlots[0]]);
+			this.lastInput1 = copySingle(slots[inputSlots[1]]);
+		}
+		super.consumeInput(recipe);
+	}
+
+	/** Every planetary input is consumed one at a time, flash drives may come stacked */
+	private static ItemStack copySingle(ItemStack stack) {
+		if(stack == null) return null;
+		ItemStack copy = stack.copy();
+		copy.stackSize = 1;
+		return copy;
+	}
+
+	@Override
+	protected void produceItem(GenericRecipe recipe) {
+		super.produceItem(recipe); // fluids, plus placeholder items that are replaced below
+
+		if(isRecipe(recipe, RECIPE_REFINE_PLANET)) {
+			PlanetaryData.setTriangulated(this.lastInput0, PlanetaryData.getAccuracy(this.lastInput0) + 0.25F);
+			PlanetaryData.setSupercomputed(this.lastInput0);
+			slots[outputSlots[0]] = this.lastInput0;
+		} else if(isRecipe(recipe, RECIPE_FLASH_TO_DISK)) {
+			PlanetaryData.writeFlashToDisk(this.lastInput0, this.lastInput1, GenericRecipes.RNG);
+			slots[outputSlots[0]] = this.lastInput1;
+			slots[outputSlots[1]] = this.lastInput0;
+		} else if(isRecipe(recipe, RECIPE_COPY_DISK)) {
+			PlanetaryData.copyDisk(this.lastInput0, this.lastInput1);
+			slots[outputSlots[0]] = this.lastInput0;
+			slots[outputSlots[1]] = this.lastInput1;
+		}
+
+		this.lastInput0 = null;
+		this.lastInput1 = null;
+	}
+
+	@Override
+	public boolean isItemValid(int slot, ItemStack stack) {
+		GenericRecipe recipe = getRecipe();
+		if(isRecipe(recipe, RECIPE_REFINE_PLANET)) return slot == inputSlots[0] && isRefinablePlanetFlash(stack);
+		if(isRecipe(recipe, RECIPE_FLASH_TO_DISK)) {
+			if(slot == inputSlots[0]) return isTriangulatedPlanetFlash(stack);
+			return slot == inputSlots[1] && PlanetaryData.isDisk(stack);
+		}
+		if(isRecipe(recipe, RECIPE_COPY_DISK)) return (slot == inputSlots[0] || slot == inputSlots[1]) && PlanetaryData.isDisk(stack);
+		return super.isItemValid(slot, stack);
 	}
 	
 	@Override

@@ -611,7 +611,6 @@ chem.deshcracked=Деш з крекінгової нафти
 chem.lightconstruction=Aviation Grade Light Construction
 chem.carboncarbon=Aviation Grade Carbon-Carbon Sheets
 
-com.copy=Копія %s
 
 commands.satellite.no_active_satellites=Активних супутників не знайдено!
 commands.satellite.no_satellite=Супутників, що використовують цю частоту, не знайдено!
@@ -2723,13 +2722,11 @@ item.drillbit_steel_diamond.name=Сталева бурильна головка 
 item.drillbit_tcalloy.name=Бурильна головка з технецієвої сталі
 item.drillbit_tcalloy_diamond.name=Бурильна головка з технецієвої сталі (з алмазним покриттям)
 item.drill_titanium.name=Титановий бур
-item.drive.disk_broken.name=Disk Drive (Broken)
 item.drive.disk_empty.name=Disk Drive (Empty)
 item.drive.disk_flightdata.name=Disk Drive (Flight Data)
 item.drive.disk_flightdata_processed.name=Disk Drive (Processed Flight Data)
 item.drive.disk_orbitdata.name=Disk Drive (Orbital Data)
 item.drive.disk_orbitdata_processed.name=Disk Drive (Processed Orbital Data)
-item.drive.flash_broken.name=Flash Drive (Broken)
 item.drive.flash_empty.name=Flash Drive (Empty)
 item.drive.flash_flightsim.name=Flash Drive (Flight Simulation Data)
 item.drive.flash_particlesim.name=Flash Drive (Particle Simulation Data)

@@ -1,0 +1,4 @@
+Flash/hard drive insert and eject sounds, taken from OpenComputers (MightyPirates/OpenComputers, branch
+master-MC1.7.10, src/main/resources/assets/opencomputers/sounds):
+
+- insert.ogg, eject.ogg (floppy_insert.ogg, floppy_eject.ogg): by asie for OpenComputers, CC0 1.0.

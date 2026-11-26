@@ -601,7 +601,6 @@ chem.oilelectrodes=即席電極（暖房油）
 chem.lubeelectrodes=即席電極（潤滑油）
 chem.deshcracked=分解油からのデッシュ
 
-com.copy=Copy of %s
 
 commands.satellite.no_active_satellites=No active satellites found!
 commands.satellite.no_satellite=No satellite using this frequency found!
@@ -2694,13 +2693,11 @@ item.drillbit_steel_diamond.name=鋼鉄のドリルビット（ダイヤモン�
 item.drillbit_tcalloy.name=テクネチウム鋼のドリルビット
 item.drillbit_tcalloy_diamond.name=テクネチウム鋼のドリルビット（ダイヤモンド加工）
 item.drill_titanium.name=チタンのドリル
-item.drive.disk_broken.name=Disk Drive (Broken)
 item.drive.disk_empty.name=Disk Drive (Empty)
 item.drive.disk_flightdata.name=Disk Drive (Flight Data)
 item.drive.disk_flightdata_processed.name=Disk Drive (Processed Flight Data)
 item.drive.disk_orbitdata.name=Disk Drive (Orbital Data)
 item.drive.disk_orbitdata_processed.name=Disk Drive (Processed Orbital Data)
-item.drive.flash_broken.name=Flash Drive (Broken)
 item.drive.flash_empty.name=Flash Drive (Empty)
 item.drive.flash_flightsim.name=Flash Drive (Flight Simulation Data)
 item.drive.flash_particlesim.name=Flash Drive (Particle Simulation Data)

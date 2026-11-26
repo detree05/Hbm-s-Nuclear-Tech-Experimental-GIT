@@ -302,7 +302,6 @@ public class ModBlocks {
 	public static Block lantern_behemoth;
 	public static Block observatory;
 	public static Block space_terminal;
-	public static Block ibm_workstation;
 	public static Block machine_wideband_dish;
 	public static Block machine_dish_controller;
 
@@ -1519,7 +1518,6 @@ public class ModBlocks {
 		lantern_behemoth = new BlockLanternBehemoth().setBlockName("lantern_behemoth").setStepSound(Block.soundTypeMetal).setCreativeTab(null).setHardness(3.0F).setBlockTextureName(RefStrings.MODID + ":block_rust");
 		observatory = new BlockObservatory().setBlockName("observatory").setStepSound(Block.soundTypeMetal).setCreativeTab(MainRegistry.blockTab).setHardness(5.0F).setResistance(100.0F).setBlockTextureName(RefStrings.MODID + ":block_steel");
 		space_terminal = new BlockSpaceTerminal(Material.iron).setBlockName("space_terminal").setStepSound(Block.soundTypeMetal).setCreativeTab(MainRegistry.machineTab).setHardness(5.0F).setResistance(10.0F).setBlockTextureName(RefStrings.MODID + ":block_steel");
-		ibm_workstation = new BlockIBMWorkstation().setBlockName("ibm_workstation").setStepSound(Block.soundTypeMetal).setCreativeTab(MainRegistry.machineTab).setHardness(5.0F).setResistance(10.0F).setBlockTextureName(RefStrings.MODID + ":block_steel");
 
 		machine_wideband_dish = new MachineWidebandDish().setBlockName("machine_wideband_dish").setStepSound(Block.soundTypeMetal).setCreativeTab(MainRegistry.machineTab).setHardness(5.0F).setResistance(10.0F).setBlockTextureName(RefStrings.MODID + ":block_steel");
 		machine_dish_controller = new MachineDishController().setBlockName("machine_dish_controller").setStepSound(Block.soundTypeMetal).setCreativeTab(MainRegistry.machineTab).setHardness(5.0F).setResistance(10.0F).setBlockTextureName(RefStrings.MODID + ":block_steel");
@@ -2700,7 +2698,6 @@ public class ModBlocks {
 		GameRegistry.registerBlock(lantern_behemoth, lantern_behemoth.getUnlocalizedName());
 		GameRegistry.registerBlock(observatory, observatory.getUnlocalizedName());
 		GameRegistry.registerBlock(space_terminal, space_terminal.getUnlocalizedName());
-		GameRegistry.registerBlock(ibm_workstation, ibm_workstation.getUnlocalizedName());
 		GameRegistry.registerBlock(machine_wideband_dish, machine_wideband_dish.getUnlocalizedName());
 		GameRegistry.registerBlock(machine_dish_controller, machine_dish_controller.getUnlocalizedName());
 		GameRegistry.registerBlock(spotlight_incandescent, spotlight_incandescent.getUnlocalizedName());

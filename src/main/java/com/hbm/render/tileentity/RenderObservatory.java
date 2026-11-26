@@ -18,6 +18,8 @@ public class RenderObservatory extends TileEntitySpecialRenderer implements IIte
 
 	public static final float PIVOT_Y = 5.55F;
 	public static final float TUBE_PITCH_OFFSET = 40F;
+	/** dark grey tint for the flash part when the docked flash holds no body yet */
+	private static final float[] EMPTY_FLASH_COLOR = { 59F / 220F, 59F / 222F, 59F / 226F };
 
 	@Override
 	public void renderTileEntityAt(TileEntity tile, double x, double y, double z, float interp) {
@@ -42,8 +44,7 @@ public class RenderObservatory extends TileEntitySpecialRenderer implements IIte
 			if(body != null) {
 				GL11.glColor3f(body.color[0], body.color[1], body.color[2]);
 			} else {
-				float[] color = RenderIBMWorkstation.getEmptyFlashColor();
-				GL11.glColor3f(color[0], color[1], color[2]);
+				GL11.glColor3f(EMPTY_FLASH_COLOR[0], EMPTY_FLASH_COLOR[1], EMPTY_FLASH_COLOR[2]);
 			}
 			ResourceManager.observatory.renderPart("Flash");
 			GL11.glColor3f(1F, 1F, 1F);

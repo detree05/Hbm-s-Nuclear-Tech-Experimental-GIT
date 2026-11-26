@@ -1,9 +1,0 @@
-IBM Workstation sounds. Most are taken from OpenComputers (MightyPirates/OpenComputers, branch master-MC1.7.10,
-src/main/resources/assets/opencomputers/sounds):
-
-- running.ogg (computer_running.ogg, downmixed to mono): OpenComputers resources, CC0 1.0 (public domain).
-- insert.ogg, eject.ogg (floppy_insert.ogg, floppy_eject.ogg): by asie for OpenComputers, CC0 1.0.
-- hdd1.ogg .. hdd7.ogg (hdd_access1..7.ogg): OpenComputers samples based on "117401" by artykris,
-  https://freesound.org/people/artykris/sounds/117401/ , licensed under Creative Commons Sampling Plus 1.0
-  (http://creativecommons.org/licenses/sampling+/1.0/).
-- click.ogg (computer-mouse-click-352734): by Universfield, Pixabay (pixabay.com), Pixabay Content License; trimmed to the click onset, downmixed to mono, normalized.

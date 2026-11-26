@@ -108,9 +108,6 @@ public class TileEntityMachineTapeDrive extends TileEntityMachineBase implements
 					if(slots[i].getItemDamage() == EnumDriveType.DISK_EMPTY.ordinal() ||
 							slots[i].getItemDamage() == EnumDriveType.FLASH_EMPTY.ordinal()) {
 						type = SLOT_EMPTY_TAPE;
-					} else if(slots[i].getItemDamage() == EnumDriveType.DISK_BROKEN.ordinal() ||
-							slots[i].getItemDamage() == EnumDriveType.FLASH_BROKEN.ordinal()) {
-						type = SLOT_ANY;
 					} else {
 						type = SLOT_FILLED_TAPE;
 					}

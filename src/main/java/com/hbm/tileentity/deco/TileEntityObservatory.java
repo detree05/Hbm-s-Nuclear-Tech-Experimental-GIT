@@ -306,7 +306,7 @@ public class TileEntityObservatory extends TileEntityLoadedBase implements IEner
 		this.flash = held.splitStack(1);
 		if(held.stackSize <= 0) player.inventory.setInventorySlotContents(player.inventory.currentItem, null);
 
-		this.playConsoleSound("hbm:block.workstationInsert");
+		this.playConsoleSound("hbm:block.driveInsert");
 
 		this.markDirty();
 		this.updateFlash();
@@ -322,7 +322,7 @@ public class TileEntityObservatory extends TileEntityLoadedBase implements IEner
 
 		player.inventory.setInventorySlotContents(player.inventory.currentItem, stack);
 
-		this.playConsoleSound("hbm:block.workstationEject");
+		this.playConsoleSound("hbm:block.driveEject");
 
 		this.markDirty();
 		this.updateFlash();

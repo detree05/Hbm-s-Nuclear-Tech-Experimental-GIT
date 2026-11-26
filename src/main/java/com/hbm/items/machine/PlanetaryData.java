@@ -72,9 +72,9 @@ public class PlanetaryData {
 		tag.setFloat("accuracy", Math.max(0F, Math.min(1F, accuracy)));
 	}
 
-	public static void setSupercomputed(ItemStack stack, boolean supercomputed) {
+	public static void setSupercomputed(ItemStack stack) {
 		if(!isPlanetFlash(stack)) return;
-		stack.stackTagCompound.setBoolean("supercomputed", supercomputed);
+		stack.stackTagCompound.setBoolean("supercomputed", true);
 	}
 
 	private static void clearFlash(ItemStack stack) {
@@ -105,39 +105,23 @@ public class PlanetaryData {
 		tag.setTag("bodies", list);
 	}
 
-	public static List<String> writeFlashToDisk(ItemStack flash, ItemStack disk, Random rand) {
-		List<String> added = new ArrayList<String>();
-
+	public static void writeFlashToDisk(ItemStack flash, ItemStack disk, Random rand) {
 		CelestialBody body = getBody(flash);
 
 		float accuracy = getAccuracy(flash);
-		if(!hasBody(disk, body.id)) {
-			addBody(disk, body.id);
-			added.add(body.id);
-		}
+		if(!hasBody(disk, body.id)) addBody(disk, body.id);
 
 		for(CelestialBody satellite : body.satellites) {
-			if(!hasBody(disk, satellite.id) && rand.nextFloat() < accuracy) {
-				addBody(disk, satellite.id);
-				added.add(satellite.id);
-			}
+			if(!hasBody(disk, satellite.id) && rand.nextFloat() < accuracy) addBody(disk, satellite.id);
 		}
 
 		clearFlash(flash);
-		return added;
 	}
 
-	public static List<String> copyDisk(ItemStack from, ItemStack to) {
-		List<String> added = new ArrayList<String>();
-		if(from == null || to == null) return added;
-
+	public static void copyDisk(ItemStack from, ItemStack to) {
 		for(String id : getDiskBodies(from)) {
-			if(!hasBody(to, id)) {
-				addBody(to, id);
-				added.add(id);
-			}
+			if(!hasBody(to, id)) addBody(to, id);
 		}
-		return added;
 	}
 
 	private static NBTTagCompound getOrCreateTag(ItemStack stack) {

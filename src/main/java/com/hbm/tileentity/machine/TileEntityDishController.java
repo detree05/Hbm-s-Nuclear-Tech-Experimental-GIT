@@ -124,7 +124,7 @@ public class TileEntityDishController extends TileEntityMachineBase implements I
 		slots[slot] = held.splitStack(1);
 		if(held.stackSize <= 0) player.inventory.setInventorySlotContents(player.inventory.currentItem, null);
 
-		worldObj.playSoundEffect(xCoord + 0.5D, yCoord + 0.5D, zCoord + 0.5D, "hbm:block.workstationInsert", 1F, 1F);
+		worldObj.playSoundEffect(xCoord + 0.5D, yCoord + 0.5D, zCoord + 0.5D, "hbm:block.driveInsert", 1F, 1F);
 
 		this.markDirty();
 		if(slot == 0) this.updateFlash();
@@ -140,7 +140,7 @@ public class TileEntityDishController extends TileEntityMachineBase implements I
 
 		player.inventory.setInventorySlotContents(player.inventory.currentItem, stack);
 
-		worldObj.playSoundEffect(xCoord + 0.5D, yCoord + 0.5D, zCoord + 0.5D, "hbm:block.workstationEject", 1F, 1F);
+		worldObj.playSoundEffect(xCoord + 0.5D, yCoord + 0.5D, zCoord + 0.5D, "hbm:block.driveEject", 1F, 1F);
 
 		this.markDirty();
 		if(slot == 0) this.updateFlash();

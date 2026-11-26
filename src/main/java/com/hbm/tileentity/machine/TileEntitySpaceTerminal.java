@@ -28,7 +28,7 @@ public class TileEntitySpaceTerminal extends TileEntity {
 		disk = held.splitStack(1);
 		if(held.stackSize <= 0) player.inventory.setInventorySlotContents(player.inventory.currentItem, null);
 
-		worldObj.playSoundEffect(xCoord + 0.5D, yCoord + 0.5D, zCoord + 0.5D, "hbm:block.workstationInsert", 1F, 1F);
+		worldObj.playSoundEffect(xCoord + 0.5D, yCoord + 0.5D, zCoord + 0.5D, "hbm:block.driveInsert", 1F, 1F);
 
 		this.markDirty();
 		worldObj.markBlockForUpdate(xCoord, yCoord, zCoord);
@@ -42,7 +42,7 @@ public class TileEntitySpaceTerminal extends TileEntity {
 
 		player.inventory.setInventorySlotContents(player.inventory.currentItem, stack);
 
-		worldObj.playSoundEffect(xCoord + 0.5D, yCoord + 0.5D, zCoord + 0.5D, "hbm:block.workstationEject", 1F, 1F);
+		worldObj.playSoundEffect(xCoord + 0.5D, yCoord + 0.5D, zCoord + 0.5D, "hbm:block.driveEject", 1F, 1F);
 
 		this.markDirty();
 		worldObj.markBlockForUpdate(xCoord, yCoord, zCoord);
