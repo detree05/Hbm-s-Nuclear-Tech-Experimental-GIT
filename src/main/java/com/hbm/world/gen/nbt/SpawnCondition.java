@@ -38,6 +38,9 @@ public class SpawnCondition {
 	 */
 	public Predicate<BiomeGenBase> canSpawn;
 
+	// Skips the water footprint check, for structures that are meant to sit at the shoreline
+	public boolean allowWaterEdge = false;
+
 	/**
 	 * The chance of this structure spawning relative to others,
 	 * higher weights will spawn more often.

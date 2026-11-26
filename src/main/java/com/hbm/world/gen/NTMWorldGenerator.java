@@ -81,6 +81,7 @@ public class NTMWorldGenerator implements IWorldGenerator {
 		NBTStructure.registerStructure(0, new SpawnCondition("beached_patrol") {{
 			canSpawn = biome -> BiomeDictionary.isBiomeOfType(biome, Type.BEACH);
 			structure = new JigsawPiece("beached_patrol", StructureManager.beached_patrol, -5);
+			allowWaterEdge = true;
 			minHeight = 58;
 			maxHeight = 67;
 			spawnWeight = StructureConfig.beachedPatrolSpawnWeight;

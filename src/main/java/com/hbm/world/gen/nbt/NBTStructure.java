@@ -50,6 +50,8 @@ import net.minecraft.world.gen.structure.StructureBoundingBox;
 import net.minecraft.world.gen.structure.StructureComponent;
 import net.minecraft.world.gen.structure.StructureComponent.BlockSelector;
 import net.minecraft.world.gen.structure.StructureStart;
+import net.minecraftforge.common.BiomeDictionary;
+import net.minecraftforge.common.BiomeDictionary.Type;
 import net.minecraftforge.common.util.ForgeDirection;
 import net.minecraftforge.common.util.Constants.NBT;
 
@@ -1330,8 +1332,32 @@ public class NBTStructure {
 
 				SpawnCondition spawn = findSpawn(biome);
 
-				if(spawn != null && (spawn.pools != null || spawn.start != null || spawn.structure != null))
+				if(spawn != null && (spawn.pools != null || spawn.start != null || spawn.structure != null)) {
+					if(spawn.structure != null && !spawn.allowWaterEdge && spawn.structure.structure != null && spawn.structure.structure.size != null) {
+						int x0 = chunkX << 4;
+						int z0 = chunkZ << 4;
+						int max = Math.max(spawn.structure.structure.size.x, spawn.structure.structure.size.z) - 1;
+
+						int dx = 0;
+						while(true) {
+							int dz = 0;
+							while(true) {
+								BiomeGenBase sample = this.worldObj.getWorldChunkManager().getBiomeGenAt(x0 + dx, z0 + dz);
+
+								if(sample != null && BiomeDictionary.isBiomeOfType(sample, Type.WATER) && !spawn.isValid(sample))
+									return null;
+
+								if(dz >= max) break;
+								dz = Math.min(dz + 4, max);
+							}
+
+							if(dx >= max) break;
+							dx = Math.min(dx + 4, max);
+						}
+					}
+
 					return spawn;
+				}
 			}
 
 			return null;
