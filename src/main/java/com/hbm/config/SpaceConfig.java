@@ -22,6 +22,10 @@ public class SpaceConfig {
 	public static int gravHighlandBiome = 119;
 	public static int gravSpikesBiome = 118;
 	public static int gravMountainsBiome = 117;
+	// More Mun biomes, continuing below Grav's lowest
+	public static int moonAshlandsBiome = 116;
+	public static int moonOchreFlatsBiome = 115;
+	public static int moonSilverPlainsBiome = 114;
 	public static boolean crashOnBiomeConflict = true;
 
 	public static void loadFromConfig(Configuration config) {
@@ -45,6 +49,9 @@ public class SpaceConfig {
 		gravHighlandBiome = CommonConfig.createConfigInt(config, CATEGORY_BIOME, "17.B10_gravHighlandBiome", "Grav Highland Biome ID", gravHighlandBiome);
 		gravSpikesBiome = CommonConfig.createConfigInt(config, CATEGORY_BIOME, "17.B11_gravSpikesBiome", "Grav Spires Biome ID", gravSpikesBiome);
 		gravMountainsBiome = CommonConfig.createConfigInt(config, CATEGORY_BIOME, "17.B12_gravMountainsBiome", "Grav Highpeaks Biome ID", gravMountainsBiome);
+		moonAshlandsBiome = CommonConfig.createConfigInt(config, CATEGORY_BIOME, "17.B13_moonAshlandsBiome", "Mun Ashlands Biome ID", moonAshlandsBiome);
+		moonOchreFlatsBiome = CommonConfig.createConfigInt(config, CATEGORY_BIOME, "17.B14_moonOchreFlatsBiome", "Mun Ochre Flats Biome ID", moonOchreFlatsBiome);
+		moonSilverPlainsBiome = CommonConfig.createConfigInt(config, CATEGORY_BIOME, "17.B15_moonSilverPlainsBiome", "Mun Silver Plains Biome ID", moonSilverPlainsBiome);
 	}
 
 	public static boolean inOrbit(World world) {
