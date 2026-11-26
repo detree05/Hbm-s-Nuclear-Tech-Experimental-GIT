@@ -1,22 +1,18 @@
 package com.hbm.handler.nei;
 
-import static codechicken.lib.gui.GuiDraw.changeTexture;
 import static codechicken.lib.gui.GuiDraw.drawStringC;
 
 import java.util.List;
 
-import org.lwjgl.opengl.GL11;
-
 import com.hbm.dim.CelestialBody;
 import com.hbm.items.ModItems;
-import com.hbm.util.Clock;
+import com.hbm.render.util.CelestialBodyIconRenderer;
 import com.hbm.util.InventoryUtil;
 import com.hbm.util.Tuple.Pair;
 import com.hbm.util.i18n.I18nUtil;
 
 import codechicken.nei.NEIServerUtils;
 import net.minecraft.block.Block;
-import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 
@@ -39,23 +35,7 @@ public abstract class NEICelestialHandler extends NEIUniversalHandler {
 		CelestialBody body = getBody(recipe);
 		if(body == null) return;
 
-		GL11.glColor4f(1F, 1F, 1F, 1F);
-		changeTexture(body.texture);
-
-		double uvOffset = (double) (Clock.get_ms() % 4000) / 4000;
-
-		double minX = 32;
-		double minY = 12;
-		double maxX = minX + 32;
-		double maxY = minY + 32;
-
-		Tessellator tessellator = Tessellator.instance;
-		tessellator.startDrawingQuads();
-		tessellator.addVertexWithUV(minX, maxY, 0, 0 + uvOffset, 1);
-		tessellator.addVertexWithUV(maxX, maxY, 0, 1 + uvOffset, 1);
-		tessellator.addVertexWithUV(maxX, minY, 0, 1 + uvOffset, 0);
-		tessellator.addVertexWithUV(minX, minY, 0, 0 + uvOffset, 0);
-		tessellator.draw();
+		CelestialBodyIconRenderer.drawBodyIcon(body, 32, 12, 32);
 
 		drawStringC(I18nUtil.resolveKey("body." + body.getUnlocalizedName()), 16, 48, 64, 12, 0x000000, false);
 	}

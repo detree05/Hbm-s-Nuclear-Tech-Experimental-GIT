@@ -63,6 +63,8 @@ public class CelestialBody {
 	public final boolean gasGiant;
 	/** Rendered with the black hole shader instead of a star texture. */
 	public final boolean blackHole;
+	/** Asteroid bodies rotate instead of scrolling when their icon is animated. */
+	public final boolean asteroid;
 	/** Whether this body sits outside any star system (e.g. the Nether and the End). */
 	public final boolean standalone;
 
@@ -106,6 +108,7 @@ public class CelestialBody {
 
 		this.gasGiant = builder.gasGiant;
 		this.blackHole = builder.blackHole;
+		this.asteroid = builder.asteroid;
 		this.standalone = builder.standalone;
 		this.dimensionId = builder.dimensionId;
 		this.atmosphereTint = builder.atmosphereTint != null ? builder.atmosphereTint.clone() : null;
@@ -259,6 +262,7 @@ public class CelestialBody {
 
 		private boolean gasGiant = false;
 		private boolean blackHole = false;
+		private boolean asteroid = false;
 		private boolean standalone = false;
 		private int dimensionId = NO_DIMENSION;
 		private float[] atmosphereTint = null;
@@ -343,6 +347,11 @@ public class CelestialBody {
 
 		public Builder blackHole() {
 			this.blackHole = true;
+			return this;
+		}
+
+		public Builder asteroid() {
+			this.asteroid = true;
 			return this;
 		}
 

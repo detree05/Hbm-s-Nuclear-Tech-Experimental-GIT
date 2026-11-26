@@ -99,6 +99,7 @@ public class SolarSystem {
 							.rotationalPeriod(28_255D)
 							.color(0.612F, 0.494F, 0.439F)
 							.albedo(0.10D)
+							.asteroid()
 
 					),
 
@@ -205,7 +206,8 @@ public class SolarSystem {
 							.rotationalPeriod(544_507D)
 							.tidalLockingTo("jool")
 							.color(0.329F, 0.302F, 0.263F)
-							.albedo(0.10D),
+							.albedo(0.10D)
+							.asteroid(),
 
 						CelestialBody.builder("pol")
 							.massRadius(1.081e19D, 44D)
@@ -214,6 +216,7 @@ public class SolarSystem {
 							.tidalLockingTo("jool")
 							.color(0.541F, 0.478F, 0.373F)
 							.albedo(0.40D)
+							.asteroid()
 
 					),
 
@@ -235,7 +238,8 @@ public class SolarSystem {
 							.rotationalPeriod(23_555D)
 							.tidalLockingTo("sarnus")
 							.color(0.306F, 0.259F, 0.235F)
-							.albedo(0.20D),
+							.albedo(0.20D)
+							.asteroid(),
 
 						CelestialBody.builder("ovok")
 							.massRadius(1.9865e17D, 26D)
@@ -243,7 +247,8 @@ public class SolarSystem {
 							.rotationalPeriod(29_440D)
 							.tidalLockingTo("sarnus")
 							.color(0.361F, 0.361F, 0.361F)
-							.albedo(0.50D),
+							.albedo(0.50D)
+							.asteroid(),
 
 						CelestialBody.builder("eeloo")
 							.massRadius(1.115e21D, 210D)
@@ -299,7 +304,8 @@ public class SolarSystem {
 							.rotationalPeriod(73_017D)
 							.tidalLockingTo("urlum")
 							.color(0.251F, 0.24F, 0.212F)
-							.albedo(0.20D),
+							.albedo(0.20D)
+							.asteroid(),
 
 						CelestialBody.builder("wal")
 							.massRadius(7.4427e21D, 370D)
@@ -317,6 +323,7 @@ public class SolarSystem {
 									.tidalLockingTo("wal")
 									.color(0.596F, 0.51F, 0.416F)
 									.albedo(0.20D)
+									.asteroid()
 
 							)
 

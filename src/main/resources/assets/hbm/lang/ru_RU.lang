@@ -4460,6 +4460,7 @@ purex.recycle=Переработка: %s
 purex.schrab=Извлечение шрабидия: %s
 
 qmaw.tab=[ Нажмите %s для получения справки ]
+qmaw.hard_drive.bodies=На этом диске записаны следующие тела:
 
 radar.clearMap=Очистить карту
 radar.detectMissiles=Обнаружение ракет

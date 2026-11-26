@@ -962,6 +962,7 @@ public class ModEventHandlerClient {
 			if(qmaw != null) {
 				list.add(EnumChatFormatting.YELLOW + I18nUtil.resolveKey("qmaw.tab", Keyboard.getKeyName(HbmKeybinds.qmaw.getKeyCode())));
 				lastQMAW = qmaw;
+				lastQMAWStack = stack.copy();
 				qmawTimestamp = Clock.get_ms();
 			}
 		} catch(Exception ex) {
@@ -993,6 +994,7 @@ public class ModEventHandlerClient {
 	private static ComparableStack lastCannery = null;
 	private static long qmawTimestamp;
 	private static QuickManualAndWiki lastQMAW = null;
+	private static ItemStack lastQMAWStack = null;
 
 	private ResourceLocation ashes = new ResourceLocation(RefStrings.MODID + ":textures/misc/overlay_ash.png");
 
@@ -1160,7 +1162,7 @@ public class ModEventHandlerClient {
 
 			if(qmaw != null) {
 				Minecraft.getMinecraft().thePlayer.closeScreen();
-				FMLCommonHandler.instance().showGuiScreen(new GuiQMAW(qmaw));
+				FMLCommonHandler.instance().showGuiScreen(new GuiQMAW(qmaw, lastQMAWStack));
 			}
 		}
 

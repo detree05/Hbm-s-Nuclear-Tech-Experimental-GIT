@@ -1,15 +1,22 @@
 package com.hbm.qmaw;
 
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 import org.lwjgl.input.Keyboard;
 import org.lwjgl.input.Mouse;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL12;
 
+import com.hbm.dim.CelestialBody;
+import com.hbm.dim.CelestialRegistry;
+import com.hbm.items.machine.PlanetaryData;
 import com.hbm.lib.RefStrings;
 import com.hbm.qmaw.components.*;
+import com.hbm.util.i18n.I18nUtil;
 
 import cpw.mods.fml.common.FMLCommonHandler;
 import net.minecraft.client.Minecraft;
@@ -47,10 +54,64 @@ public class GuiQMAW extends GuiScreen {
 	public static final String EN_US = "en_US";
 
 	public GuiQMAW(QuickManualAndWiki qmaw) {
+		this(qmaw, null);
+	}
+
+	/** Pages opened for a hard drive stack additionally list the bodies recorded on it */
+	public GuiQMAW(QuickManualAndWiki qmaw, ItemStack stack) {
 		qmawID = qmaw.name;
 		parseQMAW(qmaw);
+		appendDiskBodies(stack);
 	}
-	
+
+	private void appendDiskBodies(ItemStack stack) {
+		if(!PlanetaryData.isDisk(stack)) return;
+
+		Map<String, CelestialBody> onDrive = new LinkedHashMap<String, CelestialBody>();
+
+		for(String id : PlanetaryData.getDiskBodies(stack)) {
+			CelestialBody body = CelestialRegistry.byId(id);
+			if(body != null) onDrive.put(body.id, body);
+		}
+
+		if(onDrive.isEmpty()) return;
+
+		this.lines.add(new ArrayList<ManualElement>());
+
+		List<ManualElement> header = new ArrayList<ManualElement>();
+		header.add(new QComponentText(I18nUtil.resolveKey("qmaw.hard_drive.bodies")));
+		this.lines.add(header);
+
+		for(CelestialBody body : onDrive.values()) {
+			if(body.parent == null || !onDrive.containsKey(body.parent.id)) appendDiskBodyTree(body, 0, false, new int[0], onDrive);
+		}
+	}
+
+	/** @param guideX x offsets of the ancestors' vertical tree lines that continue past this body's row */
+	private void appendDiskBodyTree(CelestialBody body, int depth, boolean lastSibling, int[] guideX, Map<String, CelestialBody> onDrive) {
+		List<ManualElement> line = new ArrayList<ManualElement>();
+		line.add(new QComponentBody(body, depth, lastSibling, guideX));
+		line.add(new QComponentText(I18nUtil.resolveKey("body." + body.getUnlocalizedName())));
+		this.lines.add(line);
+
+		List<CelestialBody> children = new ArrayList<CelestialBody>();
+
+		for(CelestialBody satellite : body.satellites) {
+			if(onDrive.containsKey(satellite.id)) children.add(satellite);
+		}
+
+		// this body's own parent line keeps running past its children's rows unless it is the last sibling
+		int[] childGuideX = guideX;
+		if(depth > 0 && !lastSibling) {
+			childGuideX = Arrays.copyOf(guideX, guideX.length + 1);
+			childGuideX[guideX.length] = QComponentBody.centerX(body.parent, depth - 1);
+		}
+
+		for(int i = 0; i < children.size(); i++) {
+			appendDiskBodyTree(children.get(i), depth + 1, i == children.size() - 1, childGuideX, onDrive);
+		}
+	}
+
 	/** Preprocessor before actual parsing begins, imports contents from other QMAWs using curly bracket notation */
 	protected String compose(String contents) {
 		LanguageManager lang = Minecraft.getMinecraft().getLanguageManager();

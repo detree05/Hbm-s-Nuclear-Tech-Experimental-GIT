@@ -5079,6 +5079,7 @@ purex.recycle=Reprocessing of %s
 purex.schrab=Schrabidium extraction from %s
 
 qmaw.tab=[ Press %s for help ]
+qmaw.hard_drive.bodies=This particular drive has those bodies recorded:
 
 radar.clearMap=Clear Map
 radar.detectMissiles=Detect Missiles
