@@ -104,25 +104,25 @@ public class WorldProviderOrbit extends WorldProvider {
 		return null;
 	}
 
-	@Override
-	@SideOnly(Side.CLIENT)
-	public float getStarBrightness(float par1) {
-		// Stars look cool in orbit, but obvs at Moho we don't want the big fuckoff sun to not extinguish
-		// Stars become visible during the day part of orbit just before Kerbin
-		// And are fully visible during the day beyond the orbit of Duna
+	// Stars look cool in orbit, but obvs at Moho we don't want the big fuckoff sun to not extinguish
+	// Stars become visible during the day part of orbit just before Kerbin
+	// And are fully visible during the day beyond the orbit of Duna
+	public static float getStarBrightness(float distanceKm, double eclipse) {
 		float distanceStart = 9_000_000;
 		float distanceEnd = 30_000_000;
 
+		float distanceFactor = MathHelper.clamp_float((distanceKm - distanceStart) / (distanceEnd - distanceStart), 0F, 1F);
+
+		return MathHelper.clamp_float((float)eclipse, distanceFactor, 1F);
+	}
+
+	@Override
+	@SideOnly(Side.CLIENT)
+	public float getStarBrightness(float par1) {
 		OrbitalStation station = OrbitalStation.clientStation;
 		if(station == null || station.orbiting == null || station.target == null) return 0;
 
-		float distanceKm = (float)station.getStarDistanceKm(worldObj, par1);
-
-		float distanceFactor = MathHelper.clamp_float((distanceKm - distanceStart) / (distanceEnd - distanceStart), 0F, 1F);
-
-		float starBrightness = (float)eclipseAmount;
-
-		return MathHelper.clamp_float(starBrightness, distanceFactor, 1F);
+		return getStarBrightness((float)station.getStarDistanceKm(worldObj, par1), eclipseAmount);
 	}
 
 	@Override

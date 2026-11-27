@@ -222,7 +222,7 @@ public class RenderCelestialSky extends IRenderHandler {
 		// the atmosphere like the sun's texture, its shadow and haze also with the daylight sky like a
 		// planet's disk; rain and fog take both
 		float fogFade = 1.0F - BLACK_HOLE_FOG_EXTINCTION * fogBlend;
-		float holeEmission = visibility * (1.0F - world.getRainStrength(partialTicks)) * fogFade;
+		float holeEmission = (float) Math.min(1.0D, visibility * (1.0F - world.getRainStrength(partialTicks)) * fogFade * SkyView.getExposureGain());
 		float holeOcclusion = visibility * diskVisibility * fogFade;
 
 		renderSunset(partialTicks, world, mc, provider, solarAngle);
@@ -384,20 +384,22 @@ public class RenderCelestialSky extends IRenderHandler {
 		Tessellator tessellator = Tessellator.instance;
 
 		double maxSize = getMaxApparentSize();
-		float atmosphereTime = ((float) world.getTotalWorldTime() + partialTicks) / 20.0F;
-		double weatherTime = world.getTotalWorldTime() + partialTicks;
-		double celestialTime = (double) world.getWorldTime() + partialTicks;
+		double totalWorldTicks = SkyFrameState.getTotalWorldTicks(world, partialTicks);
+		float atmosphereTime = (float) (totalWorldTicks / 20.0D);
+		double celestialTime = SkyFrameState.getWorldTicks(world, partialTicks);
 		CelestialBody orbiting = getOrbitedBody(frame);
 		double sunInclination = getSunInclination(frame);
 
 		double scale = SkyView.getScale();
 		double gain = SkyView.getMagnitudeGain();
+		double exposureMagnitudes = SkyView.getExposureMagnitudeGain();
+		double exposureBrightness = SkyView.getExposureGain();
 		double floor = POINT_RADIUS_DEG * scale;
 
 		for(AstroMetric metric : frame.getMetrics()) {
 			// Ignore the observer itself, impossible magnitudes and anything far too faint
 			if(metric.distance == 0 || metric.body == null) continue;
-			if(!Double.isFinite(metric.magnitude) || metric.magnitude - gain > 20.0D) continue;
+			if(!Double.isFinite(metric.magnitude) || metric.magnitude - gain - exposureMagnitudes > 20.0D) continue;
 
 			CelestialBody body = metric.body;
 			float reportedVisibility = 0F;
@@ -411,10 +413,10 @@ public class RenderCelestialSky extends IRenderHandler {
 			// 0 at half the point radius, 1 once the real disk has reached the point radius
 			double resolve = MathHelper.clamp_double((radiusDeg / floor - 0.5D) / 0.5D, 0.0D, 1.0D);
 
-			double lightRadiusDeg = lightRadius(metric.magnitude);
+			double lightRadiusDeg = lightRadius(metric.magnitude - exposureMagnitudes);
 			double x = 0.5D * Math.cbrt(lightRadiusDeg / Math.max(radiusDeg, POINT_RADIUS_DEG));
-			double diskBright = Math.min(1.0D, 2.0D * x / (x + 1.0D));
-			float bodyVisibility = (float) (visibility * diskVisibility * diskBright * resolve);
+			double diskBright = Math.min(1.0D, 2.0D * x / (x + 1.0D) * exposureBrightness);
+			float bodyVisibility = (float) Math.min(1.0D, visibility * diskVisibility * diskBright * resolve);
 
 			GL11.glPushMatrix();
 			{
@@ -435,7 +437,6 @@ public class RenderCelestialSky extends IRenderHandler {
 					CBT_Lights light = CelestialState.getTrait(world, body, CBT_Lights.class);
 					CBT_Weather weather = CelestialState.getTrait(world, body, CBT_Weather.class);
 					List<ShockStatus> nukeShocks = CelestialNukeShockHandler.getClientShocks(body);
-					double shockTime = world.getTotalWorldTime() + partialTicks;
 
 					double drawSize = SolarSystem.SKY_DISTANCE * Math.tan(Math.toRadians(radiusDeg));
 
@@ -452,10 +453,10 @@ public class RenderCelestialSky extends IRenderHandler {
 					mc.renderEngine.bindTexture(body.texture);
 					drawPlanetQuad(tessellator, drawSize, uvOffset);
 
-					double impactTime = impact != null ? (world.getTotalWorldTime() - impact.time) + partialTicks : 0.0D;
+					double impactTime = impact != null ? (totalWorldTicks - impact.time) : 0.0D;
 
-					float stormDarkness = AtmosphereRenderUtil.getCloudStormDarkness(weather, weatherTime);
-					renderAtmosphereSurface(tessellator, body, atmosphere, uvOffset, patternOffset, drawSize, atmosphereTime, impact != null ? (float) impactTime : -1.0F, stormDarkness, nukeShocks, shockTime);
+					float stormDarkness = AtmosphereRenderUtil.getCloudStormDarkness(weather, totalWorldTicks);
+					renderAtmosphereSurface(tessellator, body, atmosphere, uvOffset, patternOffset, drawSize, atmosphereTime, impact != null ? (float) impactTime : -1.0F, stormDarkness, nukeShocks, totalWorldTicks);
 					renderCrescentShadow(tessellator, phase, lightDirection[0], lightDirection[1], uvOffset, drawSize);
 
 					// Additive city lights must fade with the daytime sky like the disk does
@@ -463,11 +464,11 @@ public class RenderCelestialSky extends IRenderHandler {
 					int lightIntensity = light != null && impactTime < 40 ? MathHelper.clamp_int(light.getIntensity(), 0, CITYLIGHTS.length - 1) : 0;
 					int activeBlackouts = Math.min((int) (impactTime / 8), 5);
 
-					renderAtmosphereEmissive(tessellator, mc, body, atmosphere, phase, lightDirection[0], lightDirection[1], uvOffset, patternOffset, drawSize, atmosphereTime, impact != null ? (float) impactTime : -1.0F, lightIntensity, activeBlackouts, nukeShocks, shockTime, lightsVisibility);
-					renderNightLights(tessellator, mc, body, atmosphere, phase, lightDirection[0], lightDirection[1], uvOffset, patternOffset, drawSize, atmosphereTime, impact != null ? (float) impactTime : -1.0F, lightIntensity, activeBlackouts, nukeShocks, shockTime, lightsVisibility);
+					renderAtmosphereEmissive(tessellator, mc, body, atmosphere, phase, lightDirection[0], lightDirection[1], uvOffset, patternOffset, drawSize, atmosphereTime, impact != null ? (float) impactTime : -1.0F, lightIntensity, activeBlackouts, nukeShocks, totalWorldTicks, lightsVisibility);
+					renderNightLights(tessellator, mc, body, atmosphere, phase, lightDirection[0], lightDirection[1], uvOffset, patternOffset, drawSize, atmosphereTime, impact != null ? (float) impactTime : -1.0F, lightIntensity, activeBlackouts, nukeShocks, totalWorldTicks, lightsVisibility);
 
-					float lightningStrength = AtmosphereRenderUtil.getCloudLightningStrength(body, atmosphere, weather, weatherTime);
-					renderLightning(tessellator, mc, body, atmosphere, phase, lightDirection[0], lightDirection[1], uvOffset, patternOffset, drawSize, atmosphereTime, impact != null ? (float) impactTime : -1.0F, lightningStrength, nukeShocks, shockTime, lightsVisibility);
+					float lightningStrength = AtmosphereRenderUtil.getCloudLightningStrength(body, atmosphere, weather, totalWorldTicks);
+					renderLightning(tessellator, mc, body, atmosphere, phase, lightDirection[0], lightDirection[1], uvOffset, patternOffset, drawSize, atmosphereTime, impact != null ? (float) impactTime : -1.0F, lightningStrength, nukeShocks, totalWorldTicks, lightsVisibility);
 
 					OpenGlHelper.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ONE, GL11.GL_ZERO);
 
@@ -489,7 +490,7 @@ public class RenderCelestialSky extends IRenderHandler {
 					// Front half of the ring, unobscured
 					if(body.hasRings) renderRings(tessellator, mc, body, metric, drawSize, false, bodyVisibility);
 
-					renderNukeShockOverlay(tessellator, drawSize, phase, lightDirection[0], lightDirection[1], nukeShocks, shockTime);
+					renderNukeShockOverlay(tessellator, drawSize, phase, lightDirection[0], lightDirection[1], nukeShocks, totalWorldTicks);
 
 					if(body != orbiting) renderRelaySwarm(world, mc, body, drawSize, partialTicks, visibility * diskVisibility);
 				}
@@ -497,7 +498,7 @@ public class RenderCelestialSky extends IRenderHandler {
 				// An unresolved body is just a star-like point at its sky position; drawn after the
 				// body's disk passes so the now-opaque disk cannot cover it
 				if(resolve < 1.0D) {
-					StarFieldRenderer.renderPoint(metric.magnitude - gain, body.color[0], body.color[1], body.color[2], (float) ((1.0D - resolve) * visibility * diskVisibility), scale);
+					StarFieldRenderer.renderPoint(metric.magnitude - gain, body.color[0], body.color[1], body.color[2], (float) Math.min(1.0D, (1.0D - resolve) * visibility * diskVisibility * exposureBrightness), scale);
 					// The remaining passes expect the additive blend function
 					OpenGlHelper.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ONE, GL11.GL_ZERO);
 				}
@@ -520,7 +521,7 @@ public class RenderCelestialSky extends IRenderHandler {
 		SatelliteConstellationIndex.ConstellationCounts counts = SatelliteConstellationIndex.getClientDrawn(body.dimensionId);
 
 		boolean drawKerboNet = counts.kerboNetCount > 0;
-		boolean drawDataRelay = counts.dataRelayCount > 0 && world.getTotalWorldTime() % 20L < 10L;
+		boolean drawDataRelay = counts.dataRelayCount > 0 && (long) SkyFrameState.getTotalWorldTicks(world, partialTicks) % 20L < 10L;
 		if(!drawKerboNet && !drawDataRelay) return;
 
 		double swarmRadius = bodySize * 2.0D;
@@ -530,7 +531,7 @@ public class RenderCelestialSky extends IRenderHandler {
 		float alpha = MathHelper.clamp_float(screenSize, 0.0F, 1.0F) * daylight;
 		if(alpha <= 0.001F) return;
 
-		float time = ((float) world.getWorldTime() + partialTicks) / 800.0F;
+		float time = (float) (SkyFrameState.getWorldTicks(world, partialTicks) / 800.0D);
 
 		Tessellator tessellator = Tessellator.instance;
 
@@ -1045,9 +1046,7 @@ public class RenderCelestialSky extends IRenderHandler {
 					GL11.glRotatef((float) distantStar.pitch, 1.0F, 0.0F, 0.0F);
 					GL11.glRotatef((float) distantStar.roll, 0.0F, 0.0F, 1.0F);
 
-					double scale = SkyView.getScale();
-					double gain = SkyView.getMagnitudeGain();
-					StarFieldRenderer.renderTintedPoint(distantStar.magnitude - gain, distantStar.color[0], distantStar.color[1], distantStar.color[2], starBrightness, scale);
+					renderDistantStar(partialTicks, world, star, distantStar, starBrightness);
 
 					// Restore the blend function the rest of the star frame expects
 					OpenGlHelper.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
@@ -1056,6 +1055,22 @@ public class RenderCelestialSky extends IRenderHandler {
 			}
 		}
 		GL11.glPopMatrix();
+	}
+
+	/**
+	 * Draws the other star system in the current transform. The default is a tinted, star-like
+	 * point; a telescope view may replace it with a resolved, blurred image.
+	 */
+	protected void renderDistantStar(float partialTicks, WorldClient world, CelestialBody star, SolarSystem.DistantStar distantStar, float starBrightness) {
+		renderDistantStarPoint(distantStar, starBrightness, 1.0F);
+	}
+
+	/** Draws the catalog point with its brightness scaled, such as when crossfading into a resolved image. */
+	protected void renderDistantStarPoint(SolarSystem.DistantStar distantStar, float starBrightness, float brightnessScale) {
+		double scale = SkyView.getScale();
+		double gain = SkyView.getMagnitudeGain();
+		float brightness = (float) Math.min(1.0D, starBrightness * SkyView.getExposureGain()) * brightnessScale;
+		StarFieldRenderer.renderTintedPoint(distantStar.magnitude - gain, distantStar.color[0], distantStar.color[1], distantStar.color[2], brightness, scale);
 	}
 
 	/**
@@ -1087,7 +1102,7 @@ public class RenderCelestialSky extends IRenderHandler {
 
 		// Fix the orbital plane
 		GL11.glRotatef(-90.0F, 0.0F, 1.0F, 0.0F);
-		BLACK_HOLE_SHADER.setUniform1f("iTime", ((float) world.getWorldTime() + partialTicks) / 20.0F);
+		BLACK_HOLE_SHADER.setUniform1f("iTime", (float) SkyFrameState.getWorldTicks(world, partialTicks) / 20.0F);
 		BLACK_HOLE_SHADER.setUniform1i("iChannel1", 0);
 
 		tessellator.startDrawingQuads();

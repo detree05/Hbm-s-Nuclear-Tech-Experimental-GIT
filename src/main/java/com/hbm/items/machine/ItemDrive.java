@@ -64,7 +64,7 @@ public class ItemDrive extends ItemEnumMulti {
 
 		planetIcons = new HashMap<String, IIcon>();
 		for(CelestialBody body : CelestialRegistry.all()) {
-			if(!PlanetaryData.isScannable(body)) continue;
+			if(!PlanetaryData.isFlashBody(body)) continue;
 			planetIcons.put(body.id, reg.registerIcon(RefStrings.MODID + ":flash_planet/" + body.id));
 		}
 	}

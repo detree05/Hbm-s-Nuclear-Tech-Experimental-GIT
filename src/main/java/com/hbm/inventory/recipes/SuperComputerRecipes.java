@@ -64,6 +64,28 @@ public class SuperComputerRecipes extends GenericRecipes<GenericRecipe> {
 						new ItemStack(ModItems.hard_drive, 1)
 				});
 		
+		// write star data from a triangulated flash drive to an FTL drive
+		registerFtl("com.flashftl", 20 * 20,
+				new AStack[] {
+						new ComparableStack(ModItems.drive, 1, EnumDriveType.FLASH_PLANET),
+						new ComparableStack(ModItems.ftl_drive, 1)
+				},
+				new ItemStack[] {
+						new ItemStack(ModItems.ftl_drive, 1),
+						new ItemStack(ModItems.drive, 1, EnumDriveType.FLASH_EMPTY.ordinal())
+				});
+		
+		// copy star data between FTL drives
+		registerFtl("com.copyftl", 20 * 20,
+				new AStack[] {
+						new ComparableStack(ModItems.ftl_drive, 1),
+						new ComparableStack(ModItems.ftl_drive, 1)
+				},
+				new ItemStack[] {
+						new ItemStack(ModItems.ftl_drive, 1),
+						new ItemStack(ModItems.ftl_drive, 1)
+				});
+		
 		// process
 		registerTriplet("com.processflight", 30 * min, 15 * min, 2 * min, EnumDriveType.DISK_FLIGHTDATA, EnumDriveType.DISK_FLIGHTDATA_PROCESSED);
 		registerTriplet("com.processorbit", 60 * min, 30 * min, 5 * min, EnumDriveType.DISK_ORBITDATA, EnumDriveType.DISK_ORBITDATA_PROCESSED);
@@ -123,5 +145,13 @@ public class SuperComputerRecipes extends GenericRecipes<GenericRecipe> {
 		this.register(new GenericRecipe(name + "_helium").setup(time2, 10_000).setNameWrapper(name)
 				.inputItems(inputs).outputItems(outputs)
 				.inputFluids(new FluidStack(Fluids.HELIUM4, 16_000)));
+	}
+	
+	/** Star recipes only run on helium-3, there is no water or perfluoromethyl variant. */
+	protected void registerFtl(String name, int time, AStack[] inputs, ItemStack[] outputs) {
+		
+		this.register(new GenericRecipe(name + "_helium3").setup(time, 10_000).setNameWrapper(name)
+				.inputItems(inputs).outputItems(outputs)
+				.inputFluids(new FluidStack(Fluids.HELIUM3, 16_000)));
 	}
 }

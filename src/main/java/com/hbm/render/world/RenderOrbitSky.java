@@ -18,9 +18,12 @@ import com.hbm.dim.orbit.WorldProviderOrbit;
 import com.hbm.lib.Library;
 import com.hbm.lib.RefStrings;
 import com.hbm.main.ResourceManager;
+import com.hbm.render.shader.Shader;
+import com.hbm.render.shader.ShaderManager;
 import com.hbm.render.util.RenderUtil;
 import com.hbm.render.world.sky.SkyTargets;
 import com.hbm.render.world.sky.SkyView;
+import com.hbm.render.world.sky.StarFieldRenderer;
 
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
@@ -41,7 +44,7 @@ import net.minecraft.util.Vec3;
 @SideOnly(Side.CLIENT)
 public class RenderOrbitSky extends RenderCelestialSky {
 
-	private static final float ORBITAL_TILT = 80.0F;
+	public static final float ORBITAL_TILT = 80.0F;
 
 	// Fraction of the real destination size the tunnel hole ends the FTL leg at
 	private static final double DESTINATION_HOLE_END_SCALE = 0.1D;
@@ -96,6 +99,18 @@ public class RenderOrbitSky extends RenderCelestialSky {
 	private static final double PASSING_SPREAD = 190.0D; // wide, so they clear out sideways instead of looming
 
 	private static final double STAR_DISTANCE = 200.0D;
+
+	// The Hubble crossfades Kerr from the ordinary catalog point into a seeing-limited smudge
+	// across this zoom range, so neither its brightness nor its size pops at any point
+	private static final double KERR_SMUDGE_FADE_START_ZOOM = 30.0D;
+	private static final double KERR_SMUDGE_FADE_END_ZOOM = 90.0D;
+
+	// Zoom at which the settled smudge reaches this base size; it grows from the point's
+	// apparent size at the start of the fade to this law by the end
+	private static final double KERR_SMUDGE_MIN_ZOOM = 50.0D;
+	private static final double KERR_SMUDGE_BASE_EXTENT = 1.3D;
+
+	private static final Shader KERR_SMUDGE_SHADER = new Shader(new ResourceLocation(RefStrings.MODID, "shaders/kerr_smudge.frag"));
 
 	private static final FloatBuffer fogColor = BufferUtils.createFloatBuffer(16);
 	private static final List<AstroMetric> destinationMetrics = new ArrayList<AstroMetric>();
@@ -178,6 +193,90 @@ public class RenderOrbitSky extends RenderCelestialSky {
 		OpenGlHelper.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
 	}
 
+	/**
+	 * Draws the orbit sky for a virtual observer, such as the Hubble telescope, with no physical
+	 * station. The caller must have set {@link SkyFrameState#setVirtualOrbit(CelestialBody, SkyFrameState.FrozenTime)}.
+	 */
+	public void renderVirtual(float partialTicks, WorldClient world, Minecraft mc) {
+		SkyTargets.beginFrame();
+		SkyView.update(partialTicks);
+
+		GL11.glDepthMask(false);
+		GL11.glDisable(GL11.GL_FOG);
+		GL11.glDisable(GL11.GL_ALPHA_TEST);
+		GL11.glEnable(GL11.GL_TEXTURE_2D);
+
+		GL11.glEnable(GL11.GL_BLEND);
+		RenderHelper.disableStandardItemLighting();
+
+		OpenGlHelper.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
+
+		renderOrbit(partialTicks, world, mc);
+	}
+
+	@Override
+	protected void renderDistantStar(float partialTicks, WorldClient world, CelestialBody star, SolarSystem.DistantStar distantStar, float starBrightness) {
+		if(SkyFrameState.isVirtualOrbit()) {
+			// The distant star is drawn by the star pass but not reported there, so the Hubble reticle can aim at it
+			CelestialBody other = SolarSystem.getOtherStar(star);
+			if(other != null) {
+				SkyTargets.report(SkyTargets.starId(other), 1.0F);
+			}
+
+			// Only Kerr, and only through the telescope with the shader available, is resolved into a blurred image
+			if(star == SolarSystem.kerbol && KERR_SMUDGE_SHADER.isLoaded() && ShaderManager.enableShaders) {
+				double zoom = 1.0D / SkyView.getScale();
+				float crossfade = (float)Library.smoothstep(zoom, KERR_SMUDGE_FADE_START_ZOOM, KERR_SMUDGE_FADE_END_ZOOM);
+
+				if(crossfade > 0.0F) {
+					if(crossfade < 1.0F) renderDistantStarPoint(distantStar, starBrightness, 1.0F - crossfade);
+					renderKerrSmudge(world, partialTicks, distantStar, starBrightness, zoom, crossfade);
+					return;
+				}
+			}
+		}
+
+		super.renderDistantStar(partialTicks, world, star, distantStar, starBrightness);
+	}
+
+	// A camera-facing quad in the star pass transform, so it sits exactly where the point would
+	private void renderKerrSmudge(WorldClient world, float partialTicks, SolarSystem.DistantStar distantStar, float starBrightness, double zoom, float crossfade) {
+		Tessellator tessellator = Tessellator.instance;
+
+		double growth = Math.sqrt(zoom / KERR_SMUDGE_MIN_ZOOM);
+		double settledExtent = KERR_SMUDGE_BASE_EXTENT * growth / zoom;
+		double pointExtent = StarFieldRenderer.getPointExtent(SkyView.getScale());
+		double extent = pointExtent + (settledExtent - pointExtent) * crossfade;
+
+		double baseIntensity = Math.max(0.65F, starBrightness);
+		float intensity = (float) Math.min(1.0D, baseIntensity * SkyView.getExposureGain() * crossfade);
+
+		boolean cullWasOn = GL11.glIsEnabled(GL11.GL_CULL_FACE);
+
+		GL11.glDisable(GL11.GL_CULL_FACE);
+		GL11.glEnable(GL11.GL_BLEND);
+		GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
+
+		OpenGlHelper.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ONE, GL11.GL_ZERO);
+
+		KERR_SMUDGE_SHADER.use();
+		KERR_SMUDGE_SHADER.setUniform1f("intensity", intensity);
+		KERR_SMUDGE_SHADER.setUniform1f("iTime", (float) SkyFrameState.getWorldTicks(world, partialTicks) / 20.0F);
+		KERR_SMUDGE_SHADER.setUniform3f("tint", distantStar.color[0], distantStar.color[1], distantStar.color[2]);
+
+		tessellator.startDrawingQuads();
+		tessellator.addVertexWithUV(-extent, SolarSystem.SKY_DISTANCE, -extent, 0.0D, 0.0D);
+		tessellator.addVertexWithUV(extent, SolarSystem.SKY_DISTANCE, -extent, 1.0D, 0.0D);
+		tessellator.addVertexWithUV(extent, SolarSystem.SKY_DISTANCE, extent, 1.0D, 1.0D);
+		tessellator.addVertexWithUV(-extent, SolarSystem.SKY_DISTANCE, extent, 0.0D, 1.0D);
+		tessellator.draw();
+
+		KERR_SMUDGE_SHADER.stop();
+
+		GL11.glEnable(GL11.GL_TEXTURE_2D);
+		if(cullWasOn) GL11.glEnable(GL11.GL_CULL_FACE); else GL11.glDisable(GL11.GL_CULL_FACE);
+	}
+
 	private void renderOrbit(float partialTicks, WorldClient world, Minecraft mc) {
 		renderOrbit(partialTicks, world, mc, true);
 	}
@@ -187,13 +286,20 @@ public class RenderOrbitSky extends RenderCelestialSky {
 		CelestialBody body = frame.getBody();
 		if(body == null) return;
 
-		float starBrightness = world.getStarBrightness(partialTicks);
+		float starBrightness = getStarBrightness(partialTicks, world, frame);
 
 		renderStars(partialTicks, world, mc, starBrightness, 1.0F, frame.getStarFieldAngle(), ORBITAL_TILT, body.getStar());
 
 		if(drawBodies) {
 			renderOrbitBodies(partialTicks, world, mc, frame, true, true, 1.0D);
 		}
+	}
+
+	// A virtual observer uses the orbit rules, not the surface world's day/night star brightness
+	private float getStarBrightness(float partialTicks, WorldClient world, SkyFrameState frame) {
+		if(frame.getVirtualOrbitBody() == null) return world.getStarBrightness(partialTicks);
+
+		return WorldProviderOrbit.getStarBrightness((float) frame.getStarDistanceKm(), frame.getEclipseAmount());
 	}
 
 	// Draws the frame's sun and/or celestial bodies with renderOrbit's transform. Shared so the
@@ -272,6 +378,8 @@ public class RenderOrbitSky extends RenderCelestialSky {
 	}
 
 	private void renderStarfield(float partialTicks, WorldClient world, Minecraft mc) {
+		float backgroundExposure = (float) SkyView.getBackgroundExposure();
+
 		GL11.glPushMatrix();
 		{
 			GL11.glColor3f(0, 0, 0);
@@ -313,12 +421,12 @@ public class RenderOrbitSky extends RenderCelestialSky {
 
 					mc.renderEngine.bindTexture(starfield);
 
-					GL11.glColor3f(0.85F, 0.92F, 1.0F);
+					GL11.glColor3f(0.85F * backgroundExposure, 0.92F * backgroundExposure, 1.0F * backgroundExposure);
 					ResourceManager.bubble.renderAll();
 
 					GL11.glTranslated(Math.sin(System.currentTimeMillis() * 0.001) * 0.004, 0.005, 0);
 
-					GL11.glColor3f(0.35F, 0.55F, 0.95F);
+					GL11.glColor3f(0.35F * backgroundExposure, 0.55F * backgroundExposure, 0.95F * backgroundExposure);
 					ResourceManager.bubble.renderAll();
 				}
 				GL11.glPopMatrix();
@@ -336,12 +444,12 @@ public class RenderOrbitSky extends RenderCelestialSky {
 					GL11.glTranslated(Math.sin(System.currentTimeMillis() * 0.0001) * 3, ((double)System.currentTimeMillis() * 0.0004) % 1, 0);
 					GL11.glScalef(8.0F, 4.0F, 1.0F);
 
-					GL11.glColor3f(0.7F, 0.85F, 1.0F);
+					GL11.glColor3f(0.7F * backgroundExposure, 0.85F * backgroundExposure, 1.0F * backgroundExposure);
 					ResourceManager.bubble.renderAll();
 
 					GL11.glTranslated(Math.sin(System.currentTimeMillis() * 0.001) * 0.002, 0.001, 0);
 
-					GL11.glColor3f(0.3F, 0.5F, 0.9F);
+					GL11.glColor3f(0.3F * backgroundExposure, 0.5F * backgroundExposure, 0.9F * backgroundExposure);
 					ResourceManager.bubble.renderAll();
 				}
 				GL11.glPopMatrix();
@@ -370,6 +478,7 @@ public class RenderOrbitSky extends RenderCelestialSky {
 
 	private void renderPassingStars(Minecraft mc) {
 		Tessellator tessellator = Tessellator.instance;
+		float backgroundExposure = (float) SkyView.getBackgroundExposure();
 		double now = (double)System.currentTimeMillis() / PASSING_CYCLE;
 
 		OpenGlHelper.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ONE, GL11.GL_ZERO);
@@ -385,7 +494,7 @@ public class RenderOrbitSky extends RenderCelestialSky {
 				double u = cycle - index;
 
 				// holds most of the way past, only dropping once it is off to the side and behind
-				float alpha = (float)(Library.smoothstep(u, 0.0D, 0.22D) * (1.0D - Library.smoothstep(u, 0.70D, 0.94D)));
+				float alpha = (float)(Library.smoothstep(u, 0.0D, 0.22D) * (1.0D - Library.smoothstep(u, 0.70D, 0.94D))) * backgroundExposure;
 				if(alpha < 0.01F) continue;
 
 				long seed = (long)index * 6364136223846793005L + i * 2654435761L;
@@ -456,6 +565,7 @@ public class RenderOrbitSky extends RenderCelestialSky {
 	// Quads rather than the spindle mesh: no model UVs, so nothing can seam
 	private void renderNebula(Minecraft mc) {
 		Tessellator tessellator = Tessellator.instance;
+		float backgroundExposure = (float) SkyView.getBackgroundExposure();
 		double now = (double)System.currentTimeMillis() / NEBULA_CYCLE;
 
 		OpenGlHelper.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ONE, GL11.GL_ZERO);
@@ -466,7 +576,7 @@ public class RenderOrbitSky extends RenderCelestialSky {
 			int index = (int)Math.floor(cycle);
 			double u = cycle - index;
 
-			float alpha = (float)(Library.smoothstep(u, 0.0D, 0.28D) * (1.0D - Library.smoothstep(u, 0.65D, 0.92D)) * 0.55D);
+			float alpha = (float)(Library.smoothstep(u, 0.0D, 0.28D) * (1.0D - Library.smoothstep(u, 0.65D, 0.92D)) * 0.55D) * backgroundExposure;
 			if(alpha < 0.01F) continue;
 
 			long seed = (long)index * 2654435761L + bank * 40503L;
@@ -511,6 +621,8 @@ public class RenderOrbitSky extends RenderCelestialSky {
 
 	private void renderNightBackdrop(Minecraft mc, float alpha) {
 		Tessellator tessellator = Tessellator.instance;
+
+		alpha *= (float) SkyView.getBackgroundExposure();
 
 		OpenGlHelper.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ONE, GL11.GL_ZERO);
 

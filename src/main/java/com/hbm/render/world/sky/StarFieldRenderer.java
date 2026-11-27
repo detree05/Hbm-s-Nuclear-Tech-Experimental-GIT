@@ -62,9 +62,13 @@ public class StarFieldRenderer {
 
 	private static int starDisplayList = -1;
 	private static double builtScale = 1.0D;
+	private static double builtGain = 0.0D;
 
 	public static void render(float starVisibility, float deepskyVisibility) {
 		if(starVisibility <= 0.0001F && deepskyVisibility <= 0.0001F) return;
+
+		// A virtual exposure darkens the background; the system bodies keep their own boost
+		float backgroundExposure = (float) SkyView.getBackgroundExposure();
 
 		Minecraft mc = Minecraft.getMinecraft();
 		boolean cull = GL11.glIsEnabled(GL11.GL_CULL_FACE);
@@ -73,22 +77,22 @@ public class StarFieldRenderer {
 		GL11.glEnable(GL11.GL_TEXTURE_2D);
 		GL11.glEnable(GL11.GL_BLEND);
 
-		if(deepskyVisibility > 0.0001F) {
+		if(deepskyVisibility * backgroundExposure > 0.0001F) {
 			GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE);
-			renderDeepSky(mc, deepskyVisibility);
+			renderDeepSky(mc, deepskyVisibility * backgroundExposure);
 		}
 
-		if(starVisibility > 0.0001F) {
+		if(starVisibility * backgroundExposure > 0.0001F) {
 			double scale = SkyView.getScale();
-			double gain = SkyView.getMagnitudeGain();
+			double gain = SkyView.getMagnitudeGain() - SkyView.getExposureMagnitudeGain();
 			double scaleRatio = scale / builtScale;
-			if(starDisplayList < 0 || scaleRatio < 1.0D / REBUILD_SCALE_RATIO || scaleRatio > REBUILD_SCALE_RATIO) {
+			if(starDisplayList < 0 || scaleRatio < 1.0D / REBUILD_SCALE_RATIO || scaleRatio > REBUILD_SCALE_RATIO || Math.abs(gain - builtGain) > 0.05D) {
 				if(starDisplayList >= 0) GLAllocation.deleteDisplayLists(starDisplayList);
 				buildStarDisplayList(scale, gain);
 			}
 
 			GL11.glDisable(GL11.GL_TEXTURE_2D);
-			GL14.glBlendColor(0.0F, 0.0F, 0.0F, starVisibility * STAR_OPACITY);
+			GL14.glBlendColor(0.0F, 0.0F, 0.0F, starVisibility * STAR_OPACITY * backgroundExposure);
 			GL11.glBlendFunc(GL_CONSTANT_ALPHA, GL11.GL_ONE);
 			GL11.glCallList(starDisplayList);
 			GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE);
@@ -124,6 +128,7 @@ public class StarFieldRenderer {
 		GL11.glPopMatrix();
 
 		builtScale = buildScale;
+		builtGain = buildGain;
 	}
 
 	private static void addStar(Tessellator tessellator, float px, float py, float pz, float magnitude, float red, float green, float blue, double buildScale, double buildGain) {
@@ -162,7 +167,7 @@ public class StarFieldRenderer {
 		double vy = sin * westY + cos * southY;
 		double vz = sin * westZ + cos * southZ;
 
-		double extent = SKY_DISTANCE * MINIMUM_RADIUS / 90.0D * Math.PI / 2.0D * buildScale;
+		double extent = getPointExtent(buildScale);
 		double cx = dx * SKY_DISTANCE;
 		double cy = dy * SKY_DISTANCE;
 		double cz = dz * SKY_DISTANCE;
@@ -204,8 +209,13 @@ public class StarFieldRenderer {
 		drawPoint(red * intensity, green * intensity, blue * intensity, alpha, scale);
 	}
 
+	/** Half-extent of the quad that renderPoint and renderTintedPoint draw at the given sky scale. */
+	public static double getPointExtent(double scale) {
+		return SKY_DISTANCE * MINIMUM_RADIUS / 90.0D * Math.PI / 2.0D * scale;
+	}
+
 	private static void drawPoint(float red, float green, float blue, float alpha, double scale) {
-		double extent = SKY_DISTANCE * MINIMUM_RADIUS / 90.0D * Math.PI / 2.0D * scale;
+		double extent = getPointExtent(scale);
 		float vertexAlpha = alpha * STAR_OPACITY;
 
 		Tessellator tessellator = Tessellator.instance;

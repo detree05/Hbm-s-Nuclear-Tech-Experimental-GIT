@@ -17,6 +17,8 @@ import com.hbm.util.i18n.I18nUtil;
 
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.FontRenderer;
 import net.minecraft.client.gui.GuiScreen;
 import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.nbt.NBTTagCompound;
@@ -69,7 +71,7 @@ public class GUIScreenObservatory extends GuiScreen {
 		this.drawReticle(partialTicks);
 	}
 
-	private static void drawVignette(int width, int height) {
+	protected static void drawVignette(int width, int height) {
 		int centerX = width / 2;
 		int centerY = height / 2;
 		double inner = 0.45D * Math.min(width, height);
@@ -121,18 +123,29 @@ public class GUIScreenObservatory extends GuiScreen {
 		float zoom = this.telescope.getInterpZoom(partialTicks);
 		float facing = this.telescope.getFacingAngle();
 
-		double yaw = Math.toRadians(azimuth - facing);
-		double pitch = Math.toRadians(elevation);
+		this.hoveredTarget = findNearestTarget(SkyTargets.get(this.mc.theWorld, partialTicks), azimuth - facing, elevation, this.width, this.height, zoom, this.mc);
+
+		drawReticleOverlay(partialTicks, this.rippleTicks, this.width, this.height);
+
+		int centerX = this.width / 2;
+		int centerY = this.height / 2;
+
+		drawScanStatus(this.fontRendererObj, centerX, centerY, this.telescope.scanResult, this.telescope.scanPhase, this.telescope.scanProgress, this.telescope.flashState);
+	}
+
+	protected static SkyTarget findNearestTarget(List<SkyTarget> targets, float yawDegrees, float pitchDegrees, int width, int height, float zoom, Minecraft mc) {
+		double yaw = Math.toRadians(yawDegrees);
+		double pitch = Math.toRadians(pitchDegrees);
 		double lookX = -Math.sin(yaw) * Math.cos(pitch);
 		double lookY = Math.sin(pitch);
 		double lookZ = Math.cos(yaw) * Math.cos(pitch);
 
-		List<SkyTarget> targets = SkyTargets.filterVisible(SkyTargets.get(this.mc.theWorld, partialTicks));
-		this.hoveredTarget = null;
+		List<SkyTarget> visible = SkyTargets.filterVisible(targets);
+		SkyTarget nearest = null;
 
 		double bestAngle = Double.MAX_VALUE;
 
-		for(SkyTarget target : targets) {
+		for(SkyTarget target : visible) {
 			double dot = lookX * target.x + lookY * target.y + lookZ * target.z;
 			if(dot > 1.0D) dot = 1.0D;
 			if(dot < -1.0D) dot = -1.0D;
@@ -140,18 +153,28 @@ public class GUIScreenObservatory extends GuiScreen {
 			double angle = Math.acos(dot);
 			if(angle < bestAngle) {
 				bestAngle = angle;
-				this.hoveredTarget = target;
+				nearest = target;
 			}
 		}
 
-		double fov = this.mc.gameSettings.fovSetting / Math.max(1F, zoom);
-		double halfHeight = Math.max(1.0D, this.height / 2.0D);
+		double fov = mc.gameSettings.fovSetting / Math.max(1F, zoom);
+		double halfHeight = Math.max(1.0D, height / 2.0D);
 		double maxAngle = Math.atan(Math.tan(Math.toRadians(fov / 2.0D)) * RETICLE_RADIUS / halfHeight);
 
-		if(bestAngle > maxAngle) this.hoveredTarget = null;
+		return bestAngle > maxAngle ? null : nearest;
+	}
 
-		int centerX = this.width / 2;
-		int centerY = this.height / 2;
+	protected static int drawScanStatus(FontRenderer fontRenderer, int centerX, int centerY, byte scanResult, byte scanPhase, int scanProgress, byte flashState) {
+		String status = getScanStatus(scanResult, scanPhase, scanProgress, flashState);
+		int statusX = (int) (centerX + RETICLE_RADIUS * 1.25D + 2);
+		int statusY = (int) (centerY + RETICLE_RADIUS * 1.25D);
+		fontRenderer.drawStringWithShadow(status, statusX, statusY, RETICLE_COLOR);
+		return statusY;
+	}
+
+	protected static void drawReticleOverlay(float partialTicks, int rippleTicks, int width, int height) {
+		int centerX = width / 2;
+		int centerY = height / 2;
 
 		GL11.glPushAttrib(GL11.GL_ENABLE_BIT | GL11.GL_COLOR_BUFFER_BIT | GL11.GL_LINE_BIT | GL11.GL_CURRENT_BIT);
 		GL11.glDisable(GL11.GL_TEXTURE_2D);
@@ -168,8 +191,8 @@ public class GUIScreenObservatory extends GuiScreen {
 		setColor(RETICLE_COLOR, 1F);
 		drawReticleShape(tessellator, centerX, centerY);
 
-		if(this.rippleTicks >= 0) {
-			double progress = (this.rippleTicks + partialTicks) / (double) RIPPLE_LIFETIME;
+		if(rippleTicks >= 0) {
+			double progress = (rippleTicks + partialTicks) / (double) RIPPLE_LIFETIME;
 			if(progress > 1.0D) progress = 1.0D;
 
 			double radius = RETICLE_RADIUS * (1.0D + 5.0D * progress);
@@ -182,28 +205,16 @@ public class GUIScreenObservatory extends GuiScreen {
 		}
 
 		GL11.glPopAttrib();
+	}
 
-		String status;
-
-		if(this.telescope.scanResult == TileEntityObservatory.SCAN_RESULT_FAIL) {
-			status = I18nUtil.resolveKey("gui.observatory.scan.failed");
-		} else if(this.telescope.scanResult == TileEntityObservatory.SCAN_RESULT_SUCCESS) {
-			status = I18nUtil.resolveKey("gui.observatory.scan.success");
-		} else if(this.telescope.scanPhase == TileEntityObservatory.SCAN_PHASE_FETCHING) {
-			status = I18nUtil.resolveKey("gui.observatory.scan.fetching", this.telescope.scanProgress * 100 / TileEntityObservatory.FETCH_DURATION);
-		} else if(this.telescope.scanPhase == TileEntityObservatory.SCAN_PHASE_SEARCHING) {
-			status = I18nUtil.resolveKey("gui.observatory.scan.searching");
-		} else if(this.telescope.flashState == 1) {
-			status = I18nUtil.resolveKey("gui.observatory.scan.ready");
-		} else if(this.telescope.flashState == 2) {
-			status = I18nUtil.resolveKey("gui.observatory.scan.used");
-		} else {
-			status = I18nUtil.resolveKey("gui.observatory.scan.not_inserted");
-		}
-
-		int statusX = (int) (centerX + RETICLE_RADIUS * 1.25D + 2);
-		int statusY = (int) (centerY + RETICLE_RADIUS * 1.25D);
-		this.fontRendererObj.drawStringWithShadow(status, statusX, statusY, RETICLE_COLOR);
+	protected static String getScanStatus(byte scanResult, byte scanPhase, int scanProgress, byte flashState) {
+		if(scanResult == TileEntityObservatory.SCAN_RESULT_FAIL) return I18nUtil.resolveKey("gui.observatory.scan.failed");
+		if(scanResult == TileEntityObservatory.SCAN_RESULT_SUCCESS) return I18nUtil.resolveKey("gui.observatory.scan.success");
+		if(scanPhase == TileEntityObservatory.SCAN_PHASE_FETCHING) return I18nUtil.resolveKey("gui.observatory.scan.fetching", scanProgress * 100 / TileEntityObservatory.FETCH_DURATION);
+		if(scanPhase == TileEntityObservatory.SCAN_PHASE_SEARCHING) return I18nUtil.resolveKey("gui.observatory.scan.searching");
+		if(flashState == 1) return I18nUtil.resolveKey("gui.observatory.scan.ready");
+		if(flashState == 2) return I18nUtil.resolveKey("gui.observatory.scan.used");
+		return I18nUtil.resolveKey("gui.observatory.scan.not_inserted");
 	}
 
 	protected static void setColor(int color, float alpha) {
@@ -246,11 +257,11 @@ public class GUIScreenObservatory extends GuiScreen {
 		tessellator.draw();
 	}
 
-	protected String decimal(float value) {
+	protected static String decimal(float value) {
 		return String.format(Locale.US, "%.1f", value);
 	}
 
-	protected String decimal2(float value) {
+	protected static String decimal2(float value) {
 		return String.format(Locale.US, "%.2f", value);
 	}
 
@@ -270,7 +281,7 @@ public class GUIScreenObservatory extends GuiScreen {
 			if(this.rippleTicks > RIPPLE_LIFETIME) this.rippleTicks = -1;
 		}
 
-		int mask = this.buildMask();
+		int mask = buildMask(this.mc);
 
 		if(mask != 0 || mask != this.lastMask) {
 			NBTTagCompound data = new NBTTagCompound();
@@ -280,14 +291,14 @@ public class GUIScreenObservatory extends GuiScreen {
 		}
 	}
 
-	protected int buildMask() {
+	protected static int buildMask(Minecraft mc) {
 		int mask = 0;
 
-		if(Keyboard.isKeyDown(this.mc.gameSettings.keyBindLeft.getKeyCode())) mask |= TileEntityObservatory.KEY_LEFT;
-		if(Keyboard.isKeyDown(this.mc.gameSettings.keyBindRight.getKeyCode())) mask |= TileEntityObservatory.KEY_RIGHT;
-		if(Keyboard.isKeyDown(this.mc.gameSettings.keyBindForward.getKeyCode())) mask |= TileEntityObservatory.KEY_UP;
-		if(Keyboard.isKeyDown(this.mc.gameSettings.keyBindBack.getKeyCode())) mask |= TileEntityObservatory.KEY_DOWN;
-		if(Keyboard.isKeyDown(this.mc.gameSettings.keyBindSneak.getKeyCode())) mask |= TileEntityObservatory.KEY_ZOOM_IN;
+		if(Keyboard.isKeyDown(mc.gameSettings.keyBindLeft.getKeyCode())) mask |= TileEntityObservatory.KEY_LEFT;
+		if(Keyboard.isKeyDown(mc.gameSettings.keyBindRight.getKeyCode())) mask |= TileEntityObservatory.KEY_RIGHT;
+		if(Keyboard.isKeyDown(mc.gameSettings.keyBindForward.getKeyCode())) mask |= TileEntityObservatory.KEY_UP;
+		if(Keyboard.isKeyDown(mc.gameSettings.keyBindBack.getKeyCode())) mask |= TileEntityObservatory.KEY_DOWN;
+		if(Keyboard.isKeyDown(mc.gameSettings.keyBindSneak.getKeyCode())) mask |= TileEntityObservatory.KEY_ZOOM_IN;
 		if(Keyboard.isKeyDown(Keyboard.KEY_LCONTROL) || Keyboard.isKeyDown(Keyboard.KEY_RCONTROL)) mask |= TileEntityObservatory.KEY_ZOOM_OUT;
 
 		return mask;

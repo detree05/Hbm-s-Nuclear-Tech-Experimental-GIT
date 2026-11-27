@@ -36,10 +36,23 @@ public class PlanetaryData {
 		return body != null && !body.isStandalone() && body.parent != null;
 	}
 
+	/** A star of a star system (Kerbol, Kerr), as opposed to a standalone body like the Nether or End. */
+	public static boolean isStar(CelestialBody body) {
+		return body != null && !body.isStandalone() && body.parent == null;
+	}
+
+	public static boolean isFlashBody(CelestialBody body) {
+		return isScannable(body) || isStar(body);
+	}
+
+	public static boolean isStarFlash(ItemStack stack) {
+		return isPlanetFlash(stack) && isStar(getBody(stack));
+	}
+
 	public static CelestialBody getBody(ItemStack stack) {
 		if(!isPlanetFlash(stack)) return null;
 		CelestialBody body = CelestialRegistry.byId(stack.stackTagCompound.getString("body"));
-		return isScannable(body) ? body : null;
+		return isFlashBody(body) ? body : null;
 	}
 
 	public static byte getStage(ItemStack stack) {
@@ -121,6 +134,47 @@ public class PlanetaryData {
 	public static void copyDisk(ItemStack from, ItemStack to) {
 		for(String id : getDiskBodies(from)) {
 			if(!hasBody(to, id)) addBody(to, id);
+		}
+	}
+
+	public static boolean isFtlDrive(ItemStack stack) {
+		return stack != null && stack.getItem() == ModItems.ftl_drive;
+	}
+
+	public static List<String> getFtlStars(ItemStack stack) {
+		List<String> stars = new ArrayList<String>();
+		if(stack == null || !stack.hasTagCompound()) return stars;
+
+		NBTTagList list = stack.stackTagCompound.getTagList("stars", 8);
+		for(int i = 0; i < list.tagCount(); i++) stars.add(list.getStringTagAt(i));
+		return stars;
+	}
+
+	private static boolean hasStar(ItemStack ftl, String id) {
+		for(String star : getFtlStars(ftl)) {
+			if(id.equals(star)) return true;
+		}
+		return false;
+	}
+
+	private static void addStar(ItemStack ftl, String id) {
+		NBTTagCompound tag = getOrCreateTag(ftl);
+		NBTTagList list = tag.getTagList("stars", 8);
+		list.appendTag(new NBTTagString(id));
+		tag.setTag("stars", list);
+	}
+
+	/** Loads a triangulated star flash onto an FTL drive. */
+	public static void writeFlashToFtl(ItemStack flash, ItemStack ftl) {
+		CelestialBody star = getBody(flash);
+
+		if(!hasStar(ftl, star.id)) addStar(ftl, star.id);
+		clearFlash(flash);
+	}
+
+	public static void copyFtl(ItemStack from, ItemStack to) {
+		for(String id : getFtlStars(from)) {
+			if(!hasStar(to, id)) addStar(to, id);
 		}
 	}
 

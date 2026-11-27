@@ -5,6 +5,7 @@ import java.util.Map;
 
 import com.hbm.saveddata.satellites.SatelliteBase;
 import com.hbm.saveddata.satellites.SatelliteConstellation;
+import com.hbm.saveddata.satellites.SatelliteHubble;
 
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
@@ -19,6 +20,7 @@ public class SatelliteConstellationIndex extends WorldSavedData {
 	private static final ConstellationCounts ZERO = new ConstellationCounts(0, 0);
 
 	private final Map<Integer, Map<Integer, ConstellationCounts>> dimensions = new LinkedHashMap<Integer, Map<Integer, ConstellationCounts>>();
+	private final Map<Integer, Map<Integer, String>> hubbleBodies = new LinkedHashMap<Integer, Map<Integer, String>>();
 	private final Map<Integer, ConstellationCounts> drawnCounts = new LinkedHashMap<Integer, ConstellationCounts>();
 	private static volatile Map<Integer, ConstellationCounts> clientDrawn = new LinkedHashMap<Integer, ConstellationCounts>();
 
@@ -51,8 +53,21 @@ public class SatelliteConstellationIndex extends WorldSavedData {
 			entries.put(entry.getKey(), new ConstellationCounts(constellation.dataRelayCount, constellation.kerboNetCount));
 		}
 
+		Map<Integer, String> hubbleEntries = new LinkedHashMap<Integer, String>();
+
+		for(Map.Entry<Integer, SatelliteBase> entry : data.sats.entrySet()) {
+			SatelliteBase satellite = entry.getValue();
+			if(!(satellite instanceof SatelliteHubble)) continue;
+
+			SatelliteHubble hubble = (SatelliteHubble) satellite;
+			String body = hubble.body;
+			if(!body.isEmpty()) hubbleEntries.put(entry.getKey(), body);
+		}
+
 		int dimension = world.provider.dimensionId;
 		Map<Integer, ConstellationCounts> old = dimensions.get(dimension);
+		Map<Integer, String> oldHubble = hubbleBodies.get(dimension);
+		boolean hubbleChanged = !hubbleEntries.equals(oldHubble);
 
 		int drawnDataRelay = 0;
 		int drawnKerboNet = 0;
@@ -66,15 +81,21 @@ public class SatelliteConstellationIndex extends WorldSavedData {
 		ConstellationCounts oldDrawn = drawnCounts.get(dimension);
 		boolean drawnChanged = oldDrawn == null || oldDrawn.dataRelayCount != drawnDataRelay || oldDrawn.kerboNetCount != drawnKerboNet;
 
-		if(old == null && entries.isEmpty()) return; // nothing to index, don't create empty entries for every dimension
+		if(old == null && entries.isEmpty() && hubbleEntries.isEmpty() && oldHubble == null) return; // nothing to index, don't create empty entries for every dimension
 
-		if(!entries.equals(old) || drawnChanged) {
+		if(!entries.equals(old) || drawnChanged || hubbleChanged) {
 			dimensions.put(dimension, entries);
 
 			if(drawnDataRelay == 0 && drawnKerboNet == 0) {
 				drawnCounts.remove(dimension);
 			} else {
 				drawnCounts.put(dimension, new ConstellationCounts(drawnDataRelay, drawnKerboNet));
+			}
+
+			if(hubbleEntries.isEmpty()) {
+				hubbleBodies.remove(dimension);
+			} else {
+				hubbleBodies.put(dimension, hubbleEntries);
 			}
 
 			markDirty();
@@ -96,6 +117,16 @@ public class SatelliteConstellationIndex extends WorldSavedData {
 		return counts;
 	}
 
+	/** Returns the celestial body id the Hubble on this frequency orbits, or null. */
+	public String findHubble(int frequency) {
+		for(Map<Integer, String> entries : hubbleBodies.values()) {
+			String body = entries.get(frequency);
+			if(body != null) return body;
+		}
+
+		return null;
+	}
+
 	/** Returns the number of drawn slots per type for every dimension, omitting dimensions without drawn relay satellites. */
 	public Map<Integer, ConstellationCounts> getDrawn() {
 		return drawnCounts;
@@ -115,6 +146,7 @@ public class SatelliteConstellationIndex extends WorldSavedData {
 	@Override
 	public void readFromNBT(NBTTagCompound nbt) {
 		dimensions.clear();
+		hubbleBodies.clear();
 		drawnCounts.clear();
 		NBTTagList dimensionList = nbt.getTagList("dimensions", 10);
 
@@ -134,6 +166,21 @@ public class SatelliteConstellationIndex extends WorldSavedData {
 			int drawnDataRelay = dimensionTag.getInteger("drawnDataRelay");
 			int drawnKerboNet = dimensionTag.getInteger("drawnKerboNet");
 			if(drawnDataRelay > 0 || drawnKerboNet > 0) drawnCounts.put(dimension, new ConstellationCounts(drawnDataRelay, drawnKerboNet));
+		}
+
+		NBTTagList hubbleList = nbt.getTagList("hubbleDimensions", 10);
+
+		for(int i = 0; i < hubbleList.tagCount(); i++) {
+			NBTTagCompound dimensionTag = hubbleList.getCompoundTagAt(i);
+			Map<Integer, String> entries = new LinkedHashMap<Integer, String>();
+
+			NBTTagList entryList = dimensionTag.getTagList("entries", 10);
+			for(int j = 0; j < entryList.tagCount(); j++) {
+				NBTTagCompound entryTag = entryList.getCompoundTagAt(j);
+				entries.put(entryTag.getInteger("frequency"), entryTag.getString("body"));
+			}
+
+			hubbleBodies.put(dimensionTag.getInteger("dimension"), entries);
 		}
 	}
 
@@ -165,6 +212,26 @@ public class SatelliteConstellationIndex extends WorldSavedData {
 		}
 
 		nbt.setTag("dimensions", dimensionList);
+
+		NBTTagList hubbleList = new NBTTagList();
+
+		for(Map.Entry<Integer, Map<Integer, String>> dimension : hubbleBodies.entrySet()) {
+			NBTTagCompound dimensionTag = new NBTTagCompound();
+			dimensionTag.setInteger("dimension", dimension.getKey());
+
+			NBTTagList entryList = new NBTTagList();
+			for(Map.Entry<Integer, String> entry : dimension.getValue().entrySet()) {
+				NBTTagCompound entryTag = new NBTTagCompound();
+				entryTag.setInteger("frequency", entry.getKey());
+				entryTag.setString("body", entry.getValue());
+				entryList.appendTag(entryTag);
+			}
+
+			dimensionTag.setTag("entries", entryList);
+			hubbleList.appendTag(dimensionTag);
+		}
+
+		nbt.setTag("hubbleDimensions", hubbleList);
 	}
 
 	public static class ConstellationCounts {

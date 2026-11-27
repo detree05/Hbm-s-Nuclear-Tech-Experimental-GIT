@@ -29,10 +29,24 @@ public final class SkyView {
 		fovModifierMethod = method;
 	}
 
+	private static final double EXPOSURE_MAGNITUDES_PER_EV = 2.5D * Math.log10(2.0D);
+
 	private static double scale = 1.0D;
 	private static double magnitudeGain = 0.0D;
+	private static double virtualFov = 0.0D;
+	private static double virtualExposure = 0.0D;
 
 	private SkyView() {
+	}
+
+	/** Uses this FOV instead of the game's own while a virtual orbit view is being drawn. */
+	public static void setVirtualFov(double fov) {
+		virtualFov = fov > 0.0D ? fov : 0.0D;
+	}
+
+	/** Exposure in EV applied to the system bodies while a virtual orbit view is being drawn. */
+	public static void setVirtualExposure(double ev) {
+		virtualExposure = ev;
 	}
 
 	/**
@@ -40,7 +54,7 @@ public final class SkyView {
 	 * is relative to the player's configured FOV: 1 at normal view and below 1 only when zoomed in.
 	 */
 	public static void update(float partialTicks) {
-		double fov = getFov(partialTicks);
+		double fov = virtualFov > 0.0D ? virtualFov : getFov(partialTicks);
 		double configuredFov = Minecraft.getMinecraft().gameSettings.fovSetting;
 
 		scale = Math.tan(Math.toRadians(fov / 2.0D)) / Math.tan(Math.toRadians(configuredFov / 2.0D));
@@ -72,5 +86,25 @@ public final class SkyView {
 
 	public static double getMagnitudeGain() {
 		return magnitudeGain;
+	}
+
+	public static double getExposureGain() {
+		return Math.pow(2.0D, virtualExposure);
+	}
+
+	/**
+	 * Magnitudes an exposure adds to the system bodies. The background catalog loses the same
+	 * amount from its limit, so fainter stars drop out first.
+	 */
+	public static double getExposureMagnitudeGain() {
+		return virtualExposure * EXPOSURE_MAGNITUDES_PER_EV;
+	}
+
+	/**
+	 * Brightness factor for the background while a virtual exposure is set: 2^(-EV). The game
+	 * deliberately darkens the sky as the exposure rises so the system bodies stand out.
+	 */
+	public static double getBackgroundExposure() {
+		return Math.pow(2.0D, -virtualExposure);
 	}
 }

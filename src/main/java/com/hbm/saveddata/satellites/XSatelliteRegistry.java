@@ -38,6 +38,7 @@ public class XSatelliteRegistry {
 		idToClass.put(13, SatelliteASAT.class);
 		idToClass.put(14, SatelliteDataRelay.class);
 		idToClass.put(15, SatelliteKerboNetRelay.class);
+		idToClass.put(16, SatelliteHubble.class);
 
 		// default colors per satellite class
 		registerColor(SatelliteMapper.class,					0x89FF85);
@@ -54,6 +55,7 @@ public class XSatelliteRegistry {
 		registerColor(SatelliteRayScan.class,					0x1A334D);
 		registerColor(SatelliteScience.class,					0x33A3CC);
 		registerColor(SatelliteASAT.class,						0xFF0000);
+		registerColor(SatelliteHubble.class,					0xC9D8FF);
 
 		// item to sat type mapping
 		registerSatellite(SatelliteMapper.class,			new ComparableStack(ModItems.satellite, 1, EnumSatType.SPY));
@@ -72,6 +74,7 @@ public class XSatelliteRegistry {
 		registerSatellite(SatelliteASAT.class,				new ComparableStack(ModItems.satellite, 1, EnumSatType.ASAT));
 		registerSatellite(SatelliteDataRelay.class,			new ComparableStack(ModItems.satellite, 1, EnumSatType.DATA_RELAY));
 		registerSatellite(SatelliteKerboNetRelay.class,		new ComparableStack(ModItems.satellite, 1, EnumSatType.KERBONET_RELAY));
+		registerSatellite(SatelliteHubble.class,				new ComparableStack(ModItems.satellite, 1, EnumSatType.HUBBLE));
 		
 		// and all the legacy crap
 		registerSatellite(SatelliteMapper.class, ModItems.sat_mapper);

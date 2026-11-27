@@ -6,10 +6,13 @@ import java.util.List;
 import java.util.Map;
 
 import com.hbm.dim.CelestialBody;
+import com.hbm.dim.OrbitalMechanics;
 import com.hbm.dim.OrbitalMechanics.AstroMetric;
 import com.hbm.dim.SkyFrameState;
+import com.hbm.dim.SolarSystem;
 import com.hbm.dim.WorldProviderCelestial;
 import com.hbm.dim.trait.CBT_Atmosphere;
+import com.hbm.render.world.RenderOrbitSky;
 import com.hbm.saveddata.SatelliteSavedData;
 import com.hbm.saveddata.satellites.SatelliteOrbit;
 
@@ -22,8 +25,8 @@ import net.minecraft.world.World;
  * Lists the sky objects a telescope can aim at for the current client frame.
  *
  * <p>The transform chains mirror the ones used by the celestial sky renderer, so a direction here
- * points exactly where the renderer draws the object. Only objects at or above the horizon are
- * returned.</p>
+ * points exactly where the renderer draws the object. Only surface objects at or above the horizon
+ * are returned; virtual orbit targets are not culled.</p>
  */
 @SideOnly(Side.CLIENT)
 public final class SkyTargets {
@@ -84,11 +87,18 @@ public final class SkyTargets {
 	public static List<SkyTarget> get(World world, float partialTicks) {
 		List<SkyTarget> targets = new ArrayList<SkyTarget>();
 
-		if(world == null || !(world.provider instanceof WorldProviderCelestial)) return targets;
+		if(world == null) return targets;
 
 		SkyFrameState frame = SkyFrameState.get(world, partialTicks);
 		CelestialBody body = frame.getBody();
 		if(body == null) return targets;
+
+		if(frame.getVirtualOrbitBody() != null) {
+			addVirtualTargets(targets, frame, body);
+			return targets;
+		}
+
+		if(!(world.provider instanceof WorldProviderCelestial)) return targets;
 
 		double solarDegrees = frame.getSolarAngle() * 360.0D;
 
@@ -141,6 +151,67 @@ public final class SkyTargets {
 		return targets;
 	}
 
+	// A virtual orbit has no horizon: the orbited planet below is a valid target, so nothing is culled
+	private static void addVirtualTargets(List<SkyTarget> targets, SkyFrameState frame, CelestialBody orbiting) {
+		CelestialBody star = orbiting.getStar();
+
+		if(star != null) {
+			addVirtualTarget(targets, starId(star), virtualStarDirection(frame));
+		}
+
+		for(AstroMetric metric : frame.getMetrics()) {
+			if(metric.body == null) continue;
+
+			addVirtualTarget(targets, bodyId(metric.body), virtualMetricDirection(metric, frame, orbiting));
+		}
+
+		CelestialBody other = SolarSystem.getOtherStar(star);
+		if(other != null) {
+			addVirtualTarget(targets, starId(other), virtualDistantStarDirection(frame, star));
+		}
+	}
+
+	private static void addVirtualTarget(List<SkyTarget> targets, String id, double[] direction) {
+		if(direction == null) return;
+
+		targets.add(new SkyTarget(id, direction[0], direction[1], direction[2], getVisibility(id)));
+	}
+
+	private static double[] virtualStarDirection(SkyFrameState frame) {
+		double[] direction = { 0.0D, 1.0D, 0.0D };
+		rotateZ(direction, frame.getSunInclination());
+		rotateX(direction, frame.getTravelSolarAngle() * 360.0D);
+		rotateY(direction, -90.0D);
+		rotateX(direction, RenderOrbitSky.ORBITAL_TILT);
+		return direction;
+	}
+
+	private static double[] virtualMetricDirection(AstroMetric metric, SkyFrameState frame, CelestialBody orbiting) {
+		double axialTilt = metric.body == orbiting ? 0.0D : metric.body.axialTilt;
+
+		double[] direction = { 0.0D, 1.0D, 0.0D };
+		rotateY(direction, axialTilt + 90.0D);
+		rotateZ(direction, metric.inclination);
+		rotateX(direction, metric.angle);
+		rotateX(direction, frame.getTravelSolarAngle() * 360.0D);
+		rotateY(direction, -90.0D);
+		rotateX(direction, RenderOrbitSky.ORBITAL_TILT);
+		return direction;
+	}
+
+	private static double[] virtualDistantStarDirection(SkyFrameState frame, CelestialBody star) {
+		SolarSystem.DistantStar distant = SolarSystem.getDistantStar(star);
+		if(distant == null) return null;
+
+		double[] direction = { 0.0D, 1.0D, 0.0D };
+		rotateZ(direction, distant.roll);
+		rotateX(direction, distant.pitch);
+		rotateX(direction, frame.getStarFieldAngle() * 360.0D);
+		rotateY(direction, -90.0D);
+		rotateX(direction, RenderOrbitSky.ORBITAL_TILT);
+		return direction;
+	}
+
 	/**
 	 * Returns the world-space unit direction of a celestial body, as seen from the given world, without any
 	 * visibility or horizon filtering. Returns {@code null} when the body is unknown or not in the sky of that world.
@@ -152,6 +223,17 @@ public final class SkyTargets {
 		CelestialBody body = frame.getBody();
 		if(body == null) return null;
 
+		CelestialBody star = body.getStar();
+
+		if(star != null && bodyId.equals(star.id)) {
+			return surfaceStarDirection(frame, body);
+		}
+
+		CelestialBody other = SolarSystem.getOtherStar(star);
+		if(other != null && bodyId.equals(other.id)) {
+			return surfaceDistantStarDirection(world, partialTicks, frame, body);
+		}
+
 		double solarDegrees = frame.getSolarAngle() * 360.0D;
 
 		for(AstroMetric metric : frame.getMetrics()) {
@@ -161,6 +243,30 @@ public final class SkyTargets {
 		}
 
 		return null;
+	}
+
+	private static double[] surfaceStarDirection(SkyFrameState frame, CelestialBody body) {
+		double[] direction = { 0.0D, 1.0D, 0.0D };
+		rotateX(direction, frame.getSolarAngle() * 360.0D);
+		rotateY(direction, -90.0D);
+		rotateX(direction, body.axialTilt);
+		return direction;
+	}
+
+	// Matches the star pass's transform chain in RenderCelestialSky, where the distant star is a point at +Y
+	private static double[] surfaceDistantStarDirection(World world, float partialTicks, SkyFrameState frame, CelestialBody body) {
+		SolarSystem.DistantStar distant = SolarSystem.getDistantStar(body.getStar());
+		if(distant == null) return null;
+
+		double sidereal = frame.getSolarAngle() + OrbitalMechanics.calculateSiderealAngle(world, partialTicks, body);
+
+		double[] direction = { 0.0D, 1.0D, 0.0D };
+		rotateZ(direction, distant.roll);
+		rotateX(direction, distant.pitch);
+		rotateX(direction, sidereal * 360.0D);
+		rotateY(direction, -90.0D);
+		rotateX(direction, body.axialTilt);
+		return direction;
 	}
 
 	private static double[] metricDirection(AstroMetric metric, double solarDegrees, CelestialBody body) {

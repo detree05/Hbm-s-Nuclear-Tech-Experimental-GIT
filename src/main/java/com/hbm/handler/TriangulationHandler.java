@@ -5,6 +5,7 @@ import java.util.Map;
 import com.hbm.dim.CelestialBody;
 import com.hbm.dim.CelestialRegistry;
 import com.hbm.dim.OrbitalMechanics;
+import com.hbm.items.machine.PlanetaryData;
 import com.hbm.saveddata.SatelliteConstellationIndex;
 import com.hbm.saveddata.SatelliteConstellationIndex.ConstellationCounts;
 import com.hbm.saveddata.TriangulationSavedData;
@@ -58,7 +59,14 @@ public class TriangulationHandler {
 
 				double factor = 1D;
 				if(body != target) {
-					double distance = OrbitalMechanics.calculateDistanceBetweenTwoBodies(world, body, target);
+					double distance;
+					if(PlanetaryData.isStar(target)) {
+						// Relays only help with their own star, the other system is too far away for a bonus
+						if(body.getStar() != target) continue;
+						distance = OrbitalMechanics.calculateDistanceFromStar(world, body);
+					} else {
+						distance = OrbitalMechanics.calculateDistanceBetweenTwoBodies(world, body, target);
+					}
 					if(distance <= 0D) continue;
 					factor = Math.min(1D, Math.pow(AstronomyUtil.KM_IN_AU / distance, 2D));
 				}

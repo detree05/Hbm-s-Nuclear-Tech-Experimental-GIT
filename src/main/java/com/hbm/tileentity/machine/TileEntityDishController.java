@@ -296,8 +296,12 @@ public class TileEntityDishController extends TileEntityMachineBase implements I
 
 		CelestialBody worldBody = CelestialRegistry.getBody(worldObj);
 		if(worldBody == null) return false;
-		if(body == worldBody) return false;
-		if(body.getStar() != worldBody.getStar()) return false;
+
+		// Stars may be triangulated from any body, planets still need a shared system and a different body
+		if(!PlanetaryData.isStar(body)) {
+			if(body == worldBody) return false;
+			if(body.getStar() != worldBody.getStar()) return false;
+		}
 		if(dishCount != MAX_DISHES) return false;
 
 		double cx = 0;

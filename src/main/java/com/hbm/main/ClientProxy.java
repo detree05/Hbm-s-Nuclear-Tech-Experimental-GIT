@@ -234,6 +234,7 @@ public class ClientProxy extends ServerProxy {
 		ClientRegistry.bindTileEntitySpecialRenderer(TileEntitySpaceTerminal.class, new RenderSpaceTerminal());
 		ClientRegistry.bindTileEntitySpecialRenderer(TileEntityWidebandDish.class, new RenderWidebandDish());
 		ClientRegistry.bindTileEntitySpecialRenderer(TileEntityDishController.class, new RenderDishController());
+		ClientRegistry.bindTileEntitySpecialRenderer(TileEntityHubbleTerminal.class, new RenderHubbleTerminal());
 		//bombs
 		ClientRegistry.bindTileEntitySpecialRenderer(TileEntityNukeGadget.class, new RenderNukeGadget());
 		ClientRegistry.bindTileEntitySpecialRenderer(TileEntityNukeBoy.class, new RenderNukeBoy());

@@ -164,6 +164,10 @@ public class TileEntityWidebandDish extends TileEntityLoadedBase implements IEne
 		this.ctrlZ = z;
 	}
 
+	public void clearController() {
+		this.hasController = false;
+	}
+
 	public boolean isLinkedTo(int x, int y, int z) {
 		return hasController && ctrlX == x && ctrlY == y && ctrlZ == z;
 	}

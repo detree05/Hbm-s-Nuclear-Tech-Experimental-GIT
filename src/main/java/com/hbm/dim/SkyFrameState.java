@@ -33,6 +33,11 @@ public final class SkyFrameState {
 
 	private static final SkyFrameState INSTANCE = new SkyFrameState();
 
+	// Client-only override: while set, frames are filled as if a station orbited this body
+	private static CelestialBody virtualOrbit;
+	// While set, the virtual orbit is frozen at this sky time so a Hubble photo does not move
+	private static FrozenTime virtualOrbitFrozenTime;
+
 	private final List<OrbitalMechanics.AstroMetric> metrics = new ArrayList<OrbitalMechanics.AstroMetric>();
 
 	private World world;
@@ -40,6 +45,8 @@ public final class SkyFrameState {
 	private float partialTicks;
 	private boolean valid;
 
+	private CelestialBody frameVirtualOrbit;
+	private FrozenTime frameFrozenTime;
 	private CelestialBody body;
 	private float solarAngle;
 	private float travelSolarAngle;
@@ -54,16 +61,88 @@ public final class SkyFrameState {
 
 	private SkyFrameState() { }
 
+	/** An immutable snapshot of the sky time a Hubble photo is taken at. */
+	public static final class FrozenTime {
+
+		private final double celestialTicks;
+		private final double totalWorldTicks;
+		private final double worldTicks;
+
+		public FrozenTime(double celestialTicks, double totalWorldTicks, double worldTicks) {
+			this.celestialTicks = celestialTicks;
+			this.totalWorldTicks = totalWorldTicks;
+			this.worldTicks = worldTicks;
+		}
+
+		public double getCelestialTicks() {
+			return celestialTicks;
+		}
+
+		public double getTotalWorldTicks() {
+			return totalWorldTicks;
+		}
+
+		public double getWorldTicks() {
+			return worldTicks;
+		}
+	}
+
 	/** Returns the cached state, recomputing it only when the frame key changed. */
 	public static SkyFrameState get(World world, float partialTicks) {
 		if(world == null) throw new IllegalArgumentException("Sky frame state needs a world");
 
-		if(!INSTANCE.valid || INSTANCE.world != world || INSTANCE.worldTime != world.getTotalWorldTime()
-			|| Float.compare(INSTANCE.partialTicks, partialTicks) != 0) {
+		boolean frozen = virtualOrbitFrozenTime != null;
+
+		if(!INSTANCE.valid || INSTANCE.world != world || INSTANCE.frameVirtualOrbit != virtualOrbit
+			|| INSTANCE.frameFrozenTime != virtualOrbitFrozenTime
+			|| (!frozen && (INSTANCE.worldTime != world.getTotalWorldTime()
+				|| Float.compare(INSTANCE.partialTicks, partialTicks) != 0))) {
 			INSTANCE.update(world, partialTicks);
 		}
 
 		return INSTANCE;
+	}
+
+	/**
+	 * Draws this frame as if a station were orbiting the given body, frozen at the given sky time.
+	 * The frozen time only applies while the virtual orbit is set and is cleared with it.
+	 */
+	public static void setVirtualOrbit(CelestialBody body, FrozenTime frozenTime) {
+		virtualOrbit = body;
+		virtualOrbitFrozenTime = frozenTime;
+	}
+
+	public static void clearVirtualOrbit() {
+		setVirtualOrbit(null, null);
+	}
+
+	public static boolean isVirtualOrbit() {
+		return virtualOrbit != null;
+	}
+
+	/** Captures the current sky time, to be replayed later through {@link #setVirtualOrbit(CelestialBody, FrozenTime)}. */
+	public static FrozenTime captureFrozenTime(World world, float partialTicks) {
+		return new FrozenTime(OrbitalMechanics.getCelestialTicks(world, partialTicks),
+			world.getTotalWorldTime() + partialTicks, world.getWorldTime() + partialTicks);
+	}
+
+	/** The celestial clock a virtual-orbit photo is frozen at, or NaN while it is not frozen. */
+	static double getFrozenCelestialTicks() {
+		return virtualOrbitFrozenTime != null ? virtualOrbitFrozenTime.celestialTicks : Double.NaN;
+	}
+
+	/** Total world time plus partial ticks, frozen while a virtual-orbit photo is active. */
+	public static double getTotalWorldTicks(World world, float partialTicks) {
+		if(virtualOrbitFrozenTime != null) return virtualOrbitFrozenTime.totalWorldTicks;
+
+		return world.getTotalWorldTime() + partialTicks;
+	}
+
+	/** Day world time plus partial ticks, frozen while a virtual-orbit photo is active. */
+	public static double getWorldTicks(World world, float partialTicks) {
+		if(virtualOrbitFrozenTime != null) return virtualOrbitFrozenTime.worldTicks;
+
+		return world.getWorldTime() + partialTicks;
 	}
 
 	private void update(World world, float partialTicks) {
@@ -74,6 +153,13 @@ public final class SkyFrameState {
 		this.sunInclination = 0;
 		this.starAzimuth = 0;
 		this.arrivalHoldRoll = 0;
+		this.frameVirtualOrbit = virtualOrbit;
+		this.frameFrozenTime = virtualOrbitFrozenTime;
+
+		if(this.frameVirtualOrbit != null) {
+			updateVirtualOrbit(world, partialTicks, this.frameVirtualOrbit);
+			return;
+		}
 
 		if(world.provider instanceof WorldProviderOrbit) {
 			updateOrbit(world, partialTicks);
@@ -155,6 +241,30 @@ public final class SkyFrameState {
 		travelSolarAngle = calculateTravelAngle(station, partialTicks);
 	}
 
+	/** Fills the frame as a station in ORBIT around the body, used by the virtual orbit override. */
+	private void updateVirtualOrbit(World world, float partialTicks, CelestialBody orbiting) {
+		atmosphere = null;
+		lastBody = orbiting;
+
+		double altitude = OrbitalMechanics.getOrbitalAltitude(orbiting);
+		OrbitalMechanics.AstroPosition observer = new OrbitalMechanics.AstroPosition();
+
+		OrbitalMechanics.calculateMetricsFromSatellite(world, partialTicks, orbiting, altitude, metrics, observer);
+
+		starDistanceKm = observer.length();
+		sunSize = OrbitalMechanics.calculateSunSize(orbiting, starDistanceKm);
+
+		OrbitalMechanics.AstroPosition origin = new OrbitalMechanics.AstroPosition();
+		sunInclination = OrbitalMechanics.getApparentInclinationDegrees(observer, origin);
+		starAzimuth = Math.toDegrees(Math.atan2(-observer.y, -observer.x));
+
+		float angle = (float)OrbitalMechanics.calculateSingleAngle(world, partialTicks, metrics, orbiting, altitude);
+		solarAngle = 0.5F - (angle / 360.0F);
+		travelSolarAngle = solarAngle;
+		eclipseAmount = OrbitalMechanics.getEclipseFactor(metrics, sunSize, SolarSystem.MAX_APPARENT_SIZE_ORBIT);
+		body = orbiting;
+	}
+
 	// All angles within are normalized to -180/180. While leaving or arriving the sun swings between
 	// its orbital position and the direction of travel, during the transfer it points along the route.
 	private float calculateTravelAngle(OrbitalStation station, float partialTicks) {
@@ -204,6 +314,11 @@ public final class SkyFrameState {
 
 	public CelestialBody getBody() {
 		return body;
+	}
+
+	/** The body this frame was filled for by the virtual orbit override, or null when it was not set. */
+	public CelestialBody getVirtualOrbitBody() {
+		return frameVirtualOrbit;
 	}
 
 	/**

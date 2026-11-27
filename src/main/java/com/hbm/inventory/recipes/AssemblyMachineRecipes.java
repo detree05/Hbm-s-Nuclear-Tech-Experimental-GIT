@@ -146,6 +146,8 @@ public class AssemblyMachineRecipes extends GenericRecipes<GenericRecipe> {
 				.inputItems(new OreDictStack(ANY_PLASTIC.ingot(), 2), new ComparableStack(ModItems.circuit, 1, EnumCircuitType.CHIP), new OreDictStack(GOLD.plate())));
 		this.register(new GenericRecipe("ass.diskdrive").setup(200, 250).outputItems(DictFrame.fromOne(ModItems.drive, EnumDriveType.DISK_EMPTY))
 				.inputItems(new OreDictStack(ANY_PLASTIC.ingot(), 8), new ComparableStack(ModItems.circuit, 1, EnumCircuitType.BASIC), new OreDictStack(ND.wireDense())));
+		this.register(new GenericRecipe("ass.ftldrive").setup(600, 50_000).outputItems(new ItemStack(ModItems.ftl_drive, 1))
+				.inputItems(new OreDictStack(STEEL.plate(), 8), new ComparableStack(ModItems.drive, 1, EnumDriveType.DISK_EMPTY), new ComparableStack(ModItems.item_expensive, 1, EnumExpensiveType.DEGENERATE_MATTER), new ComparableStack(ModItems.circuit, 4, EnumCircuitType.QUANTUM), new OreDictStack(GOLD.wireDense(), 16)));
 
 		// machine parts
 		this.register(new GenericRecipe("ass.centrifugetower").setup(100, 100).outputItems(new ItemStack(ModItems.centrifuge_element, 1))
@@ -323,6 +325,8 @@ public class AssemblyMachineRecipes extends GenericRecipes<GenericRecipe> {
 				.inputItems(new OreDictStack(ANY_CONCRETE.any(), 32), new OreDictStack(STEEL.plate(), 24), new OreDictStack(AL.plate(), 16), new ComparableStack(ModItems.motor, 4), new ComparableStack(ModItems.magnetron, 2), new ComparableStack(ModItems.circuit, 1, EnumCircuitType.ADVANCED)));
 		this.register(new GenericRecipe("ass.dish_controller").setup(200, 500).outputItems(new ItemStack(ModBlocks.machine_dish_controller, 1))
 				.inputItems(new OreDictStack(STEEL.plate(), 8), new ComparableStack(ModItems.crt_display, 1), new ComparableStack(ModItems.circuit, 2, EnumCircuitType.ADVANCED), new ComparableStack(ModItems.circuit, 1, EnumCircuitType.CONTROLLER)));
+		this.register(new GenericRecipe("ass.hubble_terminal").setup(600, 5_000).outputItems(new ItemStack(ModBlocks.machine_hubble_terminal, 1))
+				.inputItems(new OreDictStack(STEEL.plate(), 16), new ComparableStack(ModItems.crt_display, 2), new ComparableStack(ModItems.part_generic, 8, EnumPartType.GLASS_POLARIZED), new ComparableStack(ModItems.circuit, 4, EnumCircuitType.ADVANCED), new ComparableStack(ModItems.circuit, 2, EnumCircuitType.QUANTUM), new ComparableStack(ModItems.circuit, 1, EnumCircuitType.CONTROLLER), new OreDictStack(GOLD.wireDense(), 16)));
 		this.register(new GenericRecipe("ass.flarestack").setup(100, 100).outputItems(new ItemStack(ModBlocks.machine_flare, 1))
 				.inputItems(new OreDictStack(STEEL.plate(), 12), new OreDictStack(CU.plate(), 4), new OreDictStack(STEEL.shell(), 4), new ComparableStack(ModItems.thermo_element, 3))
 				.inputItemsEx(new ComparableStack(ModItems.item_expensive, 8, EnumExpensiveType.STEEL_PLATING), new OreDictStack(CU.plate(), 4), new ComparableStack(ModItems.thermo_element, 3))
@@ -1060,6 +1064,14 @@ public class AssemblyMachineRecipes extends GenericRecipes<GenericRecipe> {
 						new ComparableStack(ModItems.circuit, 16, EnumCircuitType.BISMOID),
 						new ComparableStack(ModItems.part_generic, 4, EnumPartType.LDE),
 						new ComparableStack(ModItems.circuit, 3, EnumCircuitType.CONTROLLER)));
+		this.register(new GenericRecipe("ass.hubblesat").setup(1_200, 25_000).outputItems(new ItemStack(ModItems.satellite, 1, EnumSatType.HUBBLE.ordinal()))
+				.inputItems(new OreDictStack(GOLD.plateCast(), 16),
+						new ComparableStack(ModItems.photo_panel, 64),
+						new ComparableStack(ModItems.magnetron, 48),
+						new ComparableStack(ModItems.circuit, 32, EnumCircuitType.BISMOID),
+						new ComparableStack(ModItems.part_generic, 8, EnumPartType.LDE),
+						new ComparableStack(ModItems.circuit, 4, EnumCircuitType.CONTROLLER),
+						new ComparableStack(ModItems.neutrino_lens, 1)));
 		this.register(new GenericRecipe("ass.astrominer").setup(1_200, 25_000).outputItems(new ItemStack(ModItems.satellite, 1, EnumSatType.MINER_ASTRO.ordinal()))
 				.inputItems(new OreDictStack(BIGMT.plateCast(), 16),
 						new ComparableStack(ModItems.photo_panel, 8),

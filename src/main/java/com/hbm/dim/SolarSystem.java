@@ -50,6 +50,13 @@ public class SolarSystem {
 		return null;
 	}
 
+	/** Returns the star of the other system for Kerbol or Kerr, or null for any other body. */
+	public static CelestialBody getOtherStar(CelestialBody star) {
+		if(star == kerbol) return kerr;
+		if(star == kerr) return kerbol;
+		return null;
+	}
+
 	/** Distance in light years between the systems of the two bodies; 0 when they share a star. */
 	public static double getLightYearsBetweenSystems(CelestialBody from, CelestialBody to) {
 		if(from.getStar() == to.getStar()) return 0;

@@ -84,13 +84,13 @@ public class TileEntityObservatory extends TileEntityLoadedBase implements IEner
 	public static final byte SCAN_RESULT_FAIL = 1;
 	public static final byte SCAN_RESULT_SUCCESS = 2;
 
-	private static final int SCAN_RESULT_TIME = 60;
+	public static final int SCAN_RESULT_TIME = 60;
 
 	private static final long CONTROL_COST = 1_000L;
 	private static final long SCAN_COST = CONTROL_COST * 5;
-	private static final int CONTROL_TIMEOUT = 5;
+	public static final int CONTROL_TIMEOUT = 5;
 	// zoom exponent that keeps the step at 1 degree at zoom 1 and doubles it at zoom 100
-	private static final double STEP_EXPONENT = -Math.log(50D) / Math.log(100D);
+	public static final double STEP_EXPONENT = -Math.log(50D) / Math.log(100D);
 
 	protected int controlMask;
 	protected long controlTime = -1000L;

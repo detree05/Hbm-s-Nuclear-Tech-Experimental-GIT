@@ -1,0 +1,13 @@
+{
+	"name": "FTL Drive",
+	"icon": ["hbm:item.ftl_drive", 1, 0],
+	"trigger": [["hbm:item.ftl_drive"]],
+	"title": {
+		"en_US": "FTL Drive",
+		"ru_RU": "FTL-диск"
+	},
+	"content": {
+		"en_US": "The FTL Drive stores star data; planets and moons go onto a [[hard drive|Hard Drive]]. A star scanned through the [[Hubble Space Telescope Terminal]] and triangulated by the [[Satellite Dish Controller]] is written onto it in the [[Supercomputer]]. The drive is meant for the orbital station's FTL jumps.",
+		"ru_RU": "FTL-диск хранит данные о звёздах; планеты и луны записываются на [[жёсткий диск|Hard Drive]]. Звезда, отсканированная через [[терминал космического телескопа «Хаббл»|Hubble Space Telescope Terminal]] и триангулированная в [[контроллере спутниковых тарелок|Satellite Dish Controller]], записывается на него в [[суперкомпьютере|Supercomputer]]. Диск нужен для FTL-прыжков орбитальной станции."
+	}
+}

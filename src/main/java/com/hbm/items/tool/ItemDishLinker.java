@@ -5,6 +5,7 @@ import java.util.List;
 import com.hbm.saveddata.TriangulationSavedData;
 import com.hbm.saveddata.TriangulationSavedData.Job;
 import com.hbm.tileentity.machine.TileEntityDishController;
+import com.hbm.tileentity.machine.TileEntityHubbleTerminal;
 import com.hbm.tileentity.machine.TileEntityWidebandDish;
 import com.hbm.util.Compat;
 import com.hbm.util.CompatExternal;
@@ -28,14 +29,16 @@ public class ItemDishLinker extends Item {
 	public boolean onItemUse(ItemStack stack, EntityPlayer player, World world, int x, int y, int z, int side, float fX, float fY, float fZ) {
 		TileEntity core = CompatExternal.getCoreFromPos(world, x, y, z);
 
-		if(core instanceof TileEntityDishController) {
+		if(core instanceof TileEntityDishController || core instanceof TileEntityHubbleTerminal) {
 			if(!world.isRemote) {
 				if(!stack.hasTagCompound()) stack.stackTagCompound = new NBTTagCompound();
 				stack.stackTagCompound.setInteger("dim", world.provider.dimensionId);
 				stack.stackTagCompound.setInteger("ctrlX", core.xCoord);
 				stack.stackTagCompound.setInteger("ctrlY", core.yCoord);
 				stack.stackTagCompound.setInteger("ctrlZ", core.zCoord);
-				chat(player, EnumChatFormatting.YELLOW, "item.dish_linker.selected");
+				boolean terminal = core instanceof TileEntityHubbleTerminal;
+				stack.stackTagCompound.setBoolean("terminal", terminal);
+				chat(player, EnumChatFormatting.YELLOW, terminal ? "item.dish_linker.selected_terminal" : "item.dish_linker.selected");
 			}
 			return true;
 		}
@@ -54,39 +57,58 @@ public class ItemDishLinker extends Item {
 					}
 
 					TileEntity ctrl = Compat.getTileStandard(world, cx, cy, cz);
-					if(!(ctrl instanceof TileEntityDishController)) {
+					boolean controller = ctrl instanceof TileEntityDishController;
+					boolean terminal = ctrl instanceof TileEntityHubbleTerminal;
+
+					if(!controller && !terminal) {
 						chat(player, EnumChatFormatting.RED, "item.dish_linker.no_controller");
 						return true;
 					}
 
 					TileEntityWidebandDish dish = (TileEntityWidebandDish) core;
-					TileEntityDishController controller = (TileEntityDishController) ctrl;
-
 					TileEntity old = dish.hasController && !dish.isLinkedTo(cx, cy, cz) ? Compat.getTileStandard(world, dish.ctrlX, dish.ctrlY, dish.ctrlZ) : null;
-
-					// dishes can't be moved around while a triangulation depends on them, but a dish that was
-					// broken during a job and rebuilt in the same spot may be linked again to resume the job
-					Job targetJob = controller.getJob();
-					boolean targetBusy = targetJob != null && TriangulationSavedData.indexOfDish(targetJob, dish.xCoord, dish.yCoord, dish.zCoord) < 0;
 					boolean oldBusy = old instanceof TileEntityDishController && ((TileEntityDishController) old).getJob() != null;
 
-					if(!dish.isLinkedTo(cx, cy, cz) && (targetBusy || oldBusy)) {
-						chat(player, EnumChatFormatting.RED, "item.dish_linker.busy");
-						return true;
-					}
+					if(controller) {
+						TileEntityDishController target = (TileEntityDishController) ctrl;
 
-					if(!controller.linkDish(dish.xCoord, dish.yCoord, dish.zCoord)) {
-						chat(player, EnumChatFormatting.RED, "item.dish_linker.full");
-						return true;
+						// dishes can't be moved around while a triangulation depends on them, but a dish that was
+						// broken during a job and rebuilt in the same spot may be linked again to resume the job
+						Job targetJob = target.getJob();
+						boolean targetBusy = targetJob != null && TriangulationSavedData.indexOfDish(targetJob, dish.xCoord, dish.yCoord, dish.zCoord) < 0;
+
+						if(!dish.isLinkedTo(cx, cy, cz) && (targetBusy || oldBusy)) {
+							chat(player, EnumChatFormatting.RED, "item.dish_linker.busy");
+							return true;
+						}
+
+						if(!target.linkDish(dish.xCoord, dish.yCoord, dish.zCoord)) {
+							chat(player, EnumChatFormatting.RED, "item.dish_linker.full");
+							return true;
+						}
+
+						chat(player, EnumChatFormatting.YELLOW, "item.dish_linker.linked", target.dishCount, TileEntityDishController.MAX_DISHES);
+					} else {
+						TileEntityHubbleTerminal target = (TileEntityHubbleTerminal) ctrl;
+
+						// a dish that still belongs to a running triangulation cannot be moved
+						if(oldBusy) {
+							chat(player, EnumChatFormatting.RED, "item.dish_linker.busy");
+							return true;
+						}
+
+						target.linkDish(dish.xCoord, dish.yCoord, dish.zCoord);
+
+						chat(player, EnumChatFormatting.YELLOW, "item.dish_linker.linked_terminal");
 					}
 
 					if(old instanceof TileEntityDishController) {
 						((TileEntityDishController) old).unlinkDish(dish.xCoord, dish.yCoord, dish.zCoord);
+					} else if(old instanceof TileEntityHubbleTerminal) {
+						((TileEntityHubbleTerminal) old).unlinkDish(dish.xCoord, dish.yCoord, dish.zCoord);
 					}
 
 					dish.setController(cx, cy, cz);
-
-					chat(player, EnumChatFormatting.YELLOW, "item.dish_linker.linked", controller.dishCount, TileEntityDishController.MAX_DISHES);
 				} else {
 					chat(player, EnumChatFormatting.RED, "item.dish_linker.no_controller");
 				}
@@ -116,7 +138,8 @@ public class ItemDishLinker extends Item {
 			int x = stack.stackTagCompound.getInteger("ctrlX");
 			int y = stack.stackTagCompound.getInteger("ctrlY");
 			int z = stack.stackTagCompound.getInteger("ctrlZ");
-			list.add(I18nUtil.resolveKey("item.dish_linker.desc", x, y, z));
+			String key = stack.stackTagCompound.getBoolean("terminal") ? "item.dish_linker.desc_terminal" : "item.dish_linker.desc";
+			list.add(I18nUtil.resolveKey(key, x, y, z));
 		} else {
 			for(String line : I18nUtil.resolveKeyArray("item.dish_linker.desc_empty")) list.add(line);
 		}

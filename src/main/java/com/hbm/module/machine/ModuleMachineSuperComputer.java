@@ -15,6 +15,8 @@ public class ModuleMachineSuperComputer extends ModuleMachineBase {
 	private static final String RECIPE_REFINE_PLANET = "com.refineplanet";
 	private static final String RECIPE_FLASH_TO_DISK = "com.flashdisk";
 	private static final String RECIPE_COPY_DISK = "com.copydisk";
+	private static final String RECIPE_FLASH_TO_FTL = "com.flashftl";
+	private static final String RECIPE_COPY_FTL = "com.copyftl";
 
 	/** Planetary recipes keep the NBT of their inputs, so the consumed stacks are kept until the output is made */
 	protected ItemStack lastInput0;
@@ -34,16 +36,25 @@ public class ModuleMachineSuperComputer extends ModuleMachineBase {
 	}
 
 	private static boolean isRefinablePlanetFlash(ItemStack stack) {
-		return PlanetaryData.getStage(stack) == PlanetaryData.STAGE_TRIANGULATION && !PlanetaryData.getSupercomputed(stack);
+		return !PlanetaryData.isStarFlash(stack) && PlanetaryData.getStage(stack) == PlanetaryData.STAGE_TRIANGULATION && !PlanetaryData.getSupercomputed(stack);
 	}
 
 	private static boolean isTriangulatedPlanetFlash(ItemStack stack) {
-		return PlanetaryData.getStage(stack) == PlanetaryData.STAGE_TRIANGULATION && PlanetaryData.getBody(stack) != null;
+		return !PlanetaryData.isStarFlash(stack) && PlanetaryData.getStage(stack) == PlanetaryData.STAGE_TRIANGULATION && PlanetaryData.getBody(stack) != null;
+	}
+
+	private static boolean isTriangulatedStarFlash(ItemStack stack) {
+		return PlanetaryData.isStarFlash(stack) && PlanetaryData.getStage(stack) == PlanetaryData.STAGE_TRIANGULATION;
 	}
 
 	private static boolean canCopyDisk(ItemStack source, ItemStack target) {
 		if(!PlanetaryData.isDisk(source) || !PlanetaryData.isDisk(target)) return false;
 		return !PlanetaryData.getDiskBodies(target).containsAll(PlanetaryData.getDiskBodies(source));
+	}
+
+	private static boolean canCopyFtl(ItemStack source, ItemStack target) {
+		if(!PlanetaryData.isFtlDrive(source) || !PlanetaryData.isFtlDrive(target)) return false;
+		return !PlanetaryData.getFtlStars(target).containsAll(PlanetaryData.getFtlStars(source));
 	}
 
 	/** Planetary recipes are registered as one coolant variant per suffix: name_water, name_pfm, name_helium */
@@ -52,7 +63,8 @@ public class ModuleMachineSuperComputer extends ModuleMachineBase {
 	}
 
 	private static boolean isPlanetaryRecipe(GenericRecipe recipe) {
-		return isRecipe(recipe, RECIPE_REFINE_PLANET) || isRecipe(recipe, RECIPE_FLASH_TO_DISK) || isRecipe(recipe, RECIPE_COPY_DISK);
+		return isRecipe(recipe, RECIPE_REFINE_PLANET) || isRecipe(recipe, RECIPE_FLASH_TO_DISK) || isRecipe(recipe, RECIPE_COPY_DISK)
+				|| isRecipe(recipe, RECIPE_FLASH_TO_FTL) || isRecipe(recipe, RECIPE_COPY_FTL);
 	}
 
 	@Override
@@ -60,6 +72,8 @@ public class ModuleMachineSuperComputer extends ModuleMachineBase {
 		if(isRecipe(recipe, RECIPE_REFINE_PLANET) && !isRefinablePlanetFlash(slots[inputSlots[0]])) return false;
 		if(isRecipe(recipe, RECIPE_FLASH_TO_DISK) && (!isTriangulatedPlanetFlash(slots[inputSlots[0]]) || !PlanetaryData.isDisk(slots[inputSlots[1]]))) return false;
 		if(isRecipe(recipe, RECIPE_COPY_DISK) && !canCopyDisk(slots[inputSlots[0]], slots[inputSlots[1]])) return false;
+		if(isRecipe(recipe, RECIPE_FLASH_TO_FTL) && (!isTriangulatedStarFlash(slots[inputSlots[0]]) || !PlanetaryData.isFtlDrive(slots[inputSlots[1]]))) return false;
+		if(isRecipe(recipe, RECIPE_COPY_FTL) && !canCopyFtl(slots[inputSlots[0]], slots[inputSlots[1]])) return false;
 		return super.canProcess(recipe, speed, power);
 	}
 
@@ -106,6 +120,14 @@ public class ModuleMachineSuperComputer extends ModuleMachineBase {
 			PlanetaryData.copyDisk(this.lastInput0, this.lastInput1);
 			slots[outputSlots[0]] = this.lastInput0;
 			slots[outputSlots[1]] = this.lastInput1;
+		} else if(isRecipe(recipe, RECIPE_FLASH_TO_FTL)) {
+			PlanetaryData.writeFlashToFtl(this.lastInput0, this.lastInput1);
+			slots[outputSlots[0]] = this.lastInput1;
+			slots[outputSlots[1]] = this.lastInput0;
+		} else if(isRecipe(recipe, RECIPE_COPY_FTL)) {
+			PlanetaryData.copyFtl(this.lastInput0, this.lastInput1);
+			slots[outputSlots[0]] = this.lastInput0;
+			slots[outputSlots[1]] = this.lastInput1;
 		}
 
 		this.lastInput0 = null;
@@ -121,6 +143,11 @@ public class ModuleMachineSuperComputer extends ModuleMachineBase {
 			return slot == inputSlots[1] && PlanetaryData.isDisk(stack);
 		}
 		if(isRecipe(recipe, RECIPE_COPY_DISK)) return (slot == inputSlots[0] || slot == inputSlots[1]) && PlanetaryData.isDisk(stack);
+		if(isRecipe(recipe, RECIPE_FLASH_TO_FTL)) {
+			if(slot == inputSlots[0]) return isTriangulatedStarFlash(stack);
+			return slot == inputSlots[1] && PlanetaryData.isFtlDrive(stack);
+		}
+		if(isRecipe(recipe, RECIPE_COPY_FTL)) return (slot == inputSlots[0] || slot == inputSlots[1]) && PlanetaryData.isFtlDrive(stack);
 		return super.isItemValid(slot, stack);
 	}
 	

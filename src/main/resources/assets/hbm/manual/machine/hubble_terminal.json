@@ -1,0 +1,13 @@
+{
+	"name": "Hubble Space Telescope Terminal",
+	"icon": ["hbm:tile.machine_hubble_terminal", 1, 0],
+	"trigger": [["hbm:tile.machine_hubble_terminal"]],
+	"title": {
+		"en_US": "Hubble Space Telescope Terminal",
+		"ru_RU": "Терминал космического телескопа «Хаббл»"
+	},
+	"content": {
+		"en_US": "The terminal of the [[Hubble Space Telescope]]: an observatory that looks at the sky from the telescope's orbit, with up to 1000x zoom. It needs a satellite chip set to the telescope's frequency and one [[Wideband Satellite Dish]] linked to it; that dish cannot work for a [[Satellite Dish Controller]] at the same time. While the view is open, the dish needs open sky and consumes 100,000 HE per tick.<br><br>Scans are written onto a flash drive and triangulated like observatory scans. Star scans then go onto an [[FTL Drive]] instead of a hard drive.",
+		"ru_RU": "Терминал [[космического телескопа «Хаббл»|Hubble Space Telescope]]: обсерватория, которая смотрит на небо с орбиты телескопа, с приближением до 1000x. Ему нужен спутниковый чип с частотой телескопа и одна привязанная к нему [[широкополосная спутниковая тарелка|Wideband Satellite Dish]]; эта тарелка не может одновременно работать на [[контроллер спутниковых тарелок|Satellite Dish Controller]]. Пока обзор открыт, тарелке нужно открытое небо и 100 000 HE за тик.<br><br>Сканы записываются на флешку и триангулируются как сканы обсерватории. Сканы звёзд затем идут на [[FTL-диск|FTL Drive]], а не на жёсткий диск."
+	}
+}
