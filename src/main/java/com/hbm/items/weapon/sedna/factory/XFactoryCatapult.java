@@ -8,6 +8,7 @@ import com.hbm.config.ServerConfig;
 import com.hbm.config.RunningConfig.ConfigWrapper;
 import com.hbm.entity.logic.EntityNukeExplosionMK5;
 import com.hbm.entity.projectile.EntityBulletBaseMK4;
+import com.hbm.explosion.ExplosionNukeGeneric;
 import com.hbm.explosion.vanillant.ExplosionVNT;
 import com.hbm.explosion.vanillant.standard.BlockAllocatorStandard;
 import com.hbm.explosion.vanillant.standard.BlockMutatorBalefire;
@@ -71,7 +72,8 @@ public class XFactoryCatapult {
 		vnt.setPlayerProcessor(new PlayerProcessorStandard());
 		vnt.explode();
 
-		incrementRad(bullet.worldObj, mop.hitVec.xCoord, mop.hitVec.yCoord, mop.hitVec.zCoord, 1F);
+		ExplosionNukeGeneric.scorchVegetation(bullet.worldObj, mop.hitVec.xCoord, mop.hitVec.yCoord, mop.hitVec.zCoord, 42);
+		incrementRad(bullet.worldObj, mop.hitVec.xCoord, mop.hitVec.yCoord, mop.hitVec.zCoord, 0.18F); //centre chunk 9 RAD stays under the 10 RAD chunk destruction threshold
 		spawnMush(bullet, mop);
 	};
 
@@ -87,7 +89,8 @@ public class XFactoryCatapult {
 		vnt.setPlayerProcessor(new PlayerProcessorStandard());
 		vnt.explode();
 
-		incrementRad(bullet.worldObj, mop.hitVec.xCoord, mop.hitVec.yCoord, mop.hitVec.zCoord, 1.5F);
+		ExplosionNukeGeneric.scorchVegetation(bullet.worldObj, mop.hitVec.xCoord, mop.hitVec.yCoord, mop.hitVec.zCoord, 48);
+		incrementRad(bullet.worldObj, mop.hitVec.xCoord, mop.hitVec.yCoord, mop.hitVec.zCoord, 0.18F);
 		spawnMush(bullet, mop);
 	};
 
@@ -111,7 +114,8 @@ public class XFactoryCatapult {
 		vnt.setPlayerProcessor(new PlayerProcessorStandard());
 		vnt.explode();
 
-		incrementRad(bullet.worldObj, mop.hitVec.xCoord, mop.hitVec.yCoord, mop.hitVec.zCoord, 1.5F);
+		ExplosionNukeGeneric.scorchVegetation(bullet.worldObj, mop.hitVec.xCoord, mop.hitVec.yCoord, mop.hitVec.zCoord, 42);
+		incrementRad(bullet.worldObj, mop.hitVec.xCoord, mop.hitVec.yCoord, mop.hitVec.zCoord, 0.18F);
 
 		SatelliteDetector.reportEvent(bullet.worldObj, SatelliteDetector.DURATION_LOW, BurstIntensity.LOW, bullet.posX, bullet.posZ);
 		bullet.worldObj.playSoundEffect(mop.hitVec.xCoord, mop.hitVec.yCoord + 0.5, mop.hitVec.zCoord, NTMSounds.GUN_MINI_NUKE_EXPLOSION, 15.0F, 1.0F);
@@ -149,7 +153,8 @@ public class XFactoryCatapult {
 		vnt.setPlayerProcessor(new PlayerProcessorStandard());
 		vnt.explode();
 
-		incrementRad(bullet.worldObj, mop.hitVec.xCoord, mop.hitVec.yCoord, mop.hitVec.zCoord, 0.25F);
+		ExplosionNukeGeneric.scorchVegetation(bullet.worldObj, mop.hitVec.xCoord, mop.hitVec.yCoord, mop.hitVec.zCoord, 12);
+		incrementRad(bullet.worldObj, mop.hitVec.xCoord, mop.hitVec.yCoord, mop.hitVec.zCoord, 0.02F); //8 shells per volley: 8 * 1 RAD stays under the 10 RAD chunk destruction threshold
 		SatelliteDetector.reportEvent(bullet.worldObj, SatelliteDetector.DURATION_LOW, BurstIntensity.LOW, bullet.posX, bullet.posZ);
 		bullet.worldObj.playSoundEffect(mop.hitVec.xCoord, mop.hitVec.yCoord + 0.5, mop.hitVec.zCoord, NTMSounds.GUN_MINI_NUKE_EXPLOSION, 15.0F, 1.0F);
 		NBTTagCompound data = new NBTTagCompound();

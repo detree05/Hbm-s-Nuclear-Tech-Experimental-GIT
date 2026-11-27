@@ -427,6 +427,88 @@ public class ExplosionNukeGeneric {
 		}
 	}
 
+	public static void scorchVegetation(World world, double x, double y, double z, int radius) {
+		if(world.isRemote) return;
+
+		int x0 = (int) Math.floor(x);
+		int y0 = (int) Math.floor(y);
+		int z0 = (int) Math.floor(z);
+
+		Random rand = world.rand;
+		double tau = Math.PI * 2D;
+
+		double[] wobFreq = new double[] { 2D, 3D, 5D };
+		double[] wobAmp = new double[] { 0.04D, 0.024D, 0.016D };
+		double[] wobPhase = new double[3];
+		for(int i = 0; i < 3; i++) wobPhase[i] = rand.nextDouble() * tau;
+
+		int spikeCount = 12 + rand.nextInt(9);
+		double[] spikeAngle = new double[spikeCount];
+		double[] spikeHalf = new double[spikeCount];
+		double[] spikeLen = new double[spikeCount];
+		for(int i = 0; i < spikeCount; i++) {
+			spikeAngle[i] = rand.nextDouble() * tau;
+			spikeHalf[i] = Math.toRadians(3D + rand.nextDouble() * 5D);
+			spikeLen[i] = 0.15D + rand.nextDouble() * 0.25D;
+		}
+
+		int reach = (int) Math.ceil(radius * 1.5D);
+
+		for(int dx = -reach; dx <= reach; dx++) {
+			int X = x0 + dx;
+			for(int dz = -reach; dz <= reach; dz++) {
+				int Z = z0 + dz;
+				double dist = Math.sqrt(dx * dx + dz * dz);
+				if(dist >= radius * 1.5D) continue;
+
+				double theta = Math.atan2(dz, dx);
+				if(theta < 0) theta += tau;
+
+				double edge = 1D;
+				for(int i = 0; i < 3; i++) edge += wobAmp[i] * Math.sin(wobFreq[i] * theta + wobPhase[i]);
+				for(int i = 0; i < spikeCount; i++) {
+					double delta = Math.abs(theta - spikeAngle[i]);
+					if(delta > Math.PI) delta = tau - delta;
+					if(delta < spikeHalf[i]) edge += spikeLen[i] * (1D - delta / spikeHalf[i]);
+				}
+
+				double t = dist / (radius * edge);
+				if(t >= 1D) continue;
+				if(t >= 0.8D && rand.nextDouble() >= (1D - t) / 0.2D) continue;
+
+				int surface = world.getHeightValue(X, Z);
+				if(Math.abs(surface - y0) > radius) continue;
+
+				boolean inner = t < 0.5D + (rand.nextFloat() - 0.5F) * 0.2F;
+
+				for(int Y = surface; Y > surface - 24 && Y > 0; Y--) {
+					Block b = world.getBlock(X, Y, Z);
+					if(b == Blocks.air) continue;
+
+					if(b.isWood(world, X, Y, Z)) {
+						if(inner) world.setBlock(X, Y, Z, ModBlocks.waste_log, 0, 2);
+						continue;
+					}
+
+					if(b.getMaterial() == Material.leaves) {
+						if(inner) world.setBlock(X, Y, Z, Blocks.air, 0, 2);
+						else if(b != ModBlocks.waste_leaves) world.setBlock(X, Y, Z, ModBlocks.waste_leaves, 0, 2);
+						continue;
+					}
+
+					if(b.getMaterial() == Material.plants || b.getMaterial() == Material.vine) {
+						world.setBlock(X, Y, Z, Blocks.air, 0, 2);
+						continue;
+					}
+
+					if(b == Blocks.grass) world.setBlock(X, Y, Z, ModBlocks.waste_earth, 0, 2);
+					else if(inner && b == Blocks.mycelium) world.setBlock(X, Y, Z, ModBlocks.waste_mycelium, 0, 2);
+					break;
+				}
+			}
+		}
+	}
+
 	public static void emp(World world, int x, int y, int z) {
 		if (!world.isRemote) {
 			

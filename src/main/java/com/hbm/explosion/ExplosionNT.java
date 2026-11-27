@@ -1,6 +1,5 @@
 package com.hbm.explosion;
 
-import java.util.Arrays;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Iterator;
@@ -37,8 +36,6 @@ public class ExplosionNT extends Explosion {
 	private World worldObj;
 	protected int resolution = 16;
 	protected Map affectedEntities = new HashMap();
-
-	@Deprecated public static final List<ExAttrib> nukeAttribs = Arrays.asList(new ExAttrib[] { ExAttrib.FIRE, ExAttrib.NOPARTICLE, ExAttrib.NOSOUND, ExAttrib.NODROP, ExAttrib.NOHURT });
 
 	public ExplosionNT(World world, Entity exploder, double x, double y, double z, float strength) {
 		super(world, exploder, x, y, z, strength);
@@ -288,33 +285,6 @@ public class ExplosionNT extends Explosion {
 				}
 			}
 		}
-
-		if(has(ExAttrib.FIRE) || has(ExAttrib.BALEFIRE) || has(ExAttrib.LAVA)) {
-			iterator = this.affectedBlockPositions.iterator();
-
-			while(iterator.hasNext()) {
-				chunkposition = (ChunkPosition) iterator.next();
-				i = chunkposition.chunkPosX;
-				j = chunkposition.chunkPosY;
-				k = chunkposition.chunkPosZ;
-				block = this.worldObj.getBlock(i, j, k);
-				Block block1 = this.worldObj.getBlock(i, j - 1, k);
-
-				boolean shouldReplace = true;
-
-				if(!has(ExAttrib.ALLMOD) && !has(ExAttrib.DIGAMMA))
-					shouldReplace = this.explosionRNG.nextInt(3) == 0;
-
-				if(block.getMaterial() == Material.air && block1.func_149730_j() && shouldReplace) {
-					if(has(ExAttrib.FIRE))
-						this.worldObj.setBlock(i, j, k, Blocks.fire);
-					else if(has(ExAttrib.BALEFIRE))
-						this.worldObj.setBlock(i, j, k, ModBlocks.balefire);
-					else if(has(ExAttrib.LAVA))
-						this.worldObj.setBlock(i, j, k, Blocks.flowing_lava);
-				}
-			}
-		}
 	}
 
 	public Map func_77277_b() {
@@ -332,11 +302,8 @@ public class ExplosionNT extends Explosion {
 	
 	//this solution is a bit hacky but in the end easier to work with
 	public static enum ExAttrib {
-		FIRE,		//classic vanilla fire explosion
-		BALEFIRE,	//same with but with balefire
 		DIGAMMA,
 		DIGAMMA_CIRCUIT,
-		LAVA,		//again the same thing but lava
 		LAVA_V,		//again the same thing but volcanic lava
 		LAVA_R,		//again the same thing but radioactive lava
 		ERRODE,		//will turn select blocks into gravel or sand
