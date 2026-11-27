@@ -7,7 +7,7 @@
 		"ru_RU": "Космический телескоп «Хаббл»"
 	},
 	"content": {
-		"en_US": "The Hubble Space Telescope is a [[satellite|Satellite]] telescope, used through the [[Hubble Space Telescope Terminal]]. It sees far more than the ground-based observatory: the planets and moons of its star system, the system's star and the star of the other system. Stars and the Kerr system can only be scanned with it; Kerr is so far away that it shows up only as a blurred smudge.<br><br>{{Template:SatOverview}}",
-		"ru_RU": "Космический телескоп «Хаббл» — [[спутник|Satellite]]-телескоп, с которым работают через [[терминал космического телескопа «Хаббл»|Hubble Space Telescope Terminal]]. Он видит намного больше наземной обсерватории: планеты и луны своей звёздной системы, её звезду и звезду другой системы. Звёзды и систему Керр можно отсканировать только им; Керр так далеко, что видна лишь размытым пятном.<br><br>{{Template:SatOverview}}"
+		"en_US": "The Hubble Space Telescope is a [[satellite|Satellite]] telescope, used through the [[Hubble Space Telescope Terminal]]. It sees far more than the ground-based observatory: the planets and moons of its star system, the system's star and the star of the other system. Stars can only be scanned with it.<br><br>{{Template:SatOverview}}",
+		"ru_RU": "Космический телескоп «Хаббл» — [[спутник|Satellite]]-телескоп, с которым работают через [[терминал космического телескопа «Хаббл»|Hubble Space Telescope Terminal]]. Он видит намного больше наземной обсерватории: планеты и луны своей звёздной системы, её звезду и звезду другой системы. Сканировать звёзды можно только им.<br><br>{{Template:SatOverview}}"
 	}
 }
