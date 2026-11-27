@@ -48,7 +48,7 @@ public class DesertAtom003
 	Block Block25 = ModBlocks.red_wire_coated;
 	Block Block26 = ModBlocks.block_uranium;
 	Block Block27 = ModBlocks.pole_top;
-	Block Block28 = ModBlocks.capacitor_copper;
+	Block Block28 = ModBlocks.deco_red_copper;
 	Block Block29 = ModBlocks.machine_electric_furnace_off;
 	
 	public boolean generate_r00(World world, Random rand, int x, int y, int z)

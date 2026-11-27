@@ -11,7 +11,6 @@ import com.hbm.inventory.recipes.*;
 import com.hbm.inventory.recipes.AmmoPressRecipes.AmmoPressRecipe;
 import com.hbm.inventory.recipes.ArcFurnaceRecipes.ArcFurnaceRecipe;
 import com.hbm.inventory.recipes.ArcWelderRecipes.ArcWelderRecipe;
-import com.hbm.inventory.recipes.BreederRecipes.BreederRecipe;
 import com.hbm.inventory.recipes.CrystallizerRecipes.CrystallizerRecipe;
 import com.hbm.inventory.recipes.ElectrolyserFluidRecipes.ElectrolysisRecipe;
 import com.hbm.inventory.recipes.ElectrolyserMetalRecipes.ElectrolysisMetalRecipe;
@@ -48,12 +47,6 @@ public class CompatRecipeRegistry {
 
 	public static void registerPress(StampType stamp, AStack input, ItemStack output) {
 		PressRecipes.recipes.put(new Pair(input, stamp), output);
-	}
-
-	/** Same loose rules as BlastFurnaceRecipes, valid inputs are Items, Blocks, ItemStacks, ComparableStacks, Strings (for oredict) and DictFrames */
-	public static void registerBlastFurnace(Object[] inputs, ItemStack output) {
-		if(inputs.length != 2) return;
-		BlastFurnaceRecipes.addRecipe(inputs[0], inputs[1], output);
 	}
 
 	public static void registerShredder(AStack input, ItemStack output) {
@@ -167,11 +160,6 @@ public class CompatRecipeRegistry {
 	/** Registers a pyro oven recipe based on the standardized fluid to solid fuel values */
 	public static void registerPyroAuto(FluidType input) {
 		PyroOvenRecipes.registerSFAuto(input);
-	}
-
-	/** Breeding reactor does not handle OreDictStacks */
-	public static void registerBreeder(ComparableStack input, ItemStack output, int flux) {
-		BreederRecipes.recipes.put(input, new BreederRecipe(output, flux));
 	}
 
 	public static void registerCyclotron(ComparableStack box, AStack target, ItemStack output, int antimatter) {

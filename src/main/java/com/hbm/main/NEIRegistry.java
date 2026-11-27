@@ -49,7 +49,6 @@ public class NEIRegistry {
 		handlers.add(new FuelPoolHandler());
 		handlers.add(new RBMKRodDisassemblyHandler());
 		handlers.add(new RBMKWasteDecayHandler());
-		handlers.add(new SatelliteHandler());
 		handlers.add(new GrenadeRecipeHandler());
 
 		//universal boyes

@@ -55,7 +55,6 @@ public class NEIConfig implements IConfigureNEI {
 		API.hideItem(ItemBattery.getFullBattery(ModItems.memory));
 
 		API.hideItem(new ItemStack(ModBlocks.machine_electric_furnace_on));
-		API.hideItem(new ItemStack(ModBlocks.machine_difurnace_on));
 		API.hideItem(new ItemStack(ModBlocks.machine_rtg_furnace_on));
 		API.hideItem(new ItemStack(ModBlocks.reinforced_lamp_on));
 		API.hideItem(new ItemStack(ModBlocks.statue_elb_f));

@@ -75,15 +75,6 @@ public class XSatelliteRegistry {
 		registerSatellite(SatelliteDataRelay.class,			new ComparableStack(ModItems.satellite, 1, EnumSatType.DATA_RELAY));
 		registerSatellite(SatelliteKerboNetRelay.class,		new ComparableStack(ModItems.satellite, 1, EnumSatType.KERBONET_RELAY));
 		registerSatellite(SatelliteHubble.class,				new ComparableStack(ModItems.satellite, 1, EnumSatType.HUBBLE));
-		
-		// and all the legacy crap
-		registerSatellite(SatelliteMapper.class, ModItems.sat_mapper);
-		registerSatellite(SatelliteScanner.class, ModItems.sat_scanner);
-		registerSatellite(SatelliteRadar.class, ModItems.sat_radar);
-		registerSatellite(SatelliteDeathRay.class, ModItems.sat_laser);
-		registerSatellite(SatelliteResonator.class, ModItems.sat_resonator);
-		registerSatellite(SatelliteMiner.class, ModItems.sat_miner);
-		registerSatellite(SatelliteLunarMiner.class, ModItems.sat_lunar_miner);
 	}
 
 	/**

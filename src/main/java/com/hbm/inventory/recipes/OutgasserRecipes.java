@@ -62,6 +62,8 @@ public class OutgasserRecipes extends SerializableRecipe {
 		recipes.put(new ComparableStack(DictFrame.fromOne(ModItems.oil_tar, EnumTarType.COAL)),	new OutgasserRecipe(null, new FluidStack(Fluids.COALOIL, 100)));
 		recipes.put(new ComparableStack(DictFrame.fromOne(ModItems.oil_tar, EnumTarType.WAX)),	new OutgasserRecipe(null, new FluidStack(Fluids.RADIOSOLVENT, 100)));
 		
+		recipes.put(new ComparableStack(ModItems.meteorite_sword_etched),	new OutgasserRecipe(new ItemStack(ModItems.meteorite_sword_bred), null));
+		
 	}
 	
 	public static OutgasserRecipe getOutput(ItemStack input) {

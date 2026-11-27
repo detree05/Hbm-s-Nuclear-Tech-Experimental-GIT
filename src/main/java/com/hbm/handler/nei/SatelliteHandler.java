@@ -49,8 +49,6 @@ public class SatelliteHandler extends TemplateRecipeHandler implements ICompatNH
 		return new ComparableStack[] {
 				new ComparableStack(ModItems.satellite, 1, EnumSatType.MINER_ASTRO),
 				new ComparableStack(ModItems.satellite, 1, EnumSatType.MINER_LUNAR),
-				new ComparableStack(ModItems.sat_miner),
-				new ComparableStack(ModItems.sat_lunar_miner),
 		};
 	}
 

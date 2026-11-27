@@ -79,43 +79,6 @@ public class ItemRenderLibrary {
 				bindTexture(ResourceManager.epress_head_tex); ResourceManager.epress_head.renderAll();
 			}});
 
-		renderers.put(Item.getItemFromBlock(ModBlocks.machine_reactor_breeding), new ItemRenderBase() {
-			public void renderInventory() {
-				GL11.glTranslated(0, -4.5, 0);
-				GL11.glScaled(4.5, 4.5, 4.5);
-			}
-			public void renderCommon() {
-				GL11.glShadeModel(GL11.GL_SMOOTH);
-				GL11.glDisable(GL11.GL_CULL_FACE);
-				bindTexture(ResourceManager.breeder_tex); ResourceManager.breeder.renderAll();
-				GL11.glEnable(GL11.GL_CULL_FACE);
-				GL11.glShadeModel(GL11.GL_FLAT);
-			}});
-
-		renderers.put(Item.getItemFromBlock(ModBlocks.machine_large_turbine), new ItemRenderBase() {
-			public void renderInventory() {
-				GL11.glTranslated(0, -1, 0);
-				GL11.glScaled(2.5, 2.5, 2.5);
-			}
-			public void renderCommon() {
-				GL11.glRotated(90, 0, 1, 0);
-				GL11.glShadeModel(GL11.GL_SMOOTH);
-				GL11.glDisable(GL11.GL_CULL_FACE);
-				bindTexture(ResourceManager.turbine_tex); ResourceManager.turbine.renderPart("Body");
-				bindTexture(ResourceManager.universal_bright); ResourceManager.turbine.renderPart("Blades");
-				GL11.glEnable(GL11.GL_CULL_FACE);
-				GL11.glShadeModel(GL11.GL_FLAT);
-			}});
-
-		renderers.put(Item.getItemFromBlock(ModBlocks.reactor_research), new ItemRenderBase() {
-			public void renderInventory() {
-				GL11.glTranslated(0, -4, 0);
-				GL11.glScaled(4, 4, 4);
-			}
-			public void renderCommon() {
-		        bindTexture(ResourceManager.reactor_small_base_tex); ResourceManager.reactor_small_base.renderAll();
-		        bindTexture(ResourceManager.reactor_small_rods_tex); ResourceManager.reactor_small_rods.renderAll();
-			}});
 
 		renderers.put(Item.getItemFromBlock(ModBlocks.machine_industrial_generator), new ItemRenderBase() {
 			public void renderInventory() {
@@ -758,16 +721,6 @@ public class ItemRenderLibrary {
 				GL11.glShadeModel(GL11.GL_FLAT);
 			}});
 
-		renderers.put(Item.getItemFromBlock(ModBlocks.machine_bat9000), new ItemRenderBase() {
-			public void renderInventory() {
-				GL11.glTranslated(0, -3, 0);
-				GL11.glScaled(2, 2, 2);
-			}
-			public void renderCommon() {
-				GL11.glShadeModel(GL11.GL_SMOOTH);
-				bindTexture(ResourceManager.bat9000_tex); ResourceManager.bat9000.renderAll();
-				GL11.glShadeModel(GL11.GL_FLAT);
-			}});
 
 		renderers.put(Item.getItemFromBlock(ModBlocks.machine_orbus), new ItemRenderBase() {
 			public void renderInventory() {

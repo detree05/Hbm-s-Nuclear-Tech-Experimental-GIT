@@ -456,7 +456,7 @@ public class MainRegistry {
 		achRadium = new Achievement("achievement.radium", "radium", 13, -4, ModItems.coffee_radium, achCentrifuge).initIndependentStat().setSpecial().registerStat();
 		achTechnetium = new Achievement("achievement.technetium", "technetium", 15, -2, ModItems.ingot_tcalloy, achCentrifuge).initIndependentStat().registerStat();
 		achZIRNOXBoom = new Achievement("achievement.ZIRNOXBoom", "ZIRNOXBoom", 14, -1, ModItems.debris_element, achCentrifuge).initIndependentStat().setSpecial().registerStat();
-		achChicagoPile = new Achievement("achievement.chicagoPile", "chicagoPile", 13, 0, ModItems.pile_rod_plutonium, achCentrifuge).initIndependentStat().registerStat();
+		achChicagoPile = new Achievement("achievement.chicagoPile", "chicagoPile", 13, 0, ModItems.pile_rod, achCentrifuge).initIndependentStat().registerStat();
 		achSILEX = new Achievement("achievement.SILEX", "SILEX", 12, 7, new ItemStack(ModBlocks.machine_silex), achAcidizer).initIndependentStat().registerStat();
 		achWatz = new Achievement("achievement.watz", "watz", 14, 3, ModItems.watz_pellet, achSchrab).initIndependentStat().registerStat();
 		achWatzBoom = new Achievement("achievement.watzBoom", "watzBoom", 14, 5, ModItems.bucket_mud, achWatz).initIndependentStat().setSpecial().registerStat();
@@ -536,7 +536,6 @@ public class MainRegistry {
 		// MUST be initialized AFTER achievements!!
 		BobmazonOfferFactory.init();
 
-		IMCHandler.registerHandler("blastfurnace", new IMCBlastFurnace());
 		IMCHandler.registerHandler("crystallizer", new IMCCrystallizer());
 		IMCHandler.registerHandler("centrifuge", new IMCCentrifuge());
 
@@ -1540,12 +1539,6 @@ public class MainRegistry {
 		ignoreMappings.add("hbm:tile.fusion_motor");
 		ignoreMappings.add("hbm:tile.machine_spp_bottom");
 		ignoreMappings.add("hbm:tile.machine_spp_top");
-		ignoreMappings.add("hbm:tile.sat_mapper");
-		ignoreMappings.add("hbm:tile.sat_radar");
-		ignoreMappings.add("hbm:tile.sat_scanner");
-		ignoreMappings.add("hbm:tile.sat_laser");
-		ignoreMappings.add("hbm:tile.sat_foeq");
-		ignoreMappings.add("hbm:tile.sat_resonator");
 		ignoreMappings.add("hbm:item.sliding_blast_door_skin");
 		ignoreMappings.add("hbm:tile.dummy_block_vault");
 		ignoreMappings.add("hbm:item.toothpicks");
@@ -1587,10 +1580,6 @@ public class MainRegistry {
 		ignoreMappings.add("hbm:item.euphemium_capacitor");
 		ignoreMappings.add("hbm:item.toolbox_legacy");
 		ignoreMappings.add("hbm:item.crucible_template");
-		ignoreMappings.add("hbm:tile.absorber");
-		ignoreMappings.add("hbm:tile.absorber_red");
-		ignoreMappings.add("hbm:tile.absorber_green");
-		ignoreMappings.add("hbm:tile.absorber_pink");
 		ignoreMappings.add("hbm:item.grenade_generic");
 		ignoreMappings.add("hbm:item.grenade_strong");
 		ignoreMappings.add("hbm:item.grenade_frag");

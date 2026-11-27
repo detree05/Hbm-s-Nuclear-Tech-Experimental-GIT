@@ -5,7 +5,6 @@ import java.util.List;
 
 import api.hbm.tile.IHeatSource;
 import com.hbm.blocks.ModBlocks;
-import com.hbm.blocks.machine.ReactorResearch;
 import com.hbm.config.CustomMachineConfigJSON;
 import com.hbm.config.CustomMachineConfigJSON.MachineConfiguration;
 import com.hbm.config.CustomMachineConfigJSON.MachineConfiguration.ComponentDefinition;
@@ -136,22 +135,6 @@ public class TileEntityCustomMachine extends TileEntityMachinePolluting implemen
 			if (this.worldObj.getTotalWorldTime() % 20 == 0) {
 				for (byte d = 2; d < 6; d++) {
 					ForgeDirection dir = ForgeDirection.getOrientation(d);
-					for (DirPos pos : this.fluxPos) {
-						Block b = worldObj.getBlock(pos.getX() + dir.offsetX, pos.getY(), pos.getZ() + dir.offsetZ);
-						if (b == ModBlocks.reactor_research) {
-							int[] source = ((ReactorResearch) ModBlocks.reactor_research).findCore(worldObj, pos.getX() + dir.offsetX, pos.getY(), pos.getZ() + dir.offsetZ);
-							if (source != null) {
-
-								TileEntity tile = worldObj.getTileEntity(source[0], source[1], source[2]);
-
-								if (tile instanceof TileEntityReactorResearch) {
-
-									TileEntityReactorResearch reactor = (TileEntityReactorResearch) tile;
-									this.flux = reactor.totalFlux;
-								}
-							}
-						}
-					}
 					if(config.maxHeat>0){
 						for (DirPos pos : this.heatPos){
 							this.tryPullHeat(pos.getX() + dir.offsetX, pos.getY()-1, pos.getZ() + dir.offsetZ);

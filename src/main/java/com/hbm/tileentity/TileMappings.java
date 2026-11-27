@@ -71,7 +71,6 @@ public class TileMappings {
 	public static List<Class<? extends IConfigurableMachine>> configurables = new ArrayList<Class<? extends IConfigurableMachine>>();
 
 	public static void writeMappings() {
-		put(TileEntityDiFurnace.class, "tilentity_diFurnace");
 		put(TileEntityMachineBlastFurnace.class, "tilentity_blast_furnace");
 		put(TileEntityTestStorage.class, "tilentity_test_storage");
 		put(TileEntityObjTester.class, "tilentity_objtester");
@@ -79,14 +78,12 @@ public class TileMappings {
 		put(TileEntityNukeMan.class, "tileentity_nukeman");
 		put(TileEntityMachineUF6Tank.class, "tileentity_uf6_tank");
 		put(TileEntityMachinePuF6Tank.class, "tileentity_puf6_tank");
-		put(TileEntityMachineReactorBreeding.class, "tileentity_reactor");
 		put(TileEntityRtgFurnace.class, "tileentity_rtgfurnace");
 		put(TileEntityMachineElectricFurnace.class, "tileentity_electric_furnace");
 		put(TileEntityDecoTapeRecorder.class, "tileentity_taperecorder");
 		put(TileEntityDecoSteelPoles.class, "tileentity_steelpoles");
 		put(TileEntityDecoPoleTop.class, "tileentity_poletop");
 		put(TileEntityDecoPoleSatelliteReceiver.class, "tileentity_satellitereceicer");
-		put(TileEntityMachineBattery.class, "tileentity_battery");
 		put(TileEntityBatterySocket.class, "tileentity_battery_socket");
 		put(TileEntityBatteryREDD.class, "tileentity_battery_redd");
 		put(TileEntityMachineWoodBurner.class, "tileentity_wood_burner");
@@ -140,7 +137,6 @@ public class TileMappings {
 		put(TileEntityMachineSatLink.class, "tileentity_satlink");
 		put(TileEntityMachineTapeDrive.class, "tileentity_tape_drive");
 		put(TileEntityMachineTrackingRadar.class, "tileentity_trackking_radar");
-		put(TileEntityReactorResearch.class, "tileentity_small_reactor");
 		put(TileEntityVaultDoorMigration.class, "tileentity_vault_door");
 		put(TileEntityRadiobox.class, "tileentity_radio_broadcaster");
 		put(TileEntityRadioRec.class, "tileentity_radio_receiver");
@@ -216,7 +212,6 @@ public class TileMappings {
 		put(TileEntityDishController.class, "tileentity_dish_controller");
 		put(TileEntityHubbleTerminal.class, "tileentity_hubble_terminal");
 		put(TileEntityStorageDrum.class, "tileentity_waste_storage_drum");
-		put(TileEntityMachineBAT9000.class, "tileentity_bat9000");
 		put(TileEntityMachineBigAssTank.class, "tileentity_bigasstank");
 		put(TileEntityMachineOrbus.class, "tileentity_orbus");
 		put(TileEntityGlpyhidSpawner.class, "tileentity_glyphid_spawner");
@@ -335,7 +330,6 @@ public class TileMappings {
 
 		put(TileEntityMachineAutocrafter.class, "tileentity_autocrafter");
 		put(TileEntityMachineFunnel.class, "tileentity_funnel");
-		put(TileEntityDiFurnaceRTG.class, "tileentity_rtg_difurnace");
 		put(TileEntityMachineRadiolysis.class, "tileentity_radiolysis");
 		put(TileEntityMachineAutosaw.class, "tileentity_autosaw");
 		put(TileEntityMachineThresher.class, "tileentity_thresher");
@@ -358,7 +352,6 @@ public class TileMappings {
 		put(TileEntityMachineArcFurnaceLarge.class, "tileentity_arc_furnace_large");
 
 		put(TileEntitySteamEngine.class, "tileentity_steam_engine");
-		put(TileEntityMachineLargeTurbine.class, "tileentity_industrial_turbine");
 		put(TileEntityMachineIndustrialTurbine.class, "tileentity_ind_turbine");
 		put(TileEntityChungus.class, "tileentity_chungus");
 
@@ -397,11 +390,6 @@ public class TileMappings {
 	}
 
 	private static void putPile() {
-		put(TileEntityPileFuel.class, "tileentity_pile_fuel");
-		put(TileEntityPileSource.class, "tileentity_pile_source");
-		put(TileEntityPileBreedingFuel.class, "tileentity_pile_breedingfuel");
-		put(TileEntityPileNeutronDetector.class, "tileentity_pile_neutrondetector");
-		
 		put(TileEntityPileCore.class, "tileentity_pile_core");
 		put(TileEntityPileBaseMK2.class, "tileentity_pile_block");
 		put(TileEntityPileLoader.class, "tileentity_pile_loader");

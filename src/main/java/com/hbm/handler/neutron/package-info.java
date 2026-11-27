@@ -6,7 +6,7 @@ This very well could be my last contribution here, so let's make it quick (I am 
 
 Neutron Nodespace:
 	The neutron nodespace is a system inspired by the power net nodespace that allows for caching and
-	calculation of neutron streams from node to node. This is used in both the RBMK and the Chicago Pile,
+	calculation of neutron streams from node to node. This is used in the RBMK,
 	and is planned to be used in future reactors if needed.
 
 How actually does the Neutron Nodespace work?
@@ -37,14 +37,14 @@ How actually does the Neutron Nodespace work?
 			1. Iterator<BlockPos> getBlocks(int range): This function returns an iterator over all the blocks in a stream's
 			path, determined by a given range and the stream's vector.
 			2. void runStreamInteraction(World worldObj): This abstract function must be defined in any implementation of the
-			neutron stream algorithm. This can be seen in the `RBMKNeutronHandler` and the `PileNeutronHandler`. This function
+			neutron stream algorithm. This can be seen in the `RBMKNeutronHandler`. This function
 			will be run *once* for each and every stream, then they will be removed from the list.
 		*Each neutron stream only lasts for a single tick in an optimal system.*
 
 Using the Neutron Nodespace:
 	Using the neutron nodespace in a new system is not extremely complex, but also requires a few interlocking steps.
-	New systems should contain a main handler class, normally in the format of nameOfSystemNeutronHandler (see PileNeutronHandler
-	and RBMKNeutronHandler). This is required to contain at least two things:
+	New systems should contain a main handler class, normally in the format of nameOfSystemNeutronHandler (see
+	RBMKNeutronHandler). This is required to contain at least two things:
 	1. Extension of the abstract NeutronStream class.
 		This is required for the system to operate, as it contains the main code for actually handling the interactions for the stream.
 	2. Extension of the abstract NeutronNode class.
@@ -66,11 +66,10 @@ systems.
 Stream Creation:
 	2D Generic stream creation: spreadFlux() in tileentity.machine.rbmk.TileEntityRBMKRod
 	2D Non-cardinal direction stream creation: spreadFlux() in tileentity.machine.rbmk.TileEntityRBMKRodReaSim
-	3D non-cardinal direction stream creation: castRay() in tileentity.machine.pile.TileEntityPileBase
 
 Node Management:
-	Node invalidation: invalidate() in tileentity.machine.rbmk.TileEntityRBMKBase and tileentity.machine.pile.TileEntityPileBase
+	Node invalidation: invalidate() in tileentity.machine.rbmk.TileEntityRBMKBase
 
-See handler.neutron.PileNeutronHandler and handler.neutron.RBMKNeutronHandler for example system handlers.
+See handler.neutron.RBMKNeutronHandler for example system handlers.
 See handler.neutron.NeutronHandler for the overarching class.
 */

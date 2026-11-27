@@ -52,7 +52,6 @@ public abstract class SerializableRecipe {
 
 	public static void registerAllHandlers() {
 		recipeHandlers.add(new PressRecipes());
-		recipeHandlers.add(new BlastFurnaceRecipes());
 		recipeHandlers.add(new ShredderRecipes());
 		recipeHandlers.add(new SolderingRecipes());
 		recipeHandlers.add(new CombinationRecipes());
@@ -68,7 +67,6 @@ public abstract class SerializableRecipe {
 		recipeHandlers.add(new SolidificationRecipes());
 		recipeHandlers.add(new CokerRecipes());
 		recipeHandlers.add(new PyroOvenRecipes());
-		recipeHandlers.add(new BreederRecipes());
 		recipeHandlers.add(new CyclotronRecipes());
 		recipeHandlers.add(new FuelPoolRecipes());
 		recipeHandlers.add(new MixerRecipes());

@@ -194,7 +194,7 @@ public class TileEntityRtgFurnace extends TileEntity implements ISidedInventory,
 		return j != 0 || i != 1 || itemStack.getItem() == Items.bucket;
 	}
 	
-	public int getDiFurnaceProgressScaled(int i) {
+	public int getProgressScaled(int i) {
 		return (dualCookTime * i) / processingSpeed;
 	}
 	

@@ -340,11 +340,6 @@ public class HazardRegistry {
 		HazardSystem.register(new ItemStack(ModItems.pile_rod, 1, EnumPileRod.THORIUM.ordinal()), makeData(RADIATION, th232 * billet * 3));
 		HazardSystem.register(new ItemStack(ModItems.pile_rod, 1, EnumPileRod.THORIUM_FUEL.ordinal()), makeData(RADIATION, thf * billet * 3));
 
-		HazardSystem.register(pile_rod_uranium, makeData(RADIATION, u * billet * 3));
-		HazardSystem.register(pile_rod_pu239, makeData(RADIATION, !GeneralConfig.enable528 ? purg * billet + pu239 * billet + u * billet : purg * billet + pu239 * billet + wst * billet));
-		HazardSystem.register(pile_rod_plutonium, makeData(RADIATION, !GeneralConfig.enable528 ? purg * billet * 2 + u * billet : purg * billet * 2 + wst * billet));
-		HazardSystem.register(pile_rod_source, makeData(RADIATION, rabe * billet * 3));
-
 		registerBreedingRodRadiation(BreedingRodType.TRITIUM, 0.001F);
 		registerBreedingRodRadiation(BreedingRodType.CO60, co60);
 		registerBreedingRodRadiation(BreedingRodType.RA226, ra226);

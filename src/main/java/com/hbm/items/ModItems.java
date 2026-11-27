@@ -954,14 +954,6 @@ public class ModItems {
 	public static Item waste_schrabidium;
 	public static Item waste_zfb_mox;
 
-	@Deprecated public static Item pile_rod_uranium;
-	@Deprecated public static Item pile_rod_pu239;
-	@Deprecated public static Item pile_rod_plutonium;
-	@Deprecated public static Item pile_rod_source;
-	@Deprecated public static Item pile_rod_boron;
-	@Deprecated public static Item pile_rod_lithium;
-	@Deprecated public static Item pile_rod_detector;
-
 	public static Item pile_rod;
 
 	public static Item pwr_fuel;
@@ -1102,7 +1094,6 @@ public class ModItems {
 	public static Item designator_manual;
 	public static Item designator_arty_range;
 	public static Item linker;
-	public static Item reactor_sensor;
 	public static Item oil_detector;
 	public static Item dosimeter;
 	public static Item geiger_counter;
@@ -1319,15 +1310,6 @@ public class ModItems {
 	public static Item sat_coord;
 	public static Item sat_designator;
 	public static Item sat_relay;
-	
-	@Deprecated public static Item sat_mapper;
-	@Deprecated public static Item sat_scanner;
-	@Deprecated public static Item sat_radar;
-	@Deprecated public static Item sat_laser;
-	@Deprecated public static Item sat_foeq;
-	@Deprecated public static Item sat_resonator;
-	@Deprecated public static Item sat_miner;
-	@Deprecated public static Item sat_lunar_miner;
 
 	public static ItemEnumMulti ammo_misc;
 	public static ItemEnumMulti ammo_shell;
@@ -1631,10 +1613,6 @@ public class ModItems {
 	public static Item steel_plate;
 	public static Item steel_legs;
 	public static Item steel_boots;
-	@Deprecated public static Item alloy_helmet;
-	@Deprecated public static Item alloy_plate;
-	@Deprecated public static Item alloy_legs;
-	@Deprecated public static Item alloy_boots;
 	public static Item cmb_helmet;
 	public static Item cmb_plate;
 	public static Item cmb_legs;
@@ -1744,11 +1722,6 @@ public class ModItems {
 	public static Item steel_axe;
 	public static Item steel_shovel;
 	public static Item steel_hoe;
-	@Deprecated public static Item alloy_sword;
-	@Deprecated public static Item alloy_pickaxe;
-	@Deprecated public static Item alloy_axe;
-	@Deprecated public static Item alloy_shovel;
-	@Deprecated public static Item alloy_hoe;
 	public static Item cmb_sword;
 	public static Item cmb_pickaxe;
 	public static Item cmb_axe;
@@ -2976,14 +2949,6 @@ public class ModItems {
 		waste_schrabidium = new ItemDepletedFuel().setUnlocalizedName("waste_schrabidium").setCreativeTab(MainRegistry.partsTab).setTextureName(RefStrings.MODID + ":waste_schrabidium");
 		waste_zfb_mox = new ItemDepletedFuel().setUnlocalizedName("waste_zfb_mox").setCreativeTab(MainRegistry.partsTab).setTextureName(RefStrings.MODID + ":waste_zfb_mox");
 
-		pile_rod_uranium = new ItemPileRod().setUnlocalizedName("pile_rod_uranium").setCreativeTab(null).setTextureName(RefStrings.MODID + ":pile_rod_uranium");
-		pile_rod_pu239 = new ItemPileRod().setUnlocalizedName("pile_rod_pu239").setCreativeTab(null).setTextureName(RefStrings.MODID + ":pile_rod_pu239");
-		pile_rod_plutonium = new ItemPileRod().setUnlocalizedName("pile_rod_plutonium").setCreativeTab(null).setTextureName(RefStrings.MODID + ":pile_rod_plutonium");
-		pile_rod_source = new ItemPileRod().setUnlocalizedName("pile_rod_source").setCreativeTab(null).setTextureName(RefStrings.MODID + ":pile_rod_source");
-		pile_rod_boron = new ItemPileRod().setUnlocalizedName("pile_rod_boron").setCreativeTab(null).setTextureName(RefStrings.MODID + ":pile_rod_boron");
-		pile_rod_lithium = new ItemPileRod().setUnlocalizedName("pile_rod_lithium").setCreativeTab(null).setTextureName(RefStrings.MODID + ":pile_rod_lithium");
-		pile_rod_detector = new ItemPileRod().setUnlocalizedName("pile_rod_detector").setCreativeTab(null).setTextureName(RefStrings.MODID + ":pile_rod_detector");
-		
 		pile_rod = new ItemPileRodMK2().setUnlocalizedName("pile_rod").setCreativeTab(MainRegistry.controlTab).setTextureName(RefStrings.MODID + ":pile_rod");
 
 		pwr_fuel = new ItemPWRFuel().setUnlocalizedName("pwr_fuel").setCreativeTab(MainRegistry.controlTab).setTextureName(RefStrings.MODID + ":pwr_fuel");
@@ -3397,14 +3362,6 @@ public class ModItems {
 		missile_custom = new ItemCustomMissile().setUnlocalizedName("missile_custom").setMaxStackSize(1).setCreativeTab(null).setTextureName(RefStrings.MODID + ":missile_custom");
 		satellite = new ItemSatellite().setUnlocalizedName("satellite").setMaxStackSize(1).setCreativeTab(MainRegistry.missileTab).setTextureName(RefStrings.MODID + ":satellite");
 		orbital_assembly = new ItemOrbitalAssembly().setUnlocalizedName("orbital_assembly").setMaxStackSize(1).setCreativeTab(MainRegistry.partsTab).setTextureName(RefStrings.MODID + ":orbital_assembly");
-		sat_mapper = new ItemSatChip().setUnlocalizedName("sat_mapper").setMaxStackSize(1).setCreativeTab(null).setTextureName(RefStrings.MODID + ":sat_mapper");
-		sat_scanner = new ItemSatChip().setUnlocalizedName("sat_scanner").setMaxStackSize(1).setCreativeTab(null).setTextureName(RefStrings.MODID + ":sat_scanner");
-		sat_radar = new ItemSatChip().setUnlocalizedName("sat_radar").setMaxStackSize(1).setCreativeTab(null).setTextureName(RefStrings.MODID + ":sat_radar");
-		sat_laser = new ItemSatChip().setUnlocalizedName("sat_laser").setMaxStackSize(1).setCreativeTab(null).setTextureName(RefStrings.MODID + ":sat_laser");
-		sat_foeq = new ItemSatChip().setUnlocalizedName("sat_foeq").setMaxStackSize(1).setCreativeTab(null).setTextureName(RefStrings.MODID + ":sat_foeq");
-		sat_resonator = new ItemSatChip().setUnlocalizedName("sat_resonator").setMaxStackSize(1).setCreativeTab(null).setTextureName(RefStrings.MODID + ":sat_resonator");
-		sat_miner = new ItemSatChip().setUnlocalizedName("sat_miner").setMaxStackSize(1).setCreativeTab(null).setTextureName(RefStrings.MODID + ":sat_miner");
-		sat_lunar_miner = new ItemSatChip().setUnlocalizedName("sat_lunar_miner").setMaxStackSize(1).setCreativeTab(null).setTextureName(RefStrings.MODID + ":sat_lunar_miner");
 		sat_gerald = new ItemSatChip().setUnlocalizedName("sat_gerald").setMaxStackSize(1).setCreativeTab(MainRegistry.missileTab).setTextureName(RefStrings.MODID + ":sat_gerald");
 		sat_chip = new ItemSatChip().setUnlocalizedName("sat_chip").setMaxStackSize(1).setCreativeTab(MainRegistry.missileTab).setTextureName(RefStrings.MODID + ":sat_chip");
 		sat_coord = new ItemSatInterface().setUnlocalizedName("sat_coord").setMaxStackSize(1).setCreativeTab(MainRegistry.missileTab).setTextureName(RefStrings.MODID + ":sat_coord");
@@ -3795,7 +3752,6 @@ public class ModItems {
 		spawn_ufo = new ItemChopper().setUnlocalizedName("spawn_ufo").setMaxStackSize(1).setCreativeTab(MainRegistry.consumableTab).setTextureName(RefStrings.MODID + ":spawn_ufo");
 		spawn_duck = new ItemChopper().setUnlocalizedName("spawn_duck").setMaxStackSize(16).setCreativeTab(MainRegistry.consumableTab).setTextureName(RefStrings.MODID + ":spawn_duck");
 		linker = new ItemTeleLink().setUnlocalizedName("linker").setMaxStackSize(1).setCreativeTab(MainRegistry.consumableTab).setTextureName(RefStrings.MODID + ":linker");
-		reactor_sensor = new ItemReactorSensor().setUnlocalizedName("reactor_sensor").setMaxStackSize(1).setCreativeTab(MainRegistry.consumableTab).setTextureName(RefStrings.MODID + ":reactor_sensor");
 		oil_detector = new ItemOilDetector().setUnlocalizedName("oil_detector").setMaxStackSize(1).setCreativeTab(MainRegistry.consumableTab).setTextureName(RefStrings.MODID + ":oil_detector");
 		turret_chip = new ItemTurretChip().setUnlocalizedName("turret_chip").setMaxStackSize(1).setCreativeTab(MainRegistry.weaponTab).setTextureName(RefStrings.MODID + ":turret_chip");
 		dosimeter = new ItemDosimeter().setUnlocalizedName("dosimeter").setMaxStackSize(1).setCreativeTab(MainRegistry.consumableTab).setTextureName(RefStrings.MODID + ":dosimeter");
@@ -3940,21 +3896,6 @@ public class ModItems {
 		steel_shovel = new ItemToolAbility(3F, 0, MainRegistry.tMatSteel, EnumToolType.SHOVEL)
 				.addAbility(IToolAreaAbility.RECURSION, 0).setUnlocalizedName("steel_shovel").setTextureName(RefStrings.MODID + ":steel_shovel");
 		steel_hoe = new ModHoe(MainRegistry.tMatSteel).setUnlocalizedName("steel_hoe").setTextureName(RefStrings.MODID + ":steel_hoe");
-
-		alloy_sword = new ItemSwordAbility(8F, 0, MainRegistry.tMatAlloy)
-				.addAbility(IWeaponAbility.STUN, 0).setUnlocalizedName("alloy_sword").setTextureName(RefStrings.MODID + ":alloy_sword");
-
-		alloy_pickaxe = new ItemToolAbility(5F, 0, MainRegistry.tMatAlloy, EnumToolType.PICKAXE)
-				.addAbility(IToolAreaAbility.RECURSION, 0).setUnlocalizedName("alloy_pickaxe").setTextureName(RefStrings.MODID + ":alloy_pickaxe");
-
-		alloy_axe = new ItemToolAbility(7F, 0, MainRegistry.tMatAlloy, EnumToolType.AXE)
-				.addAbility(IToolAreaAbility.RECURSION, 0)
-				.addAbility(IWeaponAbility.BEHEADER, 0).setUnlocalizedName("alloy_axe").setTextureName(RefStrings.MODID + ":alloy_axe");
-
-		alloy_shovel = new ItemToolAbility(4F, 0, MainRegistry.tMatAlloy, EnumToolType.SHOVEL)
-				.addAbility(IToolAreaAbility.RECURSION, 0).setUnlocalizedName("alloy_shovel").setTextureName(RefStrings.MODID + ":alloy_shovel");
-
-		alloy_hoe = new ModHoe(MainRegistry.tMatAlloy).setUnlocalizedName("alloy_hoe").setTextureName(RefStrings.MODID + ":alloy_hoe");
 
 		cmb_sword = new ItemSwordAbility(35F, 0, MainRegistry.tMatCMB)
 				.addAbility(IWeaponAbility.STUN, 0)
@@ -5317,14 +5258,6 @@ public class ModItems {
 		GameRegistry.registerItem(waste_zfb_mox, waste_zfb_mox.getUnlocalizedName());
 
 		//Pile parts
-		GameRegistry.registerItem(pile_rod_uranium, pile_rod_uranium.getUnlocalizedName());
-		GameRegistry.registerItem(pile_rod_pu239, pile_rod_pu239.getUnlocalizedName());
-		GameRegistry.registerItem(pile_rod_plutonium, pile_rod_plutonium.getUnlocalizedName());
-		GameRegistry.registerItem(pile_rod_source, pile_rod_source.getUnlocalizedName());
-		GameRegistry.registerItem(pile_rod_boron, pile_rod_boron.getUnlocalizedName());
-		GameRegistry.registerItem(pile_rod_lithium, pile_rod_lithium.getUnlocalizedName());
-		GameRegistry.registerItem(pile_rod_detector, pile_rod_detector.getUnlocalizedName());
-		
 		GameRegistry.registerItem(pile_rod, pile_rod.getUnlocalizedName());
 
 		//PWR Parts
@@ -5452,7 +5385,6 @@ public class ModItems {
 		GameRegistry.registerItem(designator_arty_range, designator_arty_range.getUnlocalizedName());
 		GameRegistry.registerItem(turret_chip, turret_chip.getUnlocalizedName());
 		GameRegistry.registerItem(linker, linker.getUnlocalizedName());
-		GameRegistry.registerItem(reactor_sensor, reactor_sensor.getUnlocalizedName());
 		GameRegistry.registerItem(oil_detector, oil_detector.getUnlocalizedName());
 		GameRegistry.registerItem(ore_density_scanner, ore_density_scanner.getUnlocalizedName());
 		GameRegistry.registerItem(atmosphere_scanner, atmosphere_scanner.getUnlocalizedName());
@@ -5663,14 +5595,6 @@ public class ModItems {
 
 		//Satellites
 		GameRegistry.registerItem(satellite, satellite.getUnlocalizedName());
-		GameRegistry.registerItem(sat_mapper, sat_mapper.getUnlocalizedName());
-		GameRegistry.registerItem(sat_scanner, sat_scanner.getUnlocalizedName());
-		GameRegistry.registerItem(sat_radar, sat_radar.getUnlocalizedName());
-		GameRegistry.registerItem(sat_laser, sat_laser.getUnlocalizedName());
-		GameRegistry.registerItem(sat_foeq, sat_foeq.getUnlocalizedName());
-		GameRegistry.registerItem(sat_resonator, sat_resonator.getUnlocalizedName());
-		GameRegistry.registerItem(sat_miner, sat_miner.getUnlocalizedName());
-		GameRegistry.registerItem(sat_lunar_miner, sat_lunar_miner.getUnlocalizedName());
 		GameRegistry.registerItem(sat_gerald, sat_gerald.getUnlocalizedName());
 		GameRegistry.registerItem(sat_chip, sat_chip.getUnlocalizedName());
 		GameRegistry.registerItem(sat_coord, sat_coord.getUnlocalizedName());
@@ -5839,11 +5763,6 @@ public class ModItems {
 		GameRegistry.registerItem(starmetal_axe, starmetal_axe.getUnlocalizedName());
 		GameRegistry.registerItem(starmetal_shovel, starmetal_shovel.getUnlocalizedName());
 		GameRegistry.registerItem(starmetal_hoe, starmetal_hoe.getUnlocalizedName());
-		GameRegistry.registerItem(alloy_sword, alloy_sword.getUnlocalizedName());
-		GameRegistry.registerItem(alloy_pickaxe, alloy_pickaxe.getUnlocalizedName());
-		GameRegistry.registerItem(alloy_axe, alloy_axe.getUnlocalizedName());
-		GameRegistry.registerItem(alloy_shovel, alloy_shovel.getUnlocalizedName());
-		GameRegistry.registerItem(alloy_hoe, alloy_hoe.getUnlocalizedName());
 		GameRegistry.registerItem(cmb_sword, cmb_sword.getUnlocalizedName());
 		GameRegistry.registerItem(cmb_pickaxe, cmb_pickaxe.getUnlocalizedName());
 		GameRegistry.registerItem(cmb_axe, cmb_axe.getUnlocalizedName());
@@ -6167,10 +6086,6 @@ public class ModItems {
 		GameRegistry.registerItem(titanium_plate, titanium_plate.getUnlocalizedName());
 		GameRegistry.registerItem(titanium_legs, titanium_legs.getUnlocalizedName());
 		GameRegistry.registerItem(titanium_boots, titanium_boots.getUnlocalizedName());
-		GameRegistry.registerItem(alloy_helmet, alloy_helmet.getUnlocalizedName());
-		GameRegistry.registerItem(alloy_plate, alloy_plate.getUnlocalizedName());
-		GameRegistry.registerItem(alloy_legs, alloy_legs.getUnlocalizedName());
-		GameRegistry.registerItem(alloy_boots, alloy_boots.getUnlocalizedName());
 
 		//Custom Rods
 		GameRegistry.registerItem(custom_tnt, custom_tnt.getUnlocalizedName());

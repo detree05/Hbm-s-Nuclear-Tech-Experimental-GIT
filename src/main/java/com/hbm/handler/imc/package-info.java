@@ -27,10 +27,10 @@ package com.hbm.handler.imc;
 	
 	EXAMPLES:
 	
-	Recipe with fixed item, acidizing an alloy chestplate into 8 ingots, taking 500 ticks and using 50mB of steam:
+	Recipe with fixed item, acidizing a steel chestplate into 8 ingots, taking 500 ticks and using 50mB of steam:
 		NBTTagCompound msg0 = new NBTTagCompound();
 		NBTTagCompound ing0 = new NBTTagCompound();
-		new ItemStack(ModItems.alloy_plate).writeToNBT(ing0);
+		new ItemStack(ModItems.steel_plate).writeToNBT(ing0);
 		msg0.setTag("input", ing0);
 		NBTTagCompound out0 = new NBTTagCompound();
 		new ItemStack(ModItems.ingot_advanced_alloy, 8).writeToNBT(out0);

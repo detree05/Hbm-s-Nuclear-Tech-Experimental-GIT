@@ -217,7 +217,7 @@ public class TileEntityMachineShredder extends TileEntityLoadedBase implements I
 		return false;
 	}
 
-	public int getDiFurnaceProgressScaled(int i) {
+	public int getProgressScaled(int i) {
 		return (progress * i) / processingSpeed;
 	}
 

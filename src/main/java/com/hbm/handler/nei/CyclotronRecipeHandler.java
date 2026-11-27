@@ -110,7 +110,6 @@ public class CyclotronRecipeHandler extends TemplateRecipeHandler implements ICo
 
     @Override
     public Class<? extends GuiContainer> getGuiClass() {
-        //return GUITestDiFurnace.class;
     	return null;
     }
     

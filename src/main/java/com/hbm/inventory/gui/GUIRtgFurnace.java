@@ -44,7 +44,7 @@ public class GUIRtgFurnace extends GuiContainer {
 			drawTexturedModalRect(guiLeft + 55, guiTop + 35, 176, 0, 18, 16);
 		}
 		
-		int j1 = diFurnace.getDiFurnaceProgressScaled(24);
+		int j1 = diFurnace.getProgressScaled(24);
 		drawTexturedModalRect(guiLeft + 79, guiTop + 34, 176, 16, j1 + 1, 17);
 	}
 }

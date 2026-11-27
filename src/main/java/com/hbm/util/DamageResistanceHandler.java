@@ -138,8 +138,6 @@ public class DamageResistanceHandler {
 				.addCategory(CATEGORY_PHYSICAL, 2F, 0.1F));
 		registerSet(ModItems.titanium_helmet, ModItems.titanium_plate, ModItems.titanium_legs, ModItems.titanium_boots, new ResistanceStats()
 				.addCategory(CATEGORY_PHYSICAL, 3F, 0.1F));
-		registerSet(ModItems.alloy_helmet, ModItems.alloy_plate, ModItems.alloy_legs, ModItems.alloy_boots, new ResistanceStats()
-				.addCategory(CATEGORY_PHYSICAL, 2F, 0.1F));
 		registerSet(ModItems.cobalt_helmet, ModItems.cobalt_plate, ModItems.cobalt_legs, ModItems.cobalt_boots, new ResistanceStats()
 				.addCategory(CATEGORY_PHYSICAL, 2F, 0.1F));
 		registerSet(ModItems.starmetal_helmet, ModItems.starmetal_plate, ModItems.starmetal_legs, ModItems.starmetal_boots, new ResistanceStats()

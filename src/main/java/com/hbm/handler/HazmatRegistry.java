@@ -51,7 +51,6 @@ public class HazmatRegistry {
 		double gold = 0.0225D; // 5%
 		double steel = 0.045D; // 10%
 		double titanium = 0.045D; // 10%
-		double alloy = 0.07D; // 15%
 		double cobalt = 0.125D; // 25%
 		
 		double hazYellow = 0.6D; // 50%
@@ -135,11 +134,6 @@ public class HazmatRegistry {
 		HazmatRegistry.registerHazmat(Items.golden_chestplate, gold * chest);
 		HazmatRegistry.registerHazmat(Items.golden_leggings, gold * legs);
 		HazmatRegistry.registerHazmat(Items.golden_boots, gold * boots);
-
-		HazmatRegistry.registerHazmat(ModItems.alloy_helmet, alloy * helmet);
-		HazmatRegistry.registerHazmat(ModItems.alloy_plate, alloy * chest);
-		HazmatRegistry.registerHazmat(ModItems.alloy_legs, alloy * legs);
-		HazmatRegistry.registerHazmat(ModItems.alloy_boots, alloy * boots);
 
 		HazmatRegistry.registerHazmat(ModItems.cmb_helmet, cmb * helmet);
 		HazmatRegistry.registerHazmat(ModItems.cmb_plate, cmb * chest);

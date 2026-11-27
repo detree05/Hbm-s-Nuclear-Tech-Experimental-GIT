@@ -60,7 +60,7 @@ public class GUIMachineShredder extends GuiInfoContainer {
 			drawTexturedModalRect(guiLeft + 8, guiTop + 106 - i, 176, 160 - i, 16, i);
 		}
 		
-		int j1 = diFurnace.getDiFurnaceProgressScaled(34);
+		int j1 = diFurnace.getProgressScaled(34);
 		drawTexturedModalRect(guiLeft + 63, guiTop + 89, 176, 54, j1 + 1, 18);
 		
 		boolean flag = false;

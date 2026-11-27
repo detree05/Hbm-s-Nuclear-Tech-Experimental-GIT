@@ -14,9 +14,7 @@ import com.hbm.tileentity.machine.TileEntityMachineMiningLaser;
 import com.hbm.tileentity.machine.TileEntityMachineMissileAssembly;
 import com.hbm.tileentity.machine.TileEntitySoyuzLauncher;
 import com.hbm.tileentity.machine.storage.TileEntityBarrel;
-import com.hbm.tileentity.machine.storage.TileEntityMachineBattery;
 
-import api.hbm.energymk2.IEnergyReceiverMK2.ConnectionPriority;
 import cpw.mods.fml.common.network.simpleimpl.IMessage;
 import cpw.mods.fml.common.network.simpleimpl.IMessageHandler;
 import cpw.mods.fml.common.network.simpleimpl.MessageContext;
@@ -109,28 +107,6 @@ public class AuxButtonPacket implements IMessage {
 					TileEntityBarrel barrel = (TileEntityBarrel)te;
 					barrel.mode = (short) ((barrel.mode + 1) % barrel.modes);
 					barrel.markDirty();
-				}
-				
-				if(te instanceof TileEntityMachineBattery) {
-					TileEntityMachineBattery bat = (TileEntityMachineBattery)te;
-
-					if(m.id == 0) {
-						bat.redLow = (short) ((bat.redLow + 1) % 4);
-						bat.markDirty();
-					}
-					if(m.id == 1) {
-						bat.redHigh = (short) ((bat.redHigh + 1) % 4);
-						bat.markDirty();
-					}
-
-					if(m.id == 2) {
-						switch(bat.priority) {
-							case LOW: bat.priority = ConnectionPriority.NORMAL; break;
-							case NORMAL: bat.priority = ConnectionPriority.HIGH; break;
-							case HIGH: bat.priority = ConnectionPriority.LOW; break;
-						}
-						bat.markDirty();
-					}
 				}
 				
 				if(te instanceof TileEntitySoyuzLauncher) {

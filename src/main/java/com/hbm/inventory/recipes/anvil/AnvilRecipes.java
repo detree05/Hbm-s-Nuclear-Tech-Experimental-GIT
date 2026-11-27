@@ -745,14 +745,6 @@ public class AnvilRecipes extends SerializableRecipe {
 				}
 		).setTier(2));
 		constructionRecipes.add(new AnvilConstructionRecipe(
-				new ComparableStack(ModBlocks.machine_bat9000, 1),
-				new AnvilOutput[] {
-						new AnvilOutput(new ItemStack(ModItems.plate_welded, 4, Mats.MAT_TCALLOY.id)),
-						new AnvilOutput(new ItemStack(ModItems.plate_steel, 16))
-				}
-		).setTier(3));
-
-		constructionRecipes.add(new AnvilConstructionRecipe(
 				new ComparableStack(ModBlocks.deco_computer),
 				new AnvilOutput[] {
 					new AnvilOutput(new ItemStack(ModItems.crt_display, 1)),
@@ -960,18 +952,6 @@ public class AnvilRecipes extends SerializableRecipe {
 							new AnvilOutput(new ItemStack(ModBlocks.steel_grate, 4)),
 							new AnvilOutput(new ItemStack(ModItems.plate_polymer, 4))
 					}).setTier(4));
-			constructionRecipes.add(new AnvilConstructionRecipe(
-					new ComparableStack(ModBlocks.reactor_research), new AnvilOutput[] {
-							new AnvilOutput(new ItemStack(ModItems.ingot_steel, 8)),
-							new AnvilOutput(new ItemStack(ModItems.ingot_tcalloy, 4)),
-							new AnvilOutput(new ItemStack(ModItems.motor_desh, 2)),
-							new AnvilOutput(new ItemStack(ModItems.ingot_boron, 5)),
-							new AnvilOutput(new ItemStack(ModItems.plate_lead, 8)),
-							new AnvilOutput(new ItemStack(ModItems.crt_display, 3)),
-							new AnvilOutput(new ItemStack(ModItems.circuit, 1, EnumCircuitType.BASIC.ordinal())),
-							new AnvilOutput(new ItemStack(ModItems.circuit, 1, EnumCircuitType.BASIC.ordinal()), 0.5F),
-					}).setTier(4));
-
 		}
 
 		constructionRecipes.add(new AnvilConstructionRecipe(
