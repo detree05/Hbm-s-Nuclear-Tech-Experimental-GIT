@@ -151,7 +151,7 @@ public abstract class WorldProviderCelestial extends WorldProviderSurface {
 		return weatherRenderer;
 	}
 
-	private static Vec3 getColorFromHex(int hexColor) {
+	protected static Vec3 getColorFromHex(int hexColor) {
 		float red = ((hexColor >> 16) & 0xFF) / 255.0F;
 		float green = ((hexColor >> 8) & 0xFF) / 255.0F;
 		float blue = (hexColor & 0xFF) / 255.0F;

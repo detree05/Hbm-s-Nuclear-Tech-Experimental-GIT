@@ -8,13 +8,14 @@ import net.minecraft.world.World;
 import net.minecraft.world.gen.feature.WorldGenerator;
 import net.minecraftforge.event.terraingen.TerrainGen;
 
+import com.hbm.dim.extraterrestrial.GravLevels;
 import com.hbm.dim.noise.OpenSimplexNoise;
 import com.hbm.dim.extraterrestrial.worldgen.WorldGenNTMReed;
 
 /** NTM reed beds fringing standing water. Seeds at surface level, where ponds and lakes sit. */
 public class DecoNTMReed extends DecoBase {
 
-	private static final int MAX_Y = 128;
+	private static final int MAX_Y = GravLevels.offset(128);
 
 	private final WorldGenerator generator;
 	private final float strength;
@@ -34,8 +35,8 @@ public class DecoNTMReed extends DecoBase {
 
 			int count = scaledCount(this.strength, rand);
 			for (int i = 0; i < count; i++) {
-				int x = chunkX + rand.nextInt(16) + 8;
-				int z = chunkY + rand.nextInt(16) + 8;
+				int x = chunkX + rand.nextInt(16);
+				int z = chunkY + rand.nextInt(16);
 				int y = world.getHeightValue(x, z);
 
 				if (y <= MAX_Y) {

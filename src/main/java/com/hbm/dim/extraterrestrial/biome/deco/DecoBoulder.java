@@ -5,6 +5,7 @@ import java.util.Random;
 import net.minecraft.block.Block;
 import net.minecraft.world.World;
 
+import com.hbm.dim.extraterrestrial.GravLevels;
 import com.hbm.dim.extraterrestrial.worldgen.WorldGenBlob;
 import com.hbm.dim.noise.OpenSimplexNoise;
 
@@ -26,7 +27,7 @@ public class DecoBoulder extends DecoBase {
 	private final int altChance; // 1-in-N blocks within a boulder use the alt block.
 	public int boulderSize = 0; // Blob radius seed.
 	public float strengthFactor = 2f; // Attempts per chunk.
-	public int minY = 60; // Lower height restriction.
+	public int minY = GravLevels.offset(60); // Lower height restriction.
 	public int maxY = 255; // Upper height restriction.
 	public int chance = 10; // Higher = more rare.
 

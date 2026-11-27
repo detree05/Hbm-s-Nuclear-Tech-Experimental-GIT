@@ -6,11 +6,14 @@ import net.minecraft.block.Block;
 import net.minecraft.init.Blocks;
 import net.minecraft.world.World;
 import net.minecraft.world.biome.BiomeGenBase;
+import net.minecraft.world.chunk.IChunkProvider;
 
 import com.hbm.blocks.ModBlocks;
 import com.hbm.config.WorldConfig;
 import com.hbm.dim.ChunkProviderCelestial;
 import com.hbm.dim.extraterrestrial.biome.BiomeGenBaseExtraterrestrial;
+import com.hbm.dim.extraterrestrial.hollows.GravHollows;
+import com.hbm.dim.extraterrestrial.hollows.GravHollowsDecorator;
 import com.hbm.dim.extraterrestrial.worldgen.WorldGenFloatingIsland;
 import com.hbm.dim.mapgen.MapGenVanillaCaves;
 import com.hbm.dim.mapgen.MapgenRavineButBased;
@@ -32,11 +35,13 @@ public class ChunkProviderExtraterrestrial extends ChunkProviderCelestial {
 	private static final int BLEND_RADIUS = 6;
 
 	// peaks compress between these rather than flat-topping
-	private static final float SOFT_CAP = 190f;
-	private static final float HARD_CAP = 248f;
+	private static final float SOFT_CAP = 205f;
+	private static final float HARD_CAP = 254f;
 
 	private final OpenSimplexNoise simplexNoise;
 	private final SimplexCellularNoise cellNoise;
+	private final GravHollows hollows;
+	private final GravHollowsDecorator hollowsDecorator = new GravHollowsDecorator();
 
 	private final float[] heightCache = new float[256];
 
@@ -65,12 +70,14 @@ public class ChunkProviderExtraterrestrial extends ChunkProviderCelestial {
 		super(world, seed);
 		this.simplexNoise = new OpenSimplexNoise(seed);
 		this.cellNoise = new SimplexCellularNoise(seed);
+		this.hollows = new GravHollows(seed, this.simplexNoise);
 		this.stoneBlock = Blocks.stone;
 		this.seaBlock = Blocks.water;
-		this.seaLevel = 63;
+		this.seaLevel = GravLevels.SEA_LEVEL;
 
 		// width is a squared radius in normalized space; 1.0 is vanilla.
-		ravines.yMin = 40;
+		ravines.yMin = 100;
+		ravines.waterLevel = GravLevels.SEA_LEVEL - 1;
 		ravines.frequency = 45;
 		ravines.strataFreq = 3;
 		ravines.strataScale = 3.0F;
@@ -154,6 +161,9 @@ public class ChunkProviderExtraterrestrial extends ChunkProviderCelestial {
 			height += share * blendBiomes[i].rNoise(simplexNoise, cellNoise, worldX, worldZ, share, river);
 		}
 
+		// Terrain formulas still work in the old world, so lift everything before compressing peaks.
+		height += GravLevels.OFFSET;
+
 		// Asymptotic, so overshooting peaks compress instead of flat-topping at the build limit.
 		if (height > SOFT_CAP) {
 			float room = HARD_CAP - SOFT_CAP;
@@ -193,6 +203,40 @@ public class ChunkProviderExtraterrestrial extends ChunkProviderCelestial {
 				}
 			}
 		}
+	}
+
+	// Terrain heights for the hollows' roof-safety pass. The 16x16 core is already in heightCache;
+	// only the four-column border has to be evaluated here. The biome array is widened by the usual
+	// blending radius so the border uses the same blendedHeight as the surface.
+	private float[] generateHollowHeights(int chunkX, int chunkZ) {
+		int size = GravHollows.PADDED_SIZE;
+		int stride = size + BLEND_RADIUS * 2;
+		int originX = chunkX * 16 - GravHollows.PADDING - BLEND_RADIUS;
+		int originZ = chunkZ * 16 - GravHollows.PADDING - BLEND_RADIUS;
+
+		BiomeGenBase[] padded = worldObj.getWorldChunkManager()
+			.loadBlockGeneratorData(null, originX, originZ, stride, stride);
+
+		float[] heights = new float[size * size];
+
+		for (int pz = 0; pz < size; pz++) {
+			for (int px = 0; px < size; px++) {
+				int x = px - GravHollows.PADDING;
+				int z = pz - GravHollows.PADDING;
+
+				if (x >= 0 && x < 16 && z >= 0 && z < 16) {
+					heights[px * size + pz] = heightCache[x * 16 + z];
+					continue;
+				}
+
+				int worldX = chunkX * 16 + x;
+				int worldZ = chunkZ * 16 + z;
+				float river = getRiverStrength(worldX, worldZ);
+				heights[px * size + pz] = blendedHeight(padded, stride, px, pz, worldX, worldZ, river);
+			}
+		}
+
+		return heights;
 	}
 
 	@Override
@@ -244,6 +288,11 @@ public class ChunkProviderExtraterrestrial extends ChunkProviderCelestial {
 		caves.func_151539_a(this, worldObj, chunkX, chunkZ, buffer.blocks);
 		ravines.func_151539_a(this, worldObj, chunkX, chunkZ, buffer.blocks);
 
+		// After the surface caves and ravines so the tier can be sealed from below, but before the
+		// oil bubbles, which must stay enclosed in the rock.
+		float[] hollowHeights = generateHollowHeights(chunkX, chunkZ);
+		hollows.carve(chunkX, chunkZ, buffer.blocks, buffer.metas, hollowHeights, seaLevel);
+
 		// Both run after the biome pass -- bedrock oil replaces the bedrock layer laid down there.
 		oil.setMetas(buffer.metas);
 		bedrockOil.setMetas(buffer.metas);
@@ -254,6 +303,16 @@ public class ChunkProviderExtraterrestrial extends ChunkProviderCelestial {
 		generateFloatingIslands(chunkX, chunkZ, buffer.blocks, buffer.metas);
 
 		return buffer;
+	}
+
+	// The hollows are not a 2D biome, so their decoration cannot come from BiomeGenBase. Run it on the
+	// same seeded rand right after the surface pass has taken its share.
+	@Override
+	public void populate(IChunkProvider provider, int x, int z) {
+		super.populate(provider, x, z);
+		hollowsDecorator.decorate(worldObj, rand, x, z);
+		// Vanilla's first light pass gives up near unloaded neighbours; retry it later instead of every tick.
+		DeferredChunkLight.afterPopulate(worldObj, x, z);
 	}
 
 	private void generateFloatingIslands(int chunkX, int chunkZ, Block[] blocks, byte[] metas) {
@@ -281,7 +340,8 @@ public class ChunkProviderExtraterrestrial extends ChunkProviderCelestial {
 		if (host == null) return;
 
 		// Unblended, but a proxy is enough when the island clears it by dozens of blocks either way.
-		float ground = host.rNoise(simplexNoise, cellNoise, siteX, siteZ, 1f, getRiverStrength(siteX, siteZ));
+		float ground = host.rNoise(simplexNoise, cellNoise, siteX, siteZ, 1f, getRiverStrength(siteX, siteZ))
+			+ GravLevels.OFFSET;
 
 		int clearance = 25 + rand.nextInt(35);
 		int count = 1 + rand.nextInt(3);

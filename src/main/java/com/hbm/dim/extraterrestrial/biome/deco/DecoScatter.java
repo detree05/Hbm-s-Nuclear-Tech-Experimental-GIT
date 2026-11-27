@@ -38,8 +38,8 @@ public class DecoScatter extends DecoBase {
 		for (int i = 0; i < this.loops; i++) {
 			if (this.chance > 1 && rand.nextInt(this.chance) != 0) continue;
 
-			int x = chunkX + rand.nextInt(16) + 8;
-			int z = chunkY + rand.nextInt(16) + 8;
+			int x = chunkX + rand.nextInt(16);
+			int z = chunkY + rand.nextInt(16);
 			int y = world.getHeightValue(x, z);
 
 			if (y >= this.minY && y <= this.maxY) {

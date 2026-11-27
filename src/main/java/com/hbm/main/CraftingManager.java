@@ -96,6 +96,7 @@ public class CraftingManager {
 		}
 
 		addRecipeAuto(new ItemStack(ModItems.redstone_sword, 1), new Object[] { "R", "R", "S", 'R', REDSTONE.block(), 'S', KEY_STICK });
+		addRecipeAuto(new ItemStack(ModBlocks.amethyst_block, 1), new Object[] { "##", "##", '#', ModItems.amethyst_shard });
 		addRecipeAuto(new ItemStack(ModItems.big_sword, 1), new Object[] { "QIQ", "QIQ", "GSG", 'G', Items.gold_ingot, 'S', KEY_STICK, 'I', Items.iron_ingot, 'Q', Items.quartz});
 
 		addRecipeAuto(Mats.MAT_IRON.make(ModItems.plate_cast), new Object[] { "BPB", "BPB", "BPB", 'B', STEEL.bolt(), 'P', IRON.plate() });
@@ -638,6 +639,7 @@ public class CraftingManager {
 
 		addRecipeAuto(new ItemStack(ModBlocks.pink_planks, 4), new Object[] { "W", 'W', ModBlocks.pink_log });
 		addRecipeAuto(new ItemStack(ModBlocks.extraterrestrial_planks, 4), new Object[] { "W", 'W', ModBlocks.extraterrestrial_stem });
+		addRecipeAuto(new ItemStack(ModBlocks.moss_carpet, 3), new Object[] { "MM", 'M', ModBlocks.moss_block });
 		addRecipeAuto(new ItemStack(ModBlocks.pink_slab, 6), new Object[] { "WWW", 'W', ModBlocks.pink_planks });
 		addRecipeAuto(new ItemStack(ModBlocks.pink_stairs, 6), new Object[] { "W  ", "WW ", "WWW", 'W', ModBlocks.pink_planks });
 

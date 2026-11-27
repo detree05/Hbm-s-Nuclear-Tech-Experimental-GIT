@@ -11,6 +11,7 @@ import net.minecraft.world.gen.feature.WorldGenerator;
 
 import com.hbm.blocks.BlockExtraterrestrialVine;
 import com.hbm.blocks.ModBlocks;
+import com.hbm.dim.extraterrestrial.GravLevels;
 
 /**
  * Created by VelocityRa on 13/5/2016.
@@ -20,9 +21,7 @@ public class WorldGenVines extends WorldGenerator {
 	// Worldgen only seeds a single vine block; hanging length normally comes from later block ticks.
 	private int minHangLength;
 	private int maxHangLength;
-	private int hangChance = 1; // 1-in-N seeded vines trail downwards.
-
-	public WorldGenVines() {}
+	private int hangChance; // 1-in-N seeded vines trail downwards.
 
 	public WorldGenVines(int minHangLength, int maxHangLength, int hangChance) {
 		this.minHangLength = minHangLength;
@@ -33,7 +32,7 @@ public class WorldGenVines extends WorldGenerator {
 	public boolean generate(World world, Random rand, int blockX, int blockY, int blockZ) {
 		int l = blockX;
 
-		for (int i1 = blockZ; blockY < 128; ++blockY) {
+		for (int i1 = blockZ; blockY < GravLevels.offset(128); ++blockY) {
 			if (world.isAirBlock(blockX, blockY, blockZ)) {
 				for (int j1 = 2; j1 <= 5; ++j1) {
 					if (Blocks.vine.canPlaceBlockOnSide(world, blockX, blockY, blockZ, j1)) {

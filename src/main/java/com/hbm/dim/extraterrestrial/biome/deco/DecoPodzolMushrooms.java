@@ -9,13 +9,14 @@ import net.minecraft.init.Blocks;
 import net.minecraft.world.World;
 import net.minecraftforge.event.terraingen.TerrainGen;
 
+import com.hbm.dim.extraterrestrial.GravLevels;
 import com.hbm.dim.noise.OpenSimplexNoise;
 
 /** Brown and red mushrooms on podzol only, placed at the surface height rather than a random Y. */
 public class DecoPodzolMushrooms extends DecoBase {
 
-	private static final int MIN_Y = 63;
-	private static final int MAX_Y = 130;
+	private static final int MIN_Y = GravLevels.offset(63);
+	private static final int MAX_Y = GravLevels.offset(130);
 
 	private final int loops;
 	private final int chance;
@@ -33,8 +34,8 @@ public class DecoPodzolMushrooms extends DecoBase {
 			for (int i = 0; i < this.loops; i++) {
 				if (this.chance > 1 && rand.nextInt(this.chance) != 0) continue;
 
-				int x = chunkX + rand.nextInt(16) + 8;
-				int z = chunkY + rand.nextInt(16) + 8;
+				int x = chunkX + rand.nextInt(16);
+				int z = chunkY + rand.nextInt(16);
 				int y = world.getHeightValue(x, z);
 
 				if (y < MIN_Y || y > MAX_Y) continue;

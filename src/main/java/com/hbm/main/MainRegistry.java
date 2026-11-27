@@ -9,6 +9,7 @@ import com.hbm.config.*;
 import com.hbm.crafting.RodRecipes;
 import com.hbm.creativetabs.*;
 import com.hbm.dim.SolarSystem;
+import com.hbm.dim.extraterrestrial.DeferredChunkLight;
 import com.hbm.dim.extraterrestrial.WorldProviderGrav;
 import com.hbm.dim.moon.WorldGeneratorMoon;
 import com.hbm.dim.moon.WorldProviderMoon;
@@ -679,6 +680,10 @@ public class MainRegistry {
 		ChunkAtmosphereManager atmosphere = new ChunkAtmosphereManager();
 		MinecraftForge.EVENT_BUS.register(atmosphere);
 		FMLCommonHandler.instance().bus().register(atmosphere);
+
+		DeferredChunkLight deferredChunkLight = new DeferredChunkLight();
+		MinecraftForge.EVENT_BUS.register(deferredChunkLight);
+		FMLCommonHandler.instance().bus().register(deferredChunkLight);
 
 		NeutronHandler neutronHandler = new NeutronHandler();
 		MinecraftForge.EVENT_BUS.register(neutronHandler);

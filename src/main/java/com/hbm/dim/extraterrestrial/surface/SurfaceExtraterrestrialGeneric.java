@@ -5,6 +5,7 @@ import java.util.Random;
 import net.minecraft.block.Block;
 import net.minecraft.init.Blocks;
 
+import com.hbm.dim.extraterrestrial.GravLevels;
 import com.hbm.dim.noise.OpenSimplexNoise;
 
 public class SurfaceExtraterrestrialGeneric extends SurfaceExtraterrestrialBase {
@@ -26,7 +27,7 @@ public class SurfaceExtraterrestrialGeneric extends SurfaceExtraterrestrialBase 
 			} else if (b == Blocks.stone) {
 				depth++;
 
-				if (depth == 0 && k > 61) {
+				if (depth == 0 && k > GravLevels.offset(61)) {
 					blocks[(y * 16 + x) * 256 + k] = topBlock;
 					metadata[(y * 16 + x) * 256 + k] = 0;
 				} else if (depth < 4) {

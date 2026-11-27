@@ -5,6 +5,7 @@ import java.util.Random;
 import net.minecraft.block.Block;
 import net.minecraft.init.Blocks;
 
+import com.hbm.dim.extraterrestrial.GravLevels;
 import com.hbm.dim.noise.CliffCalculator;
 import com.hbm.dim.noise.OpenSimplexNoise;
 
@@ -51,7 +52,7 @@ public class SurfaceExtraterrestrialGrasslandMix1 extends SurfaceExtraterrestria
 						blocks[(y * 16 + x) * 256 + k] = cliffBlock1;
 					}
 				} else {
-					if (depth == 0 && k > 61) {
+					if (depth == 0 && k > GravLevels.offset(61)) {
 						if (simplex.noise2(i / width, j / width) > height) {
 							blocks[(y * 16 + x) * 256 + k] = mixBlock;
 							metadata[(y * 16 + x) * 256 + k] = mixBlockMeta;

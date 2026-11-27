@@ -13,6 +13,7 @@ import net.minecraftforge.event.terraingen.TerrainGen;
 import com.hbm.blocks.BlockCoral;
 import com.hbm.blocks.BlockKelp;
 import com.hbm.blocks.ModBlocks;
+import com.hbm.dim.extraterrestrial.GravLevels;
 import com.hbm.dim.noise.OpenSimplexNoise;
 
 // Grav seagrass, kelp and coral on the sea floor; the RTG-based biomes don't run BiomeDecoratorCelestial's flora.
@@ -20,8 +21,8 @@ public class DecoSeaFlora extends DecoBase {
 
 	public int plantLoops = 24;
 	public int coralLoops = 8;
-	private static final int SEA_LEVEL = 63;
-	private static final int MIN_Y = 20;
+	private static final int SEA_LEVEL = GravLevels.SEA_LEVEL;
+	private static final int MIN_Y = GravLevels.offset(20);
 
 	@Override
 	public void generate(World world, Random rand, int chunkX, int chunkY, OpenSimplexNoise simplex) {

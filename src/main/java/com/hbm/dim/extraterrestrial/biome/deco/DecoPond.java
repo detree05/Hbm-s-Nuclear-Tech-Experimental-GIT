@@ -5,6 +5,7 @@ import java.util.Random;
 import net.minecraft.world.World;
 import net.minecraft.world.gen.feature.WorldGenerator;
 
+import com.hbm.dim.extraterrestrial.GravLevels;
 import com.hbm.dim.noise.OpenSimplexNoise;
 import com.hbm.dim.extraterrestrial.worldgen.WorldGenPond;
 
@@ -24,7 +25,7 @@ public class DecoPond extends DecoBase {
 		int l4 = world.getHeightValue(i2, i8);
 
 		// Surface lakes.
-		if (rand.nextInt(chunksPerPond) == 0 && l4 > 63) {
+		if (rand.nextInt(chunksPerPond) == 0 && l4 > GravLevels.offset(63)) {
 			pondGenerator.generate(world, rand, i2, l4, i8);
 		}
 	}

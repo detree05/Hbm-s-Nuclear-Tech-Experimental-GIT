@@ -505,6 +505,24 @@ public class ModBlocks {
 	public static Block extraterrestrial_sapling;
 	public static Block extraterrestrial_vine;
 	public static Block extraterrestrial_vine_glowing;
+	public static Block grav_travertine;
+	public static Block grav_travertine_mossy;
+	public static Block grav_coprolith;
+	public static Block grav_cave_loam;
+	public static Block grav_cave_loam_grass;
+	public static Block moss_block;
+	public static Block moss_carpet;
+	public static Block amethyst_block;
+	public static Block budding_amethyst;
+	public static Block small_amethyst_bud;
+	public static Block medium_amethyst_bud;
+	public static Block large_amethyst_bud;
+	public static Block amethyst_cluster;
+	public static Block ancient_leaves;
+	public static Block ancient_sapling;
+	public static Block archaic_vine;
+	public static Block archaic_vine_plant;
+	public static Block curly_fern;
 	public static final Material thick_foliage = new MaterialLogic(MapColor.foliageColor) {
 		@Override public boolean getCanBurn()  { return true; }
 		@Override public boolean isToolNotRequired() { return false; }
@@ -1702,7 +1720,7 @@ public class ModBlocks {
 		plant_tall = new BlockTallPlant().setBlockName("plant_tall").setCreativeTab(MainRegistry.blockTab).setStepSound(Block.soundTypeGrass).setHardness(0.0F);
 		plant_dead = new BlockDeadPlant().setBlockName("plant_dead").setCreativeTab(MainRegistry.blockTab).setStepSound(Block.soundTypeGrass).setHardness(0.0F);
 		reeds = new BlockReeds().setBlockName("plant_reeds").setCreativeTab(MainRegistry.blockTab).setStepSound(Block.soundTypeGrass).setHardness(0.0F);
-		vine_phosphor = new BlockHangingVine(thick_foliage).setBlockName("vine_phosphor").setCreativeTab(MainRegistry.blockTab).setStepSound(Block.soundTypeGrass).setHardness(0.5F);
+		vine_phosphor = new BlockHangingVine(thick_foliage).setBlockName("vine_phosphor").setCreativeTab(MainRegistry.blockTab).setStepSound(Block.soundTypeGrass).setLightLevel(10F / 15F).setHardness(0.5F);
 
 		plant_hibiscus = new BlockHibiscus().setBlockName("plant_hibiscus").setCreativeTab(MainRegistry.blockTab).setStepSound(Block.soundTypeGrass).setHardness(0.0F);
 		plant_big_lilypad = new BlockBigLilypad().setBlockName("plant_big_lilypad").setCreativeTab(MainRegistry.blockTab).setStepSound(Block.soundTypeGrass).setHardness(0.0F);
@@ -1720,6 +1738,24 @@ public class ModBlocks {
 		extraterrestrial_sapling = new BlockExtraterrestrialSapling().setBlockName("extraterrestrial_sapling").setStepSound(Block.soundTypeGrass).setCreativeTab(MainRegistry.blockTab).setHardness(0.0F);
 		extraterrestrial_vine = new BlockExtraterrestrialVine().setBlockName("extraterrestrial_vine").setStepSound(Block.soundTypeGrass).setCreativeTab(MainRegistry.blockTab).setHardness(0.2F);
 		extraterrestrial_vine_glowing = new BlockExtraterrestrialHangingVine(thick_foliage).setBlockName("extraterrestrial_vine_glowing").setCreativeTab(MainRegistry.blockTab).setStepSound(Block.soundTypeGrass).setLightLevel(8F/15F).setHardness(0.5F);
+		grav_travertine = new BlockGeneric(Material.rock).setBlockName("grav_travertine").setStepSound(Block.soundTypePiston).setCreativeTab(MainRegistry.blockTab).setHardness(1.5F).setResistance(10.0F);
+		grav_travertine_mossy = new BlockGeneric(Material.rock).setBlockName("grav_travertine_mossy").setStepSound(Block.soundTypePiston).setCreativeTab(MainRegistry.blockTab).setHardness(1.5F).setResistance(10.0F);
+		grav_coprolith = new BlockGeneric(Material.rock).setBlockName("grav_coprolith").setStepSound(Block.soundTypePiston).setCreativeTab(MainRegistry.blockTab).setHardness(1.5F).setResistance(10.0F);
+		grav_cave_loam = new BlockCaveLoam().setBlockName("grav_cave_loam").setStepSound(Block.soundTypeGravel).setCreativeTab(MainRegistry.blockTab).setHardness(0.6F);
+		grav_cave_loam_grass = new BlockCaveLoamGrass().setBlockName("grav_cave_loam_grass").setStepSound(Block.soundTypeGrass).setCreativeTab(MainRegistry.blockTab).setHardness(0.6F);
+		amethyst_block = new BlockAmethyst().setBlockName("amethyst_block").setCreativeTab(MainRegistry.blockTab).setBlockTextureName(RefStrings.MODID + ":amethyst_block");
+		budding_amethyst = new BlockBuddingAmethyst().setBlockName("budding_amethyst").setCreativeTab(MainRegistry.blockTab).setBlockTextureName(RefStrings.MODID + ":budding_amethyst");
+		small_amethyst_bud = new BlockAmethystCluster(3, 4, 1, ModSoundTypes.amethystSmallBud).setBlockName("small_amethyst_bud").setCreativeTab(MainRegistry.blockTab).setBlockTextureName(RefStrings.MODID + ":small_amethyst_bud");
+		medium_amethyst_bud = new BlockAmethystCluster(4, 3, 2, ModSoundTypes.amethystMediumBud).setBlockName("medium_amethyst_bud").setCreativeTab(MainRegistry.blockTab).setBlockTextureName(RefStrings.MODID + ":medium_amethyst_bud");
+		large_amethyst_bud = new BlockAmethystCluster(5, 3, 4, ModSoundTypes.amethystLargeBud).setBlockName("large_amethyst_bud").setCreativeTab(MainRegistry.blockTab).setBlockTextureName(RefStrings.MODID + ":large_amethyst_bud");
+		amethyst_cluster = new BlockAmethystCluster(7, 3, 5, ModSoundTypes.amethystCluster).setBlockName("amethyst_cluster").setCreativeTab(MainRegistry.blockTab).setBlockTextureName(RefStrings.MODID + ":amethyst_cluster");
+		ancient_leaves = new BlockAncientLeaves().setBlockName("ancient_leaves").setStepSound(Block.soundTypeGrass).setCreativeTab(MainRegistry.blockTab).setHardness(0.2F);
+		ancient_sapling = new BlockAncientSapling().setBlockName("ancient_sapling").setStepSound(Block.soundTypeGrass).setCreativeTab(MainRegistry.blockTab).setHardness(0.0F);
+		archaic_vine = new BlockArchaicVine().setBlockName("archaic_vine").setBlockTextureName(RefStrings.MODID + ":archaic_vine").setCreativeTab(MainRegistry.blockTab).setHardness(0.0F);
+		archaic_vine_plant = new BlockArchaicVinePlant().setBlockName("archaic_vine_plant").setBlockTextureName(RefStrings.MODID + ":archaic_vine_plant").setCreativeTab(MainRegistry.blockTab).setHardness(0.0F);
+		curly_fern = new BlockCurlyFern().setBlockName("curly_fern").setCreativeTab(MainRegistry.blockTab).setHardness(0.0F);
+		moss_block = new BlockMoss().setBlockName("moss_block").setStepSound(ModSoundTypes.moss).setCreativeTab(MainRegistry.blockTab).setHardness(0.1F);
+		moss_carpet = new BlockMossCarpet().setBlockName("moss_carpet").setBlockTextureName(RefStrings.MODID + ":moss_block").setStepSound(ModSoundTypes.mossCarpet).setCreativeTab(MainRegistry.blockTab).setHardness(0.1F);
 
 		waste_earth = new WasteEarth(Material.ground, true).setBlockName("waste_earth").setStepSound(Block.soundTypeGrass).setCreativeTab(MainRegistry.blockTab).setHardness(0.6F).setBlockTextureName(RefStrings.MODID + ":waste_earth");
 		waste_mycelium = new WasteEarth(Material.ground, true).setBlockName("waste_mycelium").setStepSound(Block.soundTypeGrass).setLightLevel(1F).setCreativeTab(MainRegistry.blockTab).setHardness(0.6F).setBlockTextureName(RefStrings.MODID + ":waste_mycelium_side");
@@ -2907,6 +2943,24 @@ public class ModBlocks {
 		register(extraterrestrial_sapling);
 		register(extraterrestrial_vine);
 		register(extraterrestrial_vine_glowing);
+		register(grav_travertine);
+		register(grav_travertine_mossy);
+		register(grav_coprolith);
+		register(grav_cave_loam);
+		register(grav_cave_loam_grass);
+		register(amethyst_block);
+		register(budding_amethyst);
+		register(small_amethyst_bud);
+		register(medium_amethyst_bud);
+		register(large_amethyst_bud);
+		register(amethyst_cluster);
+		register(ancient_leaves);
+		register(ancient_sapling);
+		register(archaic_vine);
+		register(archaic_vine_plant);
+		register(curly_fern);
+		register(moss_block);
+		register(moss_carpet);
 		GameRegistry.registerBlock(mush, mush.getUnlocalizedName());
 		GameRegistry.registerBlock(mush_block, mush_block.getUnlocalizedName());
 		GameRegistry.registerBlock(mush_block_stem, mush_block_stem.getUnlocalizedName());

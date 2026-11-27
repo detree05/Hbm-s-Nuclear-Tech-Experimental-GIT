@@ -9,6 +9,7 @@ import net.minecraft.world.World;
 import net.minecraft.world.gen.feature.WorldGenerator;
 import net.minecraftforge.event.terraingen.TerrainGen;
 
+import com.hbm.dim.extraterrestrial.GravLevels;
 import com.hbm.dim.noise.OpenSimplexNoise;
 import com.hbm.dim.extraterrestrial.worldgen.WorldGenGrass;
 import com.hbm.dim.extraterrestrial.worldgen.WorldGenVines;
@@ -48,7 +49,7 @@ public class DecoJungleGrassVines extends DecoBase {
 					}
 				}
 
-				for (int h44 = 0; h44 < 4 && k22 > 63; h44++) {
+				for (int h44 = 0; h44 < 4 && k22 > GravLevels.offset(63); h44++) {
 					worldgeneratorVines.generate(world, rand, l19, k22, j24);
 				}
 			}
@@ -80,7 +81,7 @@ public class DecoJungleGrassVines extends DecoBase {
 					}
 				}
 
-				if (k22 > 63) {
+				if (k22 > GravLevels.offset(63)) {
 
 					for (int h44 = 0; h44 < 8; h44++) {
 						worldgeneratorVines.generate(world, rand, l19, k22, j24);

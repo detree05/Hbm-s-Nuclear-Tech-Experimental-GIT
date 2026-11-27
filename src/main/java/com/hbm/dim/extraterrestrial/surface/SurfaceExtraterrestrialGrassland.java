@@ -5,6 +5,7 @@ import java.util.Random;
 import net.minecraft.block.Block;
 import net.minecraft.init.Blocks;
 
+import com.hbm.dim.extraterrestrial.GravLevels;
 import com.hbm.dim.noise.CliffCalculator;
 import com.hbm.dim.noise.OpenSimplexNoise;
 
@@ -40,7 +41,7 @@ public class SurfaceExtraterrestrialGrassland extends SurfaceExtraterrestrialBas
 						blocks[(y * 16 + x) * 256 + k] = cliffBlock1;
 					}
 				} else {
-					if (depth == 0 && k > 61) {
+					if (depth == 0 && k > GravLevels.offset(61)) {
 						blocks[(y * 16 + x) * 256 + k] = topBlock;
 						metadata[(y * 16 + x) * 256 + k] = 0;
 					} else if (depth < 4) {

@@ -8,6 +8,7 @@ import net.minecraft.world.World;
 import net.minecraft.world.gen.feature.WorldGenerator;
 import net.minecraftforge.event.terraingen.TerrainGen;
 
+import com.hbm.dim.extraterrestrial.GravLevels;
 import com.hbm.dim.extraterrestrial.worldgen.tree.rtg.TreeRTG;
 import com.hbm.dim.noise.OpenSimplexNoise;
 import com.hbm.dim.noise.RandomUtil;
@@ -33,8 +34,8 @@ public class DecoTree extends DecoBase {
 	public float strengthFactorForLoops = 0f; // Attempts per chunk.
 	public float treeConditionNoise = 0f;
 	public int treeConditionChance = 1;
-	public int minY = 62; // No underwater trees by default.
-	public int maxY = 230; // Sensible upper height limit by default.
+	public int minY = GravLevels.offset(62); // No underwater trees by default.
+	public int maxY = 254; // Sensible upper height limit by default.
 	public int minTrunkSize;
 	public int maxTrunkSize;
 	public int minCrownSize = 2;

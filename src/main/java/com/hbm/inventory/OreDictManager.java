@@ -594,6 +594,8 @@ public class OreDictManager {
 		OreDictionary.registerOre("plankWood", extraterrestrial_planks);
 		OreDictionary.registerOre("treeLeaves", extraterrestrial_leaves);
 		OreDictionary.registerOre("treeSapling", extraterrestrial_sapling);
+		OreDictionary.registerOre("treeLeaves", ancient_leaves);
+		OreDictionary.registerOre("treeSapling", ancient_sapling);
 
 		String[] dyes = { "Black", "Red", "Green", "Brown", "Blue", "Purple", "Cyan", "LightGray", "Gray", "Pink", "Lime", "Yellow", "LightBlue", "Magenta", "Orange", "White" };
 		for(int i = 0; i < 16; i++) {

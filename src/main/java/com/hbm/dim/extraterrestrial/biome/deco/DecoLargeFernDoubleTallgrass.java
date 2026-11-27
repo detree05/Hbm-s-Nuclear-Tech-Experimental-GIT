@@ -33,9 +33,9 @@ public class DecoLargeFernDoubleTallgrass extends DecoBase {
 
 			int loops = (this.strengthFactor > 0f) ? (int) this.strengthFactor : 1;
 			for (int i = 0; i < loops; i++) {
-				int intX = chunkX + rand.nextInt(16) + 8;
+				int intX = chunkX + rand.nextInt(16);
 				int intY = rand.nextInt(this.maxY);
-				int intZ = chunkY + rand.nextInt(16) + 8;
+				int intZ = chunkY + rand.nextInt(16);
 
 				if (rand.nextInt(this.fernChance) == 0) {
 					worldgeneratorLargeFern.generate(world, rand, intX, intY, intZ);

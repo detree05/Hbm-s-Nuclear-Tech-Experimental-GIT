@@ -18,6 +18,7 @@ public class MapgenRavineButBased extends MapGenBase {
 	public double taper = 6.0D;
 	public double width = 1.0D;
 	public boolean allowUnderwater = false;
+	public int waterLevel = 62; // Y below which an underwater ravine fills with water.
 	public double height = 3.0D;
 	
 	private float[] randoms = new float[1024];
@@ -191,7 +192,7 @@ public class MapgenRavineButBased extends MapGenBase {
 			if(y < 10) {
 				data[index] = underwater ? Blocks.obsidian : Blocks.flowing_lava;
 			} else {
-				data[index] = underwater && y < 62 ? Blocks.water : null;
+				data[index] = underwater && y < this.waterLevel ? Blocks.water : null;
 
 				if(foundTop && data[index - 1] == filler) {
 					data[index - 1] = top;

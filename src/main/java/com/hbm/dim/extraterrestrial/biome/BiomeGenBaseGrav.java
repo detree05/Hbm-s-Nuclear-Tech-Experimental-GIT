@@ -8,20 +8,19 @@ import net.minecraft.block.Block;
 import net.minecraft.init.Blocks;
 import net.minecraft.world.biome.BiomeGenBase;
 import net.minecraft.world.gen.feature.WorldGenMegaPineTree;
-import net.minecraft.world.gen.feature.WorldGenWaterlily;
 
 import com.hbm.blocks.ModBlocks;
 import com.hbm.blocks.generic.BlockNTMFlower.EnumFlowerType;
 import com.hbm.blocks.generic.BlockTallPlant.EnumTallFlower;
 import com.hbm.config.SpaceConfig;
 import com.hbm.dim.BiomeDecoratorCelestial;
+import com.hbm.dim.extraterrestrial.GravLevels;
 import com.hbm.dim.extraterrestrial.biome.deco.DecoBoulder;
 import com.hbm.dim.extraterrestrial.biome.deco.DecoClay;
 import com.hbm.dim.extraterrestrial.biome.deco.DecoFlowersRTG;
 import com.hbm.dim.extraterrestrial.biome.deco.DecoGeysir;
 import com.hbm.dim.extraterrestrial.biome.deco.DecoGrass;
 import com.hbm.dim.extraterrestrial.biome.deco.DecoJungleGrassVines;
-import com.hbm.dim.extraterrestrial.biome.deco.DecoJungleLilypadVines;
 import com.hbm.dim.extraterrestrial.biome.deco.DecoLargeFernDoubleTallgrass;
 import com.hbm.dim.extraterrestrial.biome.deco.DecoMelon;
 import com.hbm.dim.extraterrestrial.biome.deco.DecoMushrooms;
@@ -33,6 +32,7 @@ import com.hbm.dim.extraterrestrial.biome.deco.DecoScatter;
 import com.hbm.dim.extraterrestrial.biome.deco.DecoSeaFlora;
 import com.hbm.dim.extraterrestrial.biome.deco.DecoShrub;
 import com.hbm.dim.extraterrestrial.biome.deco.DecoTree;
+import com.hbm.dim.extraterrestrial.hollows.GravHollows;
 import com.hbm.dim.extraterrestrial.surface.SurfaceExtraterrestrialBase;
 import com.hbm.dim.extraterrestrial.surface.SurfaceExtraterrestrialGeneric;
 import com.hbm.dim.extraterrestrial.surface.SurfaceExtraterrestrialGrassland;
@@ -63,6 +63,12 @@ public abstract class BiomeGenBaseGrav extends BiomeGenBaseExtraterrestrial {
 
 	public static final int WATER_OCEAN = 0x24A344;
 	public static final int WATER_LAND = 0x35F264;
+
+	// Primordial Caves palette: flat grass and foliage under a warm orange haze.
+	public static final int HOLLOWS_GRASS_COLOR = 0xB3D600;
+	public static final int HOLLOWS_FOLIAGE_COLOR = 0xA1C442;
+	public static final int HOLLOWS_FOG_COLOR = 0xF2D860;
+	public static final int HOLLOWS_SKY_COLOR = 0xF1C973;
 
 	public static final BiomeGenBase gravOcean = new Ocean(SpaceConfig.gravOceanBiome);
 	public static final BiomeGenBase gravGrove = new Grove(SpaceConfig.gravGroveBiome);
@@ -97,28 +103,33 @@ public abstract class BiomeGenBaseGrav extends BiomeGenBaseExtraterrestrial {
 
 	@Override
 	public int getBiomeGrassColor(int x, int y, int z) {
+		if (y <= GravHollows.COLOR_TOP) return HOLLOWS_GRASS_COLOR;
 		return grassColor;
 	}
 
 	@Override
 	public int getBiomeFoliageColor(int x, int y, int z) {
+		if (y <= GravHollows.COLOR_TOP) return HOLLOWS_FOLIAGE_COLOR;
 		return foliageColor;
 	}
 
 	// Crown carries the trunk range: left at DecoTree's default the canopy sits on the ground and the
 	// roots are the only tall part of the tree.
 	protected void addTrees(float density, TreeRTG... species) {
-		for (TreeRTG tree : species) addTree(tree, density, tree.minTrunkSize, tree.maxTrunkSize, 62, 130);
+		for (TreeRTG tree : species) addTree(tree, density, tree.minTrunkSize, tree.maxTrunkSize,
+			GravLevels.offset(62), GravLevels.offset(130));
 	}
 
-	/** As addTrees, but planting into the shallows; DecoTree's default minY of 62 exists to prevent that. */
+	/** As addTrees, but planting into the shallows; DecoTree's default minY exists to prevent that. */
 	protected void addWaterTrees(float density, TreeRTG... species) {
-		for (TreeRTG tree : species) addTree(tree, density, tree.minTrunkSize, tree.maxTrunkSize, 58, 63);
+		for (TreeRTG tree : species) addTree(tree, density, tree.minTrunkSize, tree.maxTrunkSize,
+			GravLevels.offset(58), GravLevels.offset(63));
 	}
 
 	/** As addTrees, but with an explicit crown range, which conifers need to grow a canopy at all. */
 	protected void addTallTrees(float density, int minCrown, int maxCrown, TreeRTG... species) {
-		for (TreeRTG tree : species) addTree(tree, density, minCrown, maxCrown, 62, 130);
+		for (TreeRTG tree : species) addTree(tree, density, minCrown, maxCrown,
+			GravLevels.offset(62), GravLevels.offset(130));
 	}
 
 	private void addTree(TreeRTG tree, float density, int minCrown, int maxCrown, int minY, int maxY) {
@@ -137,7 +148,7 @@ public abstract class BiomeGenBaseGrav extends BiomeGenBaseExtraterrestrial {
 		DecoTree deco = new DecoTree(new WorldGenMegaPineTree(false, true));
 		deco.strengthFactorForLoops = density;
 		deco.treeConditionChance = chance;
-		deco.maxY = 130;
+		deco.maxY = GravLevels.offset(130);
 		this.addDeco(deco);
 	}
 
@@ -145,7 +156,7 @@ public abstract class BiomeGenBaseGrav extends BiomeGenBaseExtraterrestrial {
 		DecoMushrooms shrooms = new DecoMushrooms();
 		shrooms.strengthFactor = strength;
 		shrooms.chance = chance;
-		shrooms.maxY = 130;
+		shrooms.maxY = GravLevels.offset(130);
 		this.addDeco(shrooms);
 	}
 
@@ -186,23 +197,22 @@ public abstract class BiomeGenBaseGrav extends BiomeGenBaseExtraterrestrial {
 
 	protected void addVinesAndUndergrowth(float grassStrength, int minHang, int maxHang, int hangChance) {
 		this.addDeco(new DecoJungleGrassVines(minHang, maxHang, hangChance));
-		this.addDeco(new DecoJungleLilypadVines());
 
 		DecoGrass grass = new DecoGrass();
-		grass.maxY = 128;
+		grass.maxY = GravLevels.offset(128);
 		grass.strengthFactor = grassStrength;
 		this.addDeco(grass);
 
 		DecoFlowersRTG flowers = new DecoFlowersRTG();
 		flowers.strengthFactor = grassStrength * 0.5f;
-		flowers.maxY = 128;
+		flowers.maxY = GravLevels.offset(128);
 		this.addDeco(flowers);
 	}
 
 	protected void addFerns(float strength) {
 		DecoLargeFernDoubleTallgrass ferns = new DecoLargeFernDoubleTallgrass();
 		ferns.strengthFactor = strength;
-		ferns.maxY = 130;
+		ferns.maxY = GravLevels.offset(130);
 		this.addDeco(ferns);
 	}
 
@@ -218,43 +228,35 @@ public abstract class BiomeGenBaseGrav extends BiomeGenBaseExtraterrestrial {
 		bushes.minSize = 2;
 		bushes.maxSize = 3;
 		bushes.strengthFactor = bushStrength;
-		bushes.maxY = 130;
+		bushes.maxY = GravLevels.offset(130);
 		this.addDeco(bushes);
 
 		DecoMelon melons = new DecoMelon();
 		melons.chance = melonChance;
-		melons.maxY = 130;
+		melons.maxY = GravLevels.offset(130);
 		this.addDeco(melons);
 	}
 
 	/** A patch of one NTM flower; chance is a 1-in-N rarity per attempt. */
 	protected void addNTMFlower(EnumFlowerType type, float strength, int chance) {
 		this.addDeco(new DecoScatter(new WorldGenNTMFlower(ModBlocks.plant_flower, type.ordinal()), FLOWERS, strength,
-			chance, 63, 130));
+			chance, GravLevels.offset(63), GravLevels.offset(130)));
 	}
 
 	/** As addNTMFlower, for the two-block plants. */
 	protected void addNTMTallPlant(EnumTallFlower type, float strength, int chance) {
 		this.addDeco(new DecoScatter(new WorldGenNTMTallPlant(ModBlocks.plant_tall, type.ordinal()), FLOWERS,
-			strength, chance, 63, 130));
+			strength, chance, GravLevels.offset(63), GravLevels.offset(130)));
 	}
 
 	/** Mixed-colour hibiscus patches. */
 	protected void addHibiscus(float strength, int chance) {
-		this.addDeco(new DecoScatter(new WorldGenHibiscus(), FLOWERS, strength, chance, 63, 130));
+		this.addDeco(new DecoScatter(new WorldGenHibiscus(), FLOWERS, strength, chance, GravLevels.offset(63), GravLevels.offset(130)));
 	}
 
 	/** Big lily pads, as 2x2 clusters on standing water. Add after whatever creates that water. */
 	protected void addBigLilypads(float strength, int chance) {
-		this.addDeco(new DecoScatter(new WorldGenBigLilypad(), LILYPAD, strength, chance, 0, 128));
-	}
-
-	/**
-	 * Vanilla lilypads on standing water. WorldGenWaterlily scatters and validates on its own, so this only
-	 * picks surface points; sea-level water (height value 64) qualifies.
-	 */
-	protected void addLilypads(float strength) {
-		this.addDeco(new DecoScatter(new WorldGenWaterlily(), LILYPAD, strength, 1, 0, 128));
+		this.addDeco(new DecoScatter(new WorldGenBigLilypad(), LILYPAD, strength, chance, 0, GravLevels.offset(128)));
 	}
 
 	/** NTM reeds, one block tall, fringing water big enough to have a middle. Puddles stay clear. */
@@ -265,8 +267,8 @@ public abstract class BiomeGenBaseGrav extends BiomeGenBaseExtraterrestrial {
 	/** Glowing vines trailing from canopies. Must be added after the trees that carry them. */
 	protected void addPhosphorVines(float strength, int chance, int minLength, int maxLength) {
 		// TREE event, so it decorates after the trees exist: the vines need leaves overhead to anchor to.
-		this.addDeco(new DecoScatter(new WorldGenPhosphorVine(minLength, maxLength, 16), TREE, strength, chance, 63,
-			130));
+		this.addDeco(new DecoScatter(new WorldGenPhosphorVine(minLength, maxLength, 16), TREE, strength, chance,
+			GravLevels.offset(63), GravLevels.offset(130)));
 	}
 
 	/** Clay circles in river, lake and shore beds; chance is a 1-in-N rarity per attempt. */
@@ -294,12 +296,14 @@ public abstract class BiomeGenBaseGrav extends BiomeGenBaseExtraterrestrial {
 	}
 
 	protected void addShoreBoulders(float strength, int chance) {
-		addBoulders(Blocks.cobblestone, Blocks.mossy_cobblestone, 3, strength, chance, 58, 90);
+		addBoulders(Blocks.cobblestone, Blocks.mossy_cobblestone, 3, strength, chance,
+			GravLevels.offset(58), GravLevels.offset(90));
 	}
 
 	/** Mossy erratics scattered through forest floor; chance is a 1-in-N rarity per attempt. */
 	protected void addMossyBoulders(float strength, int chance) {
-		addBoulders(Blocks.mossy_cobblestone, Blocks.cobblestone, 4, strength, chance, 64, 130);
+		addBoulders(Blocks.mossy_cobblestone, Blocks.cobblestone, 4, strength, chance,
+			GravLevels.offset(64), GravLevels.offset(130));
 	}
 
 	private void addBoulders(Block block, Block alt, int altChance, float strength, int chance, int minY, int maxY) {
@@ -416,10 +420,6 @@ public abstract class BiomeGenBaseGrav extends BiomeGenBaseExtraterrestrial {
 
 			this.addDeco(new DecoReed());
 
-			// The marsh is the one Grav biome that is mostly standing water, so it gets a real lilypad
-			// pass rather than relying on the incidental ones in addVinesAndUndergrowth.
-			addLilypads(6f);
-
 			DecoPond pond = new DecoPond();
 			pond.chunksPerPond = 6;
 			this.addDeco(pond);
@@ -449,7 +449,7 @@ public abstract class BiomeGenBaseGrav extends BiomeGenBaseExtraterrestrial {
 			addNTMTallPlant(EnumTallFlower.WEED, 1.5f, 3);
 			addNTMFlower(EnumFlowerType.WEED, 1f, 4);
 			addNTMFlower(EnumFlowerType.TOBACCO, 2f, 2);
-			addGeysirs(1f, 40, 80); // Rarest here; the highland sits lowest of the three.
+			addGeysirs(1f, 40, GravLevels.offset(80)); // Rarest here; the highland sits lowest of the three.
 		}
 	}
 
@@ -467,7 +467,7 @@ public abstract class BiomeGenBaseGrav extends BiomeGenBaseExtraterrestrial {
 				tree(new TreeRTGPinusPonderosa(), Blocks.log, (byte) 1, Blocks.leaves, (byte) 1, 8, 14));
 			addVinesAndUndergrowth(4f);
 			addShoreBoulders(3f, 2);
-			addGeysirs(1.5f, 24, 90);
+			addGeysirs(1.5f, 24, GravLevels.offset(90));
 		}
 	}
 
@@ -486,7 +486,7 @@ public abstract class BiomeGenBaseGrav extends BiomeGenBaseExtraterrestrial {
 				tree(new TreeRTGPinusPonderosa(), Blocks.log, (byte) 1, Blocks.leaves, (byte) 1, 9, 16));
 			addVinesAndUndergrowth(3f);
 			addShoreBoulders(3f, 2);
-			addGeysirs(2f, 18, 95); // Densest on the high peaks.
+			addGeysirs(2f, 18, GravLevels.offset(95)); // Densest on the high peaks.
 		}
 	}
 }

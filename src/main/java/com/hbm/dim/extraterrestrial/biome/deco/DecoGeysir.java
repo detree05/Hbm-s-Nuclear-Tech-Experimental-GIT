@@ -6,6 +6,7 @@ import net.minecraft.init.Blocks;
 import net.minecraft.world.World;
 
 import com.hbm.blocks.ModBlocks;
+import com.hbm.dim.extraterrestrial.GravLevels;
 import com.hbm.dim.noise.OpenSimplexNoise;
 
 /**
@@ -15,12 +16,12 @@ import com.hbm.dim.noise.OpenSimplexNoise;
  */
 public class DecoGeysir extends DecoBase {
 
-	private static final int MAX_Y = 230; // Upper height restriction.
+	private static final int MAX_Y = 254; // Upper height restriction.
 	private static final int MIN_RADIUS = 3; // Smallest mound footprint.
 	private static final int MAX_RADIUS = 5; // Largest mound footprint.
 
 	public float strengthFactor = 1f; // Higher = more attempts per chunk.
-	public int minY = 80; // Lower height restriction.
+	public int minY = GravLevels.offset(80); // Lower height restriction.
 	public int chance = 24; // Higher = more rare.
 
 	@Override

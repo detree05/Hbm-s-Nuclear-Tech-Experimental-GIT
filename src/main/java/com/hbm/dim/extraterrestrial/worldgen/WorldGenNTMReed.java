@@ -39,8 +39,8 @@ public class WorldGenNTMReed extends WorldGenerator {
 		for (int i = 0; i < this.attempts; i++) {
 			if (this.patchChance > 1 && rand.nextInt(this.patchChance) != 0) continue;
 
-			int x = blockX + rand.nextInt(8) - rand.nextInt(8);
-			int z = blockZ + rand.nextInt(8) - rand.nextInt(8);
+			int x = blockX + rand.nextInt(6) - rand.nextInt(6);
+			int z = blockZ + rand.nextInt(6) - rand.nextInt(6);
 
 			int y = findWaterSurface(world, x, blockY, z);
 			if (y == -1) continue;

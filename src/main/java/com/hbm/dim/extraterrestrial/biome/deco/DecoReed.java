@@ -25,9 +25,9 @@ public class DecoReed extends DecoBase {
 	@Override
 	public void generate(World world, Random rand, int chunkX, int chunkY, OpenSimplexNoise simplex) {
 		if (TerrainGen.decorate(world, rand, chunkX, chunkY, REED)) {
-			int intX = chunkX + rand.nextInt(16) + 8;
+			int intX = chunkX + rand.nextInt(16);
 			int intY = rand.nextInt(MAX_Y);
-			int intZ = chunkY + rand.nextInt(16) + 8;
+			int intZ = chunkY + rand.nextInt(16);
 
 			this.worldGenerator.generate(world, rand, intX, intY, intZ);
 		}

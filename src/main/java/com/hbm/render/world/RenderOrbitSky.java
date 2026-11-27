@@ -85,7 +85,7 @@ public class RenderOrbitSky extends RenderCelestialSky {
 		{0.72F, 0.83F, 1.00F}, // blue-white
 		{1.00F, 1.00F, 1.00F}, // white
 		{1.00F, 0.95F, 0.80F}, // yellow-white
-		{1.00F, 0.80F, 0.55F}, // amber
+		{1.00F, 0.80F, 0.55F}, // orange
 		{1.00F, 0.58F, 0.40F}, // red
 	};
 
