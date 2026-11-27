@@ -65,7 +65,7 @@ public class SuperComputerRecipes extends GenericRecipes<GenericRecipe> {
 				});
 		
 		// write star data from a triangulated flash drive to an FTL drive
-		registerFtl("com.flashftl", 20 * 20,
+		registerFtl("com.flashftl", 15 * min,
 				new AStack[] {
 						new ComparableStack(ModItems.drive, 1, EnumDriveType.FLASH_PLANET),
 						new ComparableStack(ModItems.ftl_drive, 1)
@@ -76,7 +76,7 @@ public class SuperComputerRecipes extends GenericRecipes<GenericRecipe> {
 				});
 		
 		// copy star data between FTL drives
-		registerFtl("com.copyftl", 20 * 20,
+		registerFtl("com.copyftl", 15 * min,
 				new AStack[] {
 						new ComparableStack(ModItems.ftl_drive, 1),
 						new ComparableStack(ModItems.ftl_drive, 1)
