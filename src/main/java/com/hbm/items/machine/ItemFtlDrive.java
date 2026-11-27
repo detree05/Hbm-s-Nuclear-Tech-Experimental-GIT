@@ -7,6 +7,7 @@ import com.hbm.util.i18n.I18nUtil;
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
 import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.item.EnumRarity;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.EnumChatFormatting;
@@ -15,6 +16,11 @@ public class ItemFtlDrive extends Item {
 
 	public ItemFtlDrive() {
 		this.setMaxStackSize(1);
+	}
+
+	@Override
+	public EnumRarity getRarity(ItemStack stack) {
+		return EnumRarity.epic;
 	}
 
 	@Override
@@ -28,6 +34,5 @@ public class ItemFtlDrive extends Item {
 		}
 
 		list.add(I18nUtil.resolveKey("desc.ftl_drive.count", stars.size()));
-		for(String star : stars) list.add(EnumChatFormatting.AQUA + I18nUtil.resolveKey("body." + star));
 	}
 }

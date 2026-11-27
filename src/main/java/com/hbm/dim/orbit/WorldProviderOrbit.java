@@ -27,12 +27,7 @@ public class WorldProviderOrbit extends WorldProvider {
 	public float getSunPower(int x, int z) {
 		OrbitalStation station = OrbitalStation.getStationFromPosition(x, z);
 
-		double progress = station.getTransferProgress(0);
 		float sunPower = station.orbiting.getSunPower(worldObj);
-		if(progress > 0) {
-			return (float)(sunPower + (station.target.getSunPower(worldObj) - sunPower) * progress);
-		}
-
 		double eclipseAmount = station.getEclipseAmount(worldObj);
 
 		return sunPower * (1 - (float)eclipseAmount);
@@ -122,7 +117,7 @@ public class WorldProviderOrbit extends WorldProvider {
 		OrbitalStation station = OrbitalStation.clientStation;
 		if(station == null || station.orbiting == null || station.target == null) return 0;
 
-		return getStarBrightness((float)station.getStarDistanceKm(worldObj, par1), eclipseAmount);
+		return getStarBrightness((float)station.getStarDistanceKm(worldObj), eclipseAmount);
 	}
 
 	@Override

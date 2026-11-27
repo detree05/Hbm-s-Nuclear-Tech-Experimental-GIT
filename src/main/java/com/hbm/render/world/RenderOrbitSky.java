@@ -163,7 +163,7 @@ public class RenderOrbitSky extends RenderCelestialSky {
 			double unscaled = station.getUnscaledProgress(partialTicks);
 			double slicePosition = unscaled * 400 - 200;
 			renderSliced(partialTicks, world, mc, 1, slicePosition, unscaled, true, 1.0D);
-		} else if(lastBody != null && station.state == StationState.ARRIVING && lastBody.getStar() != station.orbiting.getStar()) {
+		} else if(lastBody != null && station.state == StationState.ARRIVING) {
 			// The tear has to be gone well before the sky finishes swinging round
 			double unscaled = station.getUnscaledProgress(partialTicks);
 			double closing = Math.min(1.0D, unscaled / 0.3D);

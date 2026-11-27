@@ -9,6 +9,7 @@ import com.hbm.config.SpaceConfig;
 import com.hbm.dim.orbit.OrbitalStation;
 import com.hbm.dim.orbit.OrbitalStation.StationState;
 import com.hbm.handler.ThreeInts;
+import com.hbm.items.machine.PlanetaryData;
 import com.hbm.main.MainRegistry;
 import com.hbm.tileentity.machine.TileEntityOrbitalStationComputer;
 import com.hbm.util.BobMathUtil;
@@ -20,6 +21,7 @@ import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
 import net.minecraft.block.material.Material;
 import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.item.ItemStack;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.EnumChatFormatting;
 import net.minecraft.world.World;
@@ -48,10 +50,6 @@ public class BlockOrbitalStationComputer extends BlockDummyable implements ILook
 
 	@Override
 	public boolean onBlockActivated(World world, int x, int y, int z, EntityPlayer player, int side, float hitX, float hitY, float hitZ) {
-		if(!SpaceConfig.inOrbit(world)) return false;
-
-		if(world.isRemote) return true;
-
 		int[] pos = this.findCore(world, x, y, z);
 
 		if(pos == null) return false;
@@ -61,6 +59,21 @@ public class BlockOrbitalStationComputer extends BlockDummyable implements ILook
 		if(!(te instanceof TileEntityOrbitalStationComputer)) return false;
 
 		TileEntityOrbitalStationComputer computer = (TileEntityOrbitalStationComputer) te;
+		ItemStack held = player.getHeldItem();
+
+		if(held != null) {
+			if(PlanetaryData.isFtlDrive(held)) {
+				if(!world.isRemote) computer.insert(player);
+				return true;
+			}
+		} else if(player.isSneaking()) {
+			if(!world.isRemote) computer.extract(player);
+			return true;
+		}
+
+		if(!SpaceConfig.inOrbit(world)) return false;
+
+		if(world.isRemote) return true;
 
 		if(computer.isTravelling()) return false;
 
@@ -91,6 +104,12 @@ public class BlockOrbitalStationComputer extends BlockDummyable implements ILook
 		double progress = station.getUnscaledProgress(0);
 		List<String> text = new ArrayList<String>();
 
+		TileEntityOrbitalStationComputer computer = (TileEntityOrbitalStationComputer) te;
+
+		if(computer.jumpErrorTimer > 0) {
+			text.add(EnumChatFormatting.RED + I18nUtil.resolveKey("station.jump.cannot"));
+		}
+
 		if(!station.hasEngines) {
 			text.add(EnumChatFormatting.RED + "No engines available");
 		} else if(station.errorsAt.size() > 0) {
@@ -111,10 +130,8 @@ public class BlockOrbitalStationComputer extends BlockDummyable implements ILook
 				text.add(EnumChatFormatting.AQUA + I18nUtil.resolveKey("station.engage") + ": " + EnumChatFormatting.RESET + I18nUtil.resolveKey("body." + station.target.id));
 			} else if(station.state == StationState.ARRIVING) {
 				text.add(EnumChatFormatting.AQUA + I18nUtil.resolveKey("station.disengage"));
-			} else if(station.state == StationState.FTL) {
-				text.add(EnumChatFormatting.AQUA + I18nUtil.resolveKey("station.ftl") + ": " + EnumChatFormatting.RESET + I18nUtil.resolveKey("body." + station.target.id));
 			} else {
-				text.add(EnumChatFormatting.AQUA + I18nUtil.resolveKey("station.travelling") + ": " + EnumChatFormatting.RESET + I18nUtil.resolveKey("body." + station.target.id));
+				text.add(EnumChatFormatting.AQUA + I18nUtil.resolveKey("station.ftl") + ": " + EnumChatFormatting.RESET + I18nUtil.resolveKey("body." + station.target.id));
 			}
 			text.add(EnumChatFormatting.AQUA + I18nUtil.resolveKey("station.progress") + ": " + EnumChatFormatting.RESET + "" + Math.round(progress * 100) + "%");
 		}

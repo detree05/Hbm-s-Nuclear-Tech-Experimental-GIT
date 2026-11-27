@@ -70,7 +70,7 @@ import com.hbm.sound.MovingSoundChopperMine;
 import com.hbm.sound.MovingSoundCrashing;
 import com.hbm.sound.MovingSoundPlayerLoop;
 import com.hbm.sound.MovingSoundPlayerLoop.EnumHbmSound;
-import com.hbm.sound.SoundLoopFTL;
+import com.hbm.sound.SoundLoopGlobal;
 import com.hbm.tileentity.bomb.TileEntityNukeCustom;
 import com.hbm.tileentity.bomb.TileEntityNukeCustom.CustomNukeEntry;
 import com.hbm.tileentity.bomb.TileEntityNukeCustom.EnumEntryType;
@@ -799,7 +799,7 @@ public class ModEventHandlerClient {
 		WorldClient wc = mc.theWorld;
 
 		// While the Kerr station track is playing, or on the orbit / other planets, take over the vanilla background music
-		if(e.category == SoundCategory.MUSIC && !r.toString().equals("hbm:music.altarLoop") && isVanillaMusicMuted(mc.theWorld)) {
+		if(e.category == SoundCategory.MUSIC && isVanillaMusicMuted(mc.theWorld)) {
 			e.result = null;
 			return;
 		}
@@ -1305,8 +1305,8 @@ public class ModEventHandlerClient {
 	public static long lastLoadScreenReplacement = 0L;
 	public static int loadingScreenReplacementRetry = 0;
 	private static AudioWrapper shipHum;
-	private static AudioWrapper altarLoop;
-	private static SoundLoopFTL ftlLoop;
+	private static SoundLoopGlobal altarLoop;
+	private static SoundLoopGlobal ftlLoop;
 	private static int ftlLoopDelay = 0;
 	private static boolean lastWarping = false;
 	private static boolean ftlStopPlayed = false;
@@ -1324,7 +1324,7 @@ public class ModEventHandlerClient {
 	private static void startFtlLoop(Minecraft mc) {
 		stopFtlLoop(mc);
 
-		ftlLoop = new SoundLoopFTL(new ResourceLocation("hbm:misc.ftlLoop"));
+		ftlLoop = new SoundLoopGlobal(new ResourceLocation("hbm:misc.ftlLoop"));
 		mc.getSoundHandler().playSound(ftlLoop);
 	}
 
@@ -1490,15 +1490,12 @@ public class ModEventHandlerClient {
 					&& !OrbitalStation.clientStation.isWarping();
 
 			if(kerrStation) {
-				if(altarLoop == null || !altarLoop.isPlaying()) {
-					altarLoop = MainRegistry.proxy.getLoopedSound("hbm:music.altarLoop", (float) musicPlayer.posX, (float) musicPlayer.posY, (float) musicPlayer.posZ, 1.0F, 5.0F, 1.0F, 10);
-					altarLoop.attachTo(musicPlayer);
-					altarLoop.startSound();
+				if(altarLoop == null || !mc.getSoundHandler().isSoundPlaying(altarLoop)) {
+					altarLoop = new SoundLoopGlobal(new ResourceLocation("hbm:music.altarLoop"));
+					mc.getSoundHandler().playSound(altarLoop);
 				}
-
-				altarLoop.keepAlive();
 			} else if(altarLoop != null) {
-				altarLoop.stopSound();
+				mc.getSoundHandler().stopSound(altarLoop);
 				altarLoop = null;
 			}
 

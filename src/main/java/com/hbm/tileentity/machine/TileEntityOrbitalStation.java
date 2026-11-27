@@ -32,21 +32,11 @@ public class TileEntityOrbitalStation extends TileEntityMachineBase {
 
 			if(isCore()) {
 				station.update(worldObj);
-				station.addPort(this);
 			}
 
 			this.networkPackNT(OrbitalStation.STATION_SIZE / 2);
 		} else {
 			if(isCore() && station != null) station.update(worldObj);
-		}
-	}
-
-	@Override
-	public void invalidate() {
-		super.invalidate();
-
-		if(!worldObj.isRemote && station != null && isCore()) {
-			station.removePort(this);
 		}
 	}
 

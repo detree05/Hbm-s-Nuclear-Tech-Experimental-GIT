@@ -35,7 +35,8 @@ public class RenderOrbitalComputer extends TileEntitySpecialRenderer implements 
 			GL11.glShadeModel(GL11.GL_SMOOTH);
 
 			bindTexture(ResourceManager.orbital_computer_tex);
-			ResourceManager.orbital_computer.renderAll();
+			ResourceManager.orbital_computer.renderPart("Base");
+			if(((TileEntityOrbitalStationComputer) te).hasDrive) ResourceManager.orbital_computer.renderPart("Drive");
 
 			GL11.glShadeModel(GL11.GL_FLAT);
 		}
@@ -53,7 +54,7 @@ public class RenderOrbitalComputer extends TileEntitySpecialRenderer implements 
 				GL11.glDisable(GL11.GL_CULL_FACE);
 				GL11.glShadeModel(GL11.GL_SMOOTH);
 				bindTexture(ResourceManager.orbital_computer_tex);
-				ResourceManager.orbital_computer.renderAll();
+				ResourceManager.orbital_computer.renderPart("Base");
 				GL11.glShadeModel(GL11.GL_FLAT);
 				GL11.glEnable(GL11.GL_CULL_FACE);
 			}

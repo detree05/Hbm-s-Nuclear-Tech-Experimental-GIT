@@ -649,7 +649,7 @@ commands.station.no_match=No station matching that ID or name!
 commands.station.invalid_body=Unknown celestial body!
 commands.station.star_body=Stations cannot orbit a star!
 commands.station.not_on_station=You are not on a station!
-commands.station.travel_transfer=Station is starting an interplanetary transfer to %s.
+commands.station.travel_same_system=Stations only jump between star systems!
 commands.station.travel_ftl=Station is starting an FTL jump to %s.
 commands.station.travel_busy=The station is already travelling!
 commands.station.travel_already_orbiting=The station is already orbiting %s!
@@ -5092,6 +5092,7 @@ purex.schrab=Schrabidium extraction from %s
 
 qmaw.tab=[ Press %s for help ]
 qmaw.hard_drive.bodies=This particular drive has those bodies recorded:
+qmaw.ftl_drive.stars=This particular drive has those stars recorded:
 
 radar.clearMap=Clear Map
 radar.detectMissiles=Detect Missiles
@@ -6979,6 +6980,12 @@ body.grav=Grav
 
 station.engage=Engaging engines
 station.disengage=Disengaging engines
-station.travelling=Travelling to
 station.ftl=Jumping to
 station.progress=Progress
+station.nav.no_drive=NO DRIVE
+station.nav.no_data=NO DATA
+station.nav.here=Current system
+station.nav.arrival=Arrival: %s
+station.nav.distance=Distance: %s ly
+station.nav.confirm=Click again to jump
+station.jump.cannot=The station cannot jump: it needs working FTL engines.

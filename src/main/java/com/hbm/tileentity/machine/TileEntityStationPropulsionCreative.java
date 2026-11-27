@@ -49,7 +49,7 @@ public class TileEntityStationPropulsionCreative extends TileEntity implements I
 	}
 
 	@Override
-	public boolean canPerformBurn(int shipMass, double deltaV) {
+	public boolean canPerformBurn(int shipMass) {
 		return true;
 	}
 

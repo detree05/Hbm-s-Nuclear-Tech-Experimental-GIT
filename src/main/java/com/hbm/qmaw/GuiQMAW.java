@@ -57,19 +57,19 @@ public class GuiQMAW extends GuiScreen {
 		this(qmaw, null);
 	}
 
-	/** Pages opened for a hard drive stack additionally list the bodies recorded on it */
+	/** Pages opened for a hard drive stack additionally list the bodies recorded on it, FTL drives list their stars */
 	public GuiQMAW(QuickManualAndWiki qmaw, ItemStack stack) {
 		qmawID = qmaw.name;
 		parseQMAW(qmaw);
-		appendDiskBodies(stack);
+
+		if(PlanetaryData.isDisk(stack)) appendRecordedBodies(PlanetaryData.getDiskBodies(stack), "qmaw.hard_drive.bodies");
+		if(PlanetaryData.isFtlDrive(stack)) appendRecordedBodies(PlanetaryData.getFtlStars(stack), "qmaw.ftl_drive.stars");
 	}
 
-	private void appendDiskBodies(ItemStack stack) {
-		if(!PlanetaryData.isDisk(stack)) return;
-
+	private void appendRecordedBodies(List<String> ids, String headerKey) {
 		Map<String, CelestialBody> onDrive = new LinkedHashMap<String, CelestialBody>();
 
-		for(String id : PlanetaryData.getDiskBodies(stack)) {
+		for(String id : ids) {
 			CelestialBody body = CelestialRegistry.byId(id);
 			if(body != null) onDrive.put(body.id, body);
 		}
@@ -79,7 +79,7 @@ public class GuiQMAW extends GuiScreen {
 		this.lines.add(new ArrayList<ManualElement>());
 
 		List<ManualElement> header = new ArrayList<ManualElement>();
-		header.add(new QComponentText(I18nUtil.resolveKey("qmaw.hard_drive.bodies")));
+		header.add(new QComponentText(I18nUtil.resolveKey(headerKey)));
 		this.lines.add(header);
 
 		for(CelestialBody body : onDrive.values()) {

@@ -57,6 +57,13 @@ public class SolarSystem {
 		return null;
 	}
 
+	/** The body a station orbits after an FTL jump to this star: Kerbin for Kerbol, Grav for Kerr; null for any other body. */
+	public static CelestialBody getFtlArrival(CelestialBody star) {
+		if(star == kerbol) return CelestialRegistry.kerbin();
+		if(star == kerr) return CelestialRegistry.byId("grav");
+		return null;
+	}
+
 	/** Distance in light years between the systems of the two bodies; 0 when they share a star. */
 	public static double getLightYearsBetweenSystems(CelestialBody from, CelestialBody to) {
 		if(from.getStar() == to.getStar()) return 0;

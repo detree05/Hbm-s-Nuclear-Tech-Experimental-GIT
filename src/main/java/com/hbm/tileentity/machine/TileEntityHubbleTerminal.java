@@ -428,19 +428,6 @@ public class TileEntityHubbleTerminal extends TileEntityMachineBase implements I
 	}
 
 	@Override
-	public boolean isItemValidForSlot(int slot, ItemStack itemStack) {
-		if(slot == SLOT_FLASH) return PlanetaryData.isEmptyFlash(itemStack);
-		if(slot == SLOT_CHIP) return itemStack != null && itemStack.getItem() instanceof ItemSatChip;
-		return false;
-	}
-
-	@Override
-	public boolean canExtractItem(int slot, ItemStack itemStack, int side) {
-		if(slot == SLOT_CHIP) return true;
-		return this.scanPhase == TileEntityObservatory.SCAN_PHASE_NONE;
-	}
-
-	@Override
 	public void serialize(ByteBuf buf) {
 		super.serialize(buf);
 		buf.writeFloat(this.azimuth);

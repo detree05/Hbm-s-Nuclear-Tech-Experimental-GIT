@@ -11,7 +11,6 @@ import com.hbm.lib.Library;
 
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
-import net.minecraft.util.MathHelper;
 import net.minecraft.world.World;
 
 /**
@@ -206,17 +205,11 @@ public final class SkyFrameState {
 		}
 
 		CelestialBody orbiting = station.orbiting;
-		double progress = station.getTransferProgress(partialTicks);
-		double fromAltitude = OrbitalMechanics.getOrbitalAltitude(orbiting);
+		double altitude = OrbitalMechanics.getOrbitalAltitude(orbiting);
 
 		OrbitalMechanics.AstroPosition observer = new OrbitalMechanics.AstroPosition();
 
-		if(station.state == StationState.ORBIT) {
-			OrbitalMechanics.calculateMetricsFromSatellite(world, partialTicks, orbiting, fromAltitude, metrics, observer);
-		} else {
-			double toAltitude = OrbitalMechanics.getOrbitalAltitude(station.target);
-			OrbitalMechanics.calculateMetricsBetweenSatelliteOrbits(world, partialTicks, orbiting, station.target, fromAltitude, toAltitude, progress, metrics, observer);
-		}
+		OrbitalMechanics.calculateMetricsFromSatellite(world, partialTicks, orbiting, altitude, metrics, observer);
 
 		starDistanceKm = observer.length();
 		sunSize = OrbitalMechanics.calculateSunSize(orbiting, starDistanceKm);
@@ -225,19 +218,15 @@ public final class SkyFrameState {
 		sunInclination = OrbitalMechanics.getApparentInclinationDegrees(observer, origin);
 		starAzimuth = Math.toDegrees(Math.atan2(-observer.y, -observer.x));
 
-		// The sun angle as seen from the station, blended between both orbits while in transfer
-		float angle = (float)OrbitalMechanics.calculateSingleAngle(world, partialTicks, metrics, orbiting, fromAltitude);
-		if(progress > 0) {
-			double toAngle = OrbitalMechanics.calculateSingleAngle(world, partialTicks, metrics, station.target, OrbitalMechanics.getOrbitalAltitude(station.target));
-			angle = (float)clerp(progress, angle, toAngle);
-		}
+		// The sun angle as seen from the station
+		float angle = (float)OrbitalMechanics.calculateSingleAngle(world, partialTicks, metrics, orbiting, altitude);
 
 		solarAngle = 0.5F - (angle / 360.0F);
 		eclipseAmount = station.state == StationState.FTL
 			? 1
 			: station.getWarpEclipseAmount(OrbitalMechanics.getEclipseFactor(metrics, sunSize, SolarSystem.MAX_APPARENT_SIZE_ORBIT), partialTicks);
 
-		body = station.state != StationState.ORBIT && progress > 0.5 ? station.target : orbiting;
+		body = orbiting;
 		travelSolarAngle = calculateTravelAngle(station, partialTicks);
 	}
 
@@ -265,45 +254,27 @@ public final class SkyFrameState {
 		body = orbiting;
 	}
 
-	// All angles within are normalized to -180/180. While leaving or arriving the sun swings between
-	// its orbital position and the direction of travel, during the transfer it points along the route.
+	// All angles within are normalized to -180/180. Only an arrival swings the sun, from the tunnel
+	// axis onto its normal orbital position as the tear closes.
 	private float calculateTravelAngle(OrbitalStation station, float partialTicks) {
-		if(station.state != StationState.ARRIVING) lastBody = station.orbiting;
-
-		if(station.state == StationState.ORBIT) return solarAngle;
-
-		// A jump between star systems never swings the sun towards the route, there is no shared orbiter to draw it from
-		CelestialBody from = station.state == StationState.ARRIVING ? lastBody : station.orbiting;
-		if(from == null) {
+		// Remember the body for the next frame unless an arrival is holding the one we left
+		if(station.state != StationState.ARRIVING) {
+			lastBody = station.orbiting;
 			return solarAngle;
 		}
 
+		// Joining mid-arrival leaves no body to swing away from, so keep the plain view
+		if(lastBody == null) return solarAngle;
+
 		float orbitAngle = solarAngle * 360.0F - 180.0F;
 
-		if(from.getStar() != station.target.getStar()) {
-			// Leaving a system keeps the plain view; only an arrival swings away from the tunnel axis
-			if(station.state != StationState.ARRIVING) return solarAngle;
-
-			// Hold on the tunnel axis while the tear closes, then smoothstep to the normal orbit view
-			double progress = station.getUnscaledProgress(partialTicks);
-			double swing = Library.smoothstep(progress, 0.3D, 1.0D);
-
-			// +X on the tunnel axis is 90 degrees in this function's -180..180 space
-			arrivalHoldRoll = -sunInclination * (1.0D - swing);
-			return ((float)clerp(swing, 90.0D, orbitAngle) + 180.0F) / 360.0F;
-		}
-
+		// Hold on the tunnel axis while the tear closes, then smoothstep to the normal orbit view
 		double progress = station.getUnscaledProgress(partialTicks);
-		float travelAngle = -(float)OrbitalMechanics.calculateSingleAngle(metrics, lastBody, station.target);
-		travelAngle = MathHelper.wrapAngleTo180_float(travelAngle + 90.0F);
+		double swing = Library.smoothstep(progress, 0.3D, 1.0D);
 
-		if(station.state == StationState.TRANSFER) {
-			return (travelAngle + 180.0F) / 360.0F;
-		} else if(station.state == StationState.LEAVING) {
-			return ((float)clerp(progress, orbitAngle, travelAngle) + 180.0F) / 360.0F;
-		} else {
-			return ((float)clerp(progress, travelAngle, orbitAngle) + 180.0F) / 360.0F;
-		}
+		// +X on the tunnel axis is 90 degrees in this function's -180..180 space
+		arrivalHoldRoll = -sunInclination * (1.0D - swing);
+		return ((float)clerp(swing, 90.0D, orbitAngle) + 180.0F) / 360.0F;
 	}
 
 	/** Interpolates two angles in degrees along the shortest way round. */
@@ -340,7 +311,7 @@ public final class SkyFrameState {
 
 	/**
 	 * Orbit only: the sun angle the sky is drawn with, which differs from {@link #getSolarAngle()}
-	 * while the station is leaving, travelling or arriving. Equals the solar angle elsewhere.
+	 * while an arrival swings the sun off the tunnel axis. Equals the solar angle elsewhere.
 	 */
 	public float getTravelSolarAngle() {
 		return travelSolarAngle;
@@ -353,7 +324,7 @@ public final class SkyFrameState {
 
 	/**
 	 * Orbit only: whole-sky Z roll that keeps the arrival sun on the tunnel axis without moving it
-	 * relative to the planets. Zero outside a cross-system arrival.
+	 * relative to the planets. Zero outside an arrival.
 	 */
 	public double getArrivalHoldRoll() {
 		return arrivalHoldRoll;

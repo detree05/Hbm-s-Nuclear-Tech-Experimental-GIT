@@ -556,7 +556,7 @@ commands.station.no_match=Станции с таким именем или ID н
 commands.station.invalid_body=Неизвестное небесное тело!
 commands.station.star_body=Станции не могут вращаться вокруг звезды!
 commands.station.not_on_station=Вы не находитесь на станции!
-commands.station.travel_transfer=Станция начинает межпланетный перелёт к телу %s.
+commands.station.travel_same_system=Станции перемещаются только прыжками между звёздными системами!
 commands.station.travel_ftl=Станция начинает FTL-прыжок к телу %s.
 commands.station.travel_busy=Станция уже находится в пути!
 commands.station.travel_already_orbiting=Станция уже вращается вокруг тела %s!
@@ -4473,6 +4473,7 @@ purex.schrab=Извлечение шрабидия: %s
 
 qmaw.tab=[ Нажмите %s для получения справки ]
 qmaw.hard_drive.bodies=На этом диске записаны следующие тела:
+qmaw.ftl_drive.stars=На этом диске записаны следующие звёзды:
 
 radar.clearMap=Очистить карту
 radar.detectMissiles=Обнаружение ракет
@@ -6257,6 +6258,12 @@ body.grav=Грав
 
 station.engage=Включение двигателей
 station.disengage=Выключение двигателей
-station.travelling=Точка назначения
 station.ftl=Прыжок к
 station.progress=Прогресс
+station.nav.no_drive=НЕТ ДИСКА
+station.nav.no_data=НЕТ ДАННЫХ
+station.nav.here=Текущая система
+station.nav.arrival=Прибытие: %s
+station.nav.distance=Расстояние: %s св. лет
+station.nav.confirm=Нажмите ещё раз для прыжка
+station.jump.cannot=Станция не может прыгнуть: нужны рабочие FTL-двигатели.

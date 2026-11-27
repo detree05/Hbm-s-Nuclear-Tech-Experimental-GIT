@@ -26,13 +26,13 @@ public interface IPropulsion {
 
 	public TileEntity getTileEntity();
 	
-	// Is the engine sufficiently fueled to perform a burn changing the velocity of a given mass by deltaV
-	public boolean canPerformBurn(int shipMass, double deltaV);
+	// Is the engine sufficiently fueled to perform a burn moving a given mass?
+	public boolean canPerformBurn(int shipMass);
 
 	// If the above method fails, add any information about why it couldn't
 	public void addErrors(List<String> errors);
 
-	// How much thrust does this engine produce? Higher = faster travel
+	// How much thrust does this engine produce? Only gates FTL and weights the mass split
 	public float getThrust();
 
 	// Can the ship travel superluminally

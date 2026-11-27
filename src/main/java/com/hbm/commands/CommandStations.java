@@ -42,7 +42,7 @@ public class CommandStations extends CommandBase {
 		sendUsageLine(sender, "tp <id|name>", "Teleport to a station.");
 		sendUsageLine(sender, "list", "Lists all active stations.");
 		sendUsageLine(sender, "leave", "Leave the station for the body it orbits.");
-		sendUsageLine(sender, "travel <bodyId>", "Starts a transfer or FTL jump to the given body.");
+		sendUsageLine(sender, "travel <bodyId>", "Starts an FTL jump to the given body.");
 	}
 
 	private void sendUsageLine(ICommandSender sender, String usage, String description) {
@@ -199,11 +199,11 @@ public class CommandStations extends CommandBase {
 
 			OrbitalStation.TravelResult result = station.travelTo(player.worldObj, body);
 			switch(result) {
-			case SUCCESS_TRANSFER:
-				showBodyMessage(sender, "commands.station.travel_transfer", body, false);
-				break;
 			case SUCCESS_FTL:
 				showBodyMessage(sender, "commands.station.travel_ftl", body, false);
+				break;
+			case SAME_SYSTEM:
+				showMessage(sender, "commands.station.travel_same_system", true);
 				break;
 			case ALREADY_TRAVELLING:
 				showMessage(sender, "commands.station.travel_busy", true);

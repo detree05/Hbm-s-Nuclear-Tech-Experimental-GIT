@@ -304,51 +304,6 @@ public class OrbitalMechanics {
 		return getApparentSize(body.getStar().radiusKm, distanceFromStarKm);
 	}
 
-	public static double calculateSingleAngle(List<AstroMetric> metrics, CelestialBody from, CelestialBody to) {
-		if(from == null || to == null) return 0;
-
-		AstroMetric metricFrom = null;
-		AstroMetric metricTo = null;
-
-		for(int i = 0; i < metrics.size(); i++) {
-			AstroMetric metric = metrics.get(i);
-			if(metric.body == from) {
-				metricFrom = metric;
-			} else if(metric.body == to) {
-				metricTo = metric;
-			}
-		}
-
-		if(metricFrom == null || metricTo == null) return 0;
-
-		return getApparentAngleDegrees(metricFrom.position, metricTo.position);
-	}
-
-	public static double calculateSingleAngle(World world, CelestialBody from, CelestialBody to) {
-		if(from == null || to == null) return 0;
-
-		List<AstroMetric> metrics = new ArrayList<AstroMetric>();
-		double ticks = getCelestialTicks(world, 0F);
-
-		int count = calculatePositionsRecursive(metrics, 0, from.getStar(), 0, 0, 0, ticks, null, 0, 0, new AstroPosition());
-
-		AstroMetric metricFrom = null;
-		AstroMetric metricTo = null;
-
-		for(int i = 0; i < count; i++) {
-			AstroMetric metric = metrics.get(i);
-			if(metric.body == from) {
-				metricFrom = metric;
-			} else if(metric.body == to) {
-				metricTo = metric;
-			}
-		}
-
-		if(metricFrom == null || metricTo == null) return 0;
-
-		return getApparentAngleDegrees(metricFrom.position, metricTo.position);
-	}
-
 	public static double calculateSiderealAngle(World world, float partialTicks, CelestialBody body) {
 		double ticks = getCelestialTicks(world, partialTicks);
 
@@ -484,40 +439,6 @@ public class OrbitalMechanics {
 		SkyPhotometry.apply(metrics, position, orbiting.getStar());
 	}
 
-	public static void calculateMetricsBetweenSatelliteOrbits(World world, float partialTicks, CelestialBody from, CelestialBody to, double fromAltitude, double toAltitude, double t, List<AstroMetric> metrics, AstroPosition observerOut) {
-		if(world == null || from == null || to == null || metrics == null) return;
-
-		double ticks = getCelestialTicks(world, partialTicks);
-
-		int count = calculatePositionsRecursive(metrics, 0, from.getStar(), 0, 0, 0, ticks, null, 0, 0, new AstroPosition());
-		trim(metrics, count);
-
-		AstroPosition fromPos = calculatePositionSatellite(from, fromAltitude, ticks);
-		AstroPosition toPos = calculatePositionSatellite(to, toAltitude, ticks);
-		for(int i = 0; i < count; i++) {
-			AstroMetric metric = metrics.get(i);
-			if(metric.body == from) {
-				fromPos.x += metric.position.x;
-				fromPos.y += metric.position.y;
-				fromPos.z += metric.position.z;
-			}
-			if(metric.body == to) {
-				toPos.x += metric.position.x;
-				toPos.y += metric.position.y;
-				toPos.z += metric.position.z;
-			}
-		}
-
-		AstroPosition position = new AstroPosition();
-		position.set(lerp(fromPos.x, toPos.x, t), lerp(fromPos.y, toPos.y, t), lerp(fromPos.z, toPos.z, t));
-
-		calculateMetricsFromPosition(metrics, position);
-		observerOut.set(position.x, position.y, position.z);
-
-		Collections.sort(metrics, FAR_TO_NEAR);
-		SkyPhotometry.apply(metrics, position, from.getStar());
-	}
-
 	// Same but for an arbitrary satellite around a body
 	private static AstroPosition calculatePositionSatellite(CelestialBody body, double altitude, double ticks) {
 		double orbitalPeriod = 2 * Math.PI * Math.sqrt((altitude * altitude * altitude) / (AstronomyUtil.GRAVITATIONAL_CONSTANT * body.massKg));
@@ -535,12 +456,6 @@ public class OrbitalMechanics {
 		for(int i = 0; i < metrics.size(); i++) {
 			calculateMetric(metrics.get(i), position);
 		}
-	}
-
-	private static double lerp(double from, double to, double t) {
-		if(t < 0) t = 0;
-		if(t > 1) t = 1;
-		return from + (to - from) * t;
 	}
 
 	public static double calculateSingleAngle(World world, float partialTicks, List<AstroMetric> metrics, CelestialBody orbiting, double altitude) {
@@ -585,116 +500,4 @@ public class OrbitalMechanics {
 		return fromPos.distanceTo(toPos);
 	}
 
-	public static double getDeltaVBetween(CelestialBody start, CelestialBody end) {
-		if(start == null || end == null || start == end) return 0;
-		if(start.parent == null || end.parent == null) return 0;
-
-		return calculateHohmannTransfer(start, end);
-	}
-
-	private static double calculateHohmannTransfer(CelestialBody start, CelestialBody end) {
-		if(start == end) {
-			return 0;
-		} else if(start.parent == null || end.parent == null) {
-			return 0;
-		} else if(start.parent == end.parent) {
-			double firstBurnCost = calculateSingleHohmannTransfer(start.parent.massKg, start.semiMajorAxisKm, end.semiMajorAxisKm, start.massKg, start.radiusKm + AstronomyUtil.DEFAULT_ALTITUDE_KM);
-			double secondBurnCost = calculateSingleHohmannTransfer(start.parent.massKg, end.semiMajorAxisKm, start.semiMajorAxisKm, end.massKg, end.radiusKm + AstronomyUtil.DEFAULT_ALTITUDE_KM);
-
-			return firstBurnCost + secondBurnCost;
-		} else if(start == end.parent) {
-			double firstBurnCost = calculateSingleHohmannTransfer(start.massKg, start.radiusKm + AstronomyUtil.DEFAULT_ALTITUDE_KM, end.semiMajorAxisKm);
-			double secondBurnCost = calculateSingleHohmannTransfer(start.massKg, end.semiMajorAxisKm, start.radiusKm + AstronomyUtil.DEFAULT_ALTITUDE_KM, end.massKg, end.radiusKm + AstronomyUtil.DEFAULT_ALTITUDE_KM);
-
-			return firstBurnCost + secondBurnCost;
-		} else if(start.parent == end) {
-			double firstBurnCost = calculateSingleHohmannTransfer(end.massKg, start.semiMajorAxisKm, end.radiusKm + AstronomyUtil.DEFAULT_ALTITUDE_KM, start.massKg, start.radiusKm + AstronomyUtil.DEFAULT_ALTITUDE_KM);
-			double secondBurnCost = calculateSingleHohmannTransfer(end.massKg, end.radiusKm + AstronomyUtil.DEFAULT_ALTITUDE_KM, start.semiMajorAxisKm);
-
-			return firstBurnCost + secondBurnCost;
-		}
-
-		CelestialBody commonParent = getCommonParent(start, end);
-		if(commonParent == null) return 0;
-
-		CelestialBody fromBody = start;
-		CelestialBody toBody = end;
-		double currentFromOrbitRadius = fromBody.semiMajorAxisKm;
-		double currentToOrbitRadius = toBody.semiMajorAxisKm;
-
-		double burnCost = 0;
-
-		while(fromBody.parent != commonParent) {
-			burnCost += calculateSingleHohmannTransfer(fromBody.parent.massKg, fromBody.semiMajorAxisKm, fromBody.semiMajorAxisKm, fromBody.massKg, fromBody.semiMajorAxisKm);
-			currentFromOrbitRadius = fromBody.semiMajorAxisKm;
-			fromBody = fromBody.parent;
-		}
-
-		while(toBody.parent != commonParent) {
-			burnCost += calculateSingleHohmannTransfer(toBody.parent.massKg, toBody.semiMajorAxisKm, toBody.semiMajorAxisKm, toBody.massKg, toBody.semiMajorAxisKm);
-			currentToOrbitRadius = toBody.semiMajorAxisKm;
-			toBody = toBody.parent;
-		}
-
-		burnCost += calculateSingleHohmannTransfer(commonParent.massKg, fromBody.semiMajorAxisKm, toBody.semiMajorAxisKm, fromBody.massKg, currentFromOrbitRadius);
-		burnCost += calculateSingleHohmannTransfer(commonParent.massKg, toBody.semiMajorAxisKm, fromBody.semiMajorAxisKm, toBody.massKg, currentToOrbitRadius);
-
-		return burnCost;
-	}
-
-	private static CelestialBody getCommonParent(CelestialBody start, CelestialBody end) {
-		CelestialBody startParent = start.parent;
-
-		while(startParent != null) {
-			CelestialBody endParent = end.parent;
-			while(endParent != null) {
-				if(startParent == endParent) return startParent;
-
-				endParent = endParent.parent;
-			}
-			startParent = startParent.parent;
-		}
-
-		return null;
-	}
-
-	private static double calculateSingleHohmannTransfer(double parentMassKg, double fromRadiusKm, double toRadiusKm) {
-		double parentGravitationalParameter = parentMassKg * AstronomyUtil.GRAVITATIONAL_CONSTANT;
-
-		double startOrbitalRadius = fromRadiusKm * 1_000;
-		double endOrbitalRadius = toRadiusKm * 1_000;
-
-		double transferSemiMajorAxis = (startOrbitalRadius + endOrbitalRadius) / 2;
-
-		double currentOrbitalVelocity = Math.sqrt(parentGravitationalParameter / startOrbitalRadius);
-		double requiredVelocity = Math.sqrt(parentGravitationalParameter * ((2 / startOrbitalRadius) - (1 / transferSemiMajorAxis)));
-
-		return Math.abs(requiredVelocity - currentOrbitalVelocity);
-	}
-
-	private static double calculateSingleHohmannTransfer(double parentMassKg, double fromRadiusKm, double toRadiusKm, double fromMassKg, double parkingOrbitRadiusKm) {
-		double hyperbolicVelocity = calculateSingleHohmannTransfer(parentMassKg, fromRadiusKm, toRadiusKm);
-
-		double fromGravitationalParameter = fromMassKg * AstronomyUtil.GRAVITATIONAL_CONSTANT;
-
-		double parkingOrbitRadius = parkingOrbitRadiusKm * 1_000;
-		double parkingOrbitVelocity = Math.sqrt(fromGravitationalParameter / parkingOrbitRadius);
-
-		double escapeVelocity = Math.sqrt((2 * fromGravitationalParameter) / parkingOrbitRadius);
-		double escapeHyperVelocity = Math.sqrt(hyperbolicVelocity * hyperbolicVelocity + escapeVelocity * escapeVelocity);
-
-		return escapeHyperVelocity - parkingOrbitVelocity;
-	}
-
-	public static int getFuelCost(double deltaV, int mass, int isp) {
-		double g0 = 9.81;
-		double exhaustVelocity = isp * g0;
-		double massFraction = 1 - Math.exp(-(deltaV / exhaustVelocity));
-
-		double totalMass = mass / (1 - massFraction);
-		double propellantMass = totalMass - mass;
-		double propellantVolume = propellantMass / 2;
-
-		return propellantVolume + 100 > Integer.MAX_VALUE ? Integer.MAX_VALUE : MathHelper.ceiling_double_int(propellantVolume * 0.01D) * 100;
-	}
 }
