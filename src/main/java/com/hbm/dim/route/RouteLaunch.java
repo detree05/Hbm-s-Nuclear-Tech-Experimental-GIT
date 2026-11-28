@@ -8,6 +8,7 @@ import com.hbm.items.machine.ItemRoutePlate;
 import com.hbm.saveddata.RouteTransitSavedData;
 import com.hbm.saveddata.SatelliteSavedData;
 import com.hbm.saveddata.satellites.SatelliteBase;
+import com.hbm.saveddata.satellites.SatelliteLunarMiner;
 import com.hbm.saveddata.satellites.XSatelliteRegistry;
 
 import net.minecraft.item.ItemStack;
@@ -27,6 +28,7 @@ public final class RouteLaunch {
 	private static final String ERROR_PLATE_WAITING = "route.error.plate_waiting";
 	private static final String ERROR_DELTA_V = "route.error.delta_v";
 	private static final String ERROR_WORLD_BELOW = "route.error.world_below";
+	private static final String ERROR_LUNAR_MINER = "route.error.lunar_miner";
 	private static final String ERROR_FREQUENCY = "route.error.frequency";
 
 	private RouteLaunch() { }
@@ -58,8 +60,11 @@ public final class RouteLaunch {
 		CelestialBody target = ItemRoutePlate.getTarget(plate);
 		if(target == null) return ERROR_PLATE;
 
+		SatelliteBase sat = XSatelliteRegistry.createFromItem(satellite);
+
+		if(sat instanceof SatelliteLunarMiner && !"mun".equals(target.id)) return ERROR_LUNAR_MINER;
+
 		if(target.dimensionId == CelestialBody.NO_DIMENSION) {
-			SatelliteBase sat = XSatelliteRegistry.createFromItem(satellite);
 			if(sat != null && sat.needsWorldBelow()) return ERROR_WORLD_BELOW;
 		}
 

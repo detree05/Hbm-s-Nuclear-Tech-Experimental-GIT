@@ -2798,6 +2798,7 @@ route.error.plate_expired=The route plate has expired
 route.error.plate_waiting=Waiting for the departure window
 route.error.delta_v=The route needs more delta-v than this launcher can provide
 route.error.world_below=This satellite needs a world below it
+route.error.lunar_miner=The lunar miner can only fly to the Mun
 route.error.frequency=This frequency is taken by a satellite around another body
 gui.space_terminal.title=Space Terminal
 gui.space_terminal.bodies=Celestial Data

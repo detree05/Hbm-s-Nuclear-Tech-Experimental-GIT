@@ -2351,6 +2351,7 @@ route.error.plate_expired=Срок действия платы маршрута 
 route.error.plate_waiting=Ожидание окна отправления
 route.error.delta_v=Маршруту требуется больше Δv, чем может обеспечить эта пусковая установка
 route.error.world_below=Этому спутнику нужен мир под ним
+route.error.lunar_miner=Лунный астродобытчик может лететь только на Луну
 route.error.frequency=Эта частота занята сателлитом у другого тела
 gui.space_terminal.title=Космический терминал
 gui.space_terminal.bodies=Небесные тела
