@@ -1,5 +1,7 @@
 package com.hbm.dim.route;
 
+import java.util.List;
+
 import com.hbm.dim.CelestialBody;
 import com.hbm.dim.CelestialRegistry;
 import com.hbm.dim.OrbitalMechanics;
@@ -8,6 +10,7 @@ import com.hbm.items.machine.ItemRoutePlate;
 import com.hbm.saveddata.RouteTransitSavedData;
 import com.hbm.saveddata.SatelliteSavedData;
 import com.hbm.saveddata.satellites.SatelliteBase;
+import com.hbm.saveddata.satellites.SatelliteConstellation;
 import com.hbm.saveddata.satellites.SatelliteLunarMiner;
 import com.hbm.saveddata.satellites.XSatelliteRegistry;
 
@@ -38,6 +41,14 @@ public final class RouteLaunch {
 	 * @return {@code null} when the route can be flown, otherwise a lang key describing why not.
 	 */
 	public static String check(World padWorld, ItemStack plate, ItemStack satellite, int maxDeltaV) {
+		return check(padWorld, plate, new ItemStack[] { satellite }, maxDeltaV);
+	}
+
+	/**
+	 * Validates a plate for a whole batch. Every satellite is checked against the
+	 * destination's orbiting satellites independently.
+	 */
+	public static String check(World padWorld, ItemStack plate, ItemStack[] satellites, int maxDeltaV) {
 		if(plate == null || !(plate.getItem() instanceof ItemRoutePlate) || !ItemRoutePlate.isWritten(plate)) {
 			return ERROR_PLATE;
 		}
@@ -60,19 +71,28 @@ public final class RouteLaunch {
 		CelestialBody target = ItemRoutePlate.getTarget(plate);
 		if(target == null) return ERROR_PLATE;
 
-		SatelliteBase sat = XSatelliteRegistry.createFromItem(satellite);
-
-		if(sat instanceof SatelliteLunarMiner && !"mun".equals(target.id)) return ERROR_LUNAR_MINER;
-
-		if(target.dimensionId == CelestialBody.NO_DIMENSION) {
-			if(sat != null && sat.needsWorldBelow()) return ERROR_WORLD_BELOW;
-		}
-
 		// only an already loaded destination is checked: this runs every tick and must not keep the target dimension loaded
 		World destination = target.dimensionId == CelestialBody.NO_DIMENSION ? padWorld : DimensionManager.getWorld(target.dimensionId);
-		if(destination != null) {
-			SatelliteBase existing = SatelliteSavedData.getData(destination).getSatFromFreq(ISatChip.getFreqS(satellite));
-			if(existing != null && !existing.servesBody(target.id)) return ERROR_FREQUENCY;
+		SatelliteSavedData destinationData = destination == null ? null : SatelliteSavedData.getData(destination);
+
+		for(ItemStack satellite : satellites) {
+			if(satellite == null) continue;
+
+			SatelliteBase sat = XSatelliteRegistry.createFromItem(satellite);
+
+			if(sat instanceof SatelliteLunarMiner && !"mun".equals(target.id)) return ERROR_LUNAR_MINER;
+
+			if(target.dimensionId == CelestialBody.NO_DIMENSION) {
+				if(sat != null && sat.needsWorldBelow()) return ERROR_WORLD_BELOW;
+			}
+
+			int frequency = ISatChip.getFreqS(satellite);
+			SatelliteBase existing = destinationData == null ? null : destinationData.getSatFromFreq(frequency);
+
+			if(existing != null && !existing.servesBody(target.id)) {
+				boolean relayJoinsConstellation = existing instanceof SatelliteConstellation && XSatelliteRegistry.getRelayType(satellite) != SatelliteSavedData.SLOT_EMPTY;
+				if(!relayJoinsConstellation) return ERROR_FREQUENCY;
+			}
 		}
 
 		return null;
@@ -85,9 +105,9 @@ public final class RouteLaunch {
 		return Math.min(fuel, tank);
 	}
 
-	/** Turns a launched satellite into an orbiting one, or queues it for its arrival tick. */
-	public static void deliver(World launchWorld, ItemStack satellite, ItemStack plate, double x, double y, double z) {
-		if(launchWorld == null || launchWorld.isRemote || satellite == null) return;
+	/** Turns a launched batch of satellites into orbiting ones, or queues them for their arrival tick. */
+	public static void deliver(World launchWorld, List<ItemStack> satellites, ItemStack rocket, ItemStack plate, double x, double y, double z) {
+		if(launchWorld == null || launchWorld.isRemote || satellites.isEmpty()) return;
 		if(plate == null || !(plate.getItem() instanceof ItemRoutePlate) || !ItemRoutePlate.isWritten(plate)) return;
 
 		CelestialBody target = ItemRoutePlate.getTarget(plate);
@@ -96,8 +116,9 @@ public final class RouteLaunch {
 		long flight = ItemRoutePlate.getFlightTicks(plate);
 
 		// a pad may launch up to the plate's tolerance after the departure moment
-		long arrivalTick = Math.max(nowTick(launchWorld), ItemRoutePlate.getDepartTick(plate)) + flight;
-		RouteTransitSavedData.get().addFlight(satellite, launchWorld.provider.dimensionId, target.id, arrivalTick, x, y, z);
+		long launchTick = Math.max(nowTick(launchWorld), ItemRoutePlate.getDepartTick(plate));
+		long arrivalTick = launchTick + flight;
+		RouteTransitSavedData.get().addFlight(satellites, rocket, plate, launchTick, launchWorld.provider.dimensionId, target.id, arrivalTick, x, y, z);
 	}
 
 	/** Puts an arrived satellite into the target body's world, or into the launch world when the body has no dimension. */

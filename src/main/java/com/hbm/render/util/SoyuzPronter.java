@@ -92,15 +92,19 @@ public class SoyuzPronter {
 	}
 	
 	public static void prontSoyuz(int type) {
+		prontSoyuz(type, true);
+	}
+	
+	public static void prontSoyuz(int type, boolean payload) {
 		
 		if(type >= SoyuzSkin.values().length || type < 0)
 			return;
 		
-		prontMain(type);
+		prontMain(type, payload);
 		prontBoosters(type);
 	}
 	
-	public static void prontMain(int type) {
+	public static void prontMain(int type, boolean payload) {
 		SoyuzSkin skin = SoyuzSkin.values()[type];
 
 		GL11.glPushMatrix();
@@ -117,8 +121,10 @@ public class SoyuzPronter {
 		tex.bindTexture(skin.topstage);
 		ResourceManager.soyuz.renderOnly("TopStage");
 		
-		tex.bindTexture(skin.payload);
-		ResourceManager.soyuz.renderOnly("Payload");
+		if(payload) {
+			tex.bindTexture(skin.payload);
+			ResourceManager.soyuz.renderOnly("Payload");
+		}
 		
 		tex.bindTexture(ResourceManager.soyuz_memento);
 		ResourceManager.soyuz.renderOnly("Memento");
@@ -169,6 +175,42 @@ public class SoyuzPronter {
 		ResourceManager.soyuz.renderOnly("BoosterSide.001");
 		ResourceManager.soyuz.renderOnly("BoosterSide.002");
 		ResourceManager.soyuz.renderOnly("BoosterSide.003");
+		
+		GL11.glShadeModel(GL11.GL_FLAT);
+		
+		GL11.glPopMatrix();
+	}
+	
+	private static final float HINGE_X = -0.574025F;
+	private static final float HINGE_Z = 1.385819F;
+	
+	public static void prontCrewPayload(int type, float door) {
+		
+		if(type >= SoyuzSkin.values().length || type < 0)
+			return;
+		
+		SoyuzSkin skin = SoyuzSkin.values()[type];
+		
+		GL11.glPushMatrix();
+		GL11.glEnable(GL11.GL_CULL_FACE);
+		GL11.glShadeModel(GL11.GL_SMOOTH);
+		TextureManager tex = Minecraft.getMinecraft().getTextureManager();
+		
+		tex.bindTexture(skin.payload);
+		ResourceManager.soyuz_crew.renderPart("Shell");
+		
+		tex.bindTexture(ResourceManager.soyuz_crew_interior);
+		ResourceManager.soyuz_crew.renderPart("Interior");
+		
+		GL11.glPushMatrix();
+		GL11.glTranslated(HINGE_X, 0, HINGE_Z);
+		GL11.glRotatef(-100F * door, 0, 1, 0);
+		GL11.glTranslated(-HINGE_X, 0, -HINGE_Z);
+		tex.bindTexture(skin.payload);
+		ResourceManager.soyuz_crew.renderPart("DoorShell");
+		tex.bindTexture(ResourceManager.soyuz_crew_interior);
+		ResourceManager.soyuz_crew.renderPart("DoorInterior");
+		GL11.glPopMatrix();
 		
 		GL11.glShadeModel(GL11.GL_FLAT);
 		

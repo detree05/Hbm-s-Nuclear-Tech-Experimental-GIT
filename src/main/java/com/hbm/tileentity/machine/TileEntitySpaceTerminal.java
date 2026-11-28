@@ -13,6 +13,7 @@ import com.hbm.interfaces.IControlReceiver;
 import com.hbm.inventory.gui.GUIScreenSpaceTerminal;
 import com.hbm.items.machine.ItemRoutePlate;
 import com.hbm.items.machine.PlanetaryData;
+import com.hbm.saveddata.RouteTransitSavedData;
 import com.hbm.tileentity.IGUIProvider;
 
 import cpw.mods.fml.relauncher.Side;
@@ -36,10 +37,34 @@ public class TileEntitySpaceTerminal extends TileEntity implements IControlRecei
 	private AxisAlignedBB bb = null;
 	public ItemStack disk;
 	public ItemStack plate;
+	public NBTTagList flights = new NBTTagList();
 
 	@Override
 	public boolean canUpdate() {
-		return false;
+		return true;
+	}
+
+	@Override
+	public void updateEntity() {
+		if(worldObj.isRemote) return;
+		if(worldObj.getTotalWorldTime() % 20 != 0) return;
+
+		NBTTagList list = new NBTTagList();
+
+		for(RouteTransitSavedData.Flight flight : RouteTransitSavedData.get().flights()) {
+			if(!ItemRoutePlate.isFromTerminal(flight.plate, worldObj.provider.dimensionId, xCoord, yCoord, zCoord)) continue;
+
+			NBTTagCompound tag = new NBTTagCompound();
+			tag.setTag("rocket", flight.rocket.writeToNBT(new NBTTagCompound()));
+			tag.setTag("plate", flight.plate.writeToNBT(new NBTTagCompound()));
+			tag.setLong("launch", flight.launchTick);
+			list.appendTag(tag);
+		}
+
+		if(!list.equals(flights)) {
+			flights = list;
+			worldObj.markBlockForUpdate(xCoord, yCoord, zCoord);
+		}
 	}
 
 	private ItemStack takeHeldItem(EntityPlayer player) {
@@ -133,7 +158,7 @@ public class TileEntitySpaceTerminal extends TileEntity implements IControlRecei
 		RouteResult result = RoutePlanner.plan(start, target, flybys, depart);
 		if(!result.valid) return;
 
-		ItemRoutePlate.write(plate, start, target, flybys, depart, result);
+		ItemRoutePlate.write(plate, start, target, flybys, depart, result, worldObj.provider.dimensionId, xCoord, yCoord, zCoord);
 
 		this.markDirty();
 		worldObj.markBlockForUpdate(xCoord, yCoord, zCoord);
@@ -159,12 +184,15 @@ public class TileEntitySpaceTerminal extends TileEntity implements IControlRecei
 	public Packet getDescriptionPacket() {
 		NBTTagCompound nbt = new NBTTagCompound();
 		this.writeToNBT(nbt);
+		nbt.setTag("flights", flights);
 		return new S35PacketUpdateTileEntity(this.xCoord, this.yCoord, this.zCoord, 0, nbt);
 	}
 
 	@Override
 	public void onDataPacket(NetworkManager net, S35PacketUpdateTileEntity pkt) {
-		this.readFromNBT(pkt.func_148857_g());
+		NBTTagCompound nbt = pkt.func_148857_g();
+		this.readFromNBT(nbt);
+		this.flights = nbt.getTagList("flights", 10);
 	}
 
 	@Override

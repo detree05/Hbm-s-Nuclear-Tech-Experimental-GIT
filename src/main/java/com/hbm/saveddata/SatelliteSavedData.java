@@ -112,7 +112,7 @@ public class SatelliteSavedData extends WorldSavedData {
 			}
 
 			SatelliteConstellation constellation = (SatelliteConstellation) satellite;
-			int available = type == SLOT_DATA_RELAY ? constellation.dataRelayCount : constellation.kerboNetCount;
+			int available = type == SLOT_DATA_RELAY ? constellation.getDataRelayCount(dimensionBodyId) : constellation.getKerboNetCount(dimensionBodyId);
 
 			Long key = Long.valueOf(((long) frequency << 1) | type);
 			Integer used = kept.get(key);
@@ -135,8 +135,8 @@ public class SatelliteSavedData extends WorldSavedData {
 
 			int frequency = entry.getKey();
 
-			fillMissingUnits(frequency, SLOT_DATA_RELAY, constellation.dataRelayCount);
-			fillMissingUnits(frequency, SLOT_KERBONET, constellation.kerboNetCount);
+			fillMissingUnits(frequency, SLOT_DATA_RELAY, constellation.getDataRelayCount(dimensionBodyId));
+			fillMissingUnits(frequency, SLOT_KERBONET, constellation.getKerboNetCount(dimensionBodyId));
 		}
 
 		return !Arrays.equals(oldFrequencies, slotFrequencies) || !Arrays.equals(oldTypes, slotTypes);

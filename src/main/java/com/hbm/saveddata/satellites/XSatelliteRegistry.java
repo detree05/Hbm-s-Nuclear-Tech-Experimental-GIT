@@ -133,7 +133,7 @@ public class XSatelliteRegistry {
 			if(existing instanceof SatelliteConstellation) {
 				int type = getRelayType(stack);
 				if(type != SatelliteSavedData.SLOT_EMPTY) {
-					((SatelliteConstellation) existing).addUnit(type);
+					((SatelliteConstellation) existing).addUnit(bodyId, type);
 					if(data.assignSlot(world, freq, type)) data.markDirty();
 				}
 			}
@@ -149,7 +149,7 @@ public class XSatelliteRegistry {
 
 				if(sat instanceof SatelliteConstellation) {
 					int type = getRelayType(stack);
-					((SatelliteConstellation) sat).addUnit(type);
+					((SatelliteConstellation) sat).addUnit(bodyId, type);
 					data.assignSlot(world, freq, type);
 				}
 

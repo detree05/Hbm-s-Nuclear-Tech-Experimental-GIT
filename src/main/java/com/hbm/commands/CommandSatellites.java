@@ -16,6 +16,7 @@ import net.minecraft.util.EnumChatFormatting;
 
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 public class CommandSatellites extends CommandBase {
@@ -87,7 +88,10 @@ public class CommandSatellites extends CommandBase {
 
 					if(sat instanceof SatelliteConstellation) {
 						SatelliteConstellation constellation = (SatelliteConstellation) sat;
-						messageText += " (Data Relay: " + constellation.dataRelayCount + ", KerboNet: " + constellation.kerboNetCount + ")";
+						for(Map.Entry<String, SatelliteConstellation.BodyCounts> entry : constellation.getBodyCounts().entrySet()) {
+							SatelliteConstellation.BodyCounts counts = entry.getValue();
+							messageText += " [" + entry.getKey() + " - Data Relay: " + counts.dataRelayCount + ", KerboNet: " + counts.kerboNetCount + "]";
+						}
 					}
 
 					ChatComponentText message = new ChatComponentText(messageText);

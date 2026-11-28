@@ -1,5 +1,6 @@
 package com.hbm.entity.missile;
 
+import java.util.Collections;
 import java.util.List;
 
 import com.hbm.dim.CelestialRegistry;
@@ -71,10 +72,12 @@ public abstract class EntityRocketBase extends Entity {
 			ItemStack load = payload[0];
 			
 			if(load.getItem() instanceof ISatChip && CelestialRegistry.canHoldSatellites(worldObj)) {
-				RouteLaunch.deliver(worldObj, load, routePlate, posX, posY, posZ);
+				RouteLaunch.deliver(worldObj, Collections.singletonList(load), getRocketItem(), routePlate, posX, posY, posZ);
 			}
 		}
 	}
+
+	protected abstract ItemStack getRocketItem();
 
 	@Override
 	public void readEntityFromNBT(NBTTagCompound nbt) {

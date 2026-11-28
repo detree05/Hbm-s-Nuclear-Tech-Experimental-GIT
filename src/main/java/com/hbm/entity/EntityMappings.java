@@ -160,6 +160,8 @@ public class EntityMappings {
 		addEntity(EntityItemBuoyant.class, "entity_item_buoyant", 100);
 
 		addEntity(SeatDummyEntity.class, "entity_ntm_seat_dummy", 250, false);
+		addEntity(EntitySoyuzCrewCapsule.class, "entity_soyuz_crew_capsule", 250, false);
+		addEntity(EntitySoyuzCrewCapsule.Seat.class, "entity_soyuz_crew_seat", 250, false);
 		addEntity(BoundingBoxDummyEntity.class, "entity_ntm_bounding_dummy", 250, false);
 		addEntity(TrainCargoTram.class, "entity_ntm_cargo_tram", 250, false);
 		addEntity(TrainCargoTramTrailer.class, "entity_ntm_cargo_tram_trailer", 250, false);

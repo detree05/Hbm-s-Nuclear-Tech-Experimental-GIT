@@ -28,6 +28,7 @@ public class ItemRoutePlate extends Item {
 	private static final String KEY_DEPART = "depart";
 	private static final String KEY_DELTA_V = "deltaV";
 	private static final String KEY_FLIGHT = "flight";
+	private static final String KEY_TERMINAL = "terminal";
 
 	private static final long EXPIRY_TOLERANCE_TICKS = 12_000L;
 
@@ -41,7 +42,7 @@ public class ItemRoutePlate extends Item {
 		return tag.hasKey(KEY_FROM) && tag.hasKey(KEY_TARGET);
 	}
 
-	public static void write(ItemStack stack, CelestialBody from, CelestialBody target, List<CelestialBody> flybys, long departTick, RouteResult result) {
+	public static void write(ItemStack stack, CelestialBody from, CelestialBody target, List<CelestialBody> flybys, long departTick, RouteResult result, int dim, int x, int y, int z) {
 		NBTTagCompound tag = new NBTTagCompound();
 		tag.setString(KEY_FROM, from.id);
 		tag.setString(KEY_TARGET, target.id);
@@ -56,7 +57,36 @@ public class ItemRoutePlate extends Item {
 		tag.setInteger(KEY_DELTA_V, (int)Math.round(result.deltaV));
 		tag.setLong(KEY_FLIGHT, result.compressedFlightTicks);
 
+		NBTTagCompound terminal = new NBTTagCompound();
+		terminal.setInteger("dim", dim);
+		terminal.setInteger("x", x);
+		terminal.setInteger("y", y);
+		terminal.setInteger("z", z);
+		tag.setTag(KEY_TERMINAL, terminal);
+
 		stack.setTagCompound(tag);
+	}
+
+	public static boolean isFromTerminal(ItemStack stack, int dim, int x, int y, int z) {
+		if(stack == null || !stack.hasTagCompound()) return false;
+		NBTTagCompound tag = stack.getTagCompound();
+		if(!tag.hasKey(KEY_TERMINAL)) return false;
+
+		NBTTagCompound terminal = tag.getCompoundTag(KEY_TERMINAL);
+		return terminal.getInteger("dim") == dim
+				&& terminal.getInteger("x") == x
+				&& terminal.getInteger("y") == y
+				&& terminal.getInteger("z") == z;
+	}
+
+	public static List<CelestialBody> getFlybys(ItemStack stack) {
+		List<CelestialBody> bodies = new ArrayList<CelestialBody>();
+		List<String> ids = getFlybyIds(stack);
+		for(int i = 0; i < ids.size(); i++) {
+			CelestialBody body = CelestialRegistry.byId(ids.get(i));
+			if(body != null) bodies.add(body);
+		}
+		return bodies;
 	}
 
 	public static void erase(ItemStack stack) {

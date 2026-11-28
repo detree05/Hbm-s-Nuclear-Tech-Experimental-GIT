@@ -41,9 +41,14 @@ public class RouteTransitSavedData extends WorldSavedData {
 		return flights;
 	}
 
-	public void addFlight(ItemStack satellite, int launchDimension, String targetBody, long arrivalTick, double x, double y, double z) {
+	public void addFlight(List<ItemStack> satellites, ItemStack rocket, ItemStack plate, long launchTick, int launchDimension, String targetBody, long arrivalTick, double x, double y, double z) {
 		Flight flight = new Flight();
-		flight.satellite = satellite.copy();
+		for(ItemStack satellite : satellites) {
+			flight.satellites.add(satellite.copy());
+		}
+		flight.rocket = rocket.copy();
+		flight.plate = plate.copy();
+		flight.launchTick = launchTick;
 		flight.launchDimension = launchDimension;
 		flight.targetBody = targetBody;
 		flight.arrivalTick = arrivalTick;
@@ -62,11 +67,18 @@ public class RouteTransitSavedData extends WorldSavedData {
 
 		for(int i = 0; i < list.tagCount(); i++) {
 			NBTTagCompound tag = list.getCompoundTagAt(i);
-			ItemStack satellite = ItemStack.loadItemStackFromNBT(tag.getCompoundTag("satellite"));
-			if(satellite == null) continue;
 
 			Flight flight = new Flight();
-			flight.satellite = satellite;
+
+			NBTTagList satellites = tag.getTagList("satellites", 10);
+			for(int j = 0; j < satellites.tagCount(); j++) {
+				ItemStack satellite = ItemStack.loadItemStackFromNBT(satellites.getCompoundTagAt(j));
+				if(satellite != null) flight.satellites.add(satellite);
+			}
+
+			flight.rocket = ItemStack.loadItemStackFromNBT(tag.getCompoundTag("rocket"));
+			flight.plate = ItemStack.loadItemStackFromNBT(tag.getCompoundTag("plate"));
+			flight.launchTick = tag.getLong("launchTick");
 			flight.launchDimension = tag.getInteger("launchDimension");
 			flight.targetBody = tag.getString("targetBody");
 			flight.arrivalTick = tag.getLong("arrivalTick");
@@ -84,7 +96,16 @@ public class RouteTransitSavedData extends WorldSavedData {
 
 		for(Flight flight : flights) {
 			NBTTagCompound tag = new NBTTagCompound();
-			tag.setTag("satellite", flight.satellite.writeToNBT(new NBTTagCompound()));
+
+			NBTTagList satellites = new NBTTagList();
+			for(ItemStack satellite : flight.satellites) {
+				satellites.appendTag(satellite.writeToNBT(new NBTTagCompound()));
+			}
+			tag.setTag("satellites", satellites);
+
+			tag.setTag("rocket", flight.rocket.writeToNBT(new NBTTagCompound()));
+			tag.setTag("plate", flight.plate.writeToNBT(new NBTTagCompound()));
+			tag.setLong("launchTick", flight.launchTick);
 			tag.setInteger("launchDimension", flight.launchDimension);
 			tag.setString("targetBody", flight.targetBody);
 			tag.setLong("arrivalTick", flight.arrivalTick);
@@ -100,7 +121,10 @@ public class RouteTransitSavedData extends WorldSavedData {
 
 	public static class Flight {
 
-		public ItemStack satellite;
+		public List<ItemStack> satellites = new ArrayList<ItemStack>();
+		public ItemStack rocket;
+		public ItemStack plate;
+		public long launchTick;
 		public int launchDimension;
 		public String targetBody;
 		public long arrivalTick;

@@ -12,6 +12,7 @@ import com.hbm.dim.CelestialRegistry;
 import com.hbm.dim.CelestialState;
 import com.hbm.dim.WorldProviderCelestial;
 import com.hbm.dim.trait.CBT_Liquid;
+import com.hbm.entity.missile.EntitySoyuzCrewCapsule;
 import com.hbm.extprop.HbmLivingProps;
 import com.hbm.handler.pollution.PollutionHandler.PollutionType;
 import com.hbm.inventory.fluid.Fluids;
@@ -48,6 +49,7 @@ import net.minecraft.client.particle.EffectRenderer;
 import net.minecraft.client.particle.EntityDropParticleFX;
 import net.minecraft.client.particle.EntityRainFX;
 import net.minecraft.client.particle.EntitySplashFX;
+import net.minecraft.client.renderer.EntityRenderer;
 import net.minecraft.client.renderer.RenderBlocks;
 import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.client.renderer.entity.RenderManager;
@@ -86,8 +88,29 @@ public class ModEventHandlerRenderer {
 	private static ModelMan manlyModel;
 	private static boolean[] partsHidden = new boolean[7];
 
+	private static final String[] THIRD_PERSON_DISTANCE_FIELDS = new String[] { "thirdPersonDistance", "field_78490_B" };
+
+	private float previousZoom = 0F;
+	private boolean previousZoomActive = false;
+
 	@SubscribeEvent
-	public void onRenderTickPre(TickEvent.RenderTickEvent event) { }
+	public void onRenderTickPre(TickEvent.RenderTickEvent event) {
+		if(event.phase != Phase.START) return;
+
+		Minecraft mc = Minecraft.getMinecraft();
+		if(mc.thePlayer == null || mc.entityRenderer == null) return;
+
+		if(mc.thePlayer.ridingEntity instanceof EntitySoyuzCrewCapsule.Seat) {
+			if(!previousZoomActive) {
+				previousZoom = ReflectionHelper.getPrivateValue(EntityRenderer.class, mc.entityRenderer, THIRD_PERSON_DISTANCE_FIELDS);
+				previousZoomActive = true;
+			}
+			ReflectionHelper.setPrivateValue(EntityRenderer.class, mc.entityRenderer, 55F, THIRD_PERSON_DISTANCE_FIELDS);
+		} else if(previousZoomActive) {
+			ReflectionHelper.setPrivateValue(EntityRenderer.class, mc.entityRenderer, previousZoom, THIRD_PERSON_DISTANCE_FIELDS);
+			previousZoomActive = false;
+		}
+	}
 
 	private static final String[] FX_LAYER_FIELDS = new String[] { "fxLayers", "field_78876_b" };
 	private static final String[] DROP_PARTICLE_MATERIAL_FIELDS = new String[] { "materialType", "field_70563_a" };

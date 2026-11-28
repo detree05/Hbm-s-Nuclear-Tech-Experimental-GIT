@@ -12,6 +12,7 @@ import org.lwjgl.opengl.GL12;
 
 import com.hbm.dim.CelestialBody;
 import com.hbm.dim.CelestialRegistry;
+import com.hbm.dim.OrbitalMechanics;
 import com.hbm.dim.route.RouteLaunch;
 import com.hbm.dim.route.RoutePlanner;
 import com.hbm.dim.route.RouteResult;
@@ -58,6 +59,7 @@ public class GUIScreenSpaceTerminal extends GuiScreen {
 	private static final int TEXT_DIM = 0x5C8095;
 	private static final int TEXT_TARGET = 0x8CFF9E;
 	private static final int TEXT_FLYBY = 0xFFD86A;
+	private static final int TEXT_FLIGHT = 0xA6F0FF;
 	private static final int TEXT_ERROR = 0xFF6A6A;
 	private static final int TEXT_BAD = 0x7A4040;
 	private static final int BUTTON_BG = 0xFF123040;
@@ -76,6 +78,9 @@ public class GUIScreenSpaceTerminal extends GuiScreen {
 	private RoutePlanner.ScanResult scan;
 	private int selected = -1;
 	private long nowTick;
+
+	private final List<RenderSpaceTerminal.ActiveFlight> activeFlights = new ArrayList<RenderSpaceTerminal.ActiveFlight>();
+	private NBTTagList lastFlights;
 
 	private int listScroll;
 
@@ -132,6 +137,39 @@ public class GUIScreenSpaceTerminal extends GuiScreen {
 			buildBodyList();
 			target = start;
 			recomputeScan();
+		}
+	}
+
+	private void refreshActiveFlights() {
+		NBTTagList list = terminal.flights;
+		if(list == lastFlights) return;
+		lastFlights = list;
+
+		activeFlights.clear();
+
+		for(int i = 0; i < list.tagCount(); i++) {
+			NBTTagCompound tag = list.getCompoundTagAt(i);
+			ItemStack plate = ItemStack.loadItemStackFromNBT(tag.getCompoundTag("plate"));
+			if(plate == null || !ItemRoutePlate.isWritten(plate)) continue;
+
+			CelestialBody from = ItemRoutePlate.getFrom(plate);
+			CelestialBody target = ItemRoutePlate.getTarget(plate);
+			if(from == null || target == null) continue;
+			if(star != null && from.getStar() != star) continue;
+
+			List<CelestialBody> flybys = ItemRoutePlate.getFlybys(plate);
+			List<CelestialBody> route = buildRoute(from, flybys, target);
+
+			long depart = ItemRoutePlate.getDepartTick(plate);
+			RouteResult result = RoutePlanner.plan(from, target, flybys, depart);
+			if(result == null || !result.valid || result.encounterTicks == null) continue;
+			if(result.encounterTicks.length != route.size()) continue;
+
+			long launch = tag.getLong("launch");
+			long arrival = launch + ItemRoutePlate.getFlightTicks(plate);
+			ItemStack rocket = ItemStack.loadItemStackFromNBT(tag.getCompoundTag("rocket"));
+
+			activeFlights.add(new RenderSpaceTerminal.ActiveFlight(from, target, route, result.encounterTicks, launch, arrival, rocket));
 		}
 	}
 
@@ -232,10 +270,14 @@ public class GUIScreenSpaceTerminal extends GuiScreen {
 	}
 
 	private List<CelestialBody> routeLine() {
+		return buildRoute(start, flybys, target);
+	}
+
+	private static List<CelestialBody> buildRoute(CelestialBody from, List<CelestialBody> flybys, CelestialBody target) {
 		List<CelestialBody> line = new ArrayList<CelestialBody>();
-		if(start != null) line.add(start);
+		if(from != null) line.add(from);
 		for(int i = 0; i < flybys.size(); i++) line.add(flybys.get(i));
-		if(target != null && target != start) line.add(target);
+		if(target != null && target != from) line.add(target);
 		return line;
 	}
 
@@ -258,7 +300,9 @@ public class GUIScreenSpaceTerminal extends GuiScreen {
 		drawDefaultBackground();
 		drawRect(0, 0, width, height, 0xD005080C);
 
-		drawMap();
+		refreshActiveFlights();
+
+		drawMap(partialTicks);
 
 		drawPanel(leftX, top, leftW, leftH);
 		drawPanel(rightX, top, rightW, leftH);
@@ -298,7 +342,7 @@ public class GUIScreenSpaceTerminal extends GuiScreen {
 		fontRendererObj.drawString(name, textX, textY, TEXT);
 	}
 
-	private void drawMap() {
+	private void drawMap(float partialTicks) {
 		if(star == null) return;
 
 		Set<String> visible = visibleBodies();
@@ -316,12 +360,41 @@ public class GUIScreenSpaceTerminal extends GuiScreen {
 			encounterTicks = selectedRoute.encounterTicks;
 		}
 
+		double celestialTicks = OrbitalMechanics.getCelestialTicks(terminal.getWorldObj(), partialTicks);
+		for(int i = 0; i < activeFlights.size(); i++) {
+			RenderSpaceTerminal.ActiveFlight flight = activeFlights.get(i);
+			long span = flight.arrival - flight.launch;
+			flight.progress = span > 0L ? MathHelper.clamp_double((celestialTicks - flight.launch) / (double)span, 0D, 1D) : 1D;
+		}
+
 		GL11.glPushMatrix();
 		GL11.glTranslatef((float)(mapCenterX() + panX), (float)(mapCenterY() + panY), 100F);
-		RenderSpaceTerminal.renderSystemMap(star, visible, nowTick, route, encounterTicks, mapScale());
+		RenderSpaceTerminal.renderSystemMap(star, visible, nowTick, route, encounterTicks, activeFlights, mapScale());
+		drawFlightIcons();
 		GL11.glPopMatrix();
 
 		GL11.glDisable(GL11.GL_SCISSOR_TEST);
+	}
+
+	private void drawFlightIcons() {
+		// 6 px at the initial zoom, growing with the map like the bodies do, up to the full 16 px icon
+		float iconScale = (float)Math.min(16D, 6D * zoom) / 10F;
+
+		for(int i = 0; i < activeFlights.size(); i++) {
+			RenderSpaceTerminal.ActiveFlight flight = activeFlights.get(i);
+			if(!flight.markerVisible || flight.rocket == null) continue;
+
+			// the rocket art points its nose to the top-left of the 16x16 icon, so add 135 degrees
+			double angle = Math.toDegrees(Math.atan2(flight.markerDirY, flight.markerDirX)) + 135D;
+
+			GL11.glPushMatrix();
+			GL11.glTranslated(flight.markerX, flight.markerY, 0.0D);
+			GL11.glRotatef((float)angle, 0.0F, 0.0F, 1.0F);
+			GL11.glScalef(iconScale, iconScale, 1.0F);
+			// drawItemIcon draws the 16 px icon at 0.625 scale (10 px), so -5 centres it on the marker
+			drawItemIcon(flight.rocket, -5, -5);
+			GL11.glPopMatrix();
+		}
 	}
 
 	private void drawPanel(int x, int y, int w, int h) {
@@ -475,6 +548,16 @@ public class GUIScreenSpaceTerminal extends GuiScreen {
 
 			if(y + 10 <= limitY) y += drawCapability(new ItemStack(ModItems.missile_lambda), "gui.space_terminal.lambda", TileEntityLaunchpadLambda.MAX_ROUTE_DELTA_V, result.deltaV, x, y, innerW, limitY);
 			if(y + 10 <= limitY) y += drawCapability(new ItemStack(ModItems.missile_soyuz), "gui.space_terminal.soyuz", TileEntityLaunchpadSoyuz.MAX_ROUTE_DELTA_V, result.deltaV, x, y, innerW, limitY);
+		}
+
+		for(int i = 0; i < activeFlights.size(); i++) {
+			RenderSpaceTerminal.ActiveFlight flight = activeFlights.get(i);
+			if(y + 10 > limitY) break;
+
+			String fromName = bodyName(flight.from);
+			String targetName = bodyName(flight.target);
+			String arrives = ItemRoutePlate.formatFlight(flight.arrival - nowTick);
+			y += drawWrapped(I18nUtil.resolveKey("gui.space_terminal.in_flight", fromName, targetName, arrives), x, y, innerW, TEXT_FLIGHT, limitY) + 2;
 		}
 
 		String hint = statusHint();

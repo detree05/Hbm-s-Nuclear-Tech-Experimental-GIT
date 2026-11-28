@@ -10,6 +10,7 @@ import com.hbm.saveddata.RouteTransitSavedData.Flight;
 
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 import cpw.mods.fml.common.gameevent.TickEvent;
+import net.minecraft.item.ItemStack;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.WorldServer;
 
@@ -37,7 +38,9 @@ public class RouteTransitHandler {
 			WorldServer launchWorld = server.worldServerForDimension(flight.launchDimension);
 
 			if(target != null && launchWorld != null) {
-				RouteLaunch.arrive(launchWorld, flight.satellite, target, flight.x, flight.y, flight.z);
+				for(ItemStack satellite : flight.satellites) {
+					RouteLaunch.arrive(launchWorld, satellite, target, flight.x, flight.y, flight.z);
+				}
 			}
 
 			iterator.remove();

@@ -6,6 +6,7 @@ import java.util.List;
 import com.hbm.dim.CelestialRegistry;
 import com.hbm.dim.route.RouteLaunch;
 import com.hbm.entity.missile.EntityRocketSoyuz;
+import com.hbm.entity.missile.EntitySoyuzCrewCapsule;
 import com.hbm.interfaces.IControlReceiver;
 import com.hbm.inventory.container.ContainerLaunchpadSoyuz;
 import com.hbm.inventory.fluid.Fluids;
@@ -35,12 +36,14 @@ import api.hbm.redstoneoverradio.IRORValueProvider;
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
 import io.netty.buffer.ByteBuf;
+import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.inventory.Container;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.AxisAlignedBB;
+import net.minecraft.util.Vec3;
 import net.minecraft.world.World;
 import net.minecraftforge.common.util.ForgeDirection;
 
@@ -59,12 +62,27 @@ public class TileEntityLaunchpadSoyuz extends TileEntityMachineBase implements I
 	public static final int INDEX_CARRIAGE	= 5; // delivery carriage
 	public static final int INDEX_ROTOR		= 6; // carriage deploy progress
 	public static final int INDEX_TILT		= 7; // carriage tilt after ramming the buffer stops
+	public static final int INDEX_GANGWAY	= 8; // crew access gangway
+	public static final int INDEX_DOOR		= 9; // crew capsule door
+	public static final int INDEX_LIFT		= 10; // cargo lift in the tower centre
+	public static final int INDEX_CAGE_FRONT	= 11; // lift cage gate on the tower side
+	public static final int INDEX_CAGE_BACK	= 12; // lift cage gate on the ground entrance side
+	public static final int INDEX_LIFT_GATE	= 13; // gate on the walkway-level shaft hole, facing the walkway
 
-	public float[] positions		= new float[8];
-	public float[] prevPositions	= new float[8];
-	public float[] speed			= new float[8];
-	public float[] target			= new float[8];
-	public float[] syncPositions	= new float[8];
+	public static final float LIFT_Y0 = 4.125F; // platform top at the bottom, pad-local y
+	public static final float LIFT_TRAVEL = 35F;
+	public static final float LIFT_U0 = -5.0F; // lift cage footprint, pad-local u
+	public static final float LIFT_U1 = -3.0F;
+	public static final float LIFT_V0 = 4.0F; // lift cage footprint, pad-local v
+	public static final float LIFT_V1 = 6.0F;
+	private static final int LIFT_TICKS = 233;
+	private static final int GATE_TICKS = 15;
+
+	public float[] positions		= new float[14];
+	public float[] prevPositions	= new float[14];
+	public float[] speed			= new float[14];
+	public float[] target			= new float[14];
+	public float[] syncPositions	= new float[14];
 	
 	protected int turnProgress;
 
@@ -73,7 +91,10 @@ public class TileEntityLaunchpadSoyuz extends TileEntityMachineBase implements I
 	public ComponentStatus carriageStatus = ComponentStatus.RETRACT;
 	public ComponentStatus rotorStatus = ComponentStatus.RETRACT;
 	
-	public boolean cargoMode = false;
+	public static final int MODE_SATELLITE = 0;
+	public static final int MODE_CARGO = 1;
+	public static final int MODE_CREW = 2;
+	public int mode = MODE_SATELLITE;
 	public int loadedType = -1;
 	public int fuelCountdown = 0;
 	public static final int FUEL_DURATION = 15 * 20;
@@ -83,10 +104,14 @@ public class TileEntityLaunchpadSoyuz extends TileEntityMachineBase implements I
 	
 	public static final int MAX_ROUTE_DELTA_V = 9_500;
 	private static final int CARGO_FUEL = 100_000;
+	/** inventory slots for the four satellite payloads */
+	public static final int[] SATELLITE_SLOTS = new int[] { 2, 28, 29, 30 };
 	/** lang key of the reason the loaded plate can't be flown, synced for the GUI */
 	public String routeError;
 	
 	private AudioWrapper[] audios;
+
+	private EntitySoyuzCrewCapsule crewCapsule;
 	
 	private Integer targetX;
 	private Integer targetZ;
@@ -95,7 +120,7 @@ public class TileEntityLaunchpadSoyuz extends TileEntityMachineBase implements I
 	protected ModulePortManPower modulePowerPorts;
 
 	public TileEntityLaunchpadSoyuz() {
-		super(28);
+		super(31);
 		tanks = new FluidTank[2];
 		tanks[0] = new FluidTank(Fluids.KEROSENE_REFORM, 128_000);
 		tanks[1] = new FluidTank(Fluids.OXYGEN, 128_000);
@@ -146,7 +171,7 @@ public class TileEntityLaunchpadSoyuz extends TileEntityMachineBase implements I
 			moduleFluidPorts.update(getPorts());
 			modulePowerPorts.update(getPorts());
 			
-			this.routeError = cargoMode || slots[2] == null ? null : RouteLaunch.check(worldObj, slots[27], slots[2], MAX_ROUTE_DELTA_V);
+			this.routeError = mode != MODE_SATELLITE || !hasSatelliteLoaded() ? null : RouteLaunch.check(worldObj, slots[27], getLoadedSatellites(), MAX_ROUTE_DELTA_V);
 			
 			this.power = Library.chargeTEFromItems(slots, 8, power, maxPower);
 			
@@ -157,6 +182,7 @@ public class TileEntityLaunchpadSoyuz extends TileEntityMachineBase implements I
 				
 				boolean isMoving = false;
 				for(int i = 0; i < this.positions.length; i++) {
+					if(isLiftIndex(i)) continue;
 					if(!this.finishedMoving(i)) {
 						isMoving = true;
 						break;
@@ -171,11 +197,23 @@ public class TileEntityLaunchpadSoyuz extends TileEntityMachineBase implements I
 				this.loadedType = this.slots[0].getItemDamage();
 			}
 			
+			// the lift runs independently of the power supply
+			this.stepLift();
+			
 			if(this.power >= CONSUMPTION) {
 				this.updateStates();
+				if(this.canBoard()) {
+					setTarget(INDEX_GANGWAY, true, 60);
+					if(this.positions[INDEX_GANGWAY] >= 1F) setTarget(INDEX_DOOR, true, 20);
+				} else {
+					setTarget(INDEX_DOOR, false, 20);
+					if(this.positions[INDEX_DOOR] <= 0F) setTarget(INDEX_GANGWAY, false, 60);
+				}
 				this.move();
 				this.power -= CONSUMPTION;
 			}
+			
+			this.carryEntities();
 			
 			for(int i = 0; i <= INDEX_STRUT5; i++) {
 				
@@ -188,6 +226,18 @@ public class TileEntityLaunchpadSoyuz extends TileEntityMachineBase implements I
 				}
 			}
 			
+			if(this.canBoard()) {
+				if(this.crewCapsule == null || this.crewCapsule.isDead) {
+					Vec3 pos = padToWorld(0, 35.5, 0);
+
+					this.crewCapsule = new EntitySoyuzCrewCapsule(worldObj, this);
+					this.crewCapsule.setPosition(pos.xCoord, pos.yCoord, pos.zCoord);
+					worldObj.spawnEntityInWorld(this.crewCapsule);
+				}
+			} else {
+				this.killCrewCapsule();
+			}
+
 			this.networkPackNT(300);
 			
 		} else {
@@ -203,6 +253,8 @@ public class TileEntityLaunchpadSoyuz extends TileEntityMachineBase implements I
 					this.positions[i] = this.syncPositions[i];
 				}
 			}
+			
+			this.carryEntities();
 			
 			ForgeDirection dir = ForgeDirection.getOrientation(this.getBlockMetadata() - 10);
 			ForgeDirection rot = dir.getRotation(ForgeDirection.UP);
@@ -473,6 +525,52 @@ public class TileEntityLaunchpadSoyuz extends TileEntityMachineBase implements I
 	}
 	
 	public boolean hasRocketLoaded() { return slots[0] != null && slots[0].getItem() == ModItems.missile_soyuz; }
+
+	/** Matches the seats of models/soyuz_crew.obj (pad-local lx, ly, lz of each seat entity). */
+	private static final double[][] CREW_SEATS = { {-0.5, 35.8, 0}, {0.7, 35.8, -0.55}, {0.7, 35.8, 0.55} };
+
+	public boolean canBoard() {
+		return this.mode == MODE_CREW && hasRocketLoaded() && (this.soyuzStatus == SoyuzStatus.FUELING || this.soyuzStatus == SoyuzStatus.READY);
+	}
+
+	public boolean isDoorOpen() {
+		return this.positions[INDEX_DOOR] >= 1F;
+	}
+
+	private Vec3 padToWorld(double lx, double ly, double lz) {
+		ForgeDirection dir = ForgeDirection.getOrientation(this.getBlockMetadata() - 10);
+		ForgeDirection rot = dir.getRotation(ForgeDirection.UP);
+
+		double x = xCoord + 0.5 + dir.offsetX * (lx - 4) + rot.offsetX * (lz - 4);
+		double y = yCoord + 4 + ly;
+		double z = zCoord + 0.5 + dir.offsetZ * (lx - 4) + rot.offsetZ * (lz - 4);
+
+		return Vec3.createVectorHelper(x, y, z);
+	}
+
+	public Vec3 getCrewSeatPos(int index) {
+		double[] seat = CREW_SEATS[index];
+		return padToWorld(seat[0], seat[1], seat[2]);
+	}
+
+	public float getCrewYaw() {
+		ForgeDirection dir = ForgeDirection.getOrientation(this.getBlockMetadata() - 10);
+		return (float) Math.toDegrees(Math.atan2(dir.offsetX, -dir.offsetZ));
+	}
+
+	public boolean hasSatelliteLoaded() {
+		for(int slot : SATELLITE_SLOTS) if(slots[slot] != null) return true;
+		return false;
+	}
+	public ItemStack[] getLoadedSatellites() {
+		ItemStack[] loaded = new ItemStack[SATELLITE_SLOTS.length];
+		for(int i = 0; i < SATELLITE_SLOTS.length; i++) loaded[i] = slots[SATELLITE_SLOTS[i]];
+		return loaded;
+	}
+	private boolean isSatelliteSlot(int slot) {
+		for(int satelliteSlot : SATELLITE_SLOTS) if(satelliteSlot == slot) return true;
+		return false;
+	}
 	public boolean finishedMoving(int index) { return this.positions[index] == this.target[index]; }
 	public boolean wasMoving(int index) { return this.positions[index] != this.prevPositions[index]; }
 	
@@ -481,7 +579,7 @@ public class TileEntityLaunchpadSoyuz extends TileEntityMachineBase implements I
 	}
 
 	public int getFuelRequired() {
-		if(cargoMode) return CARGO_FUEL;
+		if(mode == MODE_CARGO) return CARGO_FUEL;
 		return RouteLaunch.routeFuel(slots[27], tanks[0].getMaxFill(), MAX_ROUTE_DELTA_V);
 	}
 
@@ -496,15 +594,98 @@ public class TileEntityLaunchpadSoyuz extends TileEntityMachineBase implements I
 	public void move() {
 		
 		for(int i = 0; i < this.positions.length; i++) {
-			
-			this.prevPositions[i] = this.positions[i];
-			
-			if(Math.abs(this.positions[i] - this.target[i]) <= this.speed[i]) {
-				this.positions[i] = this.target[i];
-			} else if(this.positions[i] < this.target[i]) {
-				this.positions[i] += this.speed[i];
-			} else {
-				this.positions[i] -= this.speed[i];
+			if(isLiftIndex(i)) continue;
+			this.step(i);
+		}
+	}
+
+	private static boolean isLiftIndex(int i) {
+		return i == INDEX_LIFT || i == INDEX_CAGE_FRONT || i == INDEX_CAGE_BACK || i == INDEX_LIFT_GATE;
+	}
+	
+	private void step(int i) {
+		
+		this.prevPositions[i] = this.positions[i];
+		
+		if(Math.abs(this.positions[i] - this.target[i]) <= this.speed[i]) {
+			this.positions[i] = this.target[i];
+		} else if(this.positions[i] < this.target[i]) {
+			this.positions[i] += this.speed[i];
+		} else {
+			this.positions[i] -= this.speed[i];
+		}
+	}
+	
+	public void toggleLift() {
+		this.target[INDEX_LIFT] = this.target[INDEX_LIFT] > 0F ? 0F : 1F;
+		this.speed[INDEX_LIFT] = 1F / LIFT_TICKS;
+	}
+	
+	private void stepLift() {
+		for(int i = 0; i < this.positions.length; i++) {
+			if(isLiftIndex(i)) this.prevPositions[i] = this.positions[i];
+		}
+
+		boolean moving = this.positions[INDEX_LIFT] != this.target[INDEX_LIFT];
+
+		if(moving) {
+			// close the tower gate first, then the cage front once the tower gate is shut; the back gate closes right away
+			setTarget(INDEX_LIFT_GATE, false, GATE_TICKS);
+			if(this.positions[INDEX_LIFT_GATE] <= 0F) setTarget(INDEX_CAGE_FRONT, false, GATE_TICKS);
+			setTarget(INDEX_CAGE_BACK, false, GATE_TICKS);
+
+			// only move the lift while every gate is closed
+			if(this.positions[INDEX_LIFT_GATE] <= 0F && this.positions[INDEX_CAGE_FRONT] <= 0F && this.positions[INDEX_CAGE_BACK] <= 0F) {
+				this.step(INDEX_LIFT);
+			}
+		}
+
+		// at the bottom the back gate opens, at the top the front and then the tower gate
+		if(this.positions[INDEX_LIFT] <= 0F && this.target[INDEX_LIFT] <= 0F) {
+			setTarget(INDEX_CAGE_FRONT, false, GATE_TICKS);
+			setTarget(INDEX_LIFT_GATE, false, GATE_TICKS);
+			setTarget(INDEX_CAGE_BACK, true, GATE_TICKS);
+		} else if(this.positions[INDEX_LIFT] >= 1F && this.target[INDEX_LIFT] >= 1F) {
+			setTarget(INDEX_CAGE_BACK, false, GATE_TICKS);
+			setTarget(INDEX_CAGE_FRONT, true, GATE_TICKS);
+			if(this.positions[INDEX_CAGE_FRONT] >= 1F) setTarget(INDEX_LIFT_GATE, true, GATE_TICKS);
+		}
+
+		this.step(INDEX_CAGE_FRONT);
+		this.step(INDEX_CAGE_BACK);
+		this.step(INDEX_LIFT_GATE);
+	}
+	
+	private void carryEntities() {
+		
+		double oldTop = yCoord + LIFT_Y0 + LIFT_TRAVEL * this.prevPositions[INDEX_LIFT];
+		double newTop = yCoord + LIFT_Y0 + LIFT_TRAVEL * this.positions[INDEX_LIFT];
+		if(oldTop == newTop) return;
+		
+		double lower = Math.min(oldTop, newTop) - 0.75;
+		double upper = Math.max(oldTop, newTop) + 0.05;
+		
+		ForgeDirection dir = ForgeDirection.getOrientation(this.getBlockMetadata() - 10);
+		ForgeDirection rot = dir.getRotation(ForgeDirection.UP);
+		double ax = xCoord + 0.5 + dir.offsetX * LIFT_U0 + rot.offsetX * LIFT_V0;
+		double az = zCoord + 0.5 + dir.offsetZ * LIFT_U0 + rot.offsetZ * LIFT_V0;
+		double bx = xCoord + 0.5 + dir.offsetX * LIFT_U1 + rot.offsetX * LIFT_V1;
+		double bz = zCoord + 0.5 + dir.offsetZ * LIFT_U1 + rot.offsetZ * LIFT_V1;
+		double minX = Math.min(ax, bx) + 0.01;
+		double maxX = Math.max(ax, bx) - 0.01;
+		double minZ = Math.min(az, bz) + 0.01;
+		double maxZ = Math.max(az, bz) - 0.01;
+		
+		List<Entity> entities = worldObj.getEntitiesWithinAABB(Entity.class, AxisAlignedBB.getBoundingBox(minX, lower, minZ, maxX, upper, maxZ));
+		
+		for(Entity entity : entities) {
+			if(entity instanceof EntityPlayer && !worldObj.isRemote) continue;
+			if(entity.boundingBox.minY >= lower && entity.boundingBox.minY <= upper) {
+				double delta = entity.boundingBox.minY - newTop;
+				entity.moveEntity(0, -delta, 0);
+				entity.onGround = true;
+				entity.motionY = 0;
+				entity.fallDistance = 0;
 			}
 		}
 	}
@@ -530,9 +711,10 @@ public class TileEntityLaunchpadSoyuz extends TileEntityMachineBase implements I
 		if(this.loadedType < 0) return false;
 		if(!this.hasAllFuel()) return false;
 		if(this.power < CONSUMPTION) return false;
+		if(this.mode == MODE_CREW) return false;
 		
 		// at least one cargo slot must be occupied
-		if(this.cargoMode) {
+		if(this.mode == MODE_CARGO) {
 			if(confirmTarget()) {
 				for(int i = 9; i < 27; i++) {
 					if(slots[i] != null) return true;
@@ -541,12 +723,12 @@ public class TileEntityLaunchpadSoyuz extends TileEntityMachineBase implements I
 
 			return false;
 			
-		// checks for satellite and optional orbital module
+		// checks for satellites and the optional orbital module
 		} else {
 			
 			if(this.orbital() == 1) return false;
-			if(slots[2] == null) return false;
-			if(slots[2].getItem() instanceof ISatChip && !CelestialRegistry.canHoldSatellites(worldObj)) return false;
+			if(!hasSatelliteLoaded()) return false;
+			if(!CelestialRegistry.canHoldSatellites(worldObj)) return false;
 			if(this.routeError != null) return false;
 
 			return true;
@@ -564,7 +746,7 @@ public class TileEntityLaunchpadSoyuz extends TileEntityMachineBase implements I
 		
 		EntityRocketSoyuz soyuz = new EntityRocketSoyuz(worldObj);
 		soyuz.setSkin(this.loadedType);
-		soyuz.mode = this.cargoMode ? 1 : 0;
+		soyuz.mode = this.mode == MODE_CARGO ? 1 : 0;
 		soyuz.setLocationAndAngles(x, y, z, 0, 0);
 		worldObj.spawnEntityInWorld(soyuz);
 
@@ -572,7 +754,7 @@ public class TileEntityLaunchpadSoyuz extends TileEntityMachineBase implements I
 		tanks[0].setFill(tanks[0].getFill() - fuel);
 		tanks[1].setFill(tanks[1].getFill() - fuel);
 		
-		if(this.cargoMode) {
+		if(this.mode == MODE_CARGO) {
 			List<ItemStack> payload = new ArrayList<>();
 			for(int i = 9; i < 27; i++) { payload.add(slots[i]); slots[i] = null; }
 			soyuz.setPayload(payload);
@@ -581,10 +763,19 @@ public class TileEntityLaunchpadSoyuz extends TileEntityMachineBase implements I
 			soyuz.targetZ = this.targetZ;
 			this.targetX = this.targetZ = null;
 		} else {
-			soyuz.setSat(slots[2]);
+			List<ItemStack> satellites = new ArrayList<>();
+			boolean useOrbiter = this.orbital() == 2;
+
+			for(int slot : SATELLITE_SLOTS) {
+				if(slots[slot] != null) {
+					satellites.add(slots[slot]);
+					slots[slot] = null;
+				}
+			}
+
+			soyuz.setPayload(satellites);
 			soyuz.setRoutePlate(slots[27]);
-			if(this.orbital() == 2) slots[3] = null;
-			slots[2] = null;
+			if(useOrbiter) slots[3] = null;
 			slots[27] = null;
 		}
 		
@@ -592,11 +783,24 @@ public class TileEntityLaunchpadSoyuz extends TileEntityMachineBase implements I
 		this.markChanged();
 	}
 	
-	/** Returns 0 if no orbital module is required, 1 if it is and it's missing and 2 if the orbital module is required and loaded */
+	/**
+	 * Returns 0 if no orbital module is required, 1 if it is required and missing, 2 if the orbital module is required and loaded.
+	 * Cargo mode never requires one, crew mode always does, satellite mode only for satellites that need an orbiter.
+	 */
 	public int orbital() {
-		if(this.cargoMode) return 0;
-		
-		if(needsOrbiter(slots[2])) {
+		if(this.mode == MODE_CARGO) return 0;
+
+		boolean required = this.mode == MODE_CREW;
+		if(!required) {
+			for(int slot : SATELLITE_SLOTS) {
+				if(needsOrbiter(slots[slot])) {
+					required = true;
+					break;
+				}
+			}
+		}
+
+		if(required) {
 			if(slots[3] != null && slots[3].getItem() == ModItems.missile_soyuz_lander) return 2;
 			return 1;
 		}
@@ -611,16 +815,16 @@ public class TileEntityLaunchpadSoyuz extends TileEntityMachineBase implements I
 	public boolean isItemValidForSlot(int slot, ItemStack stack) {
 		if(slot == 0) return stack.getItem() == ModItems.missile_soyuz;
 		if(slot == 1) return stack.getItem() instanceof IDesignatorItem;
-		if(slot == 2) return stack.getItem() instanceof ISatChip && !cargoMode;
-		if(slot == 3) return stack.getItem() == ModItems.missile_soyuz_lander && !cargoMode;
+		if(isSatelliteSlot(slot)) return stack.getItem() instanceof ISatChip && mode == MODE_SATELLITE;
+		if(slot == 3) return stack.getItem() == ModItems.missile_soyuz_lander && mode != MODE_CARGO;
 		if(slot == 4) return this.isFluidContainer(stack, tanks[0]);
 		if(slot == 5) return false;
 		if(slot == 6) return this.isFluidContainer(stack, tanks[1]);
 		if(slot == 7) return false;
 		if(slot == 8) return this.isBattery(stack);
-		if(slot == 27) return !cargoMode && stack.getItem() instanceof ItemRoutePlate;
+		if(slot == 27) return mode != MODE_CARGO && stack.getItem() instanceof ItemRoutePlate;
 		if(slot > 8) {
-			if(!cargoMode) return false;
+			if(mode != MODE_CARGO) return false;
 			// only allow items not compatible with slots 0-3
 			for(int i = 0; i <= 3; i++) if(isItemValidForSlot(i, stack)) return false;
 			return true;
@@ -631,13 +835,14 @@ public class TileEntityLaunchpadSoyuz extends TileEntityMachineBase implements I
 	@Override
 	public int[] getAccessibleSlotsFromSide(int side) {
 		return new int[] {
-				0, 2, 3,	// soyuz, satellite, orbital module
+				0, 2, 3,	// soyuz, satellites, orbital module
 				9, 10, 11,	// cargo
 				12, 13, 14,
 				15, 16, 17,
 				18, 19, 20,
 				21, 22, 23,
-				24, 25, 26
+				24, 25, 26,
+				28, 29, 30	// additional satellite slots
 		};
 	}
 	
@@ -665,7 +870,7 @@ public class TileEntityLaunchpadSoyuz extends TileEntityMachineBase implements I
 		if((PREFIX_VALUE + "fuel").equals(name))		return "" + this.tanks[0].getFill();
 		if((PREFIX_VALUE + "oxidizer").equals(name))	return "" + this.tanks[1].getFill();
 		if((PREFIX_VALUE + "canlaunch").equals(name))	return this.canLaunch() ? "1" : "0";
-		if((PREFIX_VALUE + "cargomode").equals(name))	return this.cargoMode ? "1" : "0";
+		if((PREFIX_VALUE + "cargomode").equals(name))	return this.mode == MODE_CARGO ? "1" : "0";
 		return null;
 	}
 
@@ -683,7 +888,7 @@ public class TileEntityLaunchpadSoyuz extends TileEntityMachineBase implements I
 					return null;
 			}
 		} else if ((PREFIX_FUNCTION + "setcargomode").equals(name) && params.length == 1) {
-			this.cargoMode = IRORInteractive.parseBool(params[0]);
+			this.mode = IRORInteractive.parseBool(params[0]) ? MODE_CARGO : MODE_SATELLITE;
 			this.markChanged();
 		}
 
@@ -697,7 +902,7 @@ public class TileEntityLaunchpadSoyuz extends TileEntityMachineBase implements I
 		tanks[1].serialize(buf);
 		buf.writeLong(power);
 		buf.writeInt(loadedType);
-		buf.writeBoolean(cargoMode);
+		buf.writeInt(mode);
 		buf.writeInt(countdown);
 		buf.writeByte((byte) this.soyuzStatus.ordinal());
 		BufferUtil.writeString(buf, routeError);
@@ -714,7 +919,7 @@ public class TileEntityLaunchpadSoyuz extends TileEntityMachineBase implements I
 		tanks[1].deserialize(buf);
 		this.power = buf.readLong();
 		this.loadedType = buf.readInt();
-		this.cargoMode = buf.readBoolean();
+		this.mode = buf.readInt();
 		this.countdown = buf.readInt();
 		this.soyuzStatus = EnumUtil.grabEnumSafely(SoyuzStatus.class, buf.readByte());
 		this.routeError = BufferUtil.readString(buf);
@@ -735,7 +940,7 @@ public class TileEntityLaunchpadSoyuz extends TileEntityMachineBase implements I
 		this.power = nbt.getLong("power");
 		tanks[0].readFromNBT(nbt, "tank0");
 		tanks[1].readFromNBT(nbt, "tank1");
-		for(int i = 0; i < 8; i++) {
+		for(int i = 0; i < positions.length; i++) {
 			positions[i] = nbt.getFloat("p" + i);
 			speed[i] = nbt.getFloat("s" + i);
 			target[i] = nbt.getFloat("t" + i);
@@ -744,7 +949,7 @@ public class TileEntityLaunchpadSoyuz extends TileEntityMachineBase implements I
 		strutStatus = EnumUtil.grabEnumSafely(ComponentStatus.class, nbt.getInteger("strutStatus"));
 		carriageStatus = EnumUtil.grabEnumSafely(ComponentStatus.class, nbt.getInteger("carriageStatus"));
 		rotorStatus = EnumUtil.grabEnumSafely(ComponentStatus.class, nbt.getInteger("rotorStatus"));
-		cargoMode = nbt.getBoolean("cargoMode");
+		mode = nbt.getInteger("mode");
 		fuelCountdown = nbt.getInteger("fuelCountdown");
 		countdown = nbt.getInteger("countdown");
 	}
@@ -755,7 +960,7 @@ public class TileEntityLaunchpadSoyuz extends TileEntityMachineBase implements I
 		nbt.setLong("power", power);
 		tanks[0].writeToNBT(nbt, "tank0");
 		tanks[1].writeToNBT(nbt, "tank1");
-		for(int i = 0; i < 8; i++) {
+		for(int i = 0; i < positions.length; i++) {
 			nbt.setFloat("p" + i, positions[i]);
 			nbt.setFloat("s" + i, speed[i]);
 			nbt.setFloat("t" + i, target[i]);
@@ -764,7 +969,7 @@ public class TileEntityLaunchpadSoyuz extends TileEntityMachineBase implements I
 		nbt.setInteger("strutStatus", strutStatus.ordinal());
 		nbt.setInteger("carriageStatus", carriageStatus.ordinal());
 		nbt.setInteger("rotorStatus", rotorStatus.ordinal());
-		nbt.setBoolean("cargoMode", cargoMode);
+		nbt.setInteger("mode", mode);
 		nbt.setInteger("fuelCountdown", fuelCountdown);
 		nbt.setInteger("countdown", countdown);
 	}
@@ -772,6 +977,7 @@ public class TileEntityLaunchpadSoyuz extends TileEntityMachineBase implements I
 	@Override
 	public void onChunkUnload() {
 		super.onChunkUnload();
+		killCrewCapsule();
 		this.modulePowerPorts.destroy();
 		this.moduleFluidPorts.destroy();
 	}
@@ -779,8 +985,16 @@ public class TileEntityLaunchpadSoyuz extends TileEntityMachineBase implements I
 	@Override
 	public void invalidate() {
 		super.invalidate();
+		killCrewCapsule();
 		this.modulePowerPorts.destroy();
 		this.moduleFluidPorts.destroy();
+	}
+
+	private void killCrewCapsule() {
+		if(!worldObj.isRemote && this.crewCapsule != null) {
+			this.crewCapsule.setDead();
+			this.crewCapsule = null;
+		}
 	}
 
 	@Override public long getPower() { return this.power; }
@@ -822,9 +1036,12 @@ public class TileEntityLaunchpadSoyuz extends TileEntityMachineBase implements I
 	@Override
 	public void receiveControl(EntityPlayer player, NBTTagCompound data) {
 		
-		if(data.hasKey("cargo")) {
-			this.cargoMode = data.getBoolean("cargo");
-			this.markChanged();
+		if(data.hasKey("mode")) {
+			int newMode = data.getInteger("mode");
+			if(newMode >= MODE_SATELLITE && newMode <= MODE_CREW) {
+				this.mode = newMode;
+				this.markChanged();
+			}
 		}
 		
 		if(data.hasKey("launch")) {

@@ -6,6 +6,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
+import com.hbm.dim.CelestialRegistry;
 import com.hbm.dim.OrbitalMechanics;
 import com.hbm.dim.state.SolarSystemSavedData;
 import com.hbm.handler.CelestialNukeShockHandler;
@@ -81,14 +82,18 @@ public class PermaSyncHandler {
 		if(world.getTotalWorldTime() % 20 == 0) {
 			SatelliteSavedData satData = SatelliteSavedData.getData(world);
 			buf.writeBoolean(true);
+			String bodyId = CelestialRegistry.getBodyId(world);
 			int orbitCount = 0;
 			for(SatelliteBase sat : satData.sats.values()) {
-				if(!(sat instanceof SatelliteConstellation)) orbitCount++;
+				if(sat instanceof SatelliteConstellation) continue;
+				if(!sat.servesBody(bodyId)) continue;
+				orbitCount++;
 			}
 			buf.writeInt(orbitCount);
 			for(Map.Entry<Integer, SatelliteBase> entry : satData.sats.entrySet()) {
 				SatelliteBase sat = entry.getValue();
 				if(sat instanceof SatelliteConstellation) continue;
+				if(!sat.servesBody(bodyId)) continue;
 
 				Integer typeId = XSatelliteRegistry.idToClass.inverse().get(sat.getClass());
 				buf.writeInt(entry.getKey());

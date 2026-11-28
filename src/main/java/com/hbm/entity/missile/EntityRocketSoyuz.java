@@ -1,5 +1,6 @@
 package com.hbm.entity.missile;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import com.hbm.dim.CelestialRegistry;
@@ -28,6 +29,11 @@ public class EntityRocketSoyuz extends EntityRocketBase {
 	public EntityRocketSoyuz(World world) {
 		super(world, 18);
 		this.setSize(5.0F, 50.0F);
+	}
+
+	@Override
+	protected ItemStack getRocketItem() {
+		return new ItemStack(ModItems.missile_soyuz);
 	}
 	
 	@Override
@@ -81,9 +87,10 @@ public class EntityRocketSoyuz extends EntityRocketBase {
 
 		if(mode == 0 && payload != null) {
 
-			if(payload[0] != null) {
-				
-				ItemStack load = payload[0];
+			List<ItemStack> satellites = new ArrayList<ItemStack>();
+
+			for(ItemStack load : payload) {
+				if(load == null) continue;
 				
 				if(load.getItem() == ModItems.flame_pony) {
 					ExplosionLarge.spawnTracers(worldObj, posX, posY, posZ, 25);
@@ -92,9 +99,11 @@ public class EntityRocketSoyuz extends EntityRocketBase {
 				}
 				
 				if(load.getItem() instanceof ISatChip && CelestialRegistry.canHoldSatellites(worldObj)) {
-					RouteLaunch.deliver(worldObj, load, routePlate, posX, posY, posZ);
+					satellites.add(load);
 				}
 			}
+
+			RouteLaunch.deliver(worldObj, satellites, getRocketItem(), routePlate, posX, posY, posZ);
 		}
 		
 		if(mode == 1) {

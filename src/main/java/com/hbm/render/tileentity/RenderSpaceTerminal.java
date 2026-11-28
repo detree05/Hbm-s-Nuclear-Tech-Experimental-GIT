@@ -35,6 +35,7 @@ import net.minecraft.client.renderer.OpenGlHelper;
 import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.client.renderer.tileentity.TileEntitySpecialRenderer;
 import net.minecraft.item.Item;
+import net.minecraft.item.ItemStack;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.client.IItemRenderer;
@@ -207,7 +208,7 @@ public class RenderSpaceTerminal extends TileEntitySpecialRenderer implements II
 	 * (typically the centre of the screen) and supplies the scale in GUI pixels per layout unit;
 	 * this method handles the map GL state itself.
 	 */
-	public static void renderSystemMap(CelestialBody star, Set<String> visibleBodies, double ticks, List<CelestialBody> route, long[] encounterTicks, double scale) {
+	public static void renderSystemMap(CelestialBody star, Set<String> visibleBodies, double ticks, List<CelestialBody> route, long[] encounterTicks, List<ActiveFlight> flights, double scale) {
 		if(star == null || star.satellites.isEmpty()) return;
 
 		Holo holo = getHoloRoot(star);
@@ -215,6 +216,12 @@ public class RenderSpaceTerminal extends TileEntitySpecialRenderer implements II
 
 		boolean hasRoute = route != null && encounterTicks != null && !route.isEmpty();
 		Route routeData = hasRoute ? computeRoute(root, route, encounterTicks, ticks, holo.v) : null;
+		// computeRoute moves the nodes to encounter-tick positions, so every route is built before the current-tick pass below
+		Route[] flightRoutes = new Route[flights.size()];
+		for(int i = 0; i < flights.size(); i++) {
+			ActiveFlight flight = flights.get(i);
+			flightRoutes[i] = computeRoute(root, flight.route, flight.encounterTicks, ticks, holo.v);
+		}
 		int direction = orbitDirectionSign(root, ticks);
 
 		AstroPosition scratch = new AstroPosition();
@@ -233,6 +240,12 @@ public class RenderSpaceTerminal extends TileEntitySpecialRenderer implements II
 
 		drawOrbitsMap(root, scale, scratch, visibleBodies, holo.innerPeriapsis);
 		if(routeData != null) drawRouteMap(routeData, direction, scale, flicker, visibleBodies, holo.innerPeriapsis);
+		for(int i = 0; i < flights.size(); i++) {
+			ActiveFlight flight = flights.get(i);
+
+			flight.markerVisible = false;
+			drawActiveFlightMap(flightRoutes[i], flight, direction, scale, flicker, visibleBodies, holo.innerPeriapsis);
+		}
 		drawBodyIcons(root, scale, visibleBodies, holo.innerPeriapsis);
 
 		GL11.glPopAttrib();
@@ -423,15 +436,55 @@ public class RenderSpaceTerminal extends TileEntitySpecialRenderer implements II
 		List<double[]> line = new ArrayList<double[]>();
 		buildRouteLine(route, direction, scale, line, innerPeriapsis);
 
-		if(!line.isEmpty()) {
-			GL11.glBegin(GL11.GL_LINE_STRIP);
-			for(int i = 0; i < line.size(); i++) {
-				double[] point = line.get(i);
-				GL11.glVertex2d(point[0], point[1]);
-			}
-			GL11.glEnd();
-		}
+		drawPolyline(line);
 
+		drawRouteGhosts(route, scale, visibleBodies, innerPeriapsis);
+
+		GL11.glColor4f(1F, 0.85F, 0.35F, 0.95F * flicker);
+		GL11.glPointSize(4F);
+		GL11.glBegin(GL11.GL_POINTS);
+		for(int i = 0; i < route.points.length; i++) {
+			RoutePoint point = route.points[i];
+			GL11.glVertex2d(point.x * scale, point.z * scale);
+		}
+		GL11.glEnd();
+	}
+
+	private static void drawActiveFlightMap(Route route, ActiveFlight flight, int direction, double scale, float flicker, Set<String> visibleBodies, double innerPeriapsis) {
+		GL11.glDisable(GL11.GL_TEXTURE_2D);
+
+		drawMoonGhostOrbits(route, scale, visibleBodies);
+
+		List<double[]> line = new ArrayList<double[]>();
+		buildRouteLine(route, direction, scale, line, innerPeriapsis);
+		if(line.isEmpty()) return;
+
+		drawRouteGhosts(route, scale, visibleBodies, innerPeriapsis);
+
+		double total = polylineLength(line);
+		double flownDistance = total * flight.progress;
+
+		GL11.glLineWidth(ROUTE_LINE_WIDTH);
+		GL11.glColor4f(0.2F, 0.7F, 0.95F, 0.5F * flicker);
+		drawPolyline(line);
+
+		List<double[]> flownLine = new ArrayList<double[]>();
+		double[] motion = new double[2];
+		boolean hasMotion = appendFlown(line, flownDistance, flownLine, motion);
+		GL11.glColor4f(0.55F, 1F, 1F, 0.95F * flicker);
+		drawPolyline(flownLine);
+
+		double[] marker = flownLine.get(flownLine.size() - 1);
+		if(!hasMotion) return;
+
+		flight.markerVisible = true;
+		flight.markerX = marker[0];
+		flight.markerY = marker[1];
+		flight.markerDirX = motion[0];
+		flight.markerDirY = motion[1];
+	}
+
+	private static void drawRouteGhosts(Route route, double scale, Set<String> visibleBodies, double innerPeriapsis) {
 		for(int i = 0; i < route.moonGhosts.length; i++) {
 			MoonGhost ghost = route.moonGhosts[i];
 			if(!visibleBodies.contains(ghost.parent.body.id)) continue;
@@ -442,15 +495,60 @@ public class RenderSpaceTerminal extends TileEntitySpecialRenderer implements II
 			RoutePoint point = route.points[i];
 			drawGhost(point.node, point.x * scale, point.z * scale, scale, innerPeriapsis);
 		}
+	}
 
-		GL11.glColor4f(1F, 0.85F, 0.35F, 0.95F * flicker);
-		GL11.glPointSize(4F);
-		GL11.glBegin(GL11.GL_POINTS);
-		for(int i = 0; i < route.points.length; i++) {
-			RoutePoint point = route.points[i];
-			GL11.glVertex2d(point.x * scale, point.z * scale);
+	private static double polylineLength(List<double[]> line) {
+		double total = 0D;
+		for(int i = 1; i < line.size(); i++) {
+			double[] a = line.get(i - 1);
+			double[] b = line.get(i);
+			total += Math.hypot(b[0] - a[0], b[1] - a[1]);
+		}
+		return total;
+	}
+
+	private static void drawPolyline(List<double[]> line) {
+		if(line.size() < 2) return;
+
+		GL11.glBegin(GL11.GL_LINE_STRIP);
+		for(int i = 0; i < line.size(); i++) {
+			double[] point = line.get(i);
+			GL11.glVertex2d(point[0], point[1]);
 		}
 		GL11.glEnd();
+	}
+
+	private static boolean appendFlown(List<double[]> line, double distance, List<double[]> out, double[] direction) {
+		out.add(line.get(0));
+
+		boolean hasDirection = false;
+		double remaining = distance;
+		for(int i = 1; i < line.size(); i++) {
+			double[] a = line.get(i - 1);
+			double[] b = line.get(i);
+			double dx = b[0] - a[0];
+			double dy = b[1] - a[1];
+			double segment = Math.hypot(dx, dy);
+			if(segment <= 1.0e-9D) continue;
+
+			if(remaining >= segment) {
+				out.add(b);
+				remaining -= segment;
+				direction[0] = dx / segment;
+				direction[1] = dy / segment;
+				hasDirection = true;
+			} else {
+				double t = remaining / segment;
+				out.add(new double[] { a[0] + dx * t, a[1] + dy * t });
+				if(t > 0D || !hasDirection) {
+					direction[0] = dx / segment;
+					direction[1] = dy / segment;
+					hasDirection = true;
+				}
+				break;
+			}
+		}
+		return hasDirection;
 	}
 
 	private static void drawGhost(Node node, double x, double y, double scale, double innerPeriapsis) {
@@ -1123,6 +1221,33 @@ public class RenderSpaceTerminal extends TileEntitySpecialRenderer implements II
 				ResourceManager.space_terminal.renderAll();
 				GL11.glShadeModel(GL11.GL_FLAT);
 			}};
+	}
+
+	public static class ActiveFlight {
+		public final CelestialBody from;
+		public final CelestialBody target;
+		public final List<CelestialBody> route;
+		public final long[] encounterTicks;
+		public final long launch;
+		public final long arrival;
+		public final ItemStack rocket;
+		public double progress;
+
+		public boolean markerVisible;
+		public double markerX;
+		public double markerY;
+		public double markerDirX;
+		public double markerDirY;
+
+		public ActiveFlight(CelestialBody from, CelestialBody target, List<CelestialBody> route, long[] encounterTicks, long launch, long arrival, ItemStack rocket) {
+			this.from = from;
+			this.target = target;
+			this.route = route;
+			this.encounterTicks = encounterTicks;
+			this.launch = launch;
+			this.arrival = arrival;
+			this.rocket = rocket;
+		}
 	}
 
 	private static class Holo {

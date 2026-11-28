@@ -20,6 +20,9 @@ import net.minecraft.world.WorldServer;
 
 public class TriangulationHandler {
 
+	private static final float MAX_HOURS_BONUS = 20F;
+	private static final float MAX_ACCURACY_BONUS = 0.25F;
+
 	private int tick;
 
 	@SubscribeEvent
@@ -51,10 +54,10 @@ public class TriangulationHandler {
 		CelestialBody target = CelestialRegistry.byId(job.body);
 
 		if(job.chipFreq >= 0 && target != null) {
-			Map<Integer, ConstellationCounts> counts = SatelliteConstellationIndex.get().getCounts(job.chipFreq);
+			Map<String, ConstellationCounts> counts = SatelliteConstellationIndex.get().getCounts(job.chipFreq);
 
-			for(Map.Entry<Integer, ConstellationCounts> entry : counts.entrySet()) {
-				CelestialBody body = CelestialRegistry.getBody(entry.getKey());
+			for(Map.Entry<String, ConstellationCounts> entry : counts.entrySet()) {
+				CelestialBody body = CelestialRegistry.byId(entry.getKey());
 				if(body == null) continue;
 
 				double factor = 1D;
@@ -73,13 +76,13 @@ public class TriangulationHandler {
 				if(factor < 0.05D) continue;
 
 				ConstellationCounts constellation = entry.getValue();
-				hours += Math.min(4, constellation.dataRelayCount) * factor;
-				accuracy += Math.min(4, constellation.kerboNetCount) * 0.05D * factor;
+				hours += Math.min(4, constellation.dataRelayCount) * 0.5D * factor;
+				accuracy += Math.min(4, constellation.kerboNetCount) * 0.01D * factor;
 			}
 		}
 
-		hours = Math.min(4F, hours);
-		accuracy = Math.min(0.20F, accuracy);
+		hours = Math.min(MAX_HOURS_BONUS, hours);
+		accuracy = Math.min(MAX_ACCURACY_BONUS, accuracy);
 
 		job.hoursBonus = hours;
 		job.accuracyBonus = accuracy;

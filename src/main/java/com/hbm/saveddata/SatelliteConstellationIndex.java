@@ -3,7 +3,6 @@ package com.hbm.saveddata;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-import com.hbm.dim.CelestialRegistry;
 import com.hbm.saveddata.satellites.SatelliteBase;
 import com.hbm.saveddata.satellites.SatelliteConstellation;
 import com.hbm.saveddata.satellites.SatelliteHubble;
@@ -20,7 +19,7 @@ public class SatelliteConstellationIndex extends WorldSavedData {
 	private static final String DATA_NAME = "hbm_satellite_constellations";
 	private static final ConstellationCounts ZERO = new ConstellationCounts(0, 0);
 
-	private final Map<Integer, Map<Integer, ConstellationCounts>> dimensions = new LinkedHashMap<Integer, Map<Integer, ConstellationCounts>>();
+	private final Map<Integer, Map<Integer, Map<String, ConstellationCounts>>> dimensions = new LinkedHashMap<Integer, Map<Integer, Map<String, ConstellationCounts>>>();
 	private final Map<Integer, Map<Integer, String>> hubbleBodies = new LinkedHashMap<Integer, Map<Integer, String>>();
 	private final Map<Integer, ConstellationCounts> drawnCounts = new LinkedHashMap<Integer, ConstellationCounts>();
 	private static volatile Map<Integer, ConstellationCounts> clientDrawn = new LinkedHashMap<Integer, ConstellationCounts>();
@@ -44,20 +43,24 @@ public class SatelliteConstellationIndex extends WorldSavedData {
 
 	/** Rebuilds the entry of the given (loaded, server) world. Dimensions that are not loaded are never touched and keep their last entry. */
 	public void refresh(SatelliteSavedData data, World world) {
-		Map<Integer, ConstellationCounts> entries = new LinkedHashMap<Integer, ConstellationCounts>();
-
-		String dimensionBodyId = CelestialRegistry.getBodyId(world);
+		Map<Integer, Map<String, ConstellationCounts>> entries = new LinkedHashMap<Integer, Map<String, ConstellationCounts>>();
 
 		for(Map.Entry<Integer, SatelliteBase> entry : data.sats.entrySet()) {
 			SatelliteBase satellite = entry.getValue();
 			if(!(satellite instanceof SatelliteConstellation)) continue;
 
-			// A relay that was launched towards another body is stored in this dimension's data,
-			// but it does not serve this dimension's dishes or take a drawn slot here.
-			if(!satellite.servesBody(dimensionBodyId)) continue;
-
+			// Every body of the constellation is indexed: a relay launched towards another body is stored in this
+			// dimension's data, but still helps triangulation around its own body.
 			SatelliteConstellation constellation = (SatelliteConstellation) satellite;
-			entries.put(entry.getKey(), new ConstellationCounts(constellation.dataRelayCount, constellation.kerboNetCount));
+
+			Map<String, ConstellationCounts> bodyEntries = new LinkedHashMap<String, ConstellationCounts>();
+
+			for(Map.Entry<String, SatelliteConstellation.BodyCounts> bodyEntry : constellation.getBodyCounts().entrySet()) {
+				SatelliteConstellation.BodyCounts counts = bodyEntry.getValue();
+				bodyEntries.put(bodyEntry.getKey(), new ConstellationCounts(counts.dataRelayCount, counts.kerboNetCount));
+			}
+
+			if(!bodyEntries.isEmpty()) entries.put(entry.getKey(), bodyEntries);
 		}
 
 		Map<Integer, String> hubbleEntries = new LinkedHashMap<Integer, String>();
@@ -72,7 +75,7 @@ public class SatelliteConstellationIndex extends WorldSavedData {
 		}
 
 		int dimension = world.provider.dimensionId;
-		Map<Integer, ConstellationCounts> old = dimensions.get(dimension);
+		Map<Integer, Map<String, ConstellationCounts>> old = dimensions.get(dimension);
 		Map<Integer, String> oldHubble = hubbleBodies.get(dimension);
 		boolean hubbleChanged = !hubbleEntries.equals(oldHubble);
 
@@ -109,15 +112,24 @@ public class SatelliteConstellationIndex extends WorldSavedData {
 		}
 	}
 
-	/** Returns the relay constellation counts per dimension for the given frequency. */
-	public Map<Integer, ConstellationCounts> getCounts(int frequency) {
-		Map<Integer, ConstellationCounts> counts = new LinkedHashMap<Integer, ConstellationCounts>();
+	/** Returns the relay constellation counts per celestial body for the given frequency, summed over all dimensions. */
+	public Map<String, ConstellationCounts> getCounts(int frequency) {
+		Map<String, ConstellationCounts> counts = new LinkedHashMap<String, ConstellationCounts>();
 
-		for(Map.Entry<Integer, Map<Integer, ConstellationCounts>> dimension : dimensions.entrySet()) {
-			ConstellationCounts frequencyCounts = dimension.getValue().get(frequency);
+		for(Map<Integer, Map<String, ConstellationCounts>> dimension : dimensions.values()) {
+			Map<String, ConstellationCounts> bodyEntries = dimension.get(frequency);
 
-			if(frequencyCounts != null && (frequencyCounts.dataRelayCount > 0 || frequencyCounts.kerboNetCount > 0)) {
-				counts.put(dimension.getKey(), frequencyCounts);
+			if(bodyEntries == null) continue;
+
+			for(Map.Entry<String, ConstellationCounts> bodyEntry : bodyEntries.entrySet()) {
+				ConstellationCounts existing = counts.get(bodyEntry.getKey());
+				ConstellationCounts bodyCounts = bodyEntry.getValue();
+
+				if(existing == null) {
+					counts.put(bodyEntry.getKey(), bodyCounts);
+				} else {
+					counts.put(bodyEntry.getKey(), new ConstellationCounts(existing.dataRelayCount + bodyCounts.dataRelayCount, existing.kerboNetCount + bodyCounts.kerboNetCount));
+				}
 			}
 		}
 
@@ -159,12 +171,20 @@ public class SatelliteConstellationIndex extends WorldSavedData {
 
 		for(int i = 0; i < dimensionList.tagCount(); i++) {
 			NBTTagCompound dimensionTag = dimensionList.getCompoundTagAt(i);
-			Map<Integer, ConstellationCounts> entries = new LinkedHashMap<Integer, ConstellationCounts>();
+			Map<Integer, Map<String, ConstellationCounts>> entries = new LinkedHashMap<Integer, Map<String, ConstellationCounts>>();
 
 			NBTTagList entryList = dimensionTag.getTagList("entries", 10);
 			for(int j = 0; j < entryList.tagCount(); j++) {
 				NBTTagCompound entryTag = entryList.getCompoundTagAt(j);
-				entries.put(entryTag.getInteger("frequency"), new ConstellationCounts(entryTag.getInteger("dataRelayCount"), entryTag.getInteger("kerboNetCount")));
+				Map<String, ConstellationCounts> bodyEntries = new LinkedHashMap<String, ConstellationCounts>();
+
+				NBTTagList bodyList = entryTag.getTagList("bodies", 10);
+				for(int k = 0; k < bodyList.tagCount(); k++) {
+					NBTTagCompound bodyTag = bodyList.getCompoundTagAt(k);
+					bodyEntries.put(bodyTag.getString("body"), new ConstellationCounts(bodyTag.getInteger("dataRelayCount"), bodyTag.getInteger("kerboNetCount")));
+				}
+
+				entries.put(entryTag.getInteger("frequency"), bodyEntries);
 			}
 
 			int dimension = dimensionTag.getInteger("dimension");
@@ -195,16 +215,25 @@ public class SatelliteConstellationIndex extends WorldSavedData {
 	public void writeToNBT(NBTTagCompound nbt) {
 		NBTTagList dimensionList = new NBTTagList();
 
-		for(Map.Entry<Integer, Map<Integer, ConstellationCounts>> dimension : dimensions.entrySet()) {
+		for(Map.Entry<Integer, Map<Integer, Map<String, ConstellationCounts>>> dimension : dimensions.entrySet()) {
 			NBTTagCompound dimensionTag = new NBTTagCompound();
 			dimensionTag.setInteger("dimension", dimension.getKey());
 
 			NBTTagList entryList = new NBTTagList();
-			for(Map.Entry<Integer, ConstellationCounts> entry : dimension.getValue().entrySet()) {
+			for(Map.Entry<Integer, Map<String, ConstellationCounts>> entry : dimension.getValue().entrySet()) {
 				NBTTagCompound entryTag = new NBTTagCompound();
 				entryTag.setInteger("frequency", entry.getKey());
-				entryTag.setInteger("dataRelayCount", entry.getValue().dataRelayCount);
-				entryTag.setInteger("kerboNetCount", entry.getValue().kerboNetCount);
+
+				NBTTagList bodyList = new NBTTagList();
+				for(Map.Entry<String, ConstellationCounts> bodyEntry : entry.getValue().entrySet()) {
+					NBTTagCompound bodyTag = new NBTTagCompound();
+					bodyTag.setString("body", bodyEntry.getKey());
+					bodyTag.setInteger("dataRelayCount", bodyEntry.getValue().dataRelayCount);
+					bodyTag.setInteger("kerboNetCount", bodyEntry.getValue().kerboNetCount);
+					bodyList.appendTag(bodyTag);
+				}
+
+				entryTag.setTag("bodies", bodyList);
 				entryList.appendTag(entryTag);
 			}
 

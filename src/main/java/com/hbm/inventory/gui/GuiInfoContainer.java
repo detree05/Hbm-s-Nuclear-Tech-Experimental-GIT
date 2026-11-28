@@ -174,7 +174,7 @@ public abstract class GuiInfoContainer extends GuiContainer implements INEIGuiHa
 	
 	protected void drawConstrainedLabel(String label, int x, int y, int color, float maxScale, float divisor) {
 
-		float scale = Math.min(1F, 22F / this.fontRendererObj.getStringWidth(label));
+		float scale = Math.min(maxScale, divisor / this.fontRendererObj.getStringWidth(label));
 		
 		GL11.glScalef(scale, scale, 1);
 		this.fontRendererObj.drawString(label, (int)(x / scale - this.fontRendererObj.getStringWidth(label) / 2F), (int)(y / scale - this.fontRendererObj.FONT_HEIGHT / 2F), color);

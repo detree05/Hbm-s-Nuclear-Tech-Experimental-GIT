@@ -1,8 +1,10 @@
 package com.hbm.entity.missile;
 
+import com.hbm.items.ModItems;
 import com.hbm.main.MainRegistry;
 import com.hbm.util.Vec3NT;
 
+import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.world.World;
 
@@ -10,6 +12,11 @@ public class EntityRocketLambda extends EntityRocketBase {
 
 	public EntityRocketLambda(World world) {
 		super(world, 1);
+	}
+
+	@Override
+	protected ItemStack getRocketItem() {
+		return new ItemStack(ModItems.missile_lambda);
 	}
 	
 	@Override
