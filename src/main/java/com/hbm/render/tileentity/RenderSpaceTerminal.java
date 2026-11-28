@@ -62,6 +62,8 @@ public class RenderSpaceTerminal extends TileEntitySpecialRenderer implements II
 
 	private static final float ROUTE_LINE_WIDTH = 1.5F;
 	private static final double MAP_RING_SQUASH = 0.32D;
+	private static final double ORBIT_TRAIL_FRACTION = 0.25D;
+	private static final int ORBIT_TRAIL_STEPS = 32;
 
 	private static final double HOLO_Y = 1.25D;
 	private static final double MODEL_TOP = 1.0D;
@@ -187,7 +189,7 @@ public class RenderSpaceTerminal extends TileEntitySpecialRenderer implements II
 		OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, 240F, 240F);
 
 		drawLightColumn(holo.holoY, flicker);
-		drawOrbits(root, holo.holoY, holo.v, scratch, diskBodies);
+		drawOrbits(root, holo.holoY, holo.v, ticks, scratch, diskBodies);
 		drawBodies(root, root, flicker, holo.holoY, diskBodies);
 		drawRings(root, root, flicker, holo.holoY, diskBodies);
 
@@ -238,7 +240,7 @@ public class RenderSpaceTerminal extends TileEntitySpecialRenderer implements II
 		GL11.glEnable(GL11.GL_BLEND);
 		GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
 
-		drawOrbitsMap(root, scale, scratch, visibleBodies, holo.innerPeriapsis);
+		drawOrbitsMap(root, scale, ticks, scratch, visibleBodies, holo.innerPeriapsis);
 		if(routeData != null) drawRouteMap(routeData, direction, scale, flicker, visibleBodies, holo.innerPeriapsis);
 		for(int i = 0; i < flights.size(); i++) {
 			ActiveFlight flight = flights.get(i);
@@ -287,7 +289,7 @@ public class RenderSpaceTerminal extends TileEntitySpecialRenderer implements II
 		}
 	}
 
-	private static void drawOrbitsMap(Node node, double scale, AstroPosition scratch, Set<String> visibleBodies, double innerPeriapsis) {
+	private static void drawOrbitsMap(Node node, double scale, double ticks, AstroPosition scratch, Set<String> visibleBodies, double innerPeriapsis) {
 		GL11.glDisable(GL11.GL_TEXTURE_2D);
 
 		for(Node child : node.children) {
@@ -295,12 +297,11 @@ public class RenderSpaceTerminal extends TileEntitySpecialRenderer implements II
 
 			if(visibleBodies.contains(child.body.id)) {
 				GL11.glLineWidth(child.moon ? 1.0F : 1.5F);
-				GL11.glColor4f(0.35F, 0.75F, 1F, child.moon ? 0.2F : 0.35F);
 
-				drawOrbitLoop2D(child, node.x, node.z, scale, scratch);
+				drawOrbitTrail2D(child, node.x, node.z, scale, ticks, scratch);
 			}
 
-			drawOrbitsMap(child, scale, scratch, visibleBodies, innerPeriapsis);
+			drawOrbitsMap(child, scale, ticks, scratch, visibleBodies, innerPeriapsis);
 		}
 	}
 
@@ -581,6 +582,27 @@ public class RenderSpaceTerminal extends TileEntitySpecialRenderer implements II
 			if(!visibleBodies.contains(ghost.parent.body.id)) continue;
 			drawOrbitLoop2D(ghost.moon, ghost.x, ghost.z, scale, scratch);
 		}
+	}
+
+	private static void drawOrbitTrail2D(Node node, double originX, double originZ, double scale, double ticks, AstroPosition scratch) {
+		double eccentricity = dispE(node.body, node.moon);
+		double meanAnomaly = OrbitalMechanics.getMeanAnomaly(node.body, ticks);
+		double arc = 2D * Math.PI * ORBIT_TRAIL_FRACTION;
+		float alpha = node.moon ? 0.2F : 0.35F;
+
+		GL11.glPushAttrib(GL11.GL_CURRENT_BIT | GL11.GL_EVAL_BIT);
+		GL11.glShadeModel(GL11.GL_SMOOTH);
+
+		GL11.glBegin(GL11.GL_LINE_STRIP);
+		for(int i = 0; i <= ORBIT_TRAIL_STEPS; i++) {
+			double t = i / (double) ORBIT_TRAIL_STEPS;
+			GL11.glColor4f(0.35F, 0.75F, 1F, alpha * (1F - (float) t));
+			OrbitalMechanics.calculateOrbitPosition(node.body, meanAnomaly - arc * t, node.lane, eccentricity, scratch);
+			GL11.glVertex2d((originX + scratch.x) * scale, (originZ - scratch.y) * scale);
+		}
+		GL11.glEnd();
+
+		GL11.glPopAttrib();
 	}
 
 	private static void drawOrbitLoop2D(Node node, double originX, double originZ, double scale, AstroPosition scratch) {
@@ -909,25 +931,31 @@ public class RenderSpaceTerminal extends TileEntitySpecialRenderer implements II
 		tess.draw();
 	}
 
-	private void drawOrbits(Node node, double holoY, double v, AstroPosition scratch, Set<String> diskBodies) {
+	private void drawOrbits(Node node, double holoY, double v, double ticks, AstroPosition scratch, Set<String> diskBodies) {
 		GL11.glDisable(GL11.GL_TEXTURE_2D);
 
 		for(Node child : node.children) {
 			if(diskBodies.contains(child.body.id)) {
 				GL11.glLineWidth(child.moon ? 1.0F : 1.5F);
-				GL11.glColor4f(0.35F, 0.75F, 1F, child.moon ? 0.2F : 0.35F);
 
 				double eccentricity = dispE(child.body, child.moon);
+				double meanAnomaly = OrbitalMechanics.getMeanAnomaly(child.body, ticks);
+				double arc = 2D * Math.PI * ORBIT_TRAIL_FRACTION;
+				float alpha = child.moon ? 0.2F : 0.35F;
 
-				GL11.glBegin(GL11.GL_LINE_LOOP);
-				for(int i = 0; i < 64; i++) {
-					OrbitalMechanics.calculateOrbitPosition(child.body, 2D * Math.PI * i / 64D, child.lane, eccentricity, scratch);
+				GL11.glBegin(GL11.GL_LINE_STRIP);
+				for(int i = 0; i <= ORBIT_TRAIL_STEPS; i++) {
+					double t = i / (double) ORBIT_TRAIL_STEPS;
+					GL11.glColor4f(0.35F, 0.75F, 1F, alpha * (1F - (float) t));
+					OrbitalMechanics.calculateOrbitPosition(child.body, meanAnomaly - arc * t, child.lane, eccentricity, scratch);
 					GL11.glVertex3d(node.x + scratch.x, holoY + node.y + scratch.z * v, node.z - scratch.y);
 				}
 				GL11.glEnd();
+
+				GL11.glColor4f(0.35F, 0.75F, 1F, alpha);
 			}
 
-			drawOrbits(child, holoY, v, scratch, diskBodies);
+			drawOrbits(child, holoY, v, ticks, scratch, diskBodies);
 		}
 	}
 
