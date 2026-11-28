@@ -698,6 +698,9 @@ public class MainRegistry {
 		TriangulationHandler triangulation = new TriangulationHandler();
 		FMLCommonHandler.instance().bus().register(triangulation);
 
+		RouteTransitHandler routeTransit = new RouteTransitHandler();
+		FMLCommonHandler.instance().bus().register(routeTransit);
+
 		CelestialNukeShockHandler nukeShockHandler = new CelestialNukeShockHandler();
 		MinecraftForge.EVENT_BUS.register(nukeShockHandler);
 		FMLCommonHandler.instance().bus().register(nukeShockHandler);

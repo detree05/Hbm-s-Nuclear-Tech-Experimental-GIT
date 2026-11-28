@@ -44,6 +44,7 @@ public class GUISoyuzLauncher extends GuiInfoContainer {
 		this.drawCustomInfoStat(mouseX, mouseY, guiLeft + 79, guiTop + 52, 18, 18, mouseX, mouseY, cargoText );
 		String[] satelliteText = I18nUtil.resolveKeyArray("desc.gui.soyuz.satellite");
 		this.drawCustomInfoStat(mouseX, mouseY, guiLeft + 97, guiTop + 52, 18, 18, mouseX, mouseY, satelliteText );
+		if(launcher.routeError != null) this.drawCustomInfoStat(mouseX, mouseY, guiLeft + 81, guiTop + 115, 31, 18, mouseX, mouseY, I18nUtil.resolveKey(launcher.routeError));
 	}
 
 	protected void mouseClicked(int x, int y, int i) {
@@ -74,6 +75,11 @@ public class GUISoyuzLauncher extends GuiInfoContainer {
 		
 		this.fontRendererObj.drawString(name, this.xSize / 2 - this.fontRendererObj.getStringWidth(name) / 2, 4, 0xffffff);
 		this.fontRendererObj.drawString(I18n.format("container.inventory"), 17, this.ySize - 96 + 2, 4210752);
+		
+		if(launcher.routeError != null) {
+			drawConstrainedLabel(I18nUtil.resolveKey("desc.gui.soyuz.idle"), 97, 125, 0xff0000, 1F, 22F);
+			return;
+		}
 		
 		String secs = "" + launcher.countdown / 20;
 		String cents = "" + (launcher.countdown % 20) * 5;

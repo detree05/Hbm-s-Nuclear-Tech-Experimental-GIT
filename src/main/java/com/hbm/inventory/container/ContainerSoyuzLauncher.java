@@ -1,5 +1,7 @@
 package com.hbm.inventory.container;
 
+import com.hbm.inventory.SlotNonRetarded;
+import com.hbm.items.machine.ItemRoutePlate;
 import com.hbm.tileentity.machine.TileEntitySoyuzLauncher;
 
 import net.minecraft.entity.player.EntityPlayer;
@@ -44,6 +46,9 @@ public class ContainerSoyuzLauncher extends Container {
 			}
 		}
 		
+		//Route plate, container index must equal the inventory index
+		this.addSlotToContainer(new SlotNonRetarded(tedf, 27, 134, 116));
+		
 		for(int i = 0; i < 3; i++)
 		{
 			for(int j = 0; j < 9; j++)
@@ -69,11 +74,15 @@ public class ContainerSoyuzLauncher extends Container {
 			ItemStack var5 = var4.getStack();
 			var3 = var5.copy();
 			
-            if (par2 < 27) {
-				if (!this.mergeItemStack(var5, 27, this.inventorySlots.size(), true))
+            if (par2 < 28) {
+				if (!this.mergeItemStack(var5, 28, this.inventorySlots.size(), true))
 				{
 					return null;
 				}
+			}
+			else if (var5.getItem() instanceof ItemRoutePlate) {
+				if (!this.mergeItemStack(var5, 27, 28, false))
+					return null;
 			}
 			else if (!this.mergeItemStack(var5, 0, 1, false))
 				return null;

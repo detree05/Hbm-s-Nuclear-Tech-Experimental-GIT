@@ -24,6 +24,8 @@ public class ContainerLaunchpadLambda extends ContainerBase {
 		this.addSlotToContainer(new SlotNonRetarded(tedf, 5, 125, 98));
 		//Battery
 		this.addSlotToContainer(new SlotNonRetarded(tedf, 6, 89, 80));
+		//Route plate
+		this.addSlotToContainer(new SlotNonRetarded(tedf, 7, 89, 98));
 		
 		this.playerInv(invPlayer, 144);
 	}

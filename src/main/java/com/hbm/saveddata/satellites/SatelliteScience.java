@@ -35,6 +35,11 @@ public class SatelliteScience extends SatelliteBase {
 	public String getType() {
 		return "SCIENCE_PROBE";
 	}
+
+	@Override
+	public boolean needsWorldBelow() {
+		return false;
+	}
 	
 	@Override
 	public boolean hasData(World world) {

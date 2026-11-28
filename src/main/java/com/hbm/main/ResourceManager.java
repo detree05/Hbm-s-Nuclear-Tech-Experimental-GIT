@@ -101,6 +101,7 @@ public class ResourceManager {
 	public static final ResourceLocation docking_port_tex = new ResourceLocation(RefStrings.MODID, "textures/models/machines/docking_port.png");
 	public static final IModelCustom orbital_computer = new HFRWavefrontObject(new ResourceLocation(RefStrings.MODID, "models/machines/spaceship_computer.obj")).asVBO();
 	public static final ResourceLocation orbital_computer_tex = new ResourceLocation(RefStrings.MODID, "textures/models/machines/spaceship_computer.png");
+	public static final ResourceLocation orbital_computer_drive_tex = new ResourceLocation(RefStrings.MODID, "textures/models/machines/spaceship_computer_drive.png");
 
 	//Turbofan
 	public static final IModelCustom turbofan = new HFRWavefrontObject(new ResourceLocation(RefStrings.MODID, "models/machines/turbofan.obj")).asVBO();
@@ -840,6 +841,8 @@ public class ResourceManager {
 
 	//Space Terminal
 	public static final ResourceLocation space_terminal_tex = new ResourceLocation(RefStrings.MODID, "textures/models/machines/space_terminal.png");
+	public static final ResourceLocation space_terminal_plate_tex = new ResourceLocation(RefStrings.MODID, "textures/models/machines/space_terminal_plate.png");
+	public static final ResourceLocation space_terminal_disk_tex = new ResourceLocation(RefStrings.MODID, "textures/models/machines/space_terminal_disk.png");
 
 	//Wideband Dish
 	public static final ResourceLocation wideband_dish_tex = new ResourceLocation(RefStrings.MODID, "textures/models/machines/wideband_dish.png");

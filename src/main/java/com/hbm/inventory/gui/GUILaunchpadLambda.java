@@ -41,6 +41,7 @@ public class GUILaunchpadLambda extends GuiInfoContainer {
 
 		this.drawCustomInfoStat(mouseX, mouseY, guiLeft + 34, guiTop + 43, 18, 18, mouseX, mouseY, I18nUtil.resolveKeyArray("desc.gui.lambda.manual"));
 		this.drawCustomInfoStat(mouseX, mouseY, guiLeft + 52, guiTop + 43, 18, 18, mouseX, mouseY, I18nUtil.resolveKeyArray("desc.gui.lambda.auto"));
+		if(launcher.routeError != null) this.drawCustomInfoStat(mouseX, mouseY, guiLeft + 36, guiTop + 97, 31, 18, mouseX, mouseY, I18nUtil.resolveKey(launcher.routeError));
 	}
 
 	@Override
@@ -95,7 +96,11 @@ public class GUILaunchpadLambda extends GuiInfoContainer {
 		} else if(!launcher.erected) {
 			drawConstrainedLabel(I18nUtil.resolveKey("desc.gui.soyuz.loading"), 53, 107, 0xff8000, 1F, 22F);
 		} else {
-			drawConstrainedLabel(I18nUtil.resolveKey("desc.gui.soyuz.ready"), 53, 107, 0x00ff00, 1F, 22F);
+			if(launcher.routeError != null) {
+				drawConstrainedLabel(I18nUtil.resolveKey("desc.gui.soyuz.idle"), 53, 107, 0xff0000, 1F, 22F);
+			} else {
+				drawConstrainedLabel(I18nUtil.resolveKey("desc.gui.soyuz.ready"), 53, 107, 0x00ff00, 1F, 22F);
+			}
 		}
 	}
 	

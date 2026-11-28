@@ -3,8 +3,8 @@ package com.hbm.entity.missile;
 import java.util.List;
 
 import com.hbm.dim.CelestialRegistry;
+import com.hbm.dim.route.RouteLaunch;
 import com.hbm.items.ISatChip;
-import com.hbm.saveddata.satellites.XSatelliteRegistry;
 
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
@@ -17,6 +17,7 @@ import net.minecraft.world.World;
 public abstract class EntityRocketBase extends Entity {
 
 	protected ItemStack[] payload;
+	protected ItemStack routePlate;
 	protected double acceleration = 0.00D;
 
 	public EntityRocketBase(World world, int payloadCapacity) {
@@ -52,6 +53,10 @@ public abstract class EntityRocketBase extends Entity {
 		this.payload[0] = stack;
 	}
 	
+	public void setRoutePlate(ItemStack stack) {
+		this.routePlate = stack;
+	}
+	
 	public void setPayload(List<ItemStack> payload) {
 		
 		for(int i = 0; i < payload.size(); i++) {
@@ -66,8 +71,7 @@ public abstract class EntityRocketBase extends Entity {
 			ItemStack load = payload[0];
 			
 			if(load.getItem() instanceof ISatChip && CelestialRegistry.canHoldSatellites(worldObj)) {
-				int freq = ISatChip.getFreqS(load);
-				XSatelliteRegistry.orbit(worldObj, load, freq, posX, posY, posZ);
+				RouteLaunch.deliver(worldObj, load, routePlate, posX, posY, posZ);
 			}
 		}
 	}
@@ -83,6 +87,10 @@ public abstract class EntityRocketBase extends Entity {
 			if (b0 >= 0 && b0 < payload.length) {
 				payload[b0] = ItemStack.loadItemStackFromNBT(nbt1);
 			}
+		}
+
+		if(nbt.hasKey("routePlate")) {
+			routePlate = ItemStack.loadItemStackFromNBT(nbt.getCompoundTag("routePlate"));
 		}
 	}
 
@@ -100,6 +108,12 @@ public abstract class EntityRocketBase extends Entity {
 			}
 		}
 		nbt.setTag("items", list);
+
+		if(routePlate != null) {
+			NBTTagCompound tag = new NBTTagCompound();
+			routePlate.writeToNBT(tag);
+			nbt.setTag("routePlate", tag);
+		}
 	}
 	
 	@Override

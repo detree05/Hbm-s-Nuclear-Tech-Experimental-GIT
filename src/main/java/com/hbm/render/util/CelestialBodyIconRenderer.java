@@ -25,8 +25,13 @@ public final class CelestialBodyIconRenderer {
 	private CelestialBodyIconRenderer() { }
 
 	public static void drawBodyIcon(CelestialBody body, double x, double y, double size) {
+		drawBodyIcon(body, x, y, size, 1F, 1F, 1F, 1F);
+	}
+
+	/** Draws the icon tinted by (red, green, blue, alpha); a dark opaque tint gives the body's silhouette. */
+	public static void drawBodyIcon(CelestialBody body, double x, double y, double size, float red, float green, float blue, float alpha) {
 		boolean wasBlend = GL11.glIsEnabled(GL11.GL_BLEND);
-		GL11.glColor4f(1F, 1F, 1F, 1F);
+		GL11.glColor4f(red, green, blue, alpha);
 		GL11.glEnable(GL11.GL_BLEND);
 		GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
 
@@ -49,9 +54,9 @@ public final class CelestialBodyIconRenderer {
 				drawQuad(x, y, size, 0D, 0D, 1D, 1D);
 				GL11.glPopMatrix();
 			} else if(body.parent == null) {
-				// Star textures are 32x32 with an 8x8 sun in the center and a faint glow around it.
-				// Sampling only the central half maps those 16x16 texels 1:1 onto the 16 px icon, making the sun bigger while keeping the glow.
-				drawQuad(x, y, size, 0.25D, 0.25D, 0.75D, 0.75D);
+				// Star textures are 32x32 with an opaque 8x8 sun in the center (texels 12..19) and a faint glow around it.
+				// Only the sun is sampled: the translucent glow showed as a dim square box around the icon.
+				drawQuad(x, y, size, 0.375D, 0.375D, 0.625D, 0.625D);
 			} else {
 				drawQuad(x, y, size, phase, 0D, phase + 1D, 1D);
 			}

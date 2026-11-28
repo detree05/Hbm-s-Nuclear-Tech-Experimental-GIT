@@ -41,6 +41,7 @@ public class GUILaunchpadSoyuz extends GuiInfoContainer {
 		
 		this.drawCustomInfoStat(mouseX, mouseY, guiLeft + 79, guiTop + 52, 18, 18, mouseX, mouseY, I18nUtil.resolveKeyArray("desc.gui.soyuz.cargo"));
 		this.drawCustomInfoStat(mouseX, mouseY, guiLeft + 97, guiTop + 52, 18, 18, mouseX, mouseY, I18nUtil.resolveKeyArray("desc.gui.soyuz.satellite"));
+		if(launcher.routeError != null) this.drawCustomInfoStat(mouseX, mouseY, guiLeft + 81, guiTop + 115, 31, 18, mouseX, mouseY, I18nUtil.resolveKey(launcher.routeError));
 	}
 
 	@Override
@@ -100,7 +101,11 @@ public class GUILaunchpadSoyuz extends GuiInfoContainer {
 		} else if(launcher.soyuzStatus == SoyuzStatus.FUELING) {
 			drawConstrainedLabel(I18nUtil.resolveKey("desc.gui.soyuz.fueling"), 97, 125, 0xffff00, 1F, 22F);
 		} else if(launcher.soyuzStatus == SoyuzStatus.READY) {
-			drawConstrainedLabel(I18nUtil.resolveKey("desc.gui.soyuz.ready"), 97, 125, 0x00ff00, 1F, 22F);
+			if(launcher.routeError != null) {
+				drawConstrainedLabel(I18nUtil.resolveKey("desc.gui.soyuz.idle"), 97, 125, 0xff0000, 1F, 22F);
+			} else {
+				drawConstrainedLabel(I18nUtil.resolveKey("desc.gui.soyuz.ready"), 97, 125, 0x00ff00, 1F, 22F);
+			}
 		}
 	}
 	

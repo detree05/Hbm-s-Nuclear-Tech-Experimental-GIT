@@ -561,6 +561,7 @@ public class ModItems {
 	public static Item circuit;
 	public static Item drive;
 	public static Item hard_drive;
+	public static Item route_plate;
 	public static Item ftl_drive;
 
 	public static Item crt_display;
@@ -2584,6 +2585,7 @@ public class ModItems {
 		circuit = new ItemCircuit().setUnlocalizedName("circuit").setCreativeTab(MainRegistry.partsTab).setTextureName(RefStrings.MODID + ":circuit");
 		drive = new ItemDrive().setUnlocalizedName("drive").setCreativeTab(MainRegistry.partsTab).setTextureName(RefStrings.MODID + ":drive");
 		hard_drive = new ItemHardDrive().setUnlocalizedName("hard_drive").setCreativeTab(MainRegistry.partsTab).setTextureName(RefStrings.MODID + ":hard_drive");
+		route_plate = new ItemRoutePlate().setUnlocalizedName("route_plate").setCreativeTab(MainRegistry.partsTab).setTextureName(RefStrings.MODID + ":route_plate");
 		ftl_drive = new ItemFtlDrive().setUnlocalizedName("ftl_drive").setCreativeTab(MainRegistry.partsTab).setTextureName(RefStrings.MODID + ":ftl_drive");
 		crt_display = new Item().setUnlocalizedName("crt_display").setCreativeTab(MainRegistry.partsTab).setTextureName(RefStrings.MODID + ":crt_display");
 		circuit_star_piece = (ItemEnumMulti) new ItemEnumMulti(ScrapType.class, true, true).setUnlocalizedName("circuit_star_piece").setCreativeTab(null);
@@ -4924,6 +4926,7 @@ public class ModItems {
 		GameRegistry.registerItem(circuit, circuit.getUnlocalizedName());
 		GameRegistry.registerItem(drive, drive.getUnlocalizedName());
 		GameRegistry.registerItem(hard_drive, hard_drive.getUnlocalizedName());
+		GameRegistry.registerItem(route_plate, route_plate.getUnlocalizedName());
 		GameRegistry.registerItem(ftl_drive, ftl_drive.getUnlocalizedName());
 		GameRegistry.registerItem(crt_display, crt_display.getUnlocalizedName());
 		GameRegistry.registerItem(circuit_star_piece, circuit_star_piece.getUnlocalizedName());

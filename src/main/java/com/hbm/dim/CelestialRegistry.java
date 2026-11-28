@@ -85,6 +85,11 @@ public class CelestialRegistry {
 		return byDimension.get(world.provider.dimensionId);
 	}
 
+	public static String getBodyId(World world) {
+		CelestialBody body = getBody(world);
+		return body != null ? body.id : "";
+	}
+
 	public static CelestialBody getBody(int dimensionId) {
 		return byDimension.get(dimensionId);
 	}

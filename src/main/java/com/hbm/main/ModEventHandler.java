@@ -728,7 +728,7 @@ public class ModEventHandler {
 			
 			// unloaded dimensions keep their last indexed entry, so there is deliberately no refresh on world unload
 			if(time % 20 == 0) {
-				if(dat.reconcileSlots()) dat.markDirty();
+				if(dat.reconcileSlots(world)) dat.markDirty();
 				SatelliteConstellationIndex.get().refresh(dat, world);
 			}
 

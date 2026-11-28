@@ -21,11 +21,16 @@ import com.hbm.dim.OrbitalMechanics;
 import com.hbm.dim.OrbitalMechanics.AstroPosition;
 import com.hbm.dim.trait.CBT_Temperature;
 import com.hbm.items.machine.PlanetaryData;
+import com.hbm.lib.Library;
 import com.hbm.lib.RefStrings;
 import com.hbm.main.ResourceManager;
 import com.hbm.render.item.ItemRenderBase;
+import com.hbm.render.util.CelestialBodyIconRenderer;
+import com.hbm.render.util.HardDriveRenderer;
+import com.hbm.render.world.RenderCelestialSky;
 import com.hbm.tileentity.machine.TileEntitySpaceTerminal;
 
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.OpenGlHelper;
 import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.client.renderer.tileentity.TileEntitySpecialRenderer;
@@ -42,7 +47,7 @@ public class RenderSpaceTerminal extends TileEntitySpecialRenderer implements II
 	private static final double LANE_GAP = 0.030D;
 	private static final double MOON_GAP = 0.006D;
 	private static final double SUB_GAP = 0.006D;
-	private static final double MAX_R = 2.4D;
+	public static final double MAX_R = 2.4D;
 	private static final double V_MAX = 0.45D;
 	private static final double MOON_SCALE = 0.4D;
 	// cube half-edge relative to the layout radius, mirrors CUBE_SCALE in tools/space_terminal/st_holo_layout.py
@@ -53,6 +58,9 @@ public class RenderSpaceTerminal extends TileEntitySpecialRenderer implements II
 	private static final double SPREAD_MAX = 3.0D;
 	private static final double E_MAX_PLANET = 0.15D;
 	private static final double E_MAX_MOON = 0.12D;
+
+	private static final float ROUTE_LINE_WIDTH = 1.5F;
+	private static final double MAP_RING_SQUASH = 0.32D;
 
 	private static final double HOLO_Y = 1.25D;
 	private static final double MODEL_TOP = 1.0D;
@@ -106,7 +114,40 @@ public class RenderSpaceTerminal extends TileEntitySpecialRenderer implements II
 		OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, lastBrightnessX, lastBrightnessY);
 		GL11.glEnable(GL11.GL_LIGHTING);
 
-		renderHologram((TileEntitySpaceTerminal) tile, interp);
+		TileEntitySpaceTerminal te = (TileEntitySpaceTerminal) tile;
+		if(te.plate != null) {
+			bindTexture(ResourceManager.space_terminal_plate_tex);
+			GL11.glDisable(GL11.GL_CULL_FACE);
+
+			double topY = 0.80D + 0.24D * Math.cos(Math.toRadians(12D));
+			double topZ = 2.47D - 0.24D * Math.sin(Math.toRadians(12D));
+
+			Tessellator tess = Tessellator.instance;
+			tess.startDrawingQuads();
+			tess.setColorRGBA_F(1F, 1F, 1F, 1F);
+
+			tess.setNormal(0F, 0F, 1F);
+			tess.addVertexWithUV(0.97D, 0.80D, 2.47D, 0D, 0.75D);
+			tess.addVertexWithUV(1.28D, 0.80D, 2.47D, 1D, 0.75D);
+			tess.addVertexWithUV(1.28D, topY, topZ, 1D, 0D);
+			tess.addVertexWithUV(0.97D, topY, topZ, 0D, 0D);
+
+			tess.draw();
+
+			GL11.glEnable(GL11.GL_CULL_FACE);
+		}
+
+		if(te.disk != null) {
+			bindTexture(ResourceManager.space_terminal_disk_tex);
+			GL11.glPushMatrix();
+			GL11.glTranslated(-1.125D, 0.78D, 2.47D);
+			GL11.glDisable(GL11.GL_CULL_FACE);
+			HardDriveRenderer.render(0.22D, 0.32D, 0.05D);
+			GL11.glEnable(GL11.GL_CULL_FACE);
+			GL11.glPopMatrix();
+		}
+
+		renderHologram(te, interp);
 
 		GL11.glShadeModel(GL11.GL_FLAT);
 
@@ -135,6 +176,7 @@ public class RenderSpaceTerminal extends TileEntitySpecialRenderer implements II
 		computePositions(root, null, ticks, holo.v, scratch);
 
 		Set<String> diskBodies = new HashSet<String>(PlanetaryData.getDiskBodies(te.disk));
+		diskBodies.add(root.body.id);
 
 		GL11.glDisable(GL11.GL_LIGHTING);
 		GL11.glEnable(GL11.GL_BLEND);
@@ -158,6 +200,595 @@ public class RenderSpaceTerminal extends TileEntitySpecialRenderer implements II
 		GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
 		GL11.glEnable(GL11.GL_LIGHTING);
 		GL11.glEnable(GL11.GL_TEXTURE_2D);
+	}
+
+	/**
+	 * Draws a fixed top-down map of the system for a GUI. The caller positions the origin
+	 * (typically the centre of the screen) and supplies the scale in GUI pixels per layout unit;
+	 * this method handles the map GL state itself.
+	 */
+	public static void renderSystemMap(CelestialBody star, Set<String> visibleBodies, double ticks, List<CelestialBody> route, long[] encounterTicks, double scale) {
+		if(star == null || star.satellites.isEmpty()) return;
+
+		Holo holo = getHoloRoot(star);
+		Node root = holo.root;
+
+		boolean hasRoute = route != null && encounterTicks != null && !route.isEmpty();
+		Route routeData = hasRoute ? computeRoute(root, route, encounterTicks, ticks, holo.v) : null;
+		int direction = orbitDirectionSign(root, ticks);
+
+		AstroPosition scratch = new AstroPosition();
+		computePositions(root, null, ticks, holo.v, scratch);
+
+		float flicker = (float) (0.8D + 0.08D * Math.sin(ticks * 0.02D) + 0.04D * Math.sin(ticks * 0.07D));
+
+		GL11.glPushAttrib(GL11.GL_ENABLE_BIT | GL11.GL_COLOR_BUFFER_BIT | GL11.GL_DEPTH_BUFFER_BIT | GL11.GL_LINE_BIT | GL11.GL_POINT_BIT | GL11.GL_CURRENT_BIT);
+
+		GL11.glDisable(GL11.GL_DEPTH_TEST);
+		GL11.glDisable(GL11.GL_LIGHTING);
+		GL11.glDisable(GL11.GL_ALPHA_TEST);
+		GL11.glDisable(GL11.GL_CULL_FACE);
+		GL11.glEnable(GL11.GL_BLEND);
+		GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
+
+		drawOrbitsMap(root, scale, scratch, visibleBodies, holo.innerPeriapsis);
+		if(routeData != null) drawRouteMap(routeData, direction, scale, flicker, visibleBodies, holo.innerPeriapsis);
+		drawBodyIcons(root, scale, visibleBodies, holo.innerPeriapsis);
+
+		GL11.glPopAttrib();
+	}
+
+	/**
+	 * Returns the visible body whose map icon is under the given point, or null. The point uses
+	 * the same map coordinates as {@link #renderSystemMap}: origin at the map centre, before the
+	 * caller's pan translation. Hidden moons are not pickable.
+	 */
+	public static CelestialBody pickBody(CelestialBody star, Set<String> visibleBodies, double ticks, double scale, double mapX, double mapY) {
+		if(star == null || star.satellites.isEmpty() || visibleBodies == null) return null;
+
+		Holo holo = getHoloRoot(star);
+		AstroPosition scratch = new AstroPosition();
+		computePositions(holo.root, null, ticks, holo.v, scratch);
+
+		PickResult result = new PickResult();
+		pickBodyAtNode(holo.root, scale, visibleBodies, mapX, mapY, result, holo.innerPeriapsis);
+		return result.body;
+	}
+
+	private static void pickBodyAtNode(Node node, double scale, Set<String> visibleBodies, double mapX, double mapY, PickResult result, double innerPeriapsis) {
+		if(visibleBodies.contains(node.body.id)) {
+			double size = mapIconSize(node, scale, innerPeriapsis);
+			double radius = Math.max(size / 2D, 5D);
+			double dx = node.x * scale - mapX;
+			double dy = node.z * scale - mapY;
+			double distSq = dx * dx + dy * dy;
+			if(distSq <= radius * radius && distSq < result.distSq) {
+				result.distSq = distSq;
+				result.body = node.body;
+			}
+		}
+
+		for(Node child : node.children) {
+			if(child.moon && !isMoonVisible(node, child, scale, innerPeriapsis)) continue;
+			pickBodyAtNode(child, scale, visibleBodies, mapX, mapY, result, innerPeriapsis);
+		}
+	}
+
+	private static void drawOrbitsMap(Node node, double scale, AstroPosition scratch, Set<String> visibleBodies, double innerPeriapsis) {
+		GL11.glDisable(GL11.GL_TEXTURE_2D);
+
+		for(Node child : node.children) {
+			if(child.moon && !isMoonVisible(node, child, scale, innerPeriapsis)) continue;
+
+			if(visibleBodies.contains(child.body.id)) {
+				GL11.glLineWidth(child.moon ? 1.0F : 1.5F);
+				GL11.glColor4f(0.35F, 0.75F, 1F, child.moon ? 0.2F : 0.35F);
+
+				drawOrbitLoop2D(child, node.x, node.z, scale, scratch);
+			}
+
+			drawOrbitsMap(child, scale, scratch, visibleBodies, innerPeriapsis);
+		}
+	}
+
+	private static Route computeRoute(Node root, List<CelestialBody> route, long[] encounterTicks, double ticks, double v) {
+		AstroPosition scratch = new AstroPosition();
+		int count = route.size();
+		Node[] nodes = new Node[count];
+		double[] absX = new double[count];
+		double[] absZ = new double[count];
+
+		for(int i = 0; i < count; i++) {
+			computePositions(root, null, encounterTicks[i], v, scratch);
+
+			Node node = findNode(root, route.get(i));
+			nodes[i] = node;
+			absX[i] = node.x;
+			absZ[i] = node.z;
+		}
+
+		RouteLeg[] legs = new RouteLeg[Math.max(0, count - 1)];
+		Node[] centers = new Node[legs.length];
+
+		for(int i = 0; i < legs.length; i++) {
+			CelestialBody from = route.get(i);
+			CelestialBody to = route.get(i + 1);
+			CelestialBody central = root.body;
+
+			if(from.getPlanet() == to.getPlanet()) {
+				central = from.getPlanet();
+			}
+
+			centers[i] = findNode(root, central);
+		}
+
+		// current-tick centre positions, read before the encounter-tick passes overwrite the node positions
+		double[] currentX = new double[legs.length];
+		double[] currentZ = new double[legs.length];
+		computePositions(root, null, ticks, v, scratch);
+		for(int i = 0; i < legs.length; i++) {
+			currentX[i] = centers[i].x;
+			currentZ[i] = centers[i].z;
+		}
+
+		for(int i = 0; i < legs.length; i++) {
+			Node center = centers[i];
+
+			double currentCenterX = currentX[i];
+			double currentCenterZ = currentZ[i];
+
+			computePositions(root, null, encounterTicks[i], v, scratch);
+			double fromCenterX = center.x;
+			double fromCenterZ = center.z;
+
+			computePositions(root, null, encounterTicks[i + 1], v, scratch);
+			double toCenterX = center.x;
+			double toCenterZ = center.z;
+
+			legs[i] = new RouteLeg(
+					nodes[i], nodes[i + 1], center,
+					currentCenterX, currentCenterZ,
+					currentCenterX + absX[i] - fromCenterX,
+					currentCenterZ + absZ[i] - fromCenterZ,
+					currentCenterX + absX[i + 1] - toCenterX,
+					currentCenterZ + absZ[i + 1] - toCenterZ);
+		}
+
+		RoutePoint[] points = new RoutePoint[count];
+
+		for(int i = 0; i < count; i++) {
+			double x = absX[i];
+			double z = absZ[i];
+
+			if(legs.length > 0) {
+				RouteLeg leg = i == 0 ? legs[0] : legs[i - 1];
+				x = i == 0 ? leg.fromX : leg.toX;
+				z = i == 0 ? leg.fromZ : leg.toZ;
+			}
+
+			points[i] = new RoutePoint(nodes[i], x, z);
+		}
+
+		List<MoonGhost> ghosts = new ArrayList<MoonGhost>();
+
+		if(legs.length > 0) {
+			for(int i = 0; i < count; i++) {
+				RoutePoint point = points[i];
+				if(!point.node.moon) continue;
+
+				RouteLeg leg = i == 0 ? legs[0] : legs[i - 1];
+				if(leg.center.body != root.body) continue;
+
+				Node parent = findNode(root, point.node.body.parent);
+				if(parent == null) continue;
+
+				computePositions(root, null, encounterTicks[i], v, scratch);
+				ghosts.add(new MoonGhost(parent, point.node, parent.x, parent.z));
+			}
+		}
+
+		return new Route(points, legs, ghosts.toArray(new MoonGhost[ghosts.size()]));
+	}
+
+	private static int orbitDirectionSign(Node root, double ticks) {
+		Node reference = null;
+		for(Node child : root.children) {
+			if(!child.moon) {
+				reference = child;
+				break;
+			}
+		}
+		if(reference == null) return 1;
+
+		AstroPosition a = new AstroPosition();
+		AstroPosition b = new AstroPosition();
+		double eccentricity = dispE(reference.body, reference.moon);
+		OrbitalMechanics.calculateOrbitPosition(reference.body, OrbitalMechanics.getMeanAnomaly(reference.body, ticks), reference.lane, eccentricity, a);
+		OrbitalMechanics.calculateOrbitPosition(reference.body, OrbitalMechanics.getMeanAnomaly(reference.body, ticks + 20D), reference.lane, eccentricity, b);
+
+		double angleA = Math.atan2(-a.y, a.x);
+		double angleB = Math.atan2(-b.y, b.x);
+		double delta = Math.atan2(Math.sin(angleB - angleA), Math.cos(angleB - angleA));
+		return delta >= 0D ? 1 : -1;
+	}
+
+	private static void drawRouteMap(Route route, int direction, double scale, float flicker, Set<String> visibleBodies, double innerPeriapsis) {
+		GL11.glDisable(GL11.GL_TEXTURE_2D);
+
+		drawMoonGhostOrbits(route, scale, visibleBodies);
+
+		GL11.glLineWidth(ROUTE_LINE_WIDTH);
+		GL11.glColor4f(1F, 0.85F, 0.35F, 0.95F * flicker);
+
+		List<double[]> line = new ArrayList<double[]>();
+		buildRouteLine(route, direction, scale, line, innerPeriapsis);
+
+		if(!line.isEmpty()) {
+			GL11.glBegin(GL11.GL_LINE_STRIP);
+			for(int i = 0; i < line.size(); i++) {
+				double[] point = line.get(i);
+				GL11.glVertex2d(point[0], point[1]);
+			}
+			GL11.glEnd();
+		}
+
+		for(int i = 0; i < route.moonGhosts.length; i++) {
+			MoonGhost ghost = route.moonGhosts[i];
+			if(!visibleBodies.contains(ghost.parent.body.id)) continue;
+			drawGhost(ghost.parent, ghost.x * scale, ghost.z * scale, scale, innerPeriapsis);
+		}
+
+		for(int i = 0; i < route.points.length; i++) {
+			RoutePoint point = route.points[i];
+			drawGhost(point.node, point.x * scale, point.z * scale, scale, innerPeriapsis);
+		}
+
+		GL11.glColor4f(1F, 0.85F, 0.35F, 0.95F * flicker);
+		GL11.glPointSize(4F);
+		GL11.glBegin(GL11.GL_POINTS);
+		for(int i = 0; i < route.points.length; i++) {
+			RoutePoint point = route.points[i];
+			GL11.glVertex2d(point.x * scale, point.z * scale);
+		}
+		GL11.glEnd();
+	}
+
+	private static void drawGhost(Node node, double x, double y, double scale, double innerPeriapsis) {
+		double size = mapIconSize(node, scale, innerPeriapsis);
+
+		drawIconWithRing(node, size, x, y, 0.45F, true);
+	}
+
+	private static void drawIconWithRing(Node node, double size, double x, double y, float alpha, boolean silhouette) {
+		boolean hasRing = node.ringRadius > 0D && !node.body.blackHole;
+
+		GL11.glEnable(GL11.GL_TEXTURE_2D);
+		if(hasRing) drawBodyRing(node, size, x, y, true, alpha);
+		// a translucent ghost gets an opaque dark silhouette under it so the route line and the back ring half do not show through
+		if(silhouette) CelestialBodyIconRenderer.drawBodyIcon(node.body, x - size / 2D, y - size / 2D, size, 0.02F, 0.03F, 0.04F, 1F);
+		CelestialBodyIconRenderer.drawBodyIcon(node.body, x - size / 2D, y - size / 2D, size, 1F, 1F, 1F, alpha);
+		if(hasRing) drawBodyRing(node, size, x, y, false, alpha);
+		GL11.glDisable(GL11.GL_TEXTURE_2D);
+	}
+
+	private static void drawMoonGhostOrbits(Route route, double scale, Set<String> visibleBodies) {
+		AstroPosition scratch = new AstroPosition();
+
+		GL11.glDisable(GL11.GL_TEXTURE_2D);
+		GL11.glLineWidth(1.0F);
+		GL11.glColor4f(0.35F, 0.75F, 1F, 0.1F);
+
+		for(int i = 0; i < route.moonGhosts.length; i++) {
+			MoonGhost ghost = route.moonGhosts[i];
+			if(!visibleBodies.contains(ghost.parent.body.id)) continue;
+			drawOrbitLoop2D(ghost.moon, ghost.x, ghost.z, scale, scratch);
+		}
+	}
+
+	private static void drawOrbitLoop2D(Node node, double originX, double originZ, double scale, AstroPosition scratch) {
+		double eccentricity = dispE(node.body, node.moon);
+
+		GL11.glBegin(GL11.GL_LINE_LOOP);
+		for(int i = 0; i < 64; i++) {
+			OrbitalMechanics.calculateOrbitPosition(node.body, 2D * Math.PI * i / 64D, node.lane, eccentricity, scratch);
+			GL11.glVertex2d((originX + scratch.x) * scale, (originZ - scratch.y) * scale);
+		}
+		GL11.glEnd();
+	}
+
+	private static void buildRouteLine(Route route, int direction, double scale, List<double[]> out, double innerPeriapsis) {
+		if(route.legs.length == 0) {
+			appendSameBodyRoute(route, direction, scale, out, innerPeriapsis);
+			return;
+		}
+
+		int lastIndex = route.legs.length - 1;
+		Arc lastArc = null;
+
+		for(int i = 0; i < route.legs.length; i++) {
+			RouteLeg leg = route.legs[i];
+
+			Arc arc = computeArc(leg, direction, scale, innerPeriapsis);
+			boolean departure = i == 0;
+			boolean arrival = i == lastIndex;
+
+			if(departure) appendAscent(leg, arc, direction, scale, out, innerPeriapsis);
+
+			appendArc(out, arc, departure, arrival, direction);
+			if(arrival) lastArc = arc;
+		}
+
+		appendArrival(route.legs[lastIndex], lastArc, direction, scale, out);
+	}
+
+	private static void appendSameBodyRoute(Route route, int direction, double scale, List<double[]> out, double innerPeriapsis) {
+		if(route.points.length == 0) return;
+
+		RoutePoint point = route.points[0];
+
+		double centerX = point.x * scale;
+		double centerZ = point.z * scale;
+		double radius = parkingRadius(point.node, scale, innerPeriapsis);
+		double iconSize = mapIconSize(point.node, scale, innerPeriapsis);
+
+		// point away from the star so the fixed departure angle does not jump as the body orbits
+		double thetaDep = (Math.abs(centerX) + Math.abs(centerZ) > 1.0e-9D) ? Math.atan2(centerZ, centerX) : 0D;
+
+		appendAscentPoints(out, centerX, centerZ, radius, iconSize, thetaDep, direction);
+		appendArrivalLoop(out, centerX, centerZ, radius, thetaDep, direction);
+	}
+
+	private static void appendAscent(RouteLeg leg, Arc arc, int direction, double scale, List<double[]> out, double innerPeriapsis) {
+		double centerX;
+		double centerZ;
+		double thetaDep;
+
+		if(arc.startsAtCenter) {
+			centerX = arc.centerX;
+			centerZ = arc.centerY;
+			thetaDep = arc.startAngle;
+		} else {
+			centerX = leg.fromX * scale;
+			centerZ = leg.fromZ * scale;
+			thetaDep = Math.atan2(arc.startNormalY, arc.startNormalX);
+		}
+
+		appendAscentPoints(out, centerX, centerZ, arc.startParking, mapIconSize(leg.from, scale, innerPeriapsis), thetaDep, direction);
+	}
+
+	private static void appendAscentPoints(List<double[]> out, double centerX, double centerZ, double radius, double iconSize, double thetaDep, int direction) {
+		double r0 = iconSize / 2D;
+		double theta0 = Math.PI;
+
+		// prograde sweep from theta0 to thetaDep, always at least half a turn
+		double sweep = (direction * (thetaDep - theta0)) % (2D * Math.PI);
+		if(sweep < 0D) sweep += 2D * Math.PI;
+		if(sweep < Math.PI) sweep += 2D * Math.PI;
+
+		int steps = 72;
+
+		for(int i = 0; i < steps; i++) {
+			double t = i / (double) (steps - 1);
+			double theta = theta0 + direction * sweep * t * t;
+			double r = r0 + (radius - r0) * Math.sin(t * Math.PI / 2D);
+			addPoint(out, centerX + Math.cos(theta) * r, centerZ + Math.sin(theta) * r);
+		}
+	}
+
+	private static void appendArrival(RouteLeg leg, Arc arc, int direction, double scale, List<double[]> out) {
+		double centerX;
+		double centerZ;
+		double thetaArr;
+
+		if(arc.endsAtCenter) {
+			centerX = arc.centerX;
+			centerZ = arc.centerY;
+			thetaArr = arc.endAngle;
+		} else {
+			centerX = leg.toX * scale;
+			centerZ = leg.toZ * scale;
+			thetaArr = Math.atan2(arc.endNormalY, arc.endNormalX);
+		}
+
+		appendArrivalLoop(out, centerX, centerZ, arc.endParking, thetaArr, direction);
+	}
+
+	private static void appendArrivalLoop(List<double[]> out, double centerX, double centerZ, double radius, double thetaArr, int direction) {
+		int steps = 64;
+
+		// start one step past Q: Q itself is already the last point of the transfer arc
+		for(int i = 0; i < steps; i++) {
+			double theta = thetaArr + direction * 2D * Math.PI * (i + 1) / steps;
+			addPoint(out, centerX + Math.cos(theta) * radius, centerZ + Math.sin(theta) * radius);
+		}
+	}
+
+	private static Arc computeArc(RouteLeg leg, int direction, double scale, double innerPeriapsis) {
+		Arc arc = new Arc();
+
+		arc.centerX = leg.centerX * scale;
+		arc.centerY = leg.centerZ * scale;
+
+		double startX = leg.fromX * scale;
+		double startY = leg.fromZ * scale;
+		double endX = leg.toX * scale;
+		double endY = leg.toZ * scale;
+
+		arc.startAngle = Math.atan2(startY - arc.centerY, startX - arc.centerX);
+		arc.endAngle = Math.atan2(endY - arc.centerY, endX - arc.centerX);
+		arc.radiusA = Math.hypot(startX - arc.centerX, startY - arc.centerY);
+		arc.radiusB = Math.hypot(endX - arc.centerX, endY - arc.centerY);
+
+		// a leg to or from the centre body starts/ends at the centre, where atan2(0, 0) is undefined;
+		// start/end on that body's parking circle, half an orbit away from the other end (Hohmann)
+		arc.startsAtCenter = leg.from.body == leg.center.body;
+		arc.endsAtCenter = leg.to.body == leg.center.body;
+
+		if(arc.startsAtCenter) {
+			arc.radiusA = parkingRadius(leg.from, scale, innerPeriapsis);
+			arc.startAngle = arc.endAngle - direction * Math.PI;
+		}
+		if(arc.endsAtCenter) {
+			arc.radiusB = parkingRadius(leg.to, scale, innerPeriapsis);
+			arc.endAngle = arc.startAngle + direction * Math.PI;
+		}
+
+		arc.sweep = direction * (arc.endAngle - arc.startAngle) % (2D * Math.PI);
+		if(arc.sweep < 0D) arc.sweep += 2D * Math.PI;
+		if(arc.sweep < Math.toRadians(1D)) arc.sweep = Math.toRadians(1D);
+		if(arc.sweep > 2D * Math.PI) arc.sweep = 2D * Math.PI;
+
+		arc.startParking = parkingRadius(leg.from, scale, innerPeriapsis);
+		arc.endParking = parkingRadius(leg.to, scale, innerPeriapsis);
+
+		double[] point = new double[2];
+
+		// unit direction of the arc at s=0, used to make the departure tangent to the parking circle
+		double sample = 1.0e-3D;
+		arcBasePoint(arc, 0D, point, direction);
+		double startBaseX = point[0];
+		double startBaseY = point[1];
+		arcBasePoint(arc, sample, point, direction);
+		double startDirX = point[0] - startBaseX;
+		double startDirY = point[1] - startBaseY;
+		double startDirLen = Math.hypot(startDirX, startDirY);
+		if(startDirLen > 0D) {
+			startDirX /= startDirLen;
+			startDirY /= startDirLen;
+		}
+		arc.startNormalX = direction * startDirY;
+		arc.startNormalY = -direction * startDirX;
+
+		// unit direction of the arc at s=1, used to make the arrival tangent to the parking circle
+		arcBasePoint(arc, 1D - sample, point, direction);
+		double endBaseX = point[0];
+		double endBaseY = point[1];
+		arcBasePoint(arc, 1D, point, direction);
+		double endDirX = point[0] - endBaseX;
+		double endDirY = point[1] - endBaseY;
+		double endDirLen = Math.hypot(endDirX, endDirY);
+		if(endDirLen > 0D) {
+			endDirX /= endDirLen;
+			endDirY /= endDirLen;
+		}
+		arc.endNormalX = direction * endDirY;
+		arc.endNormalY = -direction * endDirX;
+
+		return arc;
+	}
+
+	private static void appendArc(List<double[]> out, Arc arc, boolean departure, boolean arrival, int direction) {
+		double[] point = new double[2];
+
+		for(int i = 0; i <= 96; i++) {
+			double s = i / 96.0D;
+			arcDrawnPoint(arc, s, departure, arrival, point, direction);
+			addPoint(out, point[0], point[1]);
+		}
+	}
+
+	private static void arcBasePoint(Arc arc, double s, double[] out, int direction) {
+		double angle = arc.startAngle + direction * arc.sweep * s;
+		double blend = (1D - Math.cos(Math.PI * s)) * 0.5D;
+		double radius = arc.radiusA + (arc.radiusB - arc.radiusA) * blend;
+		out[0] = arc.centerX + Math.cos(angle) * radius;
+		out[1] = arc.centerY + Math.sin(angle) * radius;
+	}
+
+	private static void arcDrawnPoint(Arc arc, double s, boolean departure, boolean arrival, double[] out, int direction) {
+		arcBasePoint(arc, s, out, direction);
+
+		if(departure && !arc.startsAtCenter && s < 0.15D) {
+			double weight = 1D - Library.smoothstep(s, 0D, 0.15D);
+			out[0] += arc.startParking * arc.startNormalX * weight;
+			out[1] += arc.startParking * arc.startNormalY * weight;
+		} else if(arrival && !arc.endsAtCenter && s > 0.85D) {
+			double weight = Library.smoothstep(s, 0.85D, 1D);
+			out[0] += arc.endParking * arc.endNormalX * weight;
+			out[1] += arc.endParking * arc.endNormalY * weight;
+		}
+	}
+
+	private static void addPoint(List<double[]> out, double x, double y) {
+		if(!out.isEmpty()) {
+			double[] last = out.get(out.size() - 1);
+			if(Math.abs(last[0] - x) < 1.0e-9D && Math.abs(last[1] - y) < 1.0e-9D) return;
+		}
+		out.add(new double[] {x, y});
+	}
+
+	private static double parkingRadius(Node node, double scale, double innerPeriapsis) {
+		return Math.max(4D, mapIconSize(node, scale, innerPeriapsis) * 1.1D);
+	}
+
+	private static void drawBodyIcons(Node node, double scale, Set<String> visibleBodies, double innerPeriapsis) {
+		if(visibleBodies.contains(node.body.id)) {
+			double size = mapIconSize(node, scale, innerPeriapsis);
+			drawIconWithRing(node, size, node.x * scale, node.z * scale, 1F, false);
+		}
+
+		for(Node child : node.children) {
+			if(child.moon && !isMoonVisible(node, child, scale, innerPeriapsis)) continue;
+			drawBodyIcons(child, scale, visibleBodies, innerPeriapsis);
+		}
+	}
+
+	private static void drawBodyRing(Node node, double size, double x, double y, boolean backHalf, float alpha) {
+		// same square half-extent as the sky ring, relative to the map icon
+		double radius = size / 2D * node.body.ringSize * 0.8D;
+
+		float red = node.body.ringColor[0];
+		float green = node.body.ringColor[1];
+		float blue = node.body.ringColor[2];
+
+		GL11.glPushMatrix();
+		GL11.glTranslated(x, y, 0D);
+		GL11.glRotated(node.body.ringTilt, 0D, 0D, 1D);
+		GL11.glScaled(1D, MAP_RING_SQUASH, 1D);
+
+		GL11.glColor4f(red, green, blue, alpha);
+		Minecraft.getMinecraft().getTextureManager().bindTexture(RenderCelestialSky.RING_TEXTURE);
+
+		Tessellator tess = Tessellator.instance;
+		tess.startDrawingQuads();
+		if(backHalf) {
+			// screen-top half before rotation: the far side of the ring, behind the icon
+			tess.addVertexWithUV(-radius, -radius, 0D, 0D, 0D);
+			tess.addVertexWithUV(radius, -radius, 0D, 1D, 0D);
+			tess.addVertexWithUV(radius, 0D, 0D, 1D, 0.5D);
+			tess.addVertexWithUV(-radius, 0D, 0D, 0D, 0.5D);
+		} else {
+			// near half, drawn after the icon so it visibly crosses the planet
+			tess.addVertexWithUV(-radius, 0D, 0D, 0D, 0.5D);
+			tess.addVertexWithUV(radius, 0D, 0D, 1D, 0.5D);
+			tess.addVertexWithUV(radius, radius, 0D, 1D, 1D);
+			tess.addVertexWithUV(-radius, radius, 0D, 0D, 1D);
+		}
+		tess.draw();
+
+		GL11.glColor4f(1F, 1F, 1F, 1F);
+		GL11.glPopMatrix();
+	}
+
+	private static double mapIconSize(Node node, double scale, double innerPeriapsis) {
+		// everything scales with the map like a picture; only a floor keeps tiny bodies visible
+		// the star square is 0.8x the innermost periapsis, so even its corners (x sqrt 2) stay inside the first orbit
+		if(node.body.parent == null) return 0.8D * innerPeriapsis * scale;
+		return Math.max(node.moon ? 2D : 3D, node.radius * CUBE_SCALE * scale);
+	}
+
+	// a moon and its whole subtree only fit on the map when its lane clears the parent icon
+	private static boolean isMoonVisible(Node parent, Node moon, double scale, double innerPeriapsis) {
+		return moon.lane * scale >= mapIconSize(parent, scale, innerPeriapsis) / 2D + mapIconSize(moon, scale, innerPeriapsis);
+	}
+
+	private static Node findNode(Node node, CelestialBody body) {
+		if(node.body == body) return node;
+		for(int i = 0; i < node.children.size(); i++) {
+			Node found = findNode(node.children.get(i), body);
+			if(found != null) return found;
+		}
+		return null;
 	}
 
 	private void drawLightColumn(double holoY, float flicker) {
@@ -203,7 +834,7 @@ public class RenderSpaceTerminal extends TileEntitySpecialRenderer implements II
 	}
 
 	private void drawBodies(Node node, Node root, float flicker, double holoY, Set<String> diskBodies) {
-		if(node == root || diskBodies.contains(node.body.id)) {
+		if(diskBodies.contains(node.body.id)) {
 			GL11.glPushMatrix();
 			GL11.glTranslated(node.x, holoY + node.y, node.z);
 
@@ -275,7 +906,7 @@ public class RenderSpaceTerminal extends TileEntitySpecialRenderer implements II
 	}
 
 	private void drawRings(Node node, Node root, float flicker, double holoY, Set<String> diskBodies) {
-		if(node.ringRadius > 0D && (node == root || diskBodies.contains(node.body.id)) && !(node == root && node.body.blackHole)) {
+		if(node.ringRadius > 0D && diskBodies.contains(node.body.id) && !(node == root && node.body.blackHole)) {
 			GL11.glPushMatrix();
 			GL11.glTranslated(node.x, holoY + node.y, node.z);
 			GL11.glRotatef((float) node.body.ringTilt, 1F, 0F, 0F);
@@ -343,8 +974,17 @@ public class RenderSpaceTerminal extends TileEntitySpecialRenderer implements II
 		for(CelestialBody planet : planets) root.children.add(layoutSystem(planet, false));
 
 		pack(root);
+		double innerPeriapsis = innermostPeriapsis(root);
 		double v = verticalScale(root);
-		return new Holo(root, v, holoY(root, v, new AstroPosition()));
+		return new Holo(root, v, holoY(root, v, new AstroPosition()), innerPeriapsis);
+	}
+
+	private static double innermostPeriapsis(Node root) {
+		double periapsis = Double.MAX_VALUE;
+		for(Node child : root.children) {
+			periapsis = Math.min(periapsis, child.lane * (1D - dispE(child.body, false)));
+		}
+		return periapsis;
 	}
 
 	private static Node layoutSystem(CelestialBody body, boolean moon) {
@@ -489,11 +1129,98 @@ public class RenderSpaceTerminal extends TileEntitySpecialRenderer implements II
 		final Node root;
 		final double v;
 		final double holoY;
+		final double innerPeriapsis;
 
-		Holo(Node root, double v, double holoY) {
+		Holo(Node root, double v, double holoY, double innerPeriapsis) {
 			this.root = root;
 			this.v = v;
 			this.holoY = holoY;
+			this.innerPeriapsis = innerPeriapsis;
+		}
+	}
+
+	private static class PickResult {
+		CelestialBody body;
+		double distSq = Double.MAX_VALUE;
+	}
+
+	private static class Route {
+		final RoutePoint[] points;
+		final RouteLeg[] legs;
+		final MoonGhost[] moonGhosts;
+
+		Route(RoutePoint[] points, RouteLeg[] legs, MoonGhost[] moonGhosts) {
+			this.points = points;
+			this.legs = legs;
+			this.moonGhosts = moonGhosts;
+		}
+	}
+
+	private static class MoonGhost {
+		final Node parent;
+		final Node moon;
+		final double x;
+		final double z;
+
+		MoonGhost(Node parent, Node moon, double x, double z) {
+			this.parent = parent;
+			this.moon = moon;
+			this.x = x;
+			this.z = z;
+		}
+	}
+
+	private static class Arc {
+		double centerX;
+		double centerY;
+		double startAngle;
+		double endAngle;
+		double radiusA;
+		double radiusB;
+		double sweep;
+		double startParking;
+		double endParking;
+		double startNormalX;
+		double startNormalY;
+		double endNormalX;
+		double endNormalY;
+		boolean startsAtCenter;
+		boolean endsAtCenter;
+	}
+
+	private static class RouteLeg {
+		final Node from;
+		final Node to;
+		final Node center;
+		final double centerX;
+		final double centerZ;
+		final double fromX;
+		final double fromZ;
+		final double toX;
+		final double toZ;
+
+		RouteLeg(Node from, Node to, Node center, double centerX, double centerZ, double fromX, double fromZ, double toX, double toZ) {
+			this.from = from;
+			this.to = to;
+			this.center = center;
+			this.centerX = centerX;
+			this.centerZ = centerZ;
+			this.fromX = fromX;
+			this.fromZ = fromZ;
+			this.toX = toX;
+			this.toZ = toZ;
+		}
+	}
+
+	private static class RoutePoint {
+		final Node node;
+		final double x;
+		final double z;
+
+		RoutePoint(Node node, double x, double z) {
+			this.node = node;
+			this.x = x;
+			this.z = z;
 		}
 	}
 

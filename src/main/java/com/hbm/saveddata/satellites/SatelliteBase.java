@@ -38,6 +38,13 @@ public abstract class SatelliteBase {
 	public int posY;
 	public int posZ;
 
+	/** Id of the celestial body this satellite orbits. */
+	public String body = "";
+
+	public boolean servesBody(String dimensionBodyId) {
+		return body.equals(dimensionBodyId);
+	}
+
 	public SatelliteOrbit orbit = new SatelliteOrbit();
 
 	public EnumDriveType driveInput = null;
@@ -53,6 +60,11 @@ public abstract class SatelliteBase {
 	public boolean isTrackable() {
 		return true;
 	}
+
+	/** Whether this satellite needs a world (dimension) below it to operate. */
+	public boolean needsWorldBelow() {
+		return true;
+	}
 	
 	public abstract String getType();
 	
@@ -65,6 +77,7 @@ public abstract class SatelliteBase {
 		nbt.setInteger("posX", posX);
 		nbt.setInteger("posY", posY);
 		nbt.setInteger("posZ", posZ);
+		nbt.setString("body", this.body);
 
 		orbit.writeToNBT(nbt);
 
@@ -87,6 +100,7 @@ public abstract class SatelliteBase {
 		this.targetX = nbt.getInteger("targetX");
 		this.targetZ = nbt.getInteger("targetZ");
 		this.tx = nbt.getString("tx");
+		this.body = nbt.getString("body");
 		
 		if(nbt.hasKey("posX")) {
 			this.posX = nbt.getInteger("posX");

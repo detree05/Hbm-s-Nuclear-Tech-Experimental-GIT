@@ -17,6 +17,11 @@ public abstract class SatelliteConstellation extends SatelliteBase {
 
 	protected abstract EnumSatType getEnumType();
 
+	@Override
+	public boolean needsWorldBelow() {
+		return false;
+	}
+
 	public void addUnit(int type) {
 		if(type == SatelliteSavedData.SLOT_DATA_RELAY) {
 			this.dataRelayCount++;

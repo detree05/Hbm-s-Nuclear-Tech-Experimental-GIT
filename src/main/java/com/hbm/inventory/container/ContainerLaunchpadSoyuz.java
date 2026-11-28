@@ -36,6 +36,9 @@ public class ContainerLaunchpadSoyuz extends ContainerBase {
 			}
 		}
 
+		//Route plate, container index must equal the inventory index
+		this.addSlotToContainer(new SlotNonRetarded(tedf, 27, 134, 116));
+
 		for(int i = 0; i < 3; i++) {
 			for(int j = 0; j < 9; j++) {
 				this.addSlotToContainer(new Slot(invPlayer, j + i * 9 + 9, 17 + j * 18, 162 + i * 18));

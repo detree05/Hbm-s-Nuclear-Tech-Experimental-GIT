@@ -3,6 +3,7 @@ package com.hbm.saveddata;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
+import com.hbm.dim.CelestialRegistry;
 import com.hbm.saveddata.satellites.SatelliteBase;
 import com.hbm.saveddata.satellites.SatelliteConstellation;
 import com.hbm.saveddata.satellites.SatelliteHubble;
@@ -45,9 +46,15 @@ public class SatelliteConstellationIndex extends WorldSavedData {
 	public void refresh(SatelliteSavedData data, World world) {
 		Map<Integer, ConstellationCounts> entries = new LinkedHashMap<Integer, ConstellationCounts>();
 
+		String dimensionBodyId = CelestialRegistry.getBodyId(world);
+
 		for(Map.Entry<Integer, SatelliteBase> entry : data.sats.entrySet()) {
 			SatelliteBase satellite = entry.getValue();
 			if(!(satellite instanceof SatelliteConstellation)) continue;
+
+			// A relay that was launched towards another body is stored in this dimension's data,
+			// but it does not serve this dimension's dishes or take a drawn slot here.
+			if(!satellite.servesBody(dimensionBodyId)) continue;
 
 			SatelliteConstellation constellation = (SatelliteConstellation) satellite;
 			entries.put(entry.getKey(), new ConstellationCounts(constellation.dataRelayCount, constellation.kerboNetCount));

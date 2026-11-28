@@ -11,6 +11,9 @@ import com.hbm.dim.CelestialRegistry;
 import com.hbm.dim.CelestialState;
 import com.hbm.dim.OrbitalMechanics;
 import com.hbm.dim.orbit.OrbitTeleporter;
+import com.hbm.dim.route.RouteLaunch;
+import com.hbm.dim.route.RoutePlanner;
+import com.hbm.dim.route.RouteResult;
 import com.hbm.dim.trait.CBT_Atmosphere;
 import com.hbm.dim.trait.CBT_Impact;
 import com.hbm.dim.trait.CBT_Temperature;
@@ -18,6 +21,7 @@ import com.hbm.dim.trait.CelestialBodyTrait;
 import com.hbm.dim.trait.CelestialTraitRegistry;
 import com.hbm.inventory.fluid.FluidType;
 import com.hbm.inventory.fluid.Fluids;
+import com.hbm.items.machine.ItemRoutePlate;
 import com.hbm.util.AstronomyUtil;
 
 import net.minecraft.command.CommandBase;
@@ -42,7 +46,7 @@ public class CommandCelestial extends CommandBase {
 
 	@Override
 	public String getCommandUsage(ICommandSender sender) {
-		return "/ntmcelestial list | get <body> | tp <body> | atm <body> set|add <fluid> <atm> | atm <body> clear | temp <body> [set <celsius>|clear] | impact <body> [time] | reset <body>";
+		return "/ntmcelestial list | get <body> | tp <body> | atm <body> set|add <fluid> <atm> | atm <body> clear | temp <body> [set <celsius>|clear] | impact <body> [time] | reset <body> | route <target> [flyby...]";
 	}
 
 	@Override
@@ -85,6 +89,8 @@ public class CommandCelestial extends CommandBase {
 				return;
 			}
 			reset(sender, world, args[1]);
+		} else if(args[0].equals("route")) {
+			route(sender, world, args);
 		} else {
 			usage(sender);
 		}
@@ -270,6 +276,55 @@ public class CommandCelestial extends CommandBase {
 		message(sender, "Reset " + body.id + " to its default traits", EnumChatFormatting.GREEN);
 	}
 
+	private void route(ICommandSender sender, World world, String[] args) {
+		if(args.length < 2) {
+			usage(sender);
+			return;
+		}
+
+		CelestialBody from = CelestialRegistry.getBody(world);
+		if(from == null) {
+			message(sender, "Cannot determine the celestial body of this dimension", EnumChatFormatting.RED);
+			return;
+		}
+
+		CelestialBody target = body(sender, args[1]);
+		if(target == null) return;
+
+		List<CelestialBody> flybys = new ArrayList<CelestialBody>();
+		for(int i = 2; i < args.length; i++) {
+			CelestialBody flyby = body(sender, args[i]);
+			if(flyby == null) return;
+			flybys.add(flyby);
+		}
+
+		long nowTick = RouteLaunch.nowTick(world);
+		RouteResult now = RoutePlanner.plan(from, target, flybys, nowTick);
+
+		if(!now.valid) {
+			message(sender, new ChatComponentTranslation(now.errorKey), EnumChatFormatting.RED);
+			return;
+		}
+
+		List<String> route = new ArrayList<String>();
+		route.add(from.id);
+		for(int i = 0; i < flybys.size(); i++) route.add(flybys.get(i).id);
+		route.add(target.id);
+
+		message(sender, String.join(" -> ", route), EnumChatFormatting.YELLOW);
+		message(sender, "now: " + Math.round(now.deltaV) + " m/s, " + ItemRoutePlate.formatFlight(now.compressedFlightTicks), EnumChatFormatting.GREEN);
+
+		RoutePlanner.ScanResult scan = RoutePlanner.scan(from, target, flybys, nowTick, 200);
+		int cheapest = scan.cheapestIndex();
+		if(cheapest < 0) {
+			message(sender, new ChatComponentTranslation(RouteResult.ERROR_NO_SOLUTION), EnumChatFormatting.RED);
+			return;
+		}
+
+		long hours = Math.round((scan.departures[cheapest] - nowTick) / (double)RoutePlanner.TICKS_PER_REAL_HOUR);
+		message(sender, "cheapest: " + hours + " h from now, " + Math.round(scan.getDeltaV(cheapest)) + " m/s", EnumChatFormatting.GREEN);
+	}
+
 	private static String describe(CelestialBodyTrait trait) {
 		if(trait instanceof CBT_Atmosphere) {
 			CBT_Atmosphere atmosphere = (CBT_Atmosphere) trait;
@@ -374,7 +429,11 @@ public class CommandCelestial extends CommandBase {
 	@Override
 	public List addTabCompletionOptions(ICommandSender sender, String[] args) {
 		if(args.length == 1) {
-			return getListOfStringsMatchingLastWord(args, "list", "get", "tp", "atm", "temp", "impact", "reset");
+			return getListOfStringsMatchingLastWord(args, "list", "get", "tp", "atm", "temp", "impact", "reset", "route");
+		}
+
+		if(args[0].equals("route") && args.length >= 2) {
+			return getListOfStringsFromIterableMatchingLastWord(args, bodyIds());
 		}
 
 		if(args[0].equals("tp") && args.length == 2) {

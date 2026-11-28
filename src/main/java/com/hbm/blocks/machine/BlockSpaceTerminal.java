@@ -1,9 +1,12 @@
 package com.hbm.blocks.machine;
 
 import com.hbm.blocks.BlockDummyable;
+import com.hbm.items.machine.ItemRoutePlate;
 import com.hbm.items.machine.PlanetaryData;
+import com.hbm.main.MainRegistry;
 import com.hbm.tileentity.machine.TileEntitySpaceTerminal;
 
+import cpw.mods.fml.common.network.internal.FMLNetworkHandler;
 import net.minecraft.block.Block;
 import net.minecraft.block.material.Material;
 import net.minecraft.entity.item.EntityItem;
@@ -42,6 +45,10 @@ public class BlockSpaceTerminal extends BlockDummyable {
 		ItemStack held = player.getHeldItem();
 
 		if(held != null) {
+			if(held.getItem() instanceof ItemRoutePlate) {
+				if(!world.isRemote) te.insertPlate(player);
+				return true;
+			}
 			if(PlanetaryData.isDisk(held)) {
 				if(!world.isRemote) te.insert(player);
 				return true;
@@ -54,7 +61,8 @@ public class BlockSpaceTerminal extends BlockDummyable {
 			return true;
 		}
 
-		return false;
+		if(world.isRemote) FMLNetworkHandler.openGui(player, MainRegistry.instance, 0, world, pos[0], pos[1], pos[2]);
+		return true;
 	}
 
 	@Override
@@ -62,17 +70,21 @@ public class BlockSpaceTerminal extends BlockDummyable {
 		TileEntity tile = world.getTileEntity(x, y, z);
 
 		if(!world.isRemote && tile instanceof TileEntitySpaceTerminal) {
-			ItemStack disk = ((TileEntitySpaceTerminal) tile).disk;
-
-			if(disk != null) {
-				float f = world.rand.nextFloat() * 0.8F + 0.1F;
-				float f1 = world.rand.nextFloat() * 0.8F + 0.1F;
-				float f2 = world.rand.nextFloat() * 0.8F + 0.1F;
-				world.spawnEntityInWorld(new EntityItem(world, x + f, y + f1, z + f2, disk));
-			}
+			TileEntitySpaceTerminal terminal = (TileEntitySpaceTerminal) tile;
+			dropStack(world, x, y, z, terminal.plate);
+			dropStack(world, x, y, z, terminal.disk);
 		}
 
 		super.breakBlock(world, x, y, z, b, meta);
+	}
+
+	private static void dropStack(World world, int x, int y, int z, ItemStack stack) {
+		if(stack == null) return;
+
+		float f = world.rand.nextFloat() * 0.8F + 0.1F;
+		float f1 = world.rand.nextFloat() * 0.8F + 0.1F;
+		float f2 = world.rand.nextFloat() * 0.8F + 0.1F;
+		world.spawnEntityInWorld(new EntityItem(world, x + f, y + f1, z + f2, stack));
 	}
 
 	@Override

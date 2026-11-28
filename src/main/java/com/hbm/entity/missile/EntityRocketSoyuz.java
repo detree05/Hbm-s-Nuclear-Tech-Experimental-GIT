@@ -3,12 +3,12 @@ package com.hbm.entity.missile;
 import java.util.List;
 
 import com.hbm.dim.CelestialRegistry;
+import com.hbm.dim.route.RouteLaunch;
 import com.hbm.explosion.ExplosionLarge;
 import com.hbm.items.ISatChip;
 import com.hbm.items.ModItems;
 import com.hbm.lib.ModDamageSource;
 import com.hbm.main.MainRegistry;
-import com.hbm.saveddata.satellites.XSatelliteRegistry;
 
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.EntityPlayer;
@@ -92,8 +92,7 @@ public class EntityRocketSoyuz extends EntityRocketBase {
 				}
 				
 				if(load.getItem() instanceof ISatChip && CelestialRegistry.canHoldSatellites(worldObj)) {
-					int freq = ISatChip.getFreqS(load);
-					XSatelliteRegistry.orbit(worldObj, load, freq, posX, posY, posZ);
+					RouteLaunch.deliver(worldObj, load, routePlate, posX, posY, posZ);
 				}
 			}
 		}

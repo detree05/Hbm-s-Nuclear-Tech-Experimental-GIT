@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import com.hbm.dim.CelestialRegistry;
+import com.hbm.dim.route.RouteLaunch;
 import com.hbm.entity.missile.EntityRocketSoyuz;
 import com.hbm.interfaces.IControlReceiver;
 import com.hbm.inventory.container.ContainerLaunchpadSoyuz;
@@ -12,6 +13,7 @@ import com.hbm.inventory.fluid.tank.FluidTank;
 import com.hbm.inventory.gui.GUILaunchpadSoyuz;
 import com.hbm.items.ISatChip;
 import com.hbm.items.ModItems;
+import com.hbm.items.machine.ItemRoutePlate;
 import com.hbm.items.special.ItemSatellite.EnumSatType;
 import com.hbm.lib.Library;
 import com.hbm.main.MainRegistry;
@@ -21,6 +23,7 @@ import com.hbm.sound.AudioWrapper;
 import com.hbm.tileentity.IGUIProvider;
 import com.hbm.tileentity.TileEntityMachineBase;
 import com.hbm.tileentity.TilePort.PortDef;
+import com.hbm.util.BufferUtil;
 import com.hbm.util.EnumUtil;
 import com.hbm.util.Vec3NT;
 
@@ -78,6 +81,11 @@ public class TileEntityLaunchpadSoyuz extends TileEntityMachineBase implements I
 	public static final int COUNTDOWN_DURATION = 600;
 	public int countdown;
 	
+	public static final int MAX_ROUTE_DELTA_V = 9_500;
+	private static final int CARGO_FUEL = 100_000;
+	/** lang key of the reason the loaded plate can't be flown, synced for the GUI */
+	public String routeError;
+	
 	private AudioWrapper[] audios;
 	
 	private Integer targetX;
@@ -87,7 +95,7 @@ public class TileEntityLaunchpadSoyuz extends TileEntityMachineBase implements I
 	protected ModulePortManPower modulePowerPorts;
 
 	public TileEntityLaunchpadSoyuz() {
-		super(27);
+		super(28);
 		tanks = new FluidTank[2];
 		tanks[0] = new FluidTank(Fluids.KEROSENE_REFORM, 128_000);
 		tanks[1] = new FluidTank(Fluids.OXYGEN, 128_000);
@@ -137,6 +145,8 @@ public class TileEntityLaunchpadSoyuz extends TileEntityMachineBase implements I
 
 			moduleFluidPorts.update(getPorts());
 			modulePowerPorts.update(getPorts());
+			
+			this.routeError = cargoMode || slots[2] == null ? null : RouteLaunch.check(worldObj, slots[27], slots[2], MAX_ROUTE_DELTA_V);
 			
 			this.power = Library.chargeTEFromItems(slots, 8, power, maxPower);
 			
@@ -470,8 +480,13 @@ public class TileEntityLaunchpadSoyuz extends TileEntityMachineBase implements I
 		return hasJetFuel() && hasOxidizer();
 	}
 
-	public boolean hasJetFuel() { return this.tanks[0].getFill() >= 100_000; }
-	public boolean hasOxidizer() { return this.tanks[1].getFill() >= 100_000; }
+	public int getFuelRequired() {
+		if(cargoMode) return CARGO_FUEL;
+		return RouteLaunch.routeFuel(slots[27], tanks[0].getMaxFill(), MAX_ROUTE_DELTA_V);
+	}
+
+	public boolean hasJetFuel() { return this.tanks[0].getFill() >= getFuelRequired(); }
+	public boolean hasOxidizer() { return this.tanks[1].getFill() >= getFuelRequired(); }
 	
 	public void setTarget(int index, boolean deploy, int duration) {
 		this.target[index] = deploy ? 1F : 0F;
@@ -532,6 +547,7 @@ public class TileEntityLaunchpadSoyuz extends TileEntityMachineBase implements I
 			if(this.orbital() == 1) return false;
 			if(slots[2] == null) return false;
 			if(slots[2].getItem() instanceof ISatChip && !CelestialRegistry.canHoldSatellites(worldObj)) return false;
+			if(this.routeError != null) return false;
 
 			return true;
 		}
@@ -552,8 +568,9 @@ public class TileEntityLaunchpadSoyuz extends TileEntityMachineBase implements I
 		soyuz.setLocationAndAngles(x, y, z, 0, 0);
 		worldObj.spawnEntityInWorld(soyuz);
 
-		tanks[0].setFill(tanks[0].getFill() - 100_000);
-		tanks[1].setFill(tanks[1].getFill() - 100_000);
+		int fuel = getFuelRequired();
+		tanks[0].setFill(tanks[0].getFill() - fuel);
+		tanks[1].setFill(tanks[1].getFill() - fuel);
 		
 		if(this.cargoMode) {
 			List<ItemStack> payload = new ArrayList<>();
@@ -565,8 +582,10 @@ public class TileEntityLaunchpadSoyuz extends TileEntityMachineBase implements I
 			this.targetX = this.targetZ = null;
 		} else {
 			soyuz.setSat(slots[2]);
+			soyuz.setRoutePlate(slots[27]);
 			if(this.orbital() == 2) slots[3] = null;
 			slots[2] = null;
+			slots[27] = null;
 		}
 		
 		slots[0] = null;
@@ -599,6 +618,7 @@ public class TileEntityLaunchpadSoyuz extends TileEntityMachineBase implements I
 		if(slot == 6) return this.isFluidContainer(stack, tanks[1]);
 		if(slot == 7) return false;
 		if(slot == 8) return this.isBattery(stack);
+		if(slot == 27) return !cargoMode && stack.getItem() instanceof ItemRoutePlate;
 		if(slot > 8) {
 			if(!cargoMode) return false;
 			// only allow items not compatible with slots 0-3
@@ -680,6 +700,7 @@ public class TileEntityLaunchpadSoyuz extends TileEntityMachineBase implements I
 		buf.writeBoolean(cargoMode);
 		buf.writeInt(countdown);
 		buf.writeByte((byte) this.soyuzStatus.ordinal());
+		BufferUtil.writeString(buf, routeError);
 		
 		for(int i = 0; i < this.positions.length; i++) {
 			buf.writeFloat(this.positions[i]);
@@ -696,6 +717,7 @@ public class TileEntityLaunchpadSoyuz extends TileEntityMachineBase implements I
 		this.cargoMode = buf.readBoolean();
 		this.countdown = buf.readInt();
 		this.soyuzStatus = EnumUtil.grabEnumSafely(SoyuzStatus.class, buf.readByte());
+		this.routeError = BufferUtil.readString(buf);
 
 		for(int i = 0; i < this.positions.length; i++) {
 			float newSync = buf.readFloat();

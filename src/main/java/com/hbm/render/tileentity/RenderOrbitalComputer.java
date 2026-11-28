@@ -6,6 +6,7 @@ import com.hbm.blocks.BlockDummyable;
 import com.hbm.blocks.ModBlocks;
 import com.hbm.main.ResourceManager;
 import com.hbm.render.item.ItemRenderBase;
+import com.hbm.render.util.HardDriveRenderer;
 import com.hbm.tileentity.machine.TileEntityOrbitalStationComputer;
 
 import net.minecraft.client.renderer.tileentity.TileEntitySpecialRenderer;
@@ -36,7 +37,18 @@ public class RenderOrbitalComputer extends TileEntitySpecialRenderer implements 
 
 			bindTexture(ResourceManager.orbital_computer_tex);
 			ResourceManager.orbital_computer.renderPart("Base");
-			if(((TileEntityOrbitalStationComputer) te).hasDrive) ResourceManager.orbital_computer.renderPart("Drive");
+			if(((TileEntityOrbitalStationComputer) te).hasDrive) {
+				bindTexture(ResourceManager.orbital_computer_drive_tex);
+				GL11.glPushMatrix();
+				GL11.glTranslated(-0.28125D, 0.80D, -0.4375D);
+				GL11.glRotatef(-15F, 1F, 0F, 0F);
+				GL11.glTranslated(0D, -0.03D, 0D);
+				GL11.glRotatef(90F, 0F, 1F, 0F);
+				GL11.glDisable(GL11.GL_CULL_FACE);
+				HardDriveRenderer.render(0.25D, 0.35D, 0.05D);
+				GL11.glEnable(GL11.GL_CULL_FACE);
+				GL11.glPopMatrix();
+			}
 
 			GL11.glShadeModel(GL11.GL_FLAT);
 		}

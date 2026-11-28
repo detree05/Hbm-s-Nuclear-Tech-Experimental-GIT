@@ -1,6 +1,7 @@
 package com.hbm.saveddata.satellites;
 
 import com.google.common.collect.HashBiMap;
+import com.hbm.dim.CelestialRegistry;
 import com.hbm.inventory.RecipesCommon.ComparableStack;
 import com.hbm.items.ModItems;
 import com.hbm.items.special.ItemSatellite.EnumSatType;
@@ -117,6 +118,10 @@ public class XSatelliteRegistry {
 	}
 	
 	public static void orbit(World world, ItemStack stack, int freq, double x, double y, double z) {
+		orbit(world, stack, freq, x, y, z, CelestialRegistry.getBodyId(world));
+	}
+
+	public static void orbit(World world, ItemStack stack, int freq, double x, double y, double z, String bodyId) {
 		if(world.isRemote) return;
 
 		SatelliteSavedData data = SatelliteSavedData.getData(world);
@@ -129,7 +134,7 @@ public class XSatelliteRegistry {
 				int type = getRelayType(stack);
 				if(type != SatelliteSavedData.SLOT_EMPTY) {
 					((SatelliteConstellation) existing).addUnit(type);
-					if(data.assignSlot(freq, type)) data.markDirty();
+					if(data.assignSlot(world, freq, type)) data.markDirty();
 				}
 			}
 			
@@ -138,13 +143,14 @@ public class XSatelliteRegistry {
 			SatelliteBase sat = createFromItem(stack);
 			
 			if(sat != null) {
+				sat.body = bodyId;
 				sat.orbit = SatelliteOrbit.fromStack(stack);
 				data.sats.put(freq, sat);
 
 				if(sat instanceof SatelliteConstellation) {
 					int type = getRelayType(stack);
 					((SatelliteConstellation) sat).addUnit(type);
-					data.assignSlot(freq, type);
+					data.assignSlot(world, freq, type);
 				}
 
 				sat.onOrbit(world, x, y, z);

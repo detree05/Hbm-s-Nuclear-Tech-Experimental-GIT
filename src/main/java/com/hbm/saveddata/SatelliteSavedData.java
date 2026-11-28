@@ -1,5 +1,6 @@
 package com.hbm.saveddata;
 
+import com.hbm.dim.CelestialRegistry;
 import com.hbm.saveddata.satellites.SatelliteBase;
 import com.hbm.saveddata.satellites.SatelliteConstellation;
 import com.hbm.saveddata.satellites.SatelliteOrbit;
@@ -89,7 +90,8 @@ public class SatelliteSavedData extends WorldSavedData {
 	}
 
 	/** Frees invalid or surplus slots, then gives every missing unit of a constellation the lowest free slot. Returns true if anything changed. */
-	public boolean reconcileSlots() {
+	public boolean reconcileSlots(World world) {
+		String dimensionBodyId = CelestialRegistry.getBodyId(world);
 		int[] oldFrequencies = slotFrequencies.clone();
 		int[] oldTypes = slotTypes.clone();
 		Map<Long, Integer> kept = new HashMap<Long, Integer>();
@@ -129,6 +131,8 @@ public class SatelliteSavedData extends WorldSavedData {
 			if(!(satellite instanceof SatelliteConstellation)) continue;
 
 			SatelliteConstellation constellation = (SatelliteConstellation) satellite;
+			if(!constellation.servesBody(dimensionBodyId)) continue;
+
 			int frequency = entry.getKey();
 
 			fillMissingUnits(frequency, SLOT_DATA_RELAY, constellation.dataRelayCount);
@@ -150,8 +154,15 @@ public class SatelliteSavedData extends WorldSavedData {
 		}
 	}
 
-	/** Gives the unit the lowest free slot. Returns false if there is no room. */
-	public boolean assignSlot(int frequency, int type) {
+	/** Gives the unit the lowest free slot. Returns false if there is no room or the constellation serves another body. */
+	public boolean assignSlot(World world, int frequency, int type) {
+		SatelliteBase satellite = sats.get(frequency);
+		if(satellite instanceof SatelliteConstellation && !satellite.servesBody(CelestialRegistry.getBodyId(world))) return false;
+
+		return assignSlot(frequency, type);
+	}
+
+	private boolean assignSlot(int frequency, int type) {
 		int free = findFreeSlot();
 		if(free < 0) return false;
 

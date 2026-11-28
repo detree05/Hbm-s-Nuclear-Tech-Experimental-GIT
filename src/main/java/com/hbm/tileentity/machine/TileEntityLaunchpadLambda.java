@@ -1,6 +1,7 @@
 package com.hbm.tileentity.machine;
 
 import com.hbm.dim.CelestialRegistry;
+import com.hbm.dim.route.RouteLaunch;
 import com.hbm.entity.missile.EntityRocketLambda;
 import com.hbm.interfaces.IControlReceiver;
 import com.hbm.inventory.container.ContainerLaunchpadLambda;
@@ -9,12 +10,14 @@ import com.hbm.inventory.fluid.tank.FluidTank;
 import com.hbm.inventory.gui.GUILaunchpadLambda;
 import com.hbm.items.ISatChip;
 import com.hbm.items.ModItems;
+import com.hbm.items.machine.ItemRoutePlate;
 import com.hbm.lib.Library;
 import com.hbm.main.MainRegistry;
 import com.hbm.sound.AudioWrapper;
 import com.hbm.tileentity.IGUIProvider;
 import com.hbm.tileentity.TileEntityMachineBase;
 import com.hbm.tileentity.TilePort.PortDef;
+import com.hbm.util.BufferUtil;
 import com.hbm.util.Vec3NT;
 
 import api.hbm.energymk2.IEnergyReceiverMK2;
@@ -69,8 +72,12 @@ public class TileEntityLaunchpadLambda extends TileEntityMachineBase implements 
 	public static final int COUNTDOWN_DURATION = 200;
 	public int countdown;
 
+	public static final int MAX_ROUTE_DELTA_V = 6_000;
+	/** lang key of the reason the loaded plate can't be flown, synced for the GUI */
+	public String routeError;
+
 	public TileEntityLaunchpadLambda() {
-		super(7);
+		super(8);
 		tanks = new FluidTank[2];
 		tanks[0] = new FluidTank(Fluids.GASOLINE_LEADED, 64_000);
 		tanks[1] = new FluidTank(Fluids.PEROXIDE, 64_000);
@@ -111,6 +118,7 @@ public class TileEntityLaunchpadLambda extends TileEntityMachineBase implements 
 		if(slot == 4) return this.isFluidContainer(stack, tanks[1]);
 		if(slot == 5) return false;
 		if(slot == 6) return this.isBattery(stack);
+		if(slot == 7) return stack.getItem() instanceof ItemRoutePlate;
 		return true;
 	}
 
@@ -128,6 +136,8 @@ public class TileEntityLaunchpadLambda extends TileEntityMachineBase implements 
 
 			this.setupAllPorts(getPorts());
 			this.updatePortPIFIFO();
+			
+			this.routeError = slots[1] == null ? null : RouteLaunch.check(worldObj, slots[7], slots[1], MAX_ROUTE_DELTA_V);
 			
 			this.power = Library.chargeTEFromItems(slots, 6, power, maxPower);
 			
@@ -333,13 +343,16 @@ public class TileEntityLaunchpadLambda extends TileEntityMachineBase implements 
 		soyuz.setLocationAndAngles(x, y, z, 0, 0);
 		worldObj.spawnEntityInWorld(soyuz);
 
-		tanks[0].setFill(tanks[0].getFill() - 24_000);
-		tanks[1].setFill(tanks[1].getFill() - 24_000);
+		int fuel = getFuelRequired();
+		tanks[0].setFill(tanks[0].getFill() - fuel);
+		tanks[1].setFill(tanks[1].getFill() - fuel);
 		
 		soyuz.setSat(slots[1]);
+		soyuz.setRoutePlate(slots[7]);
 		
 		slots[0] = null;
 		slots[1] = null;
+		slots[7] = null;
 		
 		this.erected = false;
 		
@@ -409,6 +422,7 @@ public class TileEntityLaunchpadLambda extends TileEntityMachineBase implements 
 		buf.writeBoolean(erected);
 		buf.writeBoolean(autolaunch);
 		buf.writeInt(countdown);
+		BufferUtil.writeString(buf, routeError);
 
 		for(int i = 0; i < this.target.length; i++) buf.writeFloat(this.target[i]);
 		for(int i = 0; i < this.positions.length; i++) buf.writeFloat(this.positions[i]);
@@ -424,6 +438,7 @@ public class TileEntityLaunchpadLambda extends TileEntityMachineBase implements 
 		this.erected = buf.readBoolean();
 		this.autolaunch = buf.readBoolean();
 		this.countdown = buf.readInt();
+		this.routeError = BufferUtil.readString(buf);
 
 		for(int i = 0; i < this.target.length; i++) this.target[i] = buf.readFloat();
 		for(int i = 0; i < this.positions.length; i++) {
@@ -507,6 +522,7 @@ public class TileEntityLaunchpadLambda extends TileEntityMachineBase implements 
 		if(!this.isItemValidForSlot(1, slots[1])) return false;
 		if(TileEntityLaunchpadSoyuz.needsOrbiter(slots[1])) return false;
 		if(slots[1].getItem() instanceof ISatChip && !CelestialRegistry.canHoldSatellites(worldObj)) return false;
+		if(this.routeError != null) return false;
 		
 		return true;
 	}
@@ -528,8 +544,12 @@ public class TileEntityLaunchpadLambda extends TileEntityMachineBase implements 
 		return hasJetFuel() && hasOxidizer();
 	}
 
-	public boolean hasJetFuel() { return this.tanks[0].getFill() >= 24_000; }
-	public boolean hasOxidizer() { return this.tanks[1].getFill() >= 24_000; }
+	public int getFuelRequired() {
+		return RouteLaunch.routeFuel(slots[7], tanks[0].getMaxFill(), MAX_ROUTE_DELTA_V);
+	}
+
+	public boolean hasJetFuel() { return this.tanks[0].getFill() >= getFuelRequired(); }
+	public boolean hasOxidizer() { return this.tanks[1].getFill() >= getFuelRequired(); }
 
 	@Override public long getPower() { return this.power; }
 	@Override public void setPower(long power) { this.power = power; }
