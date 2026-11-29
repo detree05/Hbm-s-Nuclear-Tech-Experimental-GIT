@@ -5,6 +5,7 @@ import com.hbm.inventory.fluid.FluidType;
 import com.hbm.inventory.fluid.Fluids;
 import com.hbm.items.ItemEnumMulti;
 import com.hbm.items.ModItems;
+import com.hbm.items.armor.jetpack.JetpackModular;
 import com.hbm.util.EnumUtil;
 
 import net.minecraft.entity.player.EntityPlayer;
@@ -18,9 +19,9 @@ public class JetpackPart extends ItemEnumMulti {
 	}
 
 	public static enum EnumJetpackPart {
-		TANK_COALGAS(Fluids.COALGAS, 1_000),
-		TANK_KEROSENE(Fluids.KEROSENE, 2_000),
-		TANK_JETFUEL(Fluids.KEROSENE_REFORM, 4000),
+		TANK_COALGAS(Fluids.COALGAS, 1_000, 0.75F),
+		TANK_KEROSENE(Fluids.KEROSENE, 2_000, 1F),
+		TANK_JETFUEL(Fluids.KEROSENE_REFORM, 4000, 1.25F),
 		EXTENSION_TANKS(6_000),
 		THRUSTERS(0.1),
 		THRUSTER_LARGE(0.3),
@@ -32,12 +33,13 @@ public class JetpackPart extends ItemEnumMulti {
 		public double velocity;
 		
 		private EnumJetpackPart() { }
-		private EnumJetpackPart(int tankSize) { this(null, tankSize); }
+		private EnumJetpackPart(int tankSize) { this(null, tankSize, 0F); }
 		private EnumJetpackPart(double velocity) { this.velocity = velocity; }
 
-		private EnumJetpackPart(FluidType tankType, int tankSize) {
+		private EnumJetpackPart(FluidType tankType, int tankSize, double velocity) {
 			this.tankType = tankType;
 			this.tankSize = tankSize;
+			this.velocity = velocity;
 		}
 	}
 	
@@ -55,6 +57,7 @@ public class JetpackPart extends ItemEnumMulti {
 		// tank
 		if(part.tankType != null) {
 			EnumJetpackPart existingTank = JetpackModular.getInstalledTank(jetpack);
+			JetpackModular.setFuel(jetpack, 0);
 			ejectAndReplace(stack, jetpack, player, existingTank, part);
 			return stack;
 		}
@@ -78,7 +81,7 @@ public class JetpackPart extends ItemEnumMulti {
 			return stack;
 		}
 		
-		JetpackModular.togglePart(stack, part, true);
+		JetpackModular.togglePart(jetpack, part, true);
 		stack.stackSize--;
 		return stack;
 	}
@@ -95,6 +98,7 @@ public class JetpackPart extends ItemEnumMulti {
 	
 	/** Tries to give the player that part, if that fails the part is dropped */
 	public static void ejectPart(EntityPlayer player, EnumJetpackPart part) {
+		if(player.capabilities.isCreativeMode) return;
 		ItemStack stack = new ItemStack(ModItems.jetpack_part, 1, part.ordinal());
 		if(!player.inventory.addItemStackToInventory(stack)) {
 			player.entityDropItem(stack, 0F);

@@ -14,6 +14,7 @@ import com.hbm.tileentity.machine.TileEntityMachineMiningLaser;
 import com.hbm.tileentity.machine.TileEntityMachineMissileAssembly;
 import com.hbm.tileentity.machine.TileEntitySoyuzLauncher;
 import com.hbm.tileentity.machine.storage.TileEntityBarrel;
+import com.hbm.util.Compat;
 
 import cpw.mods.fml.common.network.simpleimpl.IMessage;
 import cpw.mods.fml.common.network.simpleimpl.IMessageHandler;
@@ -72,7 +73,7 @@ public class AuxButtonPacket implements IMessage {
 			EntityPlayer p = ctx.getServerHandler().playerEntity;
 			
 			//try {
-				TileEntity te = p.worldObj.getTileEntity(m.x, m.y, m.z);
+				TileEntity te = Compat.getTileStandard(p.worldObj, m.x, m.y, m.z);
 				
 				if(te != null && !canControl(p, te)) {
 					return null;

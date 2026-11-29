@@ -1,5 +1,6 @@
 package com.hbm.main;
 
+import com.hbm.blocks.BlockTags;
 import com.hbm.blocks.ModBlocks;
 import com.hbm.blocks.generic.BlockBobble.TileEntityBobble;
 import com.hbm.blocks.generic.BlockEmitter.TileEntityEmitter;
@@ -163,6 +164,7 @@ public class ClientProxy extends ServerProxy {
 		registerClientEventHandler(new ModEventHandlerRenderer());
 		registerClientEventHandler(ObservatoryCamera.INSTANCE);
 		registerClientEventHandler(new EventHandlerParticleEngine());
+		registerClientEventHandler(new BlockTags());
 		registerClientEventHandler(RenderSkyEffects.RENDER_INSTANCE);
 		registerClientEventHandler(theInfoSystem);
 		registerClientEventHandler(LoopedSoundManager.getInstance());
@@ -2006,6 +2008,7 @@ public class ClientProxy extends ServerProxy {
 		switch(key){
 		case JETPACK:			return Minecraft.getMinecraft().gameSettings.keyBindJump.getIsKeyPressed();
 		case TOGGLE_JETPACK:	return HbmKeybinds.jetpackKey.getIsKeyPressed();
+		case CYCLE_JETPACK:		return HbmKeybinds.jetpackCycleKey.getIsKeyPressed();
 		case TOGGLE_MAGNET:		return HbmKeybinds.magnetKey.getIsKeyPressed();
 		case TOGGLE_HEAD:		return HbmKeybinds.hudKey.getIsKeyPressed();
 		case RELOAD:			return HbmKeybinds.reloadKey.getIsKeyPressed();

@@ -1,15 +1,23 @@
-package com.hbm.items.armor;
+package com.hbm.items.armor.jetpack;
+
+import java.util.List;
 
 import org.lwjgl.opengl.GL11;
 
 import com.hbm.extprop.HbmPlayerProps;
 import com.hbm.handler.ArmorModHandler;
 import com.hbm.inventory.fluid.FluidType;
+import com.hbm.items.armor.ItemArmorMod;
+import com.hbm.items.armor.JetpackPart;
 import com.hbm.items.armor.JetpackPart.EnumJetpackPart;
+import com.hbm.main.MainRegistry;
+import com.hbm.packet.PacketDispatcher;
+import com.hbm.packet.toclient.PlayerInformPacket;
 import com.hbm.render.item.ItemRenderBase;
 import com.hbm.render.model.ModelJetpackModular;
 import com.hbm.render.tileentity.IItemRendererProvider;
-import com.hbm.util.Vec3NT;
+import com.hbm.util.ArmorUtil;
+import com.hbm.util.EnumUtil;
 
 import api.hbm.fluidmk2.IFillableItem;
 import cpw.mods.fml.relauncher.Side;
@@ -18,17 +26,19 @@ import net.minecraft.client.model.ModelBiped;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
-import net.minecraft.util.MathHelper;
+import net.minecraft.util.EnumChatFormatting;
 import net.minecraft.world.World;
 import net.minecraftforge.client.IItemRenderer;
 import net.minecraftforge.client.event.RenderPlayerEvent;
 
 public class JetpackModular extends ItemArmorMod implements IItemRendererProvider, IFillableItem {
-	
+
 	public static final String KEY_FUEL = "fuel";
+	public static final String KEY_MODE = "mode";
 
 	public JetpackModular() {
 		super(ArmorModHandler.plate_only, false, true, false, false);
@@ -47,44 +57,24 @@ public class JetpackModular extends ItemArmorMod implements IItemRendererProvide
 
 	@Override
 	public void onArmorTick(World world, EntityPlayer player, ItemStack stack) {
+		if(player.ridingEntity != null) return;
 		HbmPlayerProps props = HbmPlayerProps.getData(player);
+		if(!props.enableBackpack) return;
 		
-		EnumJetpackPart flightModel = getInstalledFlightModel(stack);
-
-		if(canOperate(stack) && props.isJetpackActive()) {
-			Vec3NT moveVec = new Vec3NT(0, 1, 0); // stabilizer flight model
-			
-			if(flightModel == null) { // helicopter controls
-				moveVec.rotateAroundZDeg(-player.rotationPitch).rotateAroundYDeg(-player.rotationYaw + 90);
-			} else if(flightModel == EnumJetpackPart.WINGS) {
-				moveVec.rotateAroundZDeg(-player.rotationPitch - 90).rotateAroundYDeg(-player.rotationYaw + 90);
-				//player.motionY += 0.06D;
-			}
-			
-			EnumJetpackPart thruster = getInstalledThruster(stack);
-			
-			double velocity = thruster.velocity;
-
-			player.motionX += moveVec.xCoord * velocity;
-			player.motionY += moveVec.yCoord * velocity;
-			player.motionZ += moveVec.zCoord * velocity;
+		ArmorUtil.resetFlightTime(player);
+		
+		JetpackMode mode = this.getMode(stack);
+		EnumJetpackPart tank =  this.getInstalledTank(stack);
+		EnumJetpackPart thruster = this.getInstalledThruster(stack);
+		
+		boolean hasFuel = this.getFuel(stack) > 0;
+		boolean useUpFuel = mode.flightModel.handleFlight(world, player, stack, hasFuel, props.isJetpackActive(), thruster != null ? thruster.velocity : 0, tank != null ? tank.velocity : 0);
+		
+		if(useUpFuel && hasFuel) {
+			this.setFuel(stack, this.getFuel(stack) - 1);
 		}
 		
-		if(flightModel == EnumJetpackPart.WINGS && !player.onGround) {
-			Vec3NT vel = new Vec3NT(player.motionX, player.motionY, player.motionZ);
-			Vec3NT heading = new Vec3NT(0, 1, 0).rotateAroundZDeg(-player.rotationPitch - 90).rotateAroundYDeg(-player.rotationYaw + 90);
-			double velocity = vel.lengthVector();
-			double glide = MathHelper.clamp_double((velocity - 0.2) / 2D, 0D, 1D);//0.8D;
-			player.motionX *= (1D - glide);
-			player.motionY *= (1D - glide);
-			player.motionZ *= (1D - glide);
-			player.motionX += heading.xCoord * velocity * glide;
-			player.motionY += heading.yCoord * velocity * glide;
-			player.motionZ += heading.zCoord * velocity * glide;
-			player.motionX /= 0.95D;
-			player.motionY /= 0.95D;
-			player.motionZ /= 0.95D;
-		}
+		if(player.motionY > -0.2) player.fallDistance = 0F;
 	}
 	
 	public static boolean[] getInstalledParts(ItemStack stack) {
@@ -107,6 +97,8 @@ public class JetpackModular extends ItemArmorMod implements IItemRendererProvide
 	public static void togglePart(ItemStack stack, EnumJetpackPart part, boolean enable) {
 		if(!stack.hasTagCompound()) stack.stackTagCompound = new NBTTagCompound();
 		stack.stackTagCompound.setBoolean("p" + part.ordinal(), enable);
+		
+		if(!supportsMode(stack, getMode(stack))) setMode(stack, JetpackMode.TILT_CONTROLS);
 	}
 	
 	/// all of these are gonna look like ass because inventing an entirely new system for mutex would be overkill ///
@@ -149,15 +141,15 @@ public class JetpackModular extends ItemArmorMod implements IItemRendererProvide
 	@Override
 	public IItemRenderer getRenderer() {
 		return new ItemRenderBase( ) {
-			public void renderInventory() { GL11.glTranslated(5, -12, 0); }
-			public void renderNonInv() { GL11.glScaled(0.25, 0.25, 0.25); GL11.glTranslated(0, -12, 5); }
+			public void renderInventory() { GL11.glScaled(1.125, 1.125, 1.125); GL11.glTranslated(3, -13, 0); }
+			public void renderNonInv() { GL11.glTranslated(0, -6, 1); GL11.glScaled(0.375, 0.375, 0.375);  }
 			public void renderCommonWithStack(ItemStack stack) {
 				ModelJetpackModular.INSTANCE.renderFromItem(stack, true, 1F);
 			}};
 	}
 	
 	/** Returns true if there's a thruster and a tank installed and there is some fuel left */
-	public static boolean canOperate(ItemStack stack) {
+	public static boolean hasThrust(ItemStack stack) {
 		if(getInstalledTank(stack) == null) return false;
 		if(getInstalledThruster(stack) == null) return false;
 		return getFuel(stack) > 0;
@@ -181,7 +173,8 @@ public class JetpackModular extends ItemArmorMod implements IItemRendererProvide
 
 	@Override
 	public boolean acceptsFluid(FluidType type, ItemStack stack) {
-		return JetpackModular.getInstalledTank(stack) != null;
+		EnumJetpackPart tank = JetpackModular.getInstalledTank(stack);
+		return tank != null && tank.tankType == type;
 	}
 
 	@Override
@@ -200,4 +193,73 @@ public class JetpackModular extends ItemArmorMod implements IItemRendererProvide
 	@Override public int tryEmpty(FluidType type, int amount, ItemStack stack) { return 0; }
 	@Override public FluidType getFirstFluidType(ItemStack stack) { return null; }
 	@Override public int getFill(ItemStack stack) { return 0; }
+	
+	@Override
+	public void addInformation(ItemStack stack, EntityPlayer player, List list, boolean bool) {
+		EnumJetpackPart tank = getInstalledTank(stack);
+		if(tank != null) {
+			list.add(EnumChatFormatting.AQUA + tank.tankType.getLocalizedName() + ": " + this.getFuel(stack) + "mB / " + this.getMaxFuel(stack) + "mB");
+			list.add("");
+		}
+		super.addInformation(stack, player, list, bool);
+	}
+	
+	public static enum JetpackMode {
+		TILT_CONTROLS(		JetpackFlightModelTilt.INSTANCE),				// helicopter controls, default with no installed flight model
+		TILT_HOVER(			JetpackFlightModelTiltHover.INSTANCE),			// helicopter controls, trying to stay on the same level
+		STABILIZER_HOVER(	JetpackFlightModelStabilizerHover.INSTANCE),	// creative flight, if stabilizer is installed
+		STABILIZER(			JetpackFlightModelStabilizer.INSTANCE),			// stabilized flight for stabilizers
+		POWERED_GLIDER(		JetpackFlightModelWinged.INSTANCE),				// gliding flight for wings
+		GLIDE(				JetpackFlightModelGlide.INSTANCE);				// unpowered gliding only if wings installed
+		
+		public final JetpackFlightModelBase flightModel;
+		
+		private JetpackMode(JetpackFlightModelBase flightModel) {
+			this.flightModel = flightModel;
+		}
+	}
+	
+	public static boolean supportsMode(ItemStack jetpack, JetpackMode mode) {
+		if(mode == JetpackMode.STABILIZER_HOVER)	return getInstalledFlightModel(jetpack) == EnumJetpackPart.STABILIZER;
+		if(mode == JetpackMode.STABILIZER)			return getInstalledFlightModel(jetpack) == EnumJetpackPart.STABILIZER;
+		if(mode == JetpackMode.POWERED_GLIDER)		return getInstalledFlightModel(jetpack) == EnumJetpackPart.WINGS;
+		if(mode == JetpackMode.GLIDE)				return getInstalledFlightModel(jetpack) == EnumJetpackPart.WINGS;
+		return true;
+	}
+	
+	public static JetpackMode getMode(ItemStack stack) {
+		if(!stack.hasTagCompound()) return JetpackMode.TILT_CONTROLS;
+		return EnumUtil.grabEnumSafely(JetpackMode.class, stack.stackTagCompound.getInteger(KEY_MODE));
+	}
+	
+	public static void setMode(ItemStack stack, JetpackMode mode) {
+		if(!stack.hasTagCompound()) stack.stackTagCompound = new NBTTagCompound();
+		stack.stackTagCompound.setInteger(KEY_MODE, mode.ordinal());
+	}
+	
+	public static void cycleMode(EntityPlayerMP player, ItemStack stack) {
+		
+		int modeIndex = getMode(stack).ordinal();
+		for(int i = 0; i < JetpackMode.values().length; i++) {
+			modeIndex++;
+			JetpackMode nextMode = EnumUtil.grabEnumSafely(JetpackMode.class, modeIndex);
+			if(supportsMode(stack, nextMode)) {
+				setMode(stack, nextMode);
+				PacketDispatcher.wrapper.sendTo(new PlayerInformPacket(EnumChatFormatting.YELLOW + "Jetpack mode: " + nextMode.name(), MainRegistry.proxy.ID_JETPACK, 3000), player);
+				return;
+			}
+		}
+	}
+	
+	public static void onCycleKeybind(EntityPlayerMP player) {
+		
+		ItemStack jetpack = JetpackPart.getWornJetpack(player);
+		
+		if(jetpack == null) {
+			PacketDispatcher.wrapper.sendTo(new PlayerInformPacket(EnumChatFormatting.RED + "No jetpack equipped.", MainRegistry.proxy.ID_JETPACK, 3000), player);
+			return;
+		}
+		
+		cycleMode(player, jetpack);
+	}
 }
