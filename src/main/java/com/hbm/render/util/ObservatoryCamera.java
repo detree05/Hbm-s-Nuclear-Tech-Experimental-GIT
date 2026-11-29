@@ -3,7 +3,6 @@ package com.hbm.render.util;
 import java.lang.reflect.Field;
 import java.util.EnumSet;
 
-import com.hbm.render.tileentity.RenderObservatory;
 import com.hbm.tileentity.deco.TileEntityObservatory;
 
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
@@ -26,11 +25,6 @@ public class ObservatoryCamera {
 
 	public static final ObservatoryCamera INSTANCE = new ObservatoryCamera();
 
-	private static final double PIVOT_Y = RenderObservatory.PIVOT_Y;
-	private static final double TIP_OFFSET_Y = 8.23116D - PIVOT_Y;
-	private static final double TIP_OFFSET_Z = 2.24976D;
-	private static final double TIP_LENGTH = Math.sqrt(TIP_OFFSET_Y * TIP_OFFSET_Y + TIP_OFFSET_Z * TIP_OFFSET_Z);
-	private static final double CAMERA_PUSH = 0.3D;
 	private static final EnumSet<ElementType> HIDDEN_HUD = EnumSet.of(ElementType.CHAT, ElementType.HOTBAR, ElementType.TEXT, ElementType.HEALTH, ElementType.ARMOR, ElementType.FOOD, ElementType.AIR, ElementType.EXPERIENCE, ElementType.JUMPBAR, ElementType.HEALTHMOUNT, ElementType.CROSSHAIRS);
 
 	private static final Field FOV_MODIFIER_HAND = findFovField("fovModifierHand", "field_78507_R");
@@ -106,12 +100,13 @@ public class ObservatoryCamera {
 		float facing = telescope.getFacingAngle();
 
 		double azimuthRad = Math.toRadians(azimuth);
-		double pitchRad = Math.toRadians((90D - elevation) - RenderObservatory.TUBE_PITCH_OFFSET);
+		double pitchRad = Math.toRadians((90D - elevation) - 40F);
 		double facingRad = Math.toRadians(facing);
 
 		// baked lens tip relative to the pivot, rotated back to vertical and then pitched towards +Z
-		double y = TIP_OFFSET_Y * Math.cos(pitchRad) - TIP_OFFSET_Z * Math.sin(pitchRad);
-		double z = TIP_OFFSET_Y * Math.sin(pitchRad) + TIP_OFFSET_Z * Math.cos(pitchRad);
+		double tipOffsetY = 8.23116D - 5.55F;
+		double y = tipOffsetY * Math.cos(pitchRad) - 2.24976D * Math.sin(pitchRad);
+		double z = tipOffsetY * Math.sin(pitchRad) + 2.24976D * Math.cos(pitchRad);
 		double x = -z * Math.sin(azimuthRad);
 		z = z * Math.cos(azimuthRad);
 
@@ -121,13 +116,14 @@ public class ObservatoryCamera {
 		double localX = x * facingCos + z * facingSin;
 		double localZ = -x * facingSin + z * facingCos;
 
-		double dirX = localX / TIP_LENGTH;
-		double dirY = y / TIP_LENGTH;
-		double dirZ = localZ / TIP_LENGTH;
+		double tipLength = Math.sqrt(tipOffsetY * tipOffsetY + 2.24976D * 2.24976D);
+		double dirX = localX / tipLength;
+		double dirY = y / tipLength;
+		double dirZ = localZ / tipLength;
 
-		double posX = telescope.xCoord + 0.5D + localX + dirX * CAMERA_PUSH;
-		double posY = telescope.yCoord + PIVOT_Y + y + dirY * CAMERA_PUSH;
-		double posZ = telescope.zCoord + 0.5D + localZ + dirZ * CAMERA_PUSH;
+		double posX = telescope.xCoord + 0.5D + localX + dirX * 0.3D;
+		double posY = telescope.yCoord + 5.55F + y + dirY * 0.3D;
+		double posZ = telescope.zCoord + 0.5D + localZ + dirZ * 0.3D;
 
 		camera.setPosition(posX, posY, posZ);
 		camera.prevPosX = camera.lastTickPosX = posX;

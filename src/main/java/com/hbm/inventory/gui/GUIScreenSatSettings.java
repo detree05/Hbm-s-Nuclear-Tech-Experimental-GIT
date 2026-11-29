@@ -41,15 +41,7 @@ public class GUIScreenSatSettings extends GuiScreen {
 	private static final ResourceLocation texture = new ResourceLocation(RefStrings.MODID + ":textures/gui/satellites/gui_sat_settings.png");
 	private static final ResourceLocation starmapTexture = new ResourceLocation(RefStrings.MODID + ":textures/gui/starmap3.png");
 
-	private static final int PREVIEW_X = 9;
-	private static final int PREVIEW_Y = 8;
-	private static final int PREVIEW_SIZE = 116;
 	private static final int ORBIT_SEGMENTS = 72;
-	private static final float BASE_ORBIT_RADIUS = 30F;
-	private static final float PLANET_RADIUS = 9F;
-	private static final float MARKER_SIZE = 8F;
-	private static final float STARMAP_U = (1024F * 0.5F - PREVIEW_SIZE * 0.5F) / 1024F;
-	private static final float STARMAP_U2 = STARMAP_U + PREVIEW_SIZE / 1024F;
 
 	private final EntityPlayer player;
 	private int guiLeft;
@@ -367,10 +359,10 @@ public class GUIScreenSatSettings extends GuiScreen {
 
 	private void drawOrbitPreview(ItemStack held, float partialTicks) {
 		double worldTicks = mc.theWorld != null ? mc.theWorld.getTotalWorldTime() + partialTicks : 0D;
-		float centerX = guiLeft + PREVIEW_X + PREVIEW_SIZE * 0.5F;
-		float centerY = guiTop + PREVIEW_Y + PREVIEW_SIZE * 0.5F;
+		float centerX = guiLeft + 9 + 116 * 0.5F;
+		float centerY = guiTop + 8 + 116 * 0.5F;
 
-		pushScissor(PREVIEW_X, PREVIEW_Y, PREVIEW_SIZE, PREVIEW_SIZE);
+		pushScissor(9, 8, 116, 116);
 		drawStarmapBackground();
 
 		GL11.glPushAttrib(GL11.GL_ENABLE_BIT | GL11.GL_COLOR_BUFFER_BIT | GL11.GL_LINE_BIT);
@@ -397,7 +389,7 @@ public class GUIScreenSatSettings extends GuiScreen {
 	private void drawStarmapBackground() {
 		GL11.glColor4f(1F, 1F, 1F, 1F);
 		mc.getTextureManager().bindTexture(starmapTexture);
-		drawPartialTex(guiLeft + PREVIEW_X, guiTop + PREVIEW_Y, PREVIEW_SIZE, PREVIEW_SIZE, STARMAP_U, STARMAP_U, STARMAP_U2, STARMAP_U2);
+		drawPartialTex(guiLeft + 9, guiTop + 8, 116, 116, (1024F * 0.5F - 116 * 0.5F) / 1024F, (1024F * 0.5F - 116 * 0.5F) / 1024F, (1024F * 0.5F - 116 * 0.5F) / 1024F + 116 / 1024F, (1024F * 0.5F - 116 * 0.5F) / 1024F + 116 / 1024F);
 	}
 
 	private void drawOrbitLine(float centerX, float centerY, boolean frontHalf, float alpha) {
@@ -471,19 +463,19 @@ public class GUIScreenSatSettings extends GuiScreen {
 		OrbitPoint point = getOrbitPoint(edit.inclination, Math.toRadians(angle));
 		if((point.depth >= 0F) != frontHalf) return;
 
-		float half = MARKER_SIZE * 0.5F;
+		float half = 8F * 0.5F;
 		float screenX = centerX + point.x;
 		float screenY = centerY + point.y;
-		float minX = guiLeft + PREVIEW_X;
-		float minY = guiTop + PREVIEW_Y;
-		float maxX = minX + PREVIEW_SIZE;
-		float maxY = minY + PREVIEW_SIZE;
+		float minX = guiLeft + 9;
+		float minY = guiTop + 8;
+		float maxX = minX + 116;
+		float maxY = minY + 116;
 
 		if(screenX + half < minX || screenX - half > maxX || screenY + half < minY || screenY - half > maxY) return;
 
 		GL11.glColor4f(1F, 1F, 1F, 1F);
 		mc.getTextureManager().bindTexture(icon);
-		drawPartialTex(screenX - half, screenY - half, MARKER_SIZE, MARKER_SIZE, 0F, 0F, 1F, 1F);
+		drawPartialTex(screenX - half, screenY - half, 8F, 8F, 0F, 0F, 1F, 1F);
 		GL11.glColor4f(1F, 1F, 1F, 1F);
 	}
 
@@ -495,7 +487,7 @@ public class GUIScreenSatSettings extends GuiScreen {
 			mc.getTextureManager().bindTexture(body.texture);
 			if(mc.getTextureManager().getTexture(body.texture) != TextureUtil.missingTexture) {
 				double uvOffset = (double) (Clock.get_ms() % 4000) / 4000;
-				drawPartialTex(centerX - PLANET_RADIUS, centerY - PLANET_RADIUS, PLANET_RADIUS * 2F, PLANET_RADIUS * 2F, (float) (0 + uvOffset), 0F, (float) (1 + uvOffset), 1F);
+				drawPartialTex(centerX - 9F, centerY - 9F, 9F * 2F, 9F * 2F, (float) (0 + uvOffset), 0F, (float) (1 + uvOffset), 1F);
 				GL11.glColor4f(1F, 1F, 1F, 1F);
 				return;
 			}
@@ -518,7 +510,7 @@ public class GUIScreenSatSettings extends GuiScreen {
 		tess.addVertex(centerX, centerY, this.zLevel);
 		for(int i = 0; i <= 48; i++) {
 			double angle = 2D * Math.PI * ((double) i / 48D);
-			tess.addVertex(centerX + Math.cos(angle) * PLANET_RADIUS, centerY + Math.sin(angle) * PLANET_RADIUS, this.zLevel);
+			tess.addVertex(centerX + Math.cos(angle) * 9F, centerY + Math.sin(angle) * 9F, this.zLevel);
 		}
 		tess.draw();
 		GL11.glEnable(GL11.GL_TEXTURE_2D);
@@ -536,7 +528,7 @@ public class GUIScreenSatSettings extends GuiScreen {
 	}
 
 	private OrbitPoint getOrbitPoint(float inclination, double orbitAngle) {
-		double radius = BASE_ORBIT_RADIUS * edit.getRadius() / AstronomyUtil.DEFAULT_ALTITUDE_KM;
+		double radius = 30F * edit.getRadius() / AstronomyUtil.DEFAULT_ALTITUDE_KM;
 		double x = radius * Math.cos(orbitAngle);
 		double y = radius * Math.sin(orbitAngle);
 		double tilt = Math.toRadians(inclination);

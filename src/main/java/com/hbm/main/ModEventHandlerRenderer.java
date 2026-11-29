@@ -95,12 +95,6 @@ public class ModEventHandlerRenderer {
 	private static boolean[] partsHidden = new boolean[7];
 
 	private static final String[] THIRD_PERSON_DISTANCE_FIELDS = new String[] { "thirdPersonDistance", "field_78490_B" };
-	/** How far the third-person camera sits behind a player seated in a Saturn V stack, which is ~52 blocks tall. */
-	private static final float SEATED_CAMERA_DISTANCE = 55F;
-	/** Camera distance for the small Apollo command module on descent, chute, burn and landed. */
-	private static final float CAPSULE_CAMERA_DISTANCE = 8F;
-	/** Camera distance for the wider lunar module (~9.5 blocks across) on descent, chute, burn and landed. */
-	private static final float LANDER_CAMERA_DISTANCE = 16F;
 
 	private float previousZoom = 0F;
 	private boolean previousZoomActive = false;
@@ -144,10 +138,10 @@ public class ModEventHandlerRenderer {
 		if(owner instanceof EntityApolloModule) {
 			EntityApolloModule module = (EntityApolloModule) owner;
 			if(module.getPhase() != EntityApolloModule.Phase.TRANSIT) {
-				return module.isLander() ? LANDER_CAMERA_DISTANCE : CAPSULE_CAMERA_DISTANCE;
+				return module.isLander() ? 16F : 8F;
 			}
 		}
-		return SEATED_CAMERA_DISTANCE;
+		return 55F;
 	}
 
 	/** "Press <jump> to launch" while seated on a pad that can launch. */

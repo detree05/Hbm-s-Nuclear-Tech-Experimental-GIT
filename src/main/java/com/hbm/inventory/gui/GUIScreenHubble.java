@@ -108,7 +108,7 @@ public class GUIScreenHubble extends GuiScreen {
 		int centerY = this.height / 2;
 		String status = I18nUtil.resolveKey("gui.hubble.signal.none");
 
-		this.fontRendererObj.drawStringWithShadow(status, centerX - this.fontRendererObj.getStringWidth(status) / 2, centerY + 24, GUIScreenObservatory.RETICLE_COLOR);
+		this.fontRendererObj.drawStringWithShadow(status, centerX - this.fontRendererObj.getStringWidth(status) / 2, centerY + 24, 0xFFFFFF);
 	}
 
 	protected void drawReticle(float azimuth, float elevation, float zoom, float partialTicks) {
@@ -123,8 +123,8 @@ public class GUIScreenHubble extends GuiScreen {
 		int statusY = GUIScreenObservatory.drawScanStatus(this.fontRendererObj, centerX, centerY, this.telescope.scanResult, this.telescope.scanPhase, this.telescope.scanProgress, this.telescope.flashState);
 
 		if(this.photo) {
-			int statusX = (int) (centerX + GUIScreenObservatory.RETICLE_RADIUS * 1.25D + 2);
-			this.fontRendererObj.drawStringWithShadow(I18nUtil.resolveKey("gui.hubble.photo"), statusX, statusY + 10, GUIScreenObservatory.RETICLE_COLOR);
+			int statusX = (int) (centerX + 16 * 1.25D + 2);
+			this.fontRendererObj.drawStringWithShadow(I18nUtil.resolveKey("gui.hubble.photo"), statusX, statusY + 10, 0xFFFFFF);
 		}
 	}
 

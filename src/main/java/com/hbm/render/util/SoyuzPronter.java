@@ -2,7 +2,6 @@ package com.hbm.render.util;
 
 import org.lwjgl.opengl.GL11;
 
-import com.hbm.entity.missile.EntityApolloModule;
 import com.hbm.main.ResourceManager;
 
 import net.minecraft.client.Minecraft;
@@ -209,7 +208,7 @@ public class SoyuzPronter {
 	/** The Apollo command module, origin at its base. */
 	public static void prontApolloCommandModule() {
 
-		GL11.glTranslated(0D, -EntityApolloModule.CM_BASE_Y, 0D);
+		GL11.glTranslated(0D, -46.69D, 0D);
 		prontApollo("CM");
 	}
 

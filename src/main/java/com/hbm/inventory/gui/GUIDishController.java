@@ -37,25 +37,9 @@ public class GUIDishController extends GuiInfoContainer {
 	private static final ResourceLocation texture = new ResourceLocation(RefStrings.MODID + ":textures/gui/machine/gui_dish_controller.png");
 	private static final Map<ResourceLocation, ResourceLocation> greenTextures = new HashMap<ResourceLocation, ResourceLocation>();
 
-	private static final int COLOR_BRIGHT = 0x8CFF9E;
-	private static final int COLOR_HOVER = 0xD0FFD8;
-	private static final int COLOR_DIM = 0x2E6B3A;
-	private static final int TEXT_X = 12;
-	private static final int TEXT_Y = 12;
-	private static final int TEXT_LINE = 10;
-	private static final int TEXT_LINES = 4;
-	private static final int TEXT_BOTTOM = TEXT_Y + TEXT_LINE * (TEXT_LINES - 1) + 9;
-	private static final int HOLO_X = 124;
-	private static final int HOLO_VERTICAL_HALF = 40;
-	private static final int HOLO_Y = TEXT_BOTTOM + 8 + HOLO_VERTICAL_HALF;
-	private static final float HOLO_HALF = 18F;
-	private static final double TRIANGLE_RADIUS = 70D;
 	private static final float HOLO_ANIM_MS = 450F;
 	private static final float HOLO_DOT_PHASE = 0.15F;
 	private static final float HOLO_LINE_PHASE = 0.5F;
-	private static final float HOLO_LINE_HALF = 75F;
-	private static final int BUTTON_Y = HOLO_Y + HOLO_VERTICAL_HALF + 8;
-	private static final int BUTTON_PAD = 2;
 
 	private static final ResourceLocation openSound = new ResourceLocation("hbm:block.storageOpen");
 	private static final ResourceLocation closeSound = new ResourceLocation("hbm:block.storageClose");
@@ -112,7 +96,7 @@ public class GUIDishController extends GuiInfoContainer {
 
 		drawTexturedModalRect(guiLeft, guiTop, 0, 0, xSize, ySize);
 
-		drawHologram(guiLeft + HOLO_X, guiTop + HOLO_Y);
+		drawHologram(guiLeft + 124, guiTop + 99);
 	}
 
 	private boolean isClickable() {
@@ -125,7 +109,7 @@ public class GUIDishController extends GuiInfoContainer {
 
 	private boolean isOverButton(int x, int y) {
 		int width = this.fontRendererObj.getStringWidth(buttonLabel());
-		return checkClick(x, y, HOLO_X - width / 2 - BUTTON_PAD, BUTTON_Y - BUTTON_PAD, width + BUTTON_PAD * 2, this.fontRendererObj.FONT_HEIGHT + BUTTON_PAD * 2);
+		return checkClick(x, y, 124 - width / 2 - 2, 147 - 2, width + 2 * 2, this.fontRendererObj.FONT_HEIGHT + 2 * 2);
 	}
 
 	@Override
@@ -139,26 +123,26 @@ public class GUIDishController extends GuiInfoContainer {
 		long seconds = idle ? 0L : (long) (Math.max(0D, TriangulationSavedData.TOTAL_TICKS - te.progress) / rate / 20D);
 		String etaValue = idle ? "--" : String.format(Locale.US, "%02d:%02d:%02d", seconds / 3600L, (seconds % 3600L) / 60L, seconds % 60L);
 
-		this.fontRendererObj.drawString(I18nUtil.resolveKey("dish_controller.progress", progressValue), TEXT_X, TEXT_Y, idle ? COLOR_DIM : COLOR_BRIGHT);
-		this.fontRendererObj.drawString(I18nUtil.resolveKey("dish_controller.eta", etaValue), TEXT_X, TEXT_Y + TEXT_LINE, idle ? COLOR_DIM : COLOR_BRIGHT);
+		this.fontRendererObj.drawString(I18nUtil.resolveKey("dish_controller.progress", progressValue), 12, 12, idle ? 0x2E6B3A : 0x8CFF9E);
+		this.fontRendererObj.drawString(I18nUtil.resolveKey("dish_controller.eta", etaValue), 12, 12 + 10, idle ? 0x2E6B3A : 0x8CFF9E);
 
 		if(te.hasChip) {
-			this.fontRendererObj.drawString(I18nUtil.resolveKey("dish_controller.data_relay", String.format(Locale.US, "%.1f", te.hoursBonus)), TEXT_X, TEXT_Y + TEXT_LINE * 2, idle ? COLOR_DIM : COLOR_BRIGHT);
-			this.fontRendererObj.drawString(I18nUtil.resolveKey("dish_controller.kerbonet", String.format(Locale.US, "%.1f", te.accuracyBonus * 100F)), TEXT_X, TEXT_Y + TEXT_LINE * 3, idle ? COLOR_DIM : COLOR_BRIGHT);
+			this.fontRendererObj.drawString(I18nUtil.resolveKey("dish_controller.data_relay", String.format(Locale.US, "%.1f", te.hoursBonus)), 12, 12 + 10 * 2, idle ? 0x2E6B3A : 0x8CFF9E);
+			this.fontRendererObj.drawString(I18nUtil.resolveKey("dish_controller.kerbonet", String.format(Locale.US, "%.1f", te.accuracyBonus * 100F)), 12, 12 + 10 * 3, idle ? 0x2E6B3A : 0x8CFF9E);
 		} else {
-			this.fontRendererObj.drawString(I18nUtil.resolveKey("dish_controller.no_chip"), TEXT_X, TEXT_Y + TEXT_LINE * 2, idle ? COLOR_DIM : COLOR_BRIGHT);
+			this.fontRendererObj.drawString(I18nUtil.resolveKey("dish_controller.no_chip"), 12, 12 + 10 * 2, idle ? 0x2E6B3A : 0x8CFF9E);
 		}
 
 		String name = te.getBodyName();
-		this.fontRendererObj.drawString(name, this.xSize - TEXT_X - this.fontRendererObj.getStringWidth(name), TEXT_Y, COLOR_BRIGHT);
+		this.fontRendererObj.drawString(name, this.xSize - 12 - this.fontRendererObj.getStringWidth(name), 12, 0x8CFF9E);
 
 		String label = buttonLabel();
 		boolean clickable = isClickable();
 		boolean hovered = clickable && isOverButton(mouseX, mouseY);
 		// idle button blinks between the normal and hover colours every 0.5 s, holds the bright hover colour while hovered
 		boolean pulse = (Minecraft.getSystemTime() / 500L) % 2L == 0L;
-		int color = !clickable ? COLOR_DIM : hovered || pulse ? COLOR_HOVER : COLOR_BRIGHT;
-		this.fontRendererObj.drawString(label, HOLO_X - this.fontRendererObj.getStringWidth(label) / 2, BUTTON_Y, color);
+		int color = !clickable ? 0x2E6B3A : hovered || pulse ? 0xD0FFD8 : 0x8CFF9E;
+		this.fontRendererObj.drawString(label, 124 - this.fontRendererObj.getStringWidth(label) / 2, 147, color);
 	}
 
 	private void drawHologram(int centerX, int centerY) {
@@ -196,14 +180,14 @@ public class GUIDishController extends GuiInfoContainer {
 			float inv = 1F - t;
 			dotAlpha = 1F;
 			lineAlpha = 1F;
-			lineHalf = HOLO_LINE_HALF * (1F - inv * inv);
+			lineHalf = 75F * (1F - inv * inv);
 			scaleY = 0F;
 		} else {
 			float t = (holoPower - HOLO_LINE_PHASE) / (1F - HOLO_LINE_PHASE);
 			float inv = 1F - t;
 			dotAlpha = 0F;
 			lineAlpha = inv;
-			lineHalf = HOLO_LINE_HALF;
+			lineHalf = 75F;
 			scaleY = 1F - inv * inv;
 		}
 
@@ -234,14 +218,14 @@ public class GUIDishController extends GuiInfoContainer {
 			GL11.glPushMatrix();
 			if(body.blackHole) {
 				GL11.glRotatef(planetSpin, 0F, 1F, 0F);
-				RenderSpaceTerminal.drawBlackHoleWireframe(HOLO_HALF, 0.45F, 1F, 0.55F, flicker);
+				RenderSpaceTerminal.drawBlackHoleWireframe(18F, 0.45F, 1F, 0.55F, flicker);
 			} else {
 				GL11.glEnable(GL11.GL_CULL_FACE);
 				GL11.glEnable(GL11.GL_TEXTURE_2D);
 				GL11.glColor4f(1F, 1F, 1F, flicker);
 
 				RenderSpaceTerminal.rotateBody(body, planetSpin);
-				GL11.glScalef(HOLO_HALF, HOLO_HALF, HOLO_HALF);
+				GL11.glScalef(18F, 18F, 18F);
 
 				this.mc.getTextureManager().bindTexture(greenTexture(RenderSpaceTerminal.holoTexture(body.id)));
 				RenderSpaceTerminal.renderBodyModel(body);
@@ -252,7 +236,7 @@ public class GUIDishController extends GuiInfoContainer {
 			if(ringRatio > 0D) {
 				GL11.glPushMatrix();
 				GL11.glRotatef((float) body.ringTilt, 1F, 0F, 0F);
-				float ringScale = (float) (HOLO_HALF * ringRatio);
+				float ringScale = (float) (18F * ringRatio);
 				GL11.glScalef(ringScale, ringScale, ringScale);
 				GL11.glEnable(GL11.GL_CULL_FACE);
 				GL11.glEnable(GL11.GL_TEXTURE_2D);
@@ -308,7 +292,7 @@ public class GUIDishController extends GuiInfoContainer {
 			GL11.glBegin(mode);
 			for(int i = 0; i < 3; i++) {
 				double angle = Math.PI * 2D * i / 3D;
-				GL11.glVertex3d(Math.cos(angle) * TRIANGLE_RADIUS, 0D, Math.sin(angle) * TRIANGLE_RADIUS);
+				GL11.glVertex3d(Math.cos(angle) * 70D, 0D, Math.sin(angle) * 70D);
 			}
 			GL11.glEnd();
 		}

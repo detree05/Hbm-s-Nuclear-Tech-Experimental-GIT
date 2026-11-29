@@ -89,13 +89,11 @@ public class RenderScreenOverlay {
 		return (int) Math.min(cur / max * scale, scale);
 	}
 
-	private static final int THERMO_SLICES = 10; // 160x16 sheet, one 16px slice per 8C from -40 to +40
-
 	// Ambient temperature gauge shown right of the hotbar while a thermometer is carried.
 	public static void renderTempGauge(ScaledResolution resolution, float temperature, Gui gui) {
 		int slice = (int)Math.floor((temperature + 40F) / 8F);
 		if(slice < 0) slice = 0;
-		if(slice > THERMO_SLICES - 1) slice = THERMO_SLICES - 1;
+		if(slice > 10 - 1) slice = 10 - 1;
 
 		int color = lerpTempColor(temperature);
 		drawTempGauge(resolution, slice, String.format("%.1f", temperature) + "°C", color, gui);
@@ -104,9 +102,9 @@ public class RenderScreenOverlay {
 	// Body-temperature gauge: 28C (lethal cold) .. 42C (lethal hot), neutral at 36.6C.
 	public static void renderBodyTempGauge(ScaledResolution resolution, float temperature, Gui gui) {
 		// Map the survivable band across the sheet so the mercury still animates over its narrow range.
-		int slice = (int)Math.floor((temperature - 28F) / 14F * THERMO_SLICES);
+		int slice = (int)Math.floor((temperature - 28F) / 14F * 10);
 		if(slice < 0) slice = 0;
-		if(slice > THERMO_SLICES - 1) slice = THERMO_SLICES - 1;
+		if(slice > 10 - 1) slice = 10 - 1;
 
 		int color = lerpBodyTempColor(temperature);
 		drawTempGauge(resolution, slice, String.format("%.1f", temperature) + "°C", color, gui);
@@ -123,7 +121,7 @@ public class RenderScreenOverlay {
 		GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
 
 		Minecraft.getMinecraft().renderEngine.bindTexture(thermometer);
-		drawTextureSlice(posX, posY, size, size, slice, THERMO_SLICES);
+		drawTextureSlice(posX, posY, size, size, slice, 10);
 
 		Minecraft.getMinecraft().fontRenderer.drawStringWithShadow(label, posX + size, posY + size / 2 - 4, color);
 

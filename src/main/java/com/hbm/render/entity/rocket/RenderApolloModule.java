@@ -23,8 +23,6 @@ public class RenderApolloModule extends RenderSoyuzCapsule {
 
 	/** A separated part is gone once it has fallen this far behind the stack. */
 	private static final double DRIFT_LIMIT = 150D;
-	/** The parachute starts above the command module's apex. */
-	private static final double CHUTE_LIFT = -0.5D;
 
 	@Override
 	public void doRender(Entity entity, double x, double y, double z, float yaw, float partialTicks) {
@@ -43,8 +41,8 @@ public class RenderApolloModule extends RenderSoyuzCapsule {
 		GL11.glPushMatrix();
 		GL11.glTranslated(x, y, z);
 		GL11.glRotatef(module.getStackRotation(), 0F, 1F, 0F);
-		GL11.glTranslated(0D, EntityApolloModule.LM_ENGINE_EXIT_Y, 0D);
-		RenderSoyuz.renderFlares(module, partialTicks, 1.5D, EntityApolloModule.SINGLE_ENGINE);
+		GL11.glTranslated(0D, 0.88D, 0D);
+		RenderSoyuz.renderFlares(module, partialTicks, 1.5D, new double[][] { {0, 0} });
 		GL11.glPopMatrix();
 	}
 
@@ -134,7 +132,7 @@ public class RenderApolloModule extends RenderSoyuzCapsule {
 		GL11.glPopMatrix();
 
 		if(module.getPhase() == Phase.CHUTE) {
-			GL11.glTranslated(0D, CHUTE_LIFT, 0D);
+			GL11.glTranslated(0D, -0.5D, 0D);
 			GL11.glShadeModel(GL11.GL_SMOOTH);
 			bindTexture(ResourceManager.soyuz_chute_tex);
 			ResourceManager.soyuz_lander.renderPart("Chute");

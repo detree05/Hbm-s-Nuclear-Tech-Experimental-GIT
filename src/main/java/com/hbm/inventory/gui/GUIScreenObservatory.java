@@ -26,10 +26,6 @@ import net.minecraft.nbt.NBTTagCompound;
 @SideOnly(Side.CLIENT)
 public class GUIScreenObservatory extends GuiScreen {
 
-	protected static final int RETICLE_RADIUS = 16;
-	protected static final int RETICLE_SEGMENTS = 48;
-	protected static final int RETICLE_COLOR = 0xFFFFFF;
-	protected static final int RETICLE_SHADOW_COLOR = (RETICLE_COLOR & 0xFCFCFC) >> 2;
 	protected static final int RIPPLE_LIFETIME = 20;
 
 	protected final TileEntityObservatory telescope;
@@ -159,16 +155,16 @@ public class GUIScreenObservatory extends GuiScreen {
 
 		double fov = mc.gameSettings.fovSetting / Math.max(1F, zoom);
 		double halfHeight = Math.max(1.0D, height / 2.0D);
-		double maxAngle = Math.atan(Math.tan(Math.toRadians(fov / 2.0D)) * RETICLE_RADIUS / halfHeight);
+		double maxAngle = Math.atan(Math.tan(Math.toRadians(fov / 2.0D)) * 16 / halfHeight);
 
 		return bestAngle > maxAngle ? null : nearest;
 	}
 
 	protected static int drawScanStatus(FontRenderer fontRenderer, int centerX, int centerY, byte scanResult, byte scanPhase, int scanProgress, byte flashState) {
 		String status = getScanStatus(scanResult, scanPhase, scanProgress, flashState);
-		int statusX = (int) (centerX + RETICLE_RADIUS * 1.25D + 2);
-		int statusY = (int) (centerY + RETICLE_RADIUS * 1.25D);
-		fontRenderer.drawStringWithShadow(status, statusX, statusY, RETICLE_COLOR);
+		int statusX = (int) (centerX + 16 * 1.25D + 2);
+		int statusY = (int) (centerY + 16 * 1.25D);
+		fontRenderer.drawStringWithShadow(status, statusX, statusY, 0xFFFFFF);
 		return statusY;
 	}
 
@@ -186,21 +182,21 @@ public class GUIScreenObservatory extends GuiScreen {
 
 		Tessellator tessellator = Tessellator.instance;
 
-		setColor(RETICLE_SHADOW_COLOR, 1F);
+		setColor(0x3F3F3F, 1F);
 		drawReticleShape(tessellator, centerX + 1, centerY + 1);
-		setColor(RETICLE_COLOR, 1F);
+		setColor(0xFFFFFF, 1F);
 		drawReticleShape(tessellator, centerX, centerY);
 
 		if(rippleTicks >= 0) {
 			double progress = (rippleTicks + partialTicks) / (double) RIPPLE_LIFETIME;
 			if(progress > 1.0D) progress = 1.0D;
 
-			double radius = RETICLE_RADIUS * (1.0D + 5.0D * progress);
+			double radius = 16 * (1.0D + 5.0D * progress);
 			float alpha = (float) (1.0D - progress);
 
-			setColor(RETICLE_SHADOW_COLOR, alpha);
+			setColor(0x3F3F3F, alpha);
 			drawCircle(tessellator, centerX + 1, centerY + 1, radius);
-			setColor(RETICLE_COLOR, alpha);
+			setColor(0xFFFFFF, alpha);
 			drawCircle(tessellator, centerX, centerY, radius);
 		}
 
@@ -222,20 +218,20 @@ public class GUIScreenObservatory extends GuiScreen {
 	}
 
 	protected static void drawReticleShape(Tessellator tessellator, double centerX, double centerY) {
-		drawCircle(tessellator, centerX, centerY, RETICLE_RADIUS);
+		drawCircle(tessellator, centerX, centerY, 16);
 
 		double[] axisX = { 0.0D, 0.0D, -1.0D, 1.0D };
 		double[] axisY = { -1.0D, 1.0D, 0.0D, 0.0D };
 
-		double stemOuter = RETICLE_RADIUS * 1.75D;
+		double stemOuter = 16 * 1.75D;
 		tessellator.startDrawing(GL11.GL_LINES);
 		for(int i = 0; i < 4; i++) {
-			tessellator.addVertex(centerX + axisX[i] * RETICLE_RADIUS, centerY + axisY[i] * RETICLE_RADIUS, 0.0D);
+			tessellator.addVertex(centerX + axisX[i] * 16, centerY + axisY[i] * 16, 0.0D);
 			tessellator.addVertex(centerX + axisX[i] * stemOuter, centerY + axisY[i] * stemOuter, 0.0D);
 		}
 		tessellator.draw();
 
-		double ringRadius = RETICLE_RADIUS * 1.45D;
+		double ringRadius = 16 * 1.45D;
 		double ringHalf = Math.toRadians(40.0D);
 		for(int i = 0; i < 4; i++) {
 			double arcCenter = Math.PI * 0.5D * i;
@@ -250,8 +246,8 @@ public class GUIScreenObservatory extends GuiScreen {
 
 	protected static void drawCircle(Tessellator tessellator, double centerX, double centerY, double radius) {
 		tessellator.startDrawing(GL11.GL_LINE_LOOP);
-		for(int i = 0; i < RETICLE_SEGMENTS; i++) {
-			double angle = Math.PI * 2.0D * i / RETICLE_SEGMENTS;
+		for(int i = 0; i < 48; i++) {
+			double angle = Math.PI * 2.0D * i / 48;
 			tessellator.addVertex(centerX + Math.cos(angle) * radius, centerY + Math.sin(angle) * radius, 0.0D);
 		}
 		tessellator.draw();

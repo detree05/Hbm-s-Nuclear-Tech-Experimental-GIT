@@ -99,13 +99,7 @@ public class EntityApolloModule extends Entity implements EntityCrewSeat.SlotOwn
 		}
 	}
 
-	/** Seat positions in the command module, in the stack's frame (x/z across the module, y above the first stage's base). */
-	private static final double[][] SEATS = { {-0.55, 46.9, 0}, {0, 46.9, 0}, {0.55, 46.9, 0} };
-	/** Seat positions in the lunar module, relative to its origin (the ground under its centre). */
-	private static final double[][] LM_SEATS = { {-0.5, 3.3, 0.6}, {0, 3.3, 0.6}, {0.5, 3.3, 0.6} };
-	/** Height of the command module's base in the stack's frame. */
-	public static final double CM_BASE_Y = 46.69D;
-	public static final int MAX_CREW = SEATS.length;
+	public static final int MAX_CREW = 3;
 	/** Facing of the landed module's block for each quarter turn of the stack rotation. */
 	private static final ForgeDirection[] LANDED_FACING = { ForgeDirection.SOUTH, ForgeDirection.EAST, ForgeDirection.NORTH, ForgeDirection.WEST };
 
@@ -114,19 +108,12 @@ public class EntityApolloModule extends Entity implements EntityCrewSeat.SlotOwn
 	private static final double[] BURN_END = { 45D, 175D, 300D };
 	/** How hard the still attached stack pulls away while each stage burns, in blocks per tick squared (at full timeline length). */
 	private static final double[] BURN_ACCELERATION = { 0.012D, 0.02D, 0.016D };
-	/** Height of each stage's engines above the stack's base. */
-	private static final double[] ENGINE_Y = { 0D, 21.0D, 32.25D };
-	private static final double[][] S2_ENGINES = { {0, 0}, {0.8839, 0.8839}, {-0.8839, 0.8839}, {-0.8839, -0.8839}, {0.8839, -0.8839} };
-	public static final double[][] SINGLE_ENGINE = { {0, 0} };
 	/** The launch escape tower is jettisoned right after the second stage ignites. */
 	private static final double LES_JETTISON = 60D;
 	private static final double[] UP = { 0D, 1D, 0D };
 	/** The stages are done after this many ticks; shorter flights compress the timeline to fit. */
 	private static final double STAGING_TICKS = 300D;
 
-	/** How far in front of the landed vehicle's centre the crew steps out: the lunar module's hull ends 2.5 out, the command module is 2 across. */
-	private static final double LM_EXIT_DISTANCE = 3.3D;
-	private static final double CM_EXIT_DISTANCE = 2.5D;
 	/** Further rings and sidesteps tried when the first exit spot is blocked. */
 	private static final int EXIT_RINGS = 3;
 	private static final int[] EXIT_SIDESTEPS = { 0, 1, -1, 2, -2 };
@@ -141,9 +128,6 @@ public class EntityApolloModule extends Entity implements EntityCrewSeat.SlotOwn
 	private static final double MIN_BURN_ACCELERATION = 0.04D;
 	/** Hovering descent speed once the engine has cancelled the fall, in blocks/tick. */
 	private static final double BURN_TOUCHDOWN_SPEED = 0.1D;
-	/** The lunar module's descent engine bell ends here above its origin. */
-	public static final double LM_ENGINE_EXIT_Y = 0.88D;
-
 	private static final int DW_PHASE = 10;
 	private static final int DW_ROUTE = 11;
 	private static final int DW_LAUNCH_TICK = 12;
@@ -196,9 +180,9 @@ public class EntityApolloModule extends Entity implements EntityCrewSeat.SlotOwn
 
 	/** World-frame offset of a seat from the entity origin, for a stack turned by the pad rotation (degrees, GL convention). */
 	public static double[] seatOffset(int index, float rotation, boolean fromCmBase, boolean lander) {
-		double[] seat = lander ? LM_SEATS[index] : SEATS[index];
+		double[] seat = lander ? new double[][] { {-0.5, 3.3, 0.6}, {0, 3.3, 0.6}, {0.5, 3.3, 0.6} }[index] : new double[][] { {-0.55, 46.9, 0}, {0, 46.9, 0}, {0.55, 46.9, 0} }[index];
 
-		return yaw(seat[0], seat[1] - (!lander && fromCmBase ? CM_BASE_Y : 0D), seat[2], rotation);
+		return yaw(seat[0], seat[1] - (!lander && fromCmBase ? 46.69D : 0D), seat[2], rotation);
 	}
 
 	/** World-frame offset of a transit seat: the upright stack's seat turned onto the nose (see {@link #getNose}). */
@@ -280,11 +264,11 @@ public class EntityApolloModule extends Entity implements EntityCrewSeat.SlotOwn
 		return Math.max(0D, OrbitalMechanics.getCelestialTicks(worldObj, partialTicks) - getLaunchTick());
 	}
 
-	public static double engineY(int stage) { return ENGINE_Y[stage]; }
+	public static double engineY(int stage) { return new double[] { 0D, 21.0D, 32.25D }[stage]; }
 	/** x/z of the engines of a stage in the stack's frame: five on the first stage, five on the second, one on the third. */
 	public static double[][] engines(int stage) {
-		if(stage == 0) return EntityRocketApollo.ENGINES;
-		return stage == 1 ? S2_ENGINES : SINGLE_ENGINE;
+		if(stage == 0) return new double[][] { {0, 0}, {1.41, 1.41}, {1.41, -1.41}, {-1.41, 1.41}, {-1.41, -1.41} };
+		return stage == 1 ? new double[][] { {0, 0}, {0.8839, 0.8839}, {-0.8839, 0.8839}, {-0.8839, -0.8839}, {0.8839, -0.8839} } : new double[][] { {0, 0} };
 	}
 	private static double burnEnd(int stage, double scale) { return BURN_END[stage] * scale; }
 
@@ -644,7 +628,7 @@ public class EntityApolloModule extends Entity implements EntityCrewSeat.SlotOwn
 		ForgeDirection facing = getLandedFacing();
 		double centerX = MathHelper.floor_double(posX) + 0.5D;
 		double centerZ = MathHelper.floor_double(posZ) + 0.5D;
-		double distance = isLander() ? LM_EXIT_DISTANCE : CM_EXIT_DISTANCE;
+		double distance = isLander() ? 3.3D : 2.5D;
 
 		for(int ring = 0; ring < EXIT_RINGS; ring++) {
 			for(int side : EXIT_SIDESTEPS) {
@@ -826,7 +810,7 @@ public class EntityApolloModule extends Entity implements EntityCrewSeat.SlotOwn
 	/** Exhaust of the lunar module's descent engine, straight down from the bell exit. */
 	@SideOnly(Side.CLIENT)
 	private void spawnLanderPlume() {
-		EntityRocketBase.spawnKeroseneExhaust(worldObj, posX, posY + LM_ENGINE_EXIT_Y, posZ);
+		EntityRocketBase.spawnKeroseneExhaust(worldObj, posX, posY + 0.88D, posZ);
 	}
 
 	@SideOnly(Side.CLIENT)

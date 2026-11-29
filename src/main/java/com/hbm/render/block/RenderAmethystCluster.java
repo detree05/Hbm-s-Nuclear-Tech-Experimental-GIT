@@ -12,8 +12,6 @@ import net.minecraft.world.IBlockAccess;
 /** Vanilla "block/cross" model (two diagonal double-sided planes) turned so the tip points along the block meta. */
 public class RenderAmethystCluster implements ISimpleBlockRenderingHandler {
 
-	private static final double HALF = 0.45D;
-
 	@Override
 	public void renderInventoryBlock(Block block, int metadata, int modelId, RenderBlocks renderer) { }
 
@@ -27,8 +25,8 @@ public class RenderAmethystCluster implements ISimpleBlockRenderingHandler {
 		IIcon icon = block.getIcon(0, 0);
 		int meta = world.getBlockMetadata(x, y, z) % 6;
 
-		renderPlane(tess, icon, x, y, z, meta, -HALF, -HALF, HALF, HALF);
-		renderPlane(tess, icon, x, y, z, meta, HALF, -HALF, -HALF, HALF);
+		renderPlane(tess, icon, x, y, z, meta, -0.45D, -0.45D, 0.45D, 0.45D);
+		renderPlane(tess, icon, x, y, z, meta, 0.45D, -0.45D, -0.45D, 0.45D);
 
 		return true;
 	}

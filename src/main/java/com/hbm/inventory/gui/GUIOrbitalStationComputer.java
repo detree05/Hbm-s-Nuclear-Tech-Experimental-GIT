@@ -28,11 +28,6 @@ public class GUIOrbitalStationComputer extends GuiInfoContainer {
 
 	private static ResourceLocation texture = new ResourceLocation(RefStrings.MODID + ":textures/gui/machine/gui_ship_computer.png");
 
-	private static final int MAP_X = 101;
-	private static final int MAP_Y = 88;
-	private static final int MAP_W = 144;
-	private static final int MAP_H = 104;
-
 	private TileEntityOrbitalStationComputer computer;
 
 	private GuiTextField stationName;
@@ -95,17 +90,17 @@ public class GUIOrbitalStationComputer extends GuiInfoContainer {
 		if(currentStar != null) {
 			int[] pos = getMapPosition(currentStar);
 			if(pos != null) {
-				drawTexturedModalRect(guiLeft + MAP_X + pos[0] - 4, guiTop + MAP_Y + pos[1] - 4, 50, 216, 9, 9);
+				drawTexturedModalRect(guiLeft + 101 + pos[0] - 4, guiTop + 88 + pos[1] - 4, 50, 216, 9, 9);
 			}
 		}
 
 		if(!computer.hasDrive) {
-			drawCenteredString(fontRendererObj, I18nUtil.resolveKey("station.nav.no_drive"), guiLeft + MAP_X + MAP_W / 2, guiTop + MAP_Y + MAP_H - 14, 0xFF5555);
+			drawCenteredString(fontRendererObj, I18nUtil.resolveKey("station.nav.no_drive"), guiLeft + 101 + 144 / 2, guiTop + 88 + 104 - 14, 0xFF5555);
 			return;
 		}
 
 		if(computer.driveStars.isEmpty()) {
-			drawCenteredString(fontRendererObj, I18nUtil.resolveKey("station.nav.no_data"), guiLeft + MAP_X + MAP_W / 2, guiTop + MAP_Y + MAP_H - 14, 0xFF5555);
+			drawCenteredString(fontRendererObj, I18nUtil.resolveKey("station.nav.no_data"), guiLeft + 101 + 144 / 2, guiTop + 88 + 104 - 14, 0xFF5555);
 			return;
 		}
 
@@ -126,7 +121,7 @@ public class GUIOrbitalStationComputer extends GuiInfoContainer {
 				u = 32;
 			}
 
-			drawTexturedModalRect(guiLeft + MAP_X + pos[0] - 2, guiTop + MAP_Y + pos[1] - 2, u, 216, 5, 5);
+			drawTexturedModalRect(guiLeft + 101 + pos[0] - 2, guiTop + 88 + pos[1] - 2, u, 216, 5, 5);
 		}
 	}
 
@@ -170,8 +165,8 @@ public class GUIOrbitalStationComputer extends GuiInfoContainer {
 		if(currentStar != null) {
 			int[] pos = getMapPosition(currentStar);
 			if(pos != null) {
-				int dx = mouseX - (guiLeft + MAP_X + pos[0]);
-				int dy = mouseY - (guiTop + MAP_Y + pos[1]);
+				int dx = mouseX - (guiLeft + 101 + pos[0]);
+				int dy = mouseY - (guiTop + 88 + pos[1]);
 				if(Math.abs(dx) <= 4 && Math.abs(dy) <= 4) {
 					nearest = currentStar.id;
 					nearestDist = dx * dx + dy * dy;
@@ -187,8 +182,8 @@ public class GUIOrbitalStationComputer extends GuiInfoContainer {
 			int[] pos = getMapPosition(body);
 			if(pos == null) continue;
 
-			int dx = mouseX - (guiLeft + MAP_X + pos[0]);
-			int dy = mouseY - (guiTop + MAP_Y + pos[1]);
+			int dx = mouseX - (guiLeft + 101 + pos[0]);
+			int dy = mouseY - (guiTop + 88 + pos[1]);
 			if(Math.abs(dx) <= 4 && Math.abs(dy) <= 4) {
 				int dist = dx * dx + dy * dy;
 				if(dist < nearestDist) {

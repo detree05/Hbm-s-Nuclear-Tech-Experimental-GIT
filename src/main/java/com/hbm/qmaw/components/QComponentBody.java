@@ -10,10 +10,6 @@ import net.minecraft.client.gui.Gui;
 
 public class QComponentBody extends ManualElement {
 
-	private static final int INDENT = 12;
-	private static final int ICON_GAP = 4;
-	private static final int TREE_LINE_COLOR = 0xFF8F8F8F;
-
 	protected CelestialBody body;
 	protected int depth;
 	protected int iconSize;
@@ -41,12 +37,12 @@ public class QComponentBody extends ManualElement {
 
 	/** X offset of the icon center of a body shown at the given tree depth */
 	public static int centerX(CelestialBody body, int depth) {
-		return depth * INDENT + iconSize(body) / 2;
+		return depth * 12 + iconSize(body) / 2;
 	}
 
 	@Override
 	public int getWidth() {
-		return depth * INDENT + iconSize + ICON_GAP;
+		return depth * 12 + iconSize + 4;
 	}
 
 	@Override
@@ -56,7 +52,7 @@ public class QComponentBody extends ManualElement {
 
 	@Override
 	public void render(boolean isMouseOver, int x, int y, int mouseX, int mouseY, GuiQMAW parent) {
-		int iconX = x + depth * INDENT;
+		int iconX = x + depth * 12;
 		int iconY = y + (getHeight() - iconSize) / 2;
 		int centerY = iconY + iconSize / 2;
 
@@ -66,12 +62,12 @@ public class QComponentBody extends ManualElement {
 			// starts 2px below the parent icon, which sits at the top of its row if smaller than a text line
 			int lineTop = y - (rowHeight(parentSize) - parentSize + 1) / 2;
 			int lineBottom = lastSibling ? centerY + 1 : y + getHeight() + 2;
-			Gui.drawRect(connectorX, lineTop, connectorX + 1, lineBottom, TREE_LINE_COLOR);
-			Gui.drawRect(Math.min(connectorX, iconX - 2), centerY, Math.max(connectorX, iconX - 2), centerY + 1, TREE_LINE_COLOR);
+			Gui.drawRect(connectorX, lineTop, connectorX + 1, lineBottom, 0xFF8F8F8F);
+			Gui.drawRect(Math.min(connectorX, iconX - 2), centerY, Math.max(connectorX, iconX - 2), centerY + 1, 0xFF8F8F8F);
 		}
 
 		for(int guide : guideX) {
-			Gui.drawRect(x + guide, y - 2, x + guide + 1, y + getHeight() + 2, TREE_LINE_COLOR);
+			Gui.drawRect(x + guide, y - 2, x + guide + 1, y + getHeight() + 2, 0xFF8F8F8F);
 		}
 
 		CelestialBodyIconRenderer.drawBodyIcon(body, iconX, iconY, iconSize);

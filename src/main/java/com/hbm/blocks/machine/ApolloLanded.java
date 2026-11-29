@@ -22,10 +22,6 @@ import net.minecraftforge.common.util.ForgeDirection;
  */
 public class ApolloLanded extends BlockDummyable {
 
-	/** Reach of the lunar module's hull from the core: x and z within +-2, y from 0 to 5. */
-	private static final int REACH = 2;
-	private static final int HEIGHT = 5;
-
 	private final boolean lunar;
 
 	public ApolloLanded(Material mat, boolean lunar) {
@@ -75,9 +71,9 @@ public class ApolloLanded extends BlockDummyable {
 	protected void fillSpace(World world, int x, int y, int z, ForgeDirection dir, int o) {
 		if(!lunar) return;
 
-		boolean[][][] placed = new boolean[2 * REACH + 1][HEIGHT + 1][2 * REACH + 1];
+		boolean[][][] placed = new boolean[2 * 2 + 1][5 + 1][2 * 2 + 1];
 		Deque<int[]> queue = new ArrayDeque<int[]>();
-		placed[REACH][0][REACH] = true;
+		placed[2][0][2] = true;
 		queue.add(new int[] { 0, 0, 0 });
 
 		safeRem = true;
@@ -90,7 +86,7 @@ public class ApolloLanded extends BlockDummyable {
 				int dy = cell[1] + step.offsetY;
 				int dz = cell[2] + step.offsetZ;
 
-				if(!inHull(dx, dy, dz) || placed[dx + REACH][dy][dz + REACH]) continue;
+				if(!inHull(dx, dy, dz) || placed[dx + 2][dy][dz + 2]) continue;
 
 				int bx = x + dx;
 				int by = y + dy;
@@ -98,7 +94,7 @@ public class ApolloLanded extends BlockDummyable {
 
 				if(!world.getBlock(bx, by, bz).isReplaceable(world, bx, by, bz)) continue;
 
-				placed[dx + REACH][dy][dz + REACH] = true;
+				placed[dx + 2][dy][dz + 2] = true;
 				world.setBlock(bx, by, bz, this, step.ordinal(), 3);
 				queue.add(new int[] { dx, dy, dz });
 			}
@@ -109,9 +105,9 @@ public class ApolloLanded extends BlockDummyable {
 
 	/** The descent stage and the ascent stage as octagons (y 1 to 4), the cabin roof as 3x3 (y 5). The legs are left out. */
 	private static boolean inHull(int dx, int dy, int dz) {
-		if(dy < 1 || dy > HEIGHT) return false;
-		if(dy == HEIGHT) return Math.abs(dx) <= 1 && Math.abs(dz) <= 1;
+		if(dy < 1 || dy > 5) return false;
+		if(dy == 5) return Math.abs(dx) <= 1 && Math.abs(dz) <= 1;
 
-		return Math.abs(dx) <= REACH && Math.abs(dz) <= REACH && !(Math.abs(dx) == REACH && Math.abs(dz) == REACH);
+		return Math.abs(dx) <= 2 && Math.abs(dz) <= 2 && !(Math.abs(dx) == 2 && Math.abs(dz) == 2);
 	}
 }

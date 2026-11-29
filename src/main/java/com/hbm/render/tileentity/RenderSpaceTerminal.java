@@ -42,37 +42,7 @@ import net.minecraftforge.client.IItemRenderer;
 
 public class RenderSpaceTerminal extends TileEntitySpecialRenderer implements IItemRendererProvider {
 
-	// Layout ported 1:1 from tools/space_terminal/st_holo_layout.py - keep constants and formulas identical.
-	private static final double STAR_R = 0.16D;
-	private static final double FIRST_GAP = 0.08D;
-	private static final double LANE_GAP = 0.030D;
-	private static final double MOON_GAP = 0.006D;
-	private static final double SUB_GAP = 0.006D;
-	public static final double MAX_R = 2.4D;
-	private static final double V_MAX = 0.45D;
-	private static final double MOON_SCALE = 0.4D;
-	// cube half-edge relative to the layout radius, mirrors CUBE_SCALE in tools/space_terminal/st_holo_layout.py
-	private static final double CUBE_SCALE = 0.8D;
-	// mirrors ROCKS / ROCK_R in tools/space_terminal/st_holo_layout.py
 	private static final Set<String> ROCKS = new HashSet<String>(Arrays.asList("gilly", "bop", "pol", "hale", "ovok", "priax", "tal"));
-	private static final double ROCK_R = 0.0125D;
-	private static final double SPREAD_MAX = 3.0D;
-	private static final double E_MAX_PLANET = 0.15D;
-	private static final double E_MAX_MOON = 0.12D;
-
-	private static final float ROUTE_LINE_WIDTH = 1.5F;
-	private static final double MAP_RING_SQUASH = 0.32D;
-	private static final double ORBIT_TRAIL_FRACTION = 0.25D;
-	private static final int ORBIT_TRAIL_STEPS = 32;
-
-	private static final double HOLO_Y = 1.25D;
-	private static final double MODEL_TOP = 1.0D;
-	private static final double CLEARANCE = 0.05D;
-
-	private static final double COLUMN_BOTTOM_Y = 0.9375D;
-	private static final double COLUMN_TOP_OFFSET = 0.3D;
-	private static final double COLUMN_BOTTOM_R = 0.5D;
-	private static final double COLUMN_TOP_R = 0.62D;
 
 	private static final Map<String, ResourceLocation> HOLO_TEXTURES = new HashMap<String, ResourceLocation>();
 	public static final ResourceLocation RING_TEXTURE = new ResourceLocation(RefStrings.MODID, "textures/models/machines/space_terminal_holo/rings.png");
@@ -431,7 +401,7 @@ public class RenderSpaceTerminal extends TileEntitySpecialRenderer implements II
 
 		drawMoonGhostOrbits(route, scale, visibleBodies);
 
-		GL11.glLineWidth(ROUTE_LINE_WIDTH);
+		GL11.glLineWidth(1.5F);
 		GL11.glColor4f(1F, 0.85F, 0.35F, 0.95F * flicker);
 
 		List<double[]> line = new ArrayList<double[]>();
@@ -465,7 +435,7 @@ public class RenderSpaceTerminal extends TileEntitySpecialRenderer implements II
 		double total = polylineLength(line);
 		double flownDistance = total * flight.progress;
 
-		GL11.glLineWidth(ROUTE_LINE_WIDTH);
+		GL11.glLineWidth(1.5F);
 		GL11.glColor4f(0.2F, 0.7F, 0.95F, 0.5F * flicker);
 		drawPolyline(line);
 
@@ -587,15 +557,15 @@ public class RenderSpaceTerminal extends TileEntitySpecialRenderer implements II
 	private static void drawOrbitTrail2D(Node node, double originX, double originZ, double scale, double ticks, AstroPosition scratch) {
 		double eccentricity = dispE(node.body, node.moon);
 		double meanAnomaly = OrbitalMechanics.getMeanAnomaly(node.body, ticks);
-		double arc = 2D * Math.PI * ORBIT_TRAIL_FRACTION;
+		double arc = 2D * Math.PI * 0.25D;
 		float alpha = node.moon ? 0.2F : 0.35F;
 
 		GL11.glPushAttrib(GL11.GL_CURRENT_BIT | GL11.GL_EVAL_BIT);
 		GL11.glShadeModel(GL11.GL_SMOOTH);
 
 		GL11.glBegin(GL11.GL_LINE_STRIP);
-		for(int i = 0; i <= ORBIT_TRAIL_STEPS; i++) {
-			double t = i / (double) ORBIT_TRAIL_STEPS;
+		for(int i = 0; i <= 32; i++) {
+			double t = i / (double) 32;
 			GL11.glColor4f(0.35F, 0.75F, 1F, alpha * (1F - (float) t));
 			OrbitalMechanics.calculateOrbitPosition(node.body, meanAnomaly - arc * t, node.lane, eccentricity, scratch);
 			GL11.glVertex2d((originX + scratch.x) * scale, (originZ - scratch.y) * scale);
@@ -864,7 +834,7 @@ public class RenderSpaceTerminal extends TileEntitySpecialRenderer implements II
 		GL11.glPushMatrix();
 		GL11.glTranslated(x, y, 0D);
 		GL11.glRotated(node.body.ringTilt, 0D, 0D, 1D);
-		GL11.glScaled(1D, MAP_RING_SQUASH, 1D);
+		GL11.glScaled(1D, 0.32D, 1D);
 
 		GL11.glColor4f(red, green, blue, alpha);
 		Minecraft.getMinecraft().getTextureManager().bindTexture(RenderCelestialSky.RING_TEXTURE);
@@ -894,7 +864,7 @@ public class RenderSpaceTerminal extends TileEntitySpecialRenderer implements II
 		// everything scales with the map like a picture; only a floor keeps tiny bodies visible
 		// the star square is 0.8x the innermost periapsis, so even its corners (x sqrt 2) stay inside the first orbit
 		if(node.body.parent == null) return 0.8D * innerPeriapsis * scale;
-		return Math.max(node.moon ? 2D : 3D, node.radius * CUBE_SCALE * scale);
+		return Math.max(node.moon ? 2D : 3D, node.radius * 0.8D * scale);
 	}
 
 	// a moon and its whole subtree only fit on the map when its lane clears the parent icon
@@ -924,9 +894,9 @@ public class RenderSpaceTerminal extends TileEntitySpecialRenderer implements II
 			double cz = Math.sin(a);
 
 			tess.setColorRGBA_F(0.35F, 0.75F, 1F, 0.22F * flicker);
-			tess.addVertex(cx * COLUMN_BOTTOM_R, COLUMN_BOTTOM_Y, cz * COLUMN_BOTTOM_R);
+			tess.addVertex(cx * 0.5D, 0.9375D, cz * 0.5D);
 			tess.setColorRGBA_F(0.35F, 0.75F, 1F, 0F);
-			tess.addVertex(cx * COLUMN_TOP_R, holoY + COLUMN_TOP_OFFSET, cz * COLUMN_TOP_R);
+			tess.addVertex(cx * 0.62D, holoY + 0.3D, cz * 0.62D);
 		}
 		tess.draw();
 	}
@@ -940,12 +910,12 @@ public class RenderSpaceTerminal extends TileEntitySpecialRenderer implements II
 
 				double eccentricity = dispE(child.body, child.moon);
 				double meanAnomaly = OrbitalMechanics.getMeanAnomaly(child.body, ticks);
-				double arc = 2D * Math.PI * ORBIT_TRAIL_FRACTION;
+				double arc = 2D * Math.PI * 0.25D;
 				float alpha = child.moon ? 0.2F : 0.35F;
 
 				GL11.glBegin(GL11.GL_LINE_STRIP);
-				for(int i = 0; i <= ORBIT_TRAIL_STEPS; i++) {
-					double t = i / (double) ORBIT_TRAIL_STEPS;
+				for(int i = 0; i <= 32; i++) {
+					double t = i / (double) 32;
 					GL11.glColor4f(0.35F, 0.75F, 1F, alpha * (1F - (float) t));
 					OrbitalMechanics.calculateOrbitPosition(child.body, meanAnomaly - arc * t, child.lane, eccentricity, scratch);
 					GL11.glVertex3d(node.x + scratch.x, holoY + node.y + scratch.z * v, node.z - scratch.y);
@@ -974,7 +944,7 @@ public class RenderSpaceTerminal extends TileEntitySpecialRenderer implements II
 				GL11.glColor4f(1F, 1F, 1F, flicker);
 
 				rotateBody(node.body, spin);
-				double size = node.radius * CUBE_SCALE;
+				double size = node.radius * 0.8D;
 				GL11.glScalef((float) size, (float) size, (float) size);
 
 				bindTexture(holoTexture(node.body.id));
@@ -988,7 +958,7 @@ public class RenderSpaceTerminal extends TileEntitySpecialRenderer implements II
 	}
 
 	private void drawBlackHole(double spin, float flicker) {
-		double half = STAR_R * CUBE_SCALE;
+		double half = 0.16D * 0.8D;
 
 		GL11.glRotatef((float) (spin % 360D), 0F, 1F, 0F);
 		drawBlackHoleWireframe(half, 0.6F, 0.9F, 1F, flicker);
@@ -1028,7 +998,7 @@ public class RenderSpaceTerminal extends TileEntitySpecialRenderer implements II
 
 	public static double ringToBodyRatio(CelestialBody body) {
 		double radius = bodyR(body, false);
-		return ringR(body, radius) / (radius * CUBE_SCALE);
+		return ringR(body, radius) / (radius * 0.8D);
 	}
 
 	private void drawRings(Node node, Node root, float flicker, double holoY, Set<String> diskBodies) {
@@ -1092,7 +1062,7 @@ public class RenderSpaceTerminal extends TileEntitySpecialRenderer implements II
 	}
 
 	private static Holo buildHoloRoot(CelestialBody star) {
-		Node root = new Node(star, STAR_R, ringR(star, STAR_R), false);
+		Node root = new Node(star, 0.16D, ringR(star, 0.16D), false);
 
 		List<CelestialBody> planets = new ArrayList<CelestialBody>(star.satellites);
 		Collections.sort(planets, BY_SEMI_MAJOR_AXIS);
@@ -1119,7 +1089,7 @@ public class RenderSpaceTerminal extends TileEntitySpecialRenderer implements II
 		Node node = new Node(body, radius, ringRadius, moon);
 
 		double edge = Math.max(radius, ringRadius * 0.92D);
-		double gap = moon ? SUB_GAP : MOON_GAP;
+		double gap = 0.006D;
 
 		List<CelestialBody> satellites = new ArrayList<CelestialBody>(body.satellites);
 		Collections.sort(satellites, BY_SEMI_MAJOR_AXIS);
@@ -1140,37 +1110,37 @@ public class RenderSpaceTerminal extends TileEntitySpecialRenderer implements II
 		double hi = 1D;
 
 		double reach = planetReach(root, 1D);
-		if(reach <= MAX_R) {
+		if(reach <= 2.4D) {
 			lo = 1D;
 		} else {
 			// 30-step binary search for the compression factor q, mirroring st_holo_layout.py
 			for(int step = 0; step < 30; step++) {
 				double mid = (lo + hi) * 0.5D;
-				if(planetReach(root, mid) <= MAX_R) lo = mid; else hi = mid;
+				if(planetReach(root, mid) <= 2.4D) lo = mid; else hi = mid;
 			}
 			// planetReach also writes node.lane, so sample the final q once more after the search
 			reach = planetReach(root, lo);
 		}
 
-		double start = STAR_R + FIRST_GAP;
+		double start = 0.16D + 0.08D;
 
-		// spread out small systems, but only up to SPREAD_MAX
-		if(lo >= 1D && !root.children.isEmpty() && reach < MAX_R) {
+		// spread out small systems, but only up to a fixed limit
+		if(lo >= 1D && !root.children.isEmpty() && reach < 2.4D) {
 			Node last = root.children.get(root.children.size() - 1);
-			double s = Math.min(SPREAD_MAX, ((MAX_R - last.extent) / (1D + dispE(last.body, false)) - start) / (last.lane - start));
+			double s = Math.min(3.0D, ((2.4D - last.extent) / (1D + dispE(last.body, false)) - start) / (last.lane - start));
 			for(Node node : root.children) node.lane = start + (node.lane - start) * s;
 		}
 	}
 
 	// mirrors pack() in tools/space_terminal/st_holo_layout.py - moons keep their full-extent lanes from layoutSystem
 	private static double planetReach(Node root, double q) {
-		double edge = STAR_R + FIRST_GAP - LANE_GAP;
+		double edge = 0.16D + 0.08D - 0.030D;
 		double reach = 0D;
 
 		for(Node node : root.children) {
 			double r = bodyR(node.body, false);
 			double ext = r + (node.extent - r) * q;
-			double lane = edge + LANE_GAP + ext;
+			double lane = edge + 0.030D + ext;
 			edge = lane + ext;
 			node.lane = lane;
 			reach = Math.max(reach, lane * (1D + dispE(node.body, false)) + ext);
@@ -1186,7 +1156,7 @@ public class RenderSpaceTerminal extends TileEntitySpecialRenderer implements II
 			h = Math.max(h, child.lane * (1D + dispE(child.body, false)) * Math.abs(Math.sin(child.body.inclination)) + child.extent);
 		}
 
-		return h > 0D ? Math.min(1D, V_MAX / h) : 1D;
+		return h > 0D ? Math.min(1D, 0.45D / h) : 1D;
 	}
 
 	// lowest point (ecliptic z) of the displayed orbit; the ascending node does not change z
@@ -1205,22 +1175,22 @@ public class RenderSpaceTerminal extends TileEntitySpecialRenderer implements II
 
 	// how far this body (with its moons) can get below its parent's position
 	private static double depthBelow(Node node, double v, AstroPosition scratch) {
-		double own = Math.max(node.radius * CUBE_SCALE, node.ringRadius * Math.abs(Math.sin(Math.toRadians(node.body.ringTilt))));
+		double own = Math.max(node.radius * 0.8D, node.ringRadius * Math.abs(Math.sin(Math.toRadians(node.body.ringTilt))));
 		for(Node child : node.children) own = Math.max(own, depthBelow(child, v, scratch));
 		return -orbitMinZ(node, scratch) * v + own;
 	}
 
-	// height of the hologram plane: HOLO_Y, raised when the system reaches below MODEL_TOP + CLEARANCE
+	// height of the hologram plane: 1.25D, raised when the system reaches below the model top plus clearance
 	private static double holoY(Node root, double v, AstroPosition scratch) {
-		double depth = STAR_R * CUBE_SCALE;
+		double depth = 0.16D * 0.8D;
 		for(Node child : root.children) depth = Math.max(depth, depthBelow(child, v, scratch));
-		return Math.max(HOLO_Y, MODEL_TOP + CLEARANCE + depth);
+		return Math.max(1.25D, 1.0D + 0.05D + depth);
 	}
 
 	private static double bodyR(CelestialBody body, boolean moon) {
 		double r = Math.min(0.09D, Math.max(0.025D, 0.03D * Math.pow(body.radiusKm / 100D, 0.3D)));
-		if(moon) r = Math.max(0.010D, r * MOON_SCALE);
-		return ROCKS.contains(body.id) ? Math.max(ROCK_R, r) : r;
+		if(moon) r = Math.max(0.010D, r * 0.4D);
+		return ROCKS.contains(body.id) ? Math.max(0.0125D, r) : r;
 	}
 
 	private static double ringR(CelestialBody body, double radius) {
@@ -1228,7 +1198,7 @@ public class RenderSpaceTerminal extends TileEntitySpecialRenderer implements II
 	}
 
 	private static double dispE(CelestialBody body, boolean moon) {
-		return Math.min(body.eccentricity, moon ? E_MAX_MOON : E_MAX_PLANET);
+		return Math.min(body.eccentricity, moon ? 0.12D : 0.15D);
 	}
 
 	@Override

@@ -38,8 +38,6 @@ public class MachineWidebandDish extends BlockDummyable implements ILookOverlay 
 		return null;
 	}
 
-	private static final int[] DIMENSIONS_COLUMN = new int[] {9, -1, 1, 1, 1, 1};
-
 	@Override
 	public int[] getDimensions() {
 		return new int[] {0, 0, 3, 3, 3, 3};
@@ -52,9 +50,10 @@ public class MachineWidebandDish extends BlockDummyable implements ILookOverlay 
 
 	@Override
 	public int[][] getAllDimensions() {
+		final int[] dimensionsColumn = new int[] {9, -1, 1, 1, 1, 1};
 		return new int[][] {
 			getDimensions(),
-			DIMENSIONS_COLUMN
+			dimensionsColumn
 		};
 	}
 
@@ -70,15 +69,17 @@ public class MachineWidebandDish extends BlockDummyable implements ILookOverlay 
 
 	@Override
 	protected boolean checkRequirement(World world, int x, int y, int z, ForgeDirection dir, int o) {
+		final int[] dimensionsColumn = new int[] {9, -1, 1, 1, 1, 1};
 		return super.checkRequirement(world, x, y, z, dir, o) &&
-				MultiblockHandlerXR.checkSpace(world, x + dir.offsetX * o, y + dir.offsetY * o, z + dir.offsetZ * o, DIMENSIONS_COLUMN, x, y, z, dir);
+				MultiblockHandlerXR.checkSpace(world, x + dir.offsetX * o, y + dir.offsetY * o, z + dir.offsetZ * o, dimensionsColumn, x, y, z, dir);
 	}
 
 	@Override
 	public void fillSpace(World world, int x, int y, int z, ForgeDirection dir, int o) {
 		super.fillSpace(world, x, y, z, dir, o);
 
-		MultiblockHandlerXR.fillSpace(world, x + dir.offsetX * o, y + dir.offsetY * o, z + dir.offsetZ * o, DIMENSIONS_COLUMN, this, dir);
+		final int[] dimensionsColumn = new int[] {9, -1, 1, 1, 1, 1};
+		MultiblockHandlerXR.fillSpace(world, x + dir.offsetX * o, y + dir.offsetY * o, z + dir.offsetZ * o, dimensionsColumn, this, dir);
 
 		int cx = x + dir.offsetX * o;
 		int cz = z + dir.offsetZ * o;

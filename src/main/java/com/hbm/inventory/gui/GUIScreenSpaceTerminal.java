@@ -43,28 +43,12 @@ import net.minecraft.util.MathHelper;
 @SideOnly(Side.CLIENT)
 public class GUIScreenSpaceTerminal extends GuiScreen {
 
-	private static final int PAD = 8;
-	private static final int ROW_H = 12;
 	private static final int SCAN_SAMPLES = 128;
 	private static final int SCAN_SAMPLES_FLYBYS = 80;
 
 	private static final double ZOOM_MIN = 1D;
 	private static final double ZOOM_MAX = 64D;
 	private static final double ZOOM_STEP = 1.25D;
-
-	private static final int PANEL_BG = 0xC0081018;
-	private static final int PANEL_BORDER = 0xFF2E6B8A;
-	private static final int STRIP_BG = 0xFF02060A;
-	private static final int TEXT = 0x9FD8FF;
-	private static final int TEXT_DIM = 0x5C8095;
-	private static final int TEXT_TARGET = 0x8CFF9E;
-	private static final int TEXT_FLYBY = 0xFFD86A;
-	private static final int TEXT_FLIGHT = 0xA6F0FF;
-	private static final int TEXT_ERROR = 0xFF6A6A;
-	private static final int TEXT_BAD = 0x7A4040;
-	private static final int BUTTON_BG = 0xFF123040;
-	private static final int BUTTON_HOVER = 0xFF1E4C64;
-	private static final int BUTTON_OFF = 0xFF0A141C;
 
 	private final TileEntitySpaceTerminal terminal;
 
@@ -108,7 +92,6 @@ public class GUIScreenSpaceTerminal extends GuiScreen {
 	private int writeY;
 	private int eraseX;
 	private int buttonW;
-	private static final int BUTTON_H = 18;
 
 	private double zoom = ZOOM_MIN;
 	private double panX;
@@ -178,24 +161,24 @@ public class GUIScreenSpaceTerminal extends GuiScreen {
 		rightW = MathHelper.clamp_int((int)Math.round(width * 0.24D), 110, 190);
 		bottomH = MathHelper.clamp_int((int)Math.round(height * 0.22D), 50, 92);
 
-		leftX = PAD;
-		top = PAD;
-		rightX = width - PAD - rightW;
+		leftX = 8;
+		top = 8;
+		rightX = width - 8 - rightW;
 
-		bottomX = PAD;
-		bottomW = width - PAD * 2;
-		bottomY = height - PAD - bottomH;
+		bottomX = 8;
+		bottomW = width - 8 * 2;
+		bottomY = height - 8 - bottomH;
 
-		int panelBottom = bottomY - PAD;
-		leftH = Math.max(ROW_H, panelBottom - top);
+		int panelBottom = bottomY - 8;
+		leftH = Math.max(12, panelBottom - top);
 
 		stripX = bottomX + 8;
 		stripY = bottomY + 20;
 		stripW = bottomW - 16;
 		stripH = bottomH - 34;
 
-		centerX0 = leftX + leftW + PAD;
-		centerX1 = Math.max(centerX0 + 1, rightX - PAD);
+		centerX0 = leftX + leftW + 8;
+		centerX1 = Math.max(centerX0 + 1, rightX - 8);
 		centerY0 = top;
 		centerY1 = Math.max(centerY0 + 1, panelBottom);
 
@@ -339,7 +322,7 @@ public class GUIScreenSpaceTerminal extends GuiScreen {
 		if(textX + fontRendererObj.getStringWidth(name) > width) textX = mouseX - 10 - fontRendererObj.getStringWidth(name);
 		if(textY < 0) textY = mouseY + 12;
 
-		fontRendererObj.drawString(name, textX, textY, TEXT);
+		fontRendererObj.drawString(name, textX, textY, 0x9FD8FF);
 	}
 
 	private void drawMap(float partialTicks) {
@@ -400,19 +383,19 @@ public class GUIScreenSpaceTerminal extends GuiScreen {
 	private void drawPanel(int x, int y, int w, int h) {
 		if(w <= 0 || h <= 0) return;
 
-		drawRect(x, y, x + w, y + h, PANEL_BG);
+		drawRect(x, y, x + w, y + h, 0xC0081018);
 		drawBorder(x, y, w, h);
 	}
 
 	private void drawBorder(int x, int y, int w, int h) {
-		drawRect(x, y, x + w, y + 1, PANEL_BORDER);
-		drawRect(x, y + h - 1, x + w, y + h, PANEL_BORDER);
-		drawRect(x, y, x + 1, y + h, PANEL_BORDER);
-		drawRect(x + w - 1, y, x + w, y + h, PANEL_BORDER);
+		drawRect(x, y, x + w, y + 1, 0xFF2E6B8A);
+		drawRect(x, y + h - 1, x + w, y + h, 0xFF2E6B8A);
+		drawRect(x, y, x + 1, y + h, 0xFF2E6B8A);
+		drawRect(x + w - 1, y, x + w, y + h, 0xFF2E6B8A);
 	}
 
 	private int rowCount() {
-		return Math.max(1, (listBottom - listTop) / ROW_H);
+		return Math.max(1, (listBottom - listTop) / 12);
 	}
 
 	private void drawLeftPanel(int mouseX, int mouseY) {
@@ -426,11 +409,11 @@ public class GUIScreenSpaceTerminal extends GuiScreen {
 			if(index >= bodies.size()) break;
 
 			CelestialBody body = bodies.get(index);
-			int y = listTop + i * ROW_H;
+			int y = listTop + i * 12;
 			if(body == target) {
-				drawRect(leftX + 4, y, leftX + leftW - 4, y + ROW_H, 0x30000000 | TEXT_TARGET);
+				drawRect(leftX + 4, y, leftX + leftW - 4, y + 12, 0x30000000 | 0x8CFF9E);
 			} else if(flybys.contains(body)) {
-				drawRect(leftX + 4, y, leftX + leftW - 4, y + ROW_H, 0x30000000 | TEXT_FLYBY);
+				drawRect(leftX + 4, y, leftX + leftW - 4, y + 12, 0x30000000 | 0xFFD86A);
 			}
 		}
 
@@ -444,17 +427,17 @@ public class GUIScreenSpaceTerminal extends GuiScreen {
 
 			CelestialBody body = bodies.get(index);
 			int depth = bodyDepth.get(index);
-			int y = listTop + i * ROW_H;
+			int y = listTop + i * 12;
 			int iconX = leftX + 8 + depth * 8;
 
 			CelestialBodyIconRenderer.drawBodyIcon(body, iconX, y + 2, 8);
 		}
 		GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
 
-		fontRendererObj.drawString(I18nUtil.resolveKey("gui.space_terminal.bodies"), leftX + 8, top + 6, TEXT);
+		fontRendererObj.drawString(I18nUtil.resolveKey("gui.space_terminal.bodies"), leftX + 8, top + 6, 0x9FD8FF);
 
 		String startName = start != null ? bodyName(start) : "?";
-		fontRendererObj.drawString(I18nUtil.resolveKey("gui.space_terminal.start", startName), leftX + 8, top + 19, TEXT_DIM);
+		fontRendererObj.drawString(I18nUtil.resolveKey("gui.space_terminal.start", startName), leftX + 8, top + 19, 0x5C8095);
 
 		for(int i = 0; i < rows; i++) {
 			int index = listScroll + i;
@@ -462,7 +445,7 @@ public class GUIScreenSpaceTerminal extends GuiScreen {
 
 			CelestialBody body = bodies.get(index);
 			int depth = bodyDepth.get(index);
-			int y = listTop + i * ROW_H;
+			int y = listTop + i * 12;
 			int rowX = leftX + 8 + depth * 8;
 			boolean isTarget = body == target;
 			int flyby = flybys.indexOf(body);
@@ -470,18 +453,18 @@ public class GUIScreenSpaceTerminal extends GuiScreen {
 			int textX = rowX + 8 + 2;
 			String name = fontRendererObj.trimStringToWidth(bodyName(body), Math.max(0, leftX + leftW - 4 - textX));
 
-			boolean hovered = mouseX >= leftX + 4 && mouseX < leftX + leftW - 4 && mouseY >= y && mouseY < y + ROW_H;
-			int color = isTarget ? TEXT_TARGET : flyby >= 0 ? TEXT_FLYBY : hovered ? TEXT : TEXT_DIM;
+			boolean hovered = mouseX >= leftX + 4 && mouseX < leftX + leftW - 4 && mouseY >= y && mouseY < y + 12;
+			int color = isTarget ? 0x8CFF9E : flyby >= 0 ? 0xFFD86A : hovered ? 0x9FD8FF : 0x5C8095;
 			fontRendererObj.drawString(name, textX, y + 2, color);
 		}
 
 		if(bodies.isEmpty()) {
-			fontRendererObj.drawString(I18nUtil.resolveKey("gui.space_terminal.no_disk"), leftX + 8, listTop + 2, TEXT_DIM);
+			fontRendererObj.drawString(I18nUtil.resolveKey("gui.space_terminal.no_disk"), leftX + 8, listTop + 2, 0x5C8095);
 		}
 	}
 
 	private void drawTreeLines() {
-		int lineColor = TEXT_DIM | 0xFF000000;
+		int lineColor = 0x5C8095 | 0xFF000000;
 
 		for(int index = 0; index < bodies.size(); index++) {
 			int depth = bodyDepth.get(index);
@@ -496,10 +479,10 @@ public class GUIScreenSpaceTerminal extends GuiScreen {
 			}
 
 			int lineX = leftX + 8 + (depth + 1) * 8 - 6;
-			int parentY = listTop + (index - listScroll) * ROW_H;
-			int startY = Math.max(parentY + ROW_H, listTop);
-			int lastChildY = listTop + (lastChild - listScroll) * ROW_H;
-			int endY = Math.min(lastChildY + ROW_H / 2 + 1, listBottom);
+			int parentY = listTop + (index - listScroll) * 12;
+			int startY = Math.max(parentY + 12, listTop);
+			int lastChildY = listTop + (lastChild - listScroll) * 12;
+			int endY = Math.min(lastChildY + 12 / 2 + 1, listBottom);
 			if(endY <= startY) continue;
 
 			drawRect(lineX, startY, lineX + 1, endY, lineColor);
@@ -512,9 +495,9 @@ public class GUIScreenSpaceTerminal extends GuiScreen {
 			int depth = bodyDepth.get(index);
 			if(depth <= 0) continue;
 
-			int y = listTop + i * ROW_H;
+			int y = listTop + i * 12;
 			int lineX = leftX + 8 + depth * 8 - 6;
-			drawRect(lineX, y + ROW_H / 2, leftX + 8 + depth * 8 - 1, y + ROW_H / 2 + 1, lineColor);
+			drawRect(lineX, y + 12 / 2, leftX + 8 + depth * 8 - 1, y + 12 / 2 + 1, lineColor);
 		}
 	}
 
@@ -524,9 +507,9 @@ public class GUIScreenSpaceTerminal extends GuiScreen {
 		int innerW = rightW - 20;
 		int limitY = writeY - 4;
 
-		y += drawWrapped(I18nUtil.resolveKey("gui.space_terminal.title"), x, y, innerW, TEXT, limitY) + 3;
+		y += drawWrapped(I18nUtil.resolveKey("gui.space_terminal.title"), x, y, innerW, 0x9FD8FF, limitY) + 3;
 
-		y += drawWrapped(I18nUtil.resolveKey("gui.space_terminal.target", target != null ? bodyName(target) : "?"), x, y, innerW, TEXT_TARGET, limitY);
+		y += drawWrapped(I18nUtil.resolveKey("gui.space_terminal.target", target != null ? bodyName(target) : "?"), x, y, innerW, 0x8CFF9E, limitY);
 
 		String flybyText = I18nUtil.resolveKey("gui.space_terminal.none");
 		if(!flybys.isEmpty()) {
@@ -534,17 +517,17 @@ public class GUIScreenSpaceTerminal extends GuiScreen {
 			for(int i = 0; i < flybys.size(); i++) flybyIds.add(flybys.get(i).id);
 			flybyText = ItemRoutePlate.formatRoute(flybyIds);
 		}
-		y += drawWrapped(I18nUtil.resolveKey("gui.space_terminal.flybys", flybyText), x, y, innerW, TEXT_FLYBY, limitY) + 4;
+		y += drawWrapped(I18nUtil.resolveKey("gui.space_terminal.flybys", flybyText), x, y, innerW, 0xFFD86A, limitY) + 4;
 
 		RouteResult result = selectedRoute();
 		if(result == null) {
-			y += drawWrapped(I18nUtil.resolveKey("gui.space_terminal.no_route"), x, y, innerW, TEXT_DIM, limitY);
+			y += drawWrapped(I18nUtil.resolveKey("gui.space_terminal.no_route"), x, y, innerW, 0x5C8095, limitY);
 		} else if(!result.valid) {
-			y += drawWrapped(I18nUtil.resolveKey(result.errorKey), x, y, innerW, TEXT_ERROR, limitY);
+			y += drawWrapped(I18nUtil.resolveKey(result.errorKey), x, y, innerW, 0xFF6A6A, limitY);
 		} else {
-			y += drawWrapped(I18nUtil.resolveKey("gui.space_terminal.delta_v", Integer.toString((int)Math.round(result.deltaV))), x, y, innerW, TEXT, limitY);
-			y += drawWrapped(I18nUtil.resolveKey("gui.space_terminal.flight", ItemRoutePlate.formatFlight(result.compressedFlightTicks)), x, y, innerW, TEXT, limitY);
-			y += drawWrapped(I18nUtil.resolveKey("gui.space_terminal.departure", departureText()), x, y, innerW, TEXT, limitY) + 4;
+			y += drawWrapped(I18nUtil.resolveKey("gui.space_terminal.delta_v", Integer.toString((int)Math.round(result.deltaV))), x, y, innerW, 0x9FD8FF, limitY);
+			y += drawWrapped(I18nUtil.resolveKey("gui.space_terminal.flight", ItemRoutePlate.formatFlight(result.compressedFlightTicks)), x, y, innerW, 0x9FD8FF, limitY);
+			y += drawWrapped(I18nUtil.resolveKey("gui.space_terminal.departure", departureText()), x, y, innerW, 0x9FD8FF, limitY) + 4;
 
 			if(y + 10 <= limitY) y += drawCapability(new ItemStack(ModItems.missile_lambda), "gui.space_terminal.lambda", TileEntityLaunchpadLambda.MAX_ROUTE_DELTA_V, result.deltaV, x, y, innerW, limitY);
 			if(y + 10 <= limitY) y += drawCapability(new ItemStack(ModItems.missile_soyuz), "gui.space_terminal.soyuz", TileEntityLaunchpadRocket.MAX_ROUTE_DELTA_V, result.deltaV, x, y, innerW, limitY);
@@ -557,14 +540,14 @@ public class GUIScreenSpaceTerminal extends GuiScreen {
 			String fromName = bodyName(flight.from);
 			String targetName = bodyName(flight.target);
 			String arrives = ItemRoutePlate.formatFlight(flight.arrival - nowTick);
-			y += drawWrapped(I18nUtil.resolveKey("gui.space_terminal.in_flight", fromName, targetName, arrives), x, y, innerW, TEXT_FLIGHT, limitY) + 2;
+			y += drawWrapped(I18nUtil.resolveKey("gui.space_terminal.in_flight", fromName, targetName, arrives), x, y, innerW, 0xA6F0FF, limitY) + 2;
 		}
 
 		String hint = statusHint();
-		if(hint != null) drawWrapped(I18nUtil.resolveKey(hint), x, y, innerW, TEXT_DIM, limitY);
+		if(hint != null) drawWrapped(I18nUtil.resolveKey(hint), x, y, innerW, 0x5C8095, limitY);
 
-		drawButton(writeX, writeY, buttonW, BUTTON_H, I18nUtil.resolveKey("gui.space_terminal.write"), canWrite(), mouseX, mouseY);
-		drawButton(eraseX, writeY, buttonW, BUTTON_H, I18nUtil.resolveKey("gui.space_terminal.erase"), canErase(), mouseX, mouseY);
+		drawButton(writeX, writeY, buttonW, 18, I18nUtil.resolveKey("gui.space_terminal.write"), canWrite(), mouseX, mouseY);
+		drawButton(eraseX, writeY, buttonW, 18, I18nUtil.resolveKey("gui.space_terminal.erase"), canErase(), mouseX, mouseY);
 	}
 
 	private void drawBottomPanel() {
@@ -573,7 +556,7 @@ public class GUIScreenSpaceTerminal extends GuiScreen {
 		int x = bottomX + 8;
 		int y = bottomY + 6;
 		String header = scan.flat ? I18nUtil.resolveKey("gui.space_terminal.windowless") : I18nUtil.resolveKey("gui.space_terminal.window");
-		fontRendererObj.drawString(trim(header, bottomW - 16), x, y, TEXT_DIM);
+		fontRendererObj.drawString(trim(header, bottomW - 16), x, y, 0x5C8095);
 
 		int sx = stripX;
 		int sy = stripY;
@@ -581,7 +564,7 @@ public class GUIScreenSpaceTerminal extends GuiScreen {
 		int sh = stripH;
 		if(sw <= 0 || sh <= 0) return;
 
-		drawRect(sx, sy, sx + sw, sy + sh, STRIP_BG);
+		drawRect(sx, sy, sx + sw, sy + sh, 0xFF02060A);
 
 		int samples = scan.size();
 		if(samples <= 0) return;
@@ -634,16 +617,16 @@ public class GUIScreenSpaceTerminal extends GuiScreen {
 		if(cheapestRoute != null && cheapestRoute.valid && !scan.flat) {
 			String label = I18nUtil.resolveKey("gui.space_terminal.cheapest",
 				Integer.toString((int)Math.round(cheapestRoute.deltaV)), ItemRoutePlate.formatFromNow(scan.departures[cheapest] - nowTick));
-			fontRendererObj.drawString(trim(label, bottomW - 16), x, bottomY + bottomH - 12, TEXT);
+			fontRendererObj.drawString(trim(label, bottomW - 16), x, bottomY + bottomH - 12, 0x9FD8FF);
 		}
 	}
 
 	private void drawButton(int x, int y, int w, int h, String label, boolean enabled, int mouseX, int mouseY) {
 		boolean hovered = enabled && mouseX >= x && mouseX < x + w && mouseY >= y && mouseY < y + h;
-		drawRect(x, y, x + w, y + h, !enabled ? BUTTON_OFF : hovered ? BUTTON_HOVER : BUTTON_BG);
+		drawRect(x, y, x + w, y + h, !enabled ? 0xFF0A141C : hovered ? 0xFF1E4C64 : 0xFF123040);
 		drawBorder(x, y, w, h);
 
-		int color = enabled ? (hovered ? 0xFFFFFF : TEXT) : TEXT_BAD;
+		int color = enabled ? (hovered ? 0xFFFFFF : 0x9FD8FF) : 0x7A4040;
 		fontRendererObj.drawString(label, x + (w - fontRendererObj.getStringWidth(label)) / 2, y + (h - 8) / 2, color);
 	}
 
@@ -666,7 +649,7 @@ public class GUIScreenSpaceTerminal extends GuiScreen {
 		if(fontRendererObj.getStringWidth(text) > textW) text = capabilityText(key, maxDeltaV, can, true);
 
 		drawItemIcon(icon, x, y - 1);
-		return drawWrapped(text, x + 12, y, textW, can ? TEXT_TARGET : TEXT_BAD, limitY);
+		return drawWrapped(text, x + 12, y, textW, can ? 0x8CFF9E : 0x7A4040, limitY);
 	}
 
 	private void drawItemIcon(ItemStack stack, int x, int y) {
@@ -744,11 +727,11 @@ public class GUIScreenSpaceTerminal extends GuiScreen {
 	@Override
 	protected void mouseClicked(int mouseX, int mouseY, int button) {
 		if(button == 0 || button == 1) {
-			if(button == 0 && canWrite() && over(mouseX, mouseY, writeX, writeY, buttonW, BUTTON_H)) {
+			if(button == 0 && canWrite() && over(mouseX, mouseY, writeX, writeY, buttonW, 18)) {
 				sendWrite();
 				return;
 			}
-			if(button == 0 && canErase() && over(mouseX, mouseY, eraseX, writeY, buttonW, BUTTON_H)) {
+			if(button == 0 && canErase() && over(mouseX, mouseY, eraseX, writeY, buttonW, 18)) {
 				sendErase();
 				return;
 			}
@@ -798,7 +781,7 @@ public class GUIScreenSpaceTerminal extends GuiScreen {
 	private boolean clickBody(int mouseX, int mouseY, int button) {
 		if(mouseX < leftX + 4 || mouseX >= leftX + leftW - 4 || mouseY < listTop || mouseY >= listBottom) return false;
 
-		int index = listScroll + (mouseY - listTop) / ROW_H;
+		int index = listScroll + (mouseY - listTop) / 12;
 		if(index < 0 || index >= bodies.size()) return false;
 
 		return applyBodyClick(bodies.get(index), button);
@@ -917,7 +900,7 @@ public class GUIScreenSpaceTerminal extends GuiScreen {
 		double halfW = (centerX1 - centerX0) / 2.0D;
 		double halfH = (centerY1 - centerY0) / 2.0D;
 		double half = Math.min(halfW, halfH);
-		return Math.max(0.0001D, (half - 10.0D) / RenderSpaceTerminal.MAX_R);
+		return Math.max(0.0001D, (half - 10.0D) / 2.4D);
 	}
 
 	private void clampPan() {
@@ -929,7 +912,7 @@ public class GUIScreenSpaceTerminal extends GuiScreen {
 
 		double halfW = (centerX1 - centerX0) / 2.0D;
 		double halfH = (centerY1 - centerY0) / 2.0D;
-		double radius = RenderSpaceTerminal.MAX_R * fitScale() * zoom;
+		double radius = 2.4D * fitScale() * zoom;
 
 		double limitX = halfW + radius;
 		double limitY = halfH + radius;

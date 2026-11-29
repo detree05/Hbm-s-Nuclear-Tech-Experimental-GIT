@@ -72,19 +72,6 @@ public class TileEntityLaunchpadRocket extends TileEntityMachineBase implements 
 	public static final int INDEX_CAGE_BACK	= 11; // lift cage gate on the ground entrance side
 	public static final int INDEX_LIFT_GATE	= 12; // gate on the walkway-level shaft hole, facing the walkway
 
-	//Strut1..5 stop on the Saturn V skin instead of the Soyuz core, must match the apollo model
-	private static final float[] APOLLO_STRUT_STOP = {0.625F, 1.5625F, 2.3125F, 2.3125F, 0.9375F};
-
-	public static final float LIFT_Y0 = 4.125F; // platform top at the bottom, pad-local y
-	public static final float WALKWAY_Y = 51.625F; // walkway deck top = lift top stop = gangway hinge, pad-local y (Apollo command module level)
-	public static final float LIFT_TRAVEL = WALKWAY_Y - LIFT_Y0;
-	public static final float GANGWAY_HINGE_V = 1.5F; // gangway hinge at the front edge of the walkway, pad-local v (model z 5.5)
-	public static final float GANGWAY_END_V = -3.15625F; // hull end of the lowered gangway, pad-local v (model z 0.84, at the Apollo hatch)
-	public static final float GANGWAY_TILT_DEG = 6.1F; // the lowered gangway slopes down this much about its hinge: end top at 51.125 = hatch sill
-	public static final float LIFT_U0 = -5.0F; // lift cage footprint, pad-local u
-	public static final float LIFT_U1 = -3.0F;
-	public static final float LIFT_V0 = 4.0F; // lift cage footprint, pad-local v
-	public static final float LIFT_V1 = 6.0F;
 	/** Ground exit columns tried around the lift's back gate. */
 	private static final int GROUND_EXIT_TRIES = 9;
 	private static final int LIFT_TICKS = 316; // same lift speed as 233 ticks over 35 blocks
@@ -119,8 +106,6 @@ public class TileEntityLaunchpadRocket extends TileEntityMachineBase implements 
 	private static final int MAX_CREW_DELTA_V = 10_000;
 	/** The gangway folds away when the countdown is this close to its end. */
 	private static final int GANGWAY_RETRACT_TICKS = 100;
-	/** Height of the hatch box's feet above the rocket's base; the box is 2.0 high and 1.6 wide, so it stays clear of the lowered gangway's end (0.84 from the axis) and still covers the hatch. */
-	private static final double HATCH_Y = EntityApolloModule.CM_BASE_Y - 0.3D;
 	private static final int CARGO_FUEL = 100_000;
 	/** inventory slots for the four satellite payloads */
 	public static final int[] SATELLITE_SLOTS = new int[] { 2, 28, 29, 30 };
@@ -447,7 +432,7 @@ public class TileEntityLaunchpadRocket extends TileEntityMachineBase implements 
 					for(int i = 0; i <= INDEX_STRUT5; i++) {
 						int duration = 60 + worldObj.rand.nextInt(21); // 3-4 seconds
 						if(hasApolloLoaded()) {
-							setTarget(i, 1F - APOLLO_STRUT_STOP[i] / strutExtension(i), duration);
+							setTarget(i, 1F - new float[]{0.625F, 1.5625F, 2.3125F, 2.3125F, 0.9375F}[i] / strutExtension(i), duration);
 						} else {
 							setTarget(i, true, duration);
 						}
@@ -581,7 +566,7 @@ public class TileEntityLaunchpadRocket extends TileEntityMachineBase implements 
 	public double[] getGroundExit() {
 		ForgeDirection dir = ForgeDirection.getOrientation(this.getBlockMetadata() - 10);
 		ForgeDirection rot = dir.getRotation(ForgeDirection.UP);
-		double u = (LIFT_U0 + LIFT_U1) / 2D;
+		double u = (-5.0F + -3.0F) / 2D;
 
 		double firstX = 0D;
 		double firstZ = 0D;
@@ -589,8 +574,8 @@ public class TileEntityLaunchpadRocket extends TileEntityMachineBase implements 
 		for(int i = 0; i < GROUND_EXIT_TRIES; i++) {
 			double side = (i % 3 - 1) * 0.75D;
 			double out = 1D + i / 3 * 0.75D;
-			double x = xCoord + 0.5D + dir.offsetX * (u + side) + rot.offsetX * (LIFT_V1 + out);
-			double z = zCoord + 0.5D + dir.offsetZ * (u + side) + rot.offsetZ * (LIFT_V1 + out);
+			double x = xCoord + 0.5D + dir.offsetX * (u + side) + rot.offsetX * (6.0F + out);
+			double z = zCoord + 0.5D + dir.offsetZ * (u + side) + rot.offsetZ * (6.0F + out);
 
 			if(i == 0) {
 				firstX = x;
@@ -650,7 +635,7 @@ public class TileEntityLaunchpadRocket extends TileEntityMachineBase implements 
 			Vec3 rocket = getRocketPos();
 			
 			this.hatch = new EntityApolloHatch(worldObj, this);
-			this.hatch.setPosition(rocket.xCoord, rocket.yCoord + HATCH_Y, rocket.zCoord);
+			this.hatch.setPosition(rocket.xCoord, rocket.yCoord + 46.69D - 0.3D, rocket.zCoord);
 			worldObj.spawnEntityInWorld(this.hatch);
 		}
 		
@@ -783,8 +768,8 @@ public class TileEntityLaunchpadRocket extends TileEntityMachineBase implements 
 	
 	private void carryEntities() {
 		
-		double oldTop = yCoord + LIFT_Y0 + LIFT_TRAVEL * this.prevPositions[INDEX_LIFT];
-		double newTop = yCoord + LIFT_Y0 + LIFT_TRAVEL * this.positions[INDEX_LIFT];
+		double oldTop = yCoord + 4.125F + 47.5F * this.prevPositions[INDEX_LIFT];
+		double newTop = yCoord + 4.125F + 47.5F * this.positions[INDEX_LIFT];
 		if(oldTop == newTop) return;
 		
 		double lower = Math.min(oldTop, newTop) - 0.75;
@@ -792,10 +777,10 @@ public class TileEntityLaunchpadRocket extends TileEntityMachineBase implements 
 		
 		ForgeDirection dir = ForgeDirection.getOrientation(this.getBlockMetadata() - 10);
 		ForgeDirection rot = dir.getRotation(ForgeDirection.UP);
-		double ax = xCoord + 0.5 + dir.offsetX * LIFT_U0 + rot.offsetX * LIFT_V0;
-		double az = zCoord + 0.5 + dir.offsetZ * LIFT_U0 + rot.offsetZ * LIFT_V0;
-		double bx = xCoord + 0.5 + dir.offsetX * LIFT_U1 + rot.offsetX * LIFT_V1;
-		double bz = zCoord + 0.5 + dir.offsetZ * LIFT_U1 + rot.offsetZ * LIFT_V1;
+		double ax = xCoord + 0.5 + dir.offsetX * -5.0F + rot.offsetX * 4.0F;
+		double az = zCoord + 0.5 + dir.offsetZ * -5.0F + rot.offsetZ * 4.0F;
+		double bx = xCoord + 0.5 + dir.offsetX * -3.0F + rot.offsetX * 6.0F;
+		double bz = zCoord + 0.5 + dir.offsetZ * -3.0F + rot.offsetZ * 6.0F;
 		double minX = Math.min(ax, bx) + 0.01;
 		double maxX = Math.max(ax, bx) - 0.01;
 		double minZ = Math.min(az, bz) + 0.01;
@@ -815,9 +800,9 @@ public class TileEntityLaunchpadRocket extends TileEntityMachineBase implements 
 		}
 	}
 	
-	/** Top of the lowered gangway deck at pad-local v (GANGWAY_END_V..GANGWAY_HINGE_V). */
+	/** Top of the lowered gangway deck at pad-local v. */
 	public static float gangwayDeckY(float v) {
-		return WALKWAY_Y - (GANGWAY_HINGE_V - v) * (float) Math.tan(Math.toRadians(GANGWAY_TILT_DEG));
+		return 51.625F - (1.5F - v) * (float) Math.tan(Math.toRadians(6.1F));
 	}
 
 	public float getInterpPos(int index, float interp) {

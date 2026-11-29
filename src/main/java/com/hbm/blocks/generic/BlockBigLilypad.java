@@ -33,22 +33,6 @@ import net.minecraft.world.World;
  */
 public class BlockBigLilypad extends BlockMulti implements ISBRHUniversal {
 
-	private static final double PAD_Y = 0.09375D;
-
-	/** Blossom footprint in blocks, centred on the cluster's middle and so spanning all four quadrants. */
-	private static final double FLOWER_SIZE = 1.2D;
-
-	/** How far the leaf's rim curls up, and the radius over which it gets there. */
-	private static final double PAD_RIM_LIFT = 0.1875D;
-	private static final double PAD_LIFT_RADIUS = 1.0D;
-
-	/** The same for the blossom's petals, plus how far it floats above the leaf. */
-	private static final double PETAL_LIFT = 0.15D;
-	private static final double FLOWER_RISE = 0.01D;
-
-	/** Subdivisions per axis; the lift is applied per vertex, so this sets how smooth the curl looks. */
-	private static final int GRID = 4;
-
 	/** Quadrant is the low two bits of the metadata; colour is the rest. */
 	public static final int QUADRANT_MASK = 3;
 	public static final int COLOR_SHIFT = 2;
@@ -126,11 +110,11 @@ public class BlockBigLilypad extends BlockMulti implements ISBRHUniversal {
 		tess.setColorOpaque_F((color >> 16 & 255) / 255.0F, (color >> 8 & 255) / 255.0F, (color & 255) / 255.0F);
 
 		renderLifted(this.getIcon(1, meta), x, z, x + 1, z + 1, x, z, 1.0D,
-			y + PAD_Y, centerX, centerZ, PAD_LIFT_RADIUS, PAD_RIM_LIFT, true);
+			y + 0.09375D, centerX, centerZ, 1.0D, 0.1875D, true);
 
 		tess.setColorOpaque_F(1.0F, 1.0F, 1.0F);
-		renderFlowerLayer(this.flowerIcons[colorOf(meta)], x, y, z, centerX, centerZ, FLOWER_SIZE, FLOWER_RISE);
-		renderFlowerLayer(this.centerIcon, x, y, z, centerX, centerZ, FLOWER_SIZE * 0.4D, FLOWER_RISE + 0.004D);
+		renderFlowerLayer(this.flowerIcons[colorOf(meta)], x, y, z, centerX, centerZ, 1.2D, 0.01D);
+		renderFlowerLayer(this.centerIcon, x, y, z, centerX, centerZ, 1.2D * 0.4D, 0.01D + 0.004D);
 
 		return true;
 	}
@@ -150,11 +134,11 @@ public class BlockBigLilypad extends BlockMulti implements ISBRHUniversal {
 			double z0 = (quadrant & 2) == 0 ? -0.5D : 0.0D;
 
 			renderLifted(this.quadrantIcons[quadrant], x0, z0, x0 + 0.5D, z0 + 0.5D, x0, z0, 0.5D,
-				0.0D, 0.0D, 0.0D, PAD_LIFT_RADIUS * 0.5D, PAD_RIM_LIFT * 0.5D, true);
+				0.0D, 0.0D, 0.0D, 1.0D * 0.5D, 0.1875D * 0.5D, true);
 		}
 
-		renderInventoryFlower(this.flowerIcons[colorOf(meta)], FLOWER_SIZE * 0.5D, FLOWER_RISE);
-		renderInventoryFlower(this.centerIcon, FLOWER_SIZE * 0.2D, FLOWER_RISE + 0.004D);
+		renderInventoryFlower(this.flowerIcons[colorOf(meta)], 1.2D * 0.5D, 0.01D);
+		renderInventoryFlower(this.centerIcon, 1.2D * 0.2D, 0.01D + 0.004D);
 
 		tess.draw();
 	}
@@ -164,7 +148,7 @@ public class BlockBigLilypad extends BlockMulti implements ISBRHUniversal {
 	private static void renderInventoryFlower(IIcon icon, double size, double rise) {
 		double half = size * 0.5D;
 		renderLifted(icon, -half, -half, half, half, -half, -half, size,
-			rise, 0.0D, 0.0D, half, PETAL_LIFT * 0.5D, false);
+			rise, 0.0D, 0.0D, half, 0.15D * 0.5D, false);
 	}
 
 	/**
@@ -183,7 +167,7 @@ public class BlockBigLilypad extends BlockMulti implements ISBRHUniversal {
 		if(minX >= maxX || minZ >= maxZ) return;
 
 		renderLifted(icon, minX, minZ, maxX, maxZ, spriteMinX, spriteMinZ, size,
-			y + PAD_Y + rise, centerX, centerZ, half, PETAL_LIFT, false);
+			y + 0.09375D + rise, centerX, centerZ, half, 0.15D, false);
 	}
 
 	/**
@@ -198,12 +182,12 @@ public class BlockBigLilypad extends BlockMulti implements ISBRHUniversal {
 			double centerX, double centerZ, double liftRadius, double lift, boolean doubleSided) {
 		Tessellator tess = Tessellator.instance;
 
-		for(int gx = 0; gx < GRID; gx++) {
-			for(int gz = 0; gz < GRID; gz++) {
-				double x0 = minX + (maxX - minX) * gx / GRID;
-				double x1 = minX + (maxX - minX) * (gx + 1) / GRID;
-				double z0 = minZ + (maxZ - minZ) * gz / GRID;
-				double z1 = minZ + (maxZ - minZ) * (gz + 1) / GRID;
+		for(int gx = 0; gx < 4; gx++) {
+			for(int gz = 0; gz < 4; gz++) {
+				double x0 = minX + (maxX - minX) * gx / 4;
+				double x1 = minX + (maxX - minX) * (gx + 1) / 4;
+				double z0 = minZ + (maxZ - minZ) * gz / 4;
+				double z1 = minZ + (maxZ - minZ) * (gz + 1) / 4;
 
 				double u0 = interp(icon.getMinU(), icon.getMaxU(), (x0 - uOriginX) / uSpan);
 				double u1 = interp(icon.getMinU(), icon.getMaxU(), (x1 - uOriginX) / uSpan);

@@ -18,8 +18,6 @@ import net.minecraft.world.World;
 public class EntityRocketApollo extends EntityRocketBase implements EntityCrewSeat.CrewVehicle {
 
 	private static final int DW_ROTATION = 8;
-	/** The engine bells of the first stage in the stack's frame: the centre one and four on the diagonals. */
-	public static final double[][] ENGINES = { {0, 0}, {1.41, 1.41}, {1.41, -1.41}, {-1.41, 1.41}, {-1.41, -1.41} };
 
 	private final EntityCrewSeat[] seats = new EntityCrewSeat[EntityApolloModule.MAX_CREW];
 	private final ApolloCrew crew = new ApolloCrew();
@@ -75,7 +73,7 @@ public class EntityRocketApollo extends EntityRocketBase implements EntityCrewSe
 		super.onUpdate();
 
 		if(worldObj.isRemote) {
-			for(double[] engine : ENGINES) {
+			for(double[] engine : new double[][] { {0, 0}, {1.41, 1.41}, {1.41, -1.41}, {-1.41, 1.41}, {-1.41, -1.41} }) {
 				spawnKeroseneExhaust(worldObj, posX + engine[0], posY, posZ + engine[1]);
 			}
 			return;

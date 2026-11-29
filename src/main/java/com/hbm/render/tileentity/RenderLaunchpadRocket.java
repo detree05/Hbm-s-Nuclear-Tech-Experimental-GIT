@@ -17,15 +17,6 @@ import net.minecraftforge.client.IItemRenderer;
 
 public class RenderLaunchpadRocket extends TileEntitySpecialRenderer implements IItemRendererProvider {
 
-	//must match the launchpad model
-	private static final double ROPE_TOP = 54.125;
-	private static final double ROPE_Y0 = 6.3125;
-	private static final double DRUM_Y = 54.5;
-	private static final double DRUM_Z = 9.25;
-	private static final double DRUM_R = 0.25;
-	//MountArm1..5 slide back into their clamp blocks to stop on the Saturn V skin, must match the apollo model
-	private static final float[] APOLLO_ARM_STOP = {1.125F, 1.125F, 1.328125F, 0.453125F, 0.453125F};
-
 	@Override
 	public void renderTileEntityAt(TileEntity tile, double x, double y, double z, float interp) {
 		GL11.glPushMatrix();
@@ -88,30 +79,30 @@ public class RenderLaunchpadRocket extends TileEntitySpecialRenderer implements 
 		ResourceManager.launchpad_rocket_bridge.renderPart("Supports");
 		GL11.glPushMatrix();
 		//hinge at the walkway deck edge (model z = pad v + 4), upright when raised, sloping down to the hatch when lowered, must match the launchpad bridge model
-		double hingeZ = TileEntityLaunchpadRocket.GANGWAY_HINGE_V + 4D;
-		GL11.glTranslated(0, TileEntityLaunchpadRocket.WALKWAY_Y, hingeZ);
-		GL11.glRotated(90D - (90D + TileEntityLaunchpadRocket.GANGWAY_TILT_DEG) * gangway, 1, 0, 0);
-		GL11.glTranslated(0, -TileEntityLaunchpadRocket.WALKWAY_Y, -hingeZ);
+		double hingeZ = 1.5F + 4D;
+		GL11.glTranslated(0, 51.625F, hingeZ);
+		GL11.glRotated(90D - (90D + 6.1F) * gangway, 1, 0, 0);
+		GL11.glTranslated(0, -51.625F, -hingeZ);
 		ResourceManager.launchpad_rocket_bridge.renderPart("Gangway");
 		GL11.glPopMatrix();
 		ResourceManager.launchpad_rocket_bridge.renderPart("LiftFrame");
 		float lift = launchpad.getInterpPos(TileEntityLaunchpadRocket.INDEX_LIFT, interp);
 		ResourceManager.launchpad_rocket_bridge.renderPart("LiftMachine");
 		GL11.glPushMatrix();
-		double ropeScale = 1D - TileEntityLaunchpadRocket.LIFT_TRAVEL * lift / (ROPE_TOP - ROPE_Y0);
-		GL11.glTranslated(0, ROPE_TOP, 0);
+		double ropeScale = 1D - 47.5F * lift / (54.125 - 6.3125);
+		GL11.glTranslated(0, 54.125, 0);
 		GL11.glScaled(1, ropeScale, 1);
-		GL11.glTranslated(0, -ROPE_TOP, 0);
+		GL11.glTranslated(0, -54.125, 0);
 		ResourceManager.launchpad_rocket_bridge.renderPart("LiftRopes");
 		GL11.glPopMatrix();
 		GL11.glPushMatrix();
-		GL11.glTranslated(0, DRUM_Y, DRUM_Z);
-		GL11.glRotated(Math.toDegrees(TileEntityLaunchpadRocket.LIFT_TRAVEL * lift / DRUM_R), 1, 0, 0);
-		GL11.glTranslated(0, -DRUM_Y, -DRUM_Z);
+		GL11.glTranslated(0, 54.5, 9.25);
+		GL11.glRotated(Math.toDegrees(47.5F * lift / 0.25), 1, 0, 0);
+		GL11.glTranslated(0, -54.5, -9.25);
 		ResourceManager.launchpad_rocket_bridge.renderPart("LiftDrum");
 		GL11.glPopMatrix();
 		GL11.glPushMatrix();
-		GL11.glTranslated(0, TileEntityLaunchpadRocket.LIFT_TRAVEL * lift, 0);
+		GL11.glTranslated(0, 47.5F * lift, 0);
 		ResourceManager.launchpad_rocket_bridge.renderPart("LiftCage");
 		renderGate("LiftCageFrontL", -0.6875F, 8.03125F, -90F, cageFront);
 		renderGate("LiftCageFrontR", 0.6875F, 8.03125F, 90F, cageFront);
@@ -161,7 +152,7 @@ public class RenderLaunchpadRocket extends TileEntitySpecialRenderer implements 
 		
 		for(int i = 1; i <= 5; i++) {
 			GL11.glPushMatrix();
-			if(launchpad.loadedApollo) GL11.glTranslated(0, 0, -APOLLO_ARM_STOP[i - 1]);
+			if(launchpad.loadedApollo) GL11.glTranslated(0, 0, -new float[]{1.125F, 1.125F, 1.328125F, 0.453125F, 0.453125F}[i - 1]);
 			ResourceManager.launchpad_rocket.renderPart("MountArm" + i);
 			GL11.glPopMatrix();
 		}

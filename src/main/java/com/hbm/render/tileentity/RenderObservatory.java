@@ -16,11 +16,6 @@ import net.minecraftforge.client.IItemRenderer;
 
 public class RenderObservatory extends TileEntitySpecialRenderer implements IItemRendererProvider {
 
-	public static final float PIVOT_Y = 5.55F;
-	public static final float TUBE_PITCH_OFFSET = 40F;
-	/** dark grey tint for the flash part when the docked flash holds no body yet */
-	private static final float[] EMPTY_FLASH_COLOR = { 59F / 220F, 59F / 222F, 59F / 226F };
-
 	@Override
 	public void renderTileEntityAt(TileEntity tile, double x, double y, double z, float interp) {
 
@@ -44,7 +39,7 @@ public class RenderObservatory extends TileEntitySpecialRenderer implements IIte
 			if(body != null) {
 				GL11.glColor3f(body.color[0], body.color[1], body.color[2]);
 			} else {
-				GL11.glColor3f(EMPTY_FLASH_COLOR[0], EMPTY_FLASH_COLOR[1], EMPTY_FLASH_COLOR[2]);
+				GL11.glColor3f(59F / 220F, 59F / 222F, 59F / 226F);
 			}
 			ResourceManager.observatory.renderPart("Flash");
 			GL11.glColor3f(1F, 1F, 1F);
@@ -57,9 +52,9 @@ public class RenderObservatory extends TileEntitySpecialRenderer implements IIte
 		ResourceManager.observatory.renderPart("Mount");
 
 		GL11.glPushMatrix();
-		GL11.glTranslatef(0F, PIVOT_Y, 0F);
-		GL11.glRotatef((90F - observatory.getInterpElevation(interp)) - TUBE_PITCH_OFFSET, 1F, 0F, 0F);
-		GL11.glTranslatef(0F, -PIVOT_Y, 0F);
+		GL11.glTranslatef(0F, 5.55F, 0F);
+		GL11.glRotatef((90F - observatory.getInterpElevation(interp)) - 40F, 1F, 0F, 0F);
+		GL11.glTranslatef(0F, -5.55F, 0F);
 		ResourceManager.observatory.renderPart("Tube");
 		ResourceManager.observatory.renderPart("Lens");
 		GL11.glPopMatrix();

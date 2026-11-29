@@ -15,9 +15,6 @@ public class RenderSoyuz extends Render {
 	
 	protected static Vec3NT vec = new Vec3NT(0, 0, 0);
 	
-	/** Engine flares, x/z from the rocket's axis. */
-	private static final double[][] FLARES = {{0, 0}, {2.5, 0}, {-2.5, 0}, {0, 2.5}, {0, -2.5}};
-
 	@Override
 	public void doRender(Entity entity, double x, double y, double z, float i, float j) {
 
@@ -51,7 +48,7 @@ public class RenderSoyuz extends Render {
 	}
 	
 	protected double[][] getFlares() {
-		return FLARES;
+		return new double[][] {{0, 0}, {2.5, 0}, {-2.5, 0}, {0, 2.5}, {0, -2.5}};
 	}
 	
 	protected double getFlareScale() {

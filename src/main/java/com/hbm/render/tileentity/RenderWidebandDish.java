@@ -15,8 +15,6 @@ import net.minecraftforge.client.IItemRenderer;
 
 public class RenderWidebandDish extends TileEntitySpecialRenderer implements IItemRendererProvider {
 
-	private static final float PIVOT_Y = 9.75F;
-
 	@Override
 	public void renderTileEntityAt(TileEntity tile, double x, double y, double z, float interp) {
 		TileEntityWidebandDish dish = (TileEntityWidebandDish) tile;
@@ -36,9 +34,9 @@ public class RenderWidebandDish extends TileEntitySpecialRenderer implements IIt
 		GL11.glRotated(yaw, 0, 1, 0);
 		ResourceManager.wideband_dish.renderPart("Rotation");
 
-		GL11.glTranslated(0, PIVOT_Y, 0);
+		GL11.glTranslated(0, 9.75F, 0);
 		GL11.glRotated(90 - elevation, 1, 0, 0);
-		GL11.glTranslated(0, -PIVOT_Y, 0);
+		GL11.glTranslated(0, -9.75F, 0);
 		ResourceManager.wideband_dish.renderPart("Dish");
 
 		GL11.glPopMatrix();
@@ -67,9 +65,9 @@ public class RenderWidebandDish extends TileEntitySpecialRenderer implements IIt
 				ResourceManager.wideband_dish.renderPart("Base");
 				GL11.glRotated(15, 0, 1, 0);
 				ResourceManager.wideband_dish.renderPart("Rotation");
-				GL11.glTranslated(0, PIVOT_Y, 0);
+				GL11.glTranslated(0, 9.75F, 0);
 				GL11.glRotated(45, 1, 0, 0);
-				GL11.glTranslated(0, -PIVOT_Y, 0);
+				GL11.glTranslated(0, -9.75F, 0);
 				ResourceManager.wideband_dish.renderPart("Dish");
 				GL11.glShadeModel(GL11.GL_FLAT);
 			}

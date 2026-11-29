@@ -19,7 +19,7 @@ public class RenderApollo extends RenderSoyuz {
 
 	@Override
 	protected double[][] getFlares() {
-		return EntityRocketApollo.ENGINES;
+		return new double[][] { {0, 0}, {1.41, 1.41}, {1.41, -1.41}, {-1.41, 1.41}, {-1.41, -1.41} };
 	}
 
 	@Override

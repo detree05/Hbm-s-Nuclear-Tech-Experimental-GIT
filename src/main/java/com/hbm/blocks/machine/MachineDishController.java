@@ -28,8 +28,6 @@ public class MachineDishController extends BlockDummyable {
 		return null;
 	}
 
-	private static final int[] DIMENSIONS_DESK = new int[] {0, 0, -1, 1, 1, 1};
-
 	@Override
 	public int[] getDimensions() {
 		// 3 wide, 3 tall back row with the core; the desk row towards the player is only 1 tall
@@ -43,23 +41,26 @@ public class MachineDishController extends BlockDummyable {
 
 	@Override
 	public int[][] getAllDimensions() {
+		final int[] dimensionsDesk = new int[] {0, 0, -1, 1, 1, 1};
 		return new int[][] {
 			getDimensions(),
-			DIMENSIONS_DESK
+			dimensionsDesk
 		};
 	}
 
 	@Override
 	protected boolean checkRequirement(World world, int x, int y, int z, ForgeDirection dir, int o) {
+		final int[] dimensionsDesk = new int[] {0, 0, -1, 1, 1, 1};
 		return super.checkRequirement(world, x, y, z, dir, o) &&
-				MultiblockHandlerXR.checkSpace(world, x + dir.offsetX * o, y + dir.offsetY * o, z + dir.offsetZ * o, DIMENSIONS_DESK, x, y, z, dir);
+				MultiblockHandlerXR.checkSpace(world, x + dir.offsetX * o, y + dir.offsetY * o, z + dir.offsetZ * o, dimensionsDesk, x, y, z, dir);
 	}
 
 	@Override
 	public void fillSpace(World world, int x, int y, int z, ForgeDirection dir, int o) {
 		super.fillSpace(world, x, y, z, dir, o);
 
-		MultiblockHandlerXR.fillSpace(world, x + dir.offsetX * o, y + dir.offsetY * o, z + dir.offsetZ * o, DIMENSIONS_DESK, this, dir);
+		final int[] dimensionsDesk = new int[] {0, 0, -1, 1, 1, 1};
+		MultiblockHandlerXR.fillSpace(world, x + dir.offsetX * o, y + dir.offsetY * o, z + dir.offsetZ * o, dimensionsDesk, this, dir);
 	}
 
 	@Override
