@@ -31,10 +31,17 @@ import com.hbm.dim.extraterrestrial.hollows.GravHollows;
 public class WorldProviderGrav extends WorldProviderCelestial {
 
 	// Ambient light lift in the hollows, so unlit rock isn't pitch black.
-	private static final float HOLLOWS_LIGHT_LIFT = 0.125F;
+	private static final float HOLLOWS_LIGHT_LIFT = 0.04F;
 
 	// Height band over which the hollows look fades in: full hollows below COLOR_TOP - band.
 	private static final float HOLLOWS_FADE_BAND = 16F;
+
+	// The black hole lights Grav badly, so hold the raw sun factor at a dim sunset level all day:
+	// skylight subtracts ~6 of 11 and open-sky block light lands around 9 instead of 15.
+	private static final float TWILIGHT_SUN_FACTOR = 0.45F;
+
+	// Solar angle whose vanilla brightness equals TWILIGHT_SUN_FACTOR, used for the fog colour.
+	private static final float TWILIGHT_SOLAR_ANGLE = (float)(Math.acos((TWILIGHT_SUN_FACTOR - 0.5F) / 2.0F) / (Math.PI * 2.0D));
 
 	@SideOnly(Side.CLIENT)
 	private float[] hollowsNormalLightTable;
@@ -70,6 +77,23 @@ public class WorldProviderGrav extends WorldProviderCelestial {
 		// Keep the parent's no-atmosphere result (-99999F), otherwise force the surface height.
 		float height = super.getCloudHeight();
 		return height < 0F ? height : 200F;
+	}
+
+	@Override
+	public float getSunBrightnessFactor(float partialTicks) {
+		return TWILIGHT_SUN_FACTOR;
+	}
+
+	@Override
+	@SideOnly(Side.CLIENT)
+	protected float getSkySunFactor(float partialTicks) {
+		return TWILIGHT_SUN_FACTOR;
+	}
+
+	@Override
+	@SideOnly(Side.CLIENT)
+	protected float getBaseSunBrightness(float partialTicks) {
+		return TWILIGHT_SUN_FACTOR;
 	}
 
 	// The default factor darkens the fog towards black with depth (vanilla void fog).
@@ -119,6 +143,13 @@ public class WorldProviderGrav extends WorldProviderCelestial {
 		return t * t * (3F - 2F * t);
 	}
 
+	// True while the camera is below COLOR_TOP, i.e. inside the hollows. Ambient spawning reuses
+	// the same ramp so it can never disagree with the sky/fog swap about where the hollows start.
+	@SideOnly(Side.CLIENT)
+	public boolean isCameraInHollows() {
+		return hollowsFade() > 0F;
+	}
+
 	// Add the hollows' ambient light floor while the camera is in the hollows so unlit rock reads
 	// brighter instead of black. The normal table is written back as soon as the camera leaves,
 	// so surface lighting is untouched.
@@ -157,11 +188,12 @@ public class WorldProviderGrav extends WorldProviderCelestial {
 	@Override
 	@SideOnly(Side.CLIENT)
 	public Vec3 getFogColor(float solarAngle, float partialTicks) {
-		Vec3 color = super.getFogColor(solarAngle, partialTicks);
+		// Use the fixed twilight angle so the fog tint does not swing between noon and midnight.
+		Vec3 color = super.getFogColor(TWILIGHT_SOLAR_ANGLE, partialTicks);
 
 		float fade = hollowsFade();
 		updateHollowsBrightness(fade);
-		if (fade <= 0F) return color;
+		if(fade <= 0F) return color;
 
 		return lerpTo(color, BiomeGenBaseGrav.HOLLOWS_FOG_COLOR, fade);
 	}
@@ -174,7 +206,7 @@ public class WorldProviderGrav extends WorldProviderCelestial {
 		Vec3 color = super.getSkyColor(camera, partialTicks);
 
 		float fade = hollowsFade();
-		if (fade <= 0F) return color;
+		if(fade <= 0F) return color;
 
 		return lerpTo(color, BiomeGenBaseGrav.HOLLOWS_SKY_COLOR, fade);
 	}

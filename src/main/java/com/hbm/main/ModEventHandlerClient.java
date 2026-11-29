@@ -12,6 +12,8 @@ import com.hbm.dim.CelestialRegistry;
 import com.hbm.dim.OrbitalMechanics;
 import com.hbm.dim.SolarSystem;
 import com.hbm.dim.WorldProviderCelestial;
+import com.hbm.dim.extraterrestrial.WorldProviderGrav;
+import com.hbm.dim.extraterrestrial.hollows.GravHollows;
 import com.hbm.dim.orbit.OrbitalStation;
 import com.hbm.dim.orbit.OrbitalStation.StationState;
 import com.hbm.dim.orbit.WorldProviderOrbit;
@@ -50,6 +52,7 @@ import com.hbm.lib.Library;
 import com.hbm.lib.RefStrings;
 import com.hbm.packet.PacketDispatcher;
 import com.hbm.packet.toserver.AuxButtonPacket;
+import com.hbm.particle.ParticleFirefly;
 import com.hbm.qmaw.GuiQMAW;
 import com.hbm.qmaw.QMAWLoader;
 import com.hbm.qmaw.QuickManualAndWiki;
@@ -1136,6 +1139,8 @@ public class ModEventHandlerClient {
 
 			OrbitalMechanics.clientCelestialTicks = OrbitalMechanics.reconcileClock(OrbitalMechanics.clientCelestialTicks < 0 ? -1 : OrbitalMechanics.clientCelestialTicks + mult, OrbitalMechanics.serverCelestialTicks, mult);
 			OrbitalMechanics.clientDayTicks = OrbitalMechanics.reconcileClock(OrbitalMechanics.clientDayTicks < 0 ? -1 : OrbitalMechanics.clientDayTicks + mult, mc.theWorld.getWorldTime(), mult);
+
+			this.spawnGravFireflies(mc);
 		}
 
 		if(Keyboard.isKeyDown(HbmKeybinds.qmaw.getKeyCode()) && Keyboard.isKeyDown(Keyboard.KEY_LSHIFT) && Minecraft.getMinecraft().currentScreen != null) {
@@ -1265,6 +1270,41 @@ public class ModEventHandlerClient {
 				ItemGunBaseNT.recoilVertical = 0;
 				ItemGunBaseNT.recoilHorizontal = 0;
 			}
+		}
+	}
+
+	// Ambient fireflies in Grav's hollows: a handful of tiny glowing pixels near the camera.
+	private void spawnGravFireflies(Minecraft mc) {
+		if(!(mc.theWorld.provider instanceof WorldProviderGrav)) return;
+		if(mc.gameSettings.particleSetting >= 2) return;
+
+		WorldProviderGrav provider = (WorldProviderGrav) mc.theWorld.provider;
+		if(!provider.isCameraInHollows()) return;
+
+		int tries = mc.gameSettings.particleSetting == 0 ? 8 : 4; // random positions tried per tick, halved with reduced particles
+
+		Entity view = mc.renderViewEntity;
+		if(view == null) return;
+
+		World world = mc.theWorld;
+		int baseX = MathHelper.floor_double(view.posX);
+		int baseY = MathHelper.floor_double(view.posY);
+		int baseZ = MathHelper.floor_double(view.posZ);
+
+		for(int i = 0; i < tries; i++) {
+			int x = baseX + world.rand.nextInt(16 * 2 + 1) - 16; // horizontal spawn radius in blocks
+			int y = baseY + world.rand.nextInt(8 * 2 + 1) - 8; // vertical spawn radius in blocks
+			int z = baseZ + world.rand.nextInt(16 * 2 + 1) - 16;
+
+			// Stay inside the carved tier (y 5 up to COLOR_TOP), in dark, empty cave air.
+			if(y < 5 || y >= GravHollows.COLOR_TOP) continue;
+			if(!world.isAirBlock(x, y, z)) continue;
+			if(world.getBlockLightValue(x, y, z) > 4) continue; // highest block light a firefly may spawn in
+
+			// Only a fraction of the candidate spots actually get one, so the population trickles in.
+			if(world.rand.nextInt(16) != 0) continue;
+
+			mc.effectRenderer.addEffect(new ParticleFirefly(world, x + world.rand.nextDouble(), y + world.rand.nextDouble(), z + world.rand.nextDouble()));
 		}
 	}
 

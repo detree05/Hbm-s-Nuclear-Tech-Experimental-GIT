@@ -168,6 +168,12 @@ public abstract class WorldProviderCelestial extends WorldProviderSurface {
 		return super.calculateCelestialAngle(worldTime, partialTicks);
 	}
 
+	/** Plain factor used by the sky colour, not a subclass override that already applies dust. */
+	@SideOnly(Side.CLIENT)
+	protected float getSkySunFactor(float partialTicks) {
+		return super.getSunBrightnessFactor(partialTicks);
+	}
+
 	@Override
 	@SideOnly(Side.CLIENT)
 	public Vec3 getSkyColor(Entity camera, float partialTicks) {
@@ -179,8 +185,7 @@ public abstract class WorldProviderCelestial extends WorldProviderSurface {
 		// The cold hard vacuum of space
 		if(atmosphere == null || atmosphere.isEmpty()) return Vec3.createVectorHelper(0, 0, 0);
 
-		// Use the provider's plain factor, not a subclass override that already applies dust
-		float sun = super.getSunBrightnessFactor(1.0F);
+		float sun = getSkySunFactor(1.0F);
 		float pressureFactor = MathHelper.clamp_float((float)atmosphere.getPressure(), 0.0F, 1.0F);
 		// Neutral gases keep the vanilla sky (biome blend, rain and thunder darkening)
 		float neutralShare = AtmosphereColors.getNeutralShare(frame.getBody(), atmosphere);
@@ -341,6 +346,12 @@ public abstract class WorldProviderCelestial extends WorldProviderSurface {
 		return MathHelper.clamp_float(starBrightness, distanceFactor, 1.0F);
 	}
 
+	/** Plain sun brightness, before this class's eclipse and atmosphere dimming. */
+	@SideOnly(Side.CLIENT)
+	protected float getBaseSunBrightness(float partialTicks) {
+		return super.getSunBrightness(partialTicks);
+	}
+
 	@Override
 	@SideOnly(Side.CLIENT)
 	public float getSunBrightness(float partialTicks) {
@@ -350,7 +361,7 @@ public abstract class WorldProviderCelestial extends WorldProviderSurface {
 		SkyFrameState frame = SkyFrameState.get(worldObj, partialTicks);
 		CBT_Atmosphere atmosphere = frame.getAtmosphere();
 
-		float sunBrightness = super.getSunBrightness(partialTicks);
+		float sunBrightness = getBaseSunBrightness(partialTicks);
 		sunBrightness *= 1 - frame.getEclipseAmount() * 0.6D;
 
 		if(atmosphere == null) return sunBrightness;
