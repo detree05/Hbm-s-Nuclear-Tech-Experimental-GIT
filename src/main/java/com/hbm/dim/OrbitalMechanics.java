@@ -16,6 +16,8 @@ public class OrbitalMechanics {
 	private static final int KEPLER_MAX_ITERATIONS = 10;
 	private static final double KEPLER_TOLERANCE = 1.0E-9D;
 
+	public static final float ORBITAL_TILT = 80.0F;
+
 	private static final double ECLIPSE_MIN_ARC_RATIO = 0.05D; // bodies this much smaller than the sun cannot eclipse it
 	private static final double DEFAULT_ROTATION_OFFSET = -120.0D;
 	private static final double LOCKED_ROTATION_OFFSET = 180.0D;
@@ -418,25 +420,57 @@ public class OrbitalMechanics {
 
 		double ticks = getCelestialTicks(world, partialTicks);
 
-		int count = calculatePositionsRecursive(metrics, 0, orbiting.getStar(), 0, 0, 0, ticks, null, 0, 0, new AstroPosition());
+		AstroPosition position = new AstroPosition();
+		calculateBodyPosition(orbiting, ticks, position);
+
+		AstroPosition satellite = calculatePositionSatellite(orbiting, altitude, ticks);
+		position.x += satellite.x;
+		position.y += satellite.y;
+		position.z += satellite.z;
+
+		calculateMetricsFromObserver(world, partialTicks, orbiting.getStar(), position, metrics);
+		observerOut.set(position.x, position.y, position.z);
+	}
+
+	/**
+	 * Computes far-to-near metrics for an explicit observer position in km. The observer does not
+	 * have to sit on a body or satellite orbit; callers build it themselves and pass it in.
+	 */
+	public static void calculateMetricsFromObserver(World world, float partialTicks, CelestialBody star, AstroPosition observer, List<AstroMetric> metrics) {
+		if(world == null || star == null || observer == null || metrics == null) return;
+
+		double ticks = getCelestialTicks(world, partialTicks);
+
+		int count = calculatePositionsRecursive(metrics, 0, star, 0, 0, 0, ticks, null, 0, 0, new AstroPosition());
 		trim(metrics, count);
 
-		AstroPosition position = calculatePositionSatellite(orbiting, altitude, ticks);
-		for(int i = 0; i < count; i++) {
-			AstroMetric metric = metrics.get(i);
-			if(metric.body == orbiting) {
-				position.x += metric.position.x;
-				position.y += metric.position.y;
-				position.z += metric.position.z;
-				break;
-			}
-		}
-
-		calculateMetricsFromPosition(metrics, position);
-		observerOut.set(position.x, position.y, position.z);
+		calculateMetricsFromPosition(metrics, observer);
 
 		Collections.sort(metrics, FAR_TO_NEAR);
-		SkyPhotometry.apply(metrics, position, orbiting.getStar());
+		SkyPhotometry.apply(metrics, observer, star);
+	}
+
+	/** Position of a body in km relative to its star at the given celestial ticks. */
+	public static void calculateBodyPosition(CelestialBody body, double ticks, AstroPosition out) {
+		AstroPosition orbit = new AstroPosition();
+		out.set(0, 0, 0);
+
+		for(CelestialBody current = body; current.parent != null; current = current.parent) {
+			calculatePositionFromTime(current, ticks, orbit);
+			out.x += orbit.x;
+			out.y += orbit.y;
+			out.z += orbit.z;
+		}
+	}
+
+	/** Position in km of the observer orbiting the body at its station altitude, relative to the star. */
+	public static void calculateSatellitePosition(CelestialBody orbiting, double ticks, AstroPosition out) {
+		calculateBodyPosition(orbiting, ticks, out);
+
+		AstroPosition satellite = calculatePositionSatellite(orbiting, getOrbitalAltitude(orbiting), ticks);
+		out.x += satellite.x;
+		out.y += satellite.y;
+		out.z += satellite.z;
 	}
 
 	// Same but for an arbitrary satellite around a body

@@ -1,10 +1,12 @@
 package com.hbm.main;
 
 import java.lang.reflect.Field;
+import java.util.ArrayList;
 import java.util.List;
 
 import com.hbm.blocks.BlockDummyable;
 import com.hbm.blocks.ICustomBlockHighlight;
+import com.hbm.blocks.ILookOverlay;
 import com.hbm.config.ClientConfig;
 import com.hbm.config.RadiationConfig;
 import com.hbm.dim.CelestialBody;
@@ -12,7 +14,9 @@ import com.hbm.dim.CelestialRegistry;
 import com.hbm.dim.CelestialState;
 import com.hbm.dim.WorldProviderCelestial;
 import com.hbm.dim.trait.CBT_Liquid;
-import com.hbm.entity.missile.EntitySoyuzCrewCapsule;
+import com.hbm.entity.missile.EntityApolloHatch;
+import com.hbm.entity.missile.EntityApolloModule;
+import com.hbm.entity.missile.EntityCrewSeat;
 import com.hbm.extprop.HbmLivingProps;
 import com.hbm.handler.pollution.PollutionHandler.PollutionType;
 import com.hbm.inventory.fluid.Fluids;
@@ -29,6 +33,7 @@ import com.hbm.render.model.ModelMan;
 import com.hbm.render.util.RenderScreenOverlay;
 import com.hbm.util.ArmorUtil;
 import com.hbm.util.Clock;
+import com.hbm.util.i18n.I18nUtil;
 import com.hbm.world.biome.BiomeGenCraterBase;
 import cpw.mods.fml.common.eventhandler.EventPriority;
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
@@ -55,6 +60,7 @@ import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.client.renderer.entity.RenderManager;
 import net.minecraft.client.renderer.entity.RenderPlayer;
 import net.minecraft.client.settings.GameSettings;
+import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.init.Items;
@@ -89,10 +95,18 @@ public class ModEventHandlerRenderer {
 	private static boolean[] partsHidden = new boolean[7];
 
 	private static final String[] THIRD_PERSON_DISTANCE_FIELDS = new String[] { "thirdPersonDistance", "field_78490_B" };
+	/** How far the third-person camera sits behind a player seated in a Saturn V stack, which is ~52 blocks tall. */
+	private static final float SEATED_CAMERA_DISTANCE = 55F;
+	/** Camera distance for the small Apollo command module on descent, chute, burn and landed. */
+	private static final float CAPSULE_CAMERA_DISTANCE = 8F;
+	/** Camera distance for the wider lunar module (~9.5 blocks across) on descent, chute, burn and landed. */
+	private static final float LANDER_CAMERA_DISTANCE = 16F;
 
 	private float previousZoom = 0F;
 	private boolean previousZoomActive = false;
+	private int previousThirdPersonView = -1;
 
+	/** Pulls the third-person camera back while the player sits in an Apollo seat and forbids first person. */
 	@SubscribeEvent
 	public void onRenderTickPre(TickEvent.RenderTickEvent event) {
 		if(event.phase != Phase.START) return;
@@ -100,16 +114,56 @@ public class ModEventHandlerRenderer {
 		Minecraft mc = Minecraft.getMinecraft();
 		if(mc.thePlayer == null || mc.entityRenderer == null) return;
 
-		if(mc.thePlayer.ridingEntity instanceof EntitySoyuzCrewCapsule.Seat) {
+		if(mc.thePlayer.ridingEntity instanceof EntityCrewSeat) {
+			if(previousThirdPersonView == -1) {
+				previousThirdPersonView = mc.gameSettings.thirdPersonView;
+			}
+			if(mc.gameSettings.thirdPersonView == 0) {
+				mc.gameSettings.thirdPersonView = 1;
+			}
 			if(!previousZoomActive) {
 				previousZoom = ReflectionHelper.getPrivateValue(EntityRenderer.class, mc.entityRenderer, THIRD_PERSON_DISTANCE_FIELDS);
 				previousZoomActive = true;
 			}
-			ReflectionHelper.setPrivateValue(EntityRenderer.class, mc.entityRenderer, 55F, THIRD_PERSON_DISTANCE_FIELDS);
-		} else if(previousZoomActive) {
-			ReflectionHelper.setPrivateValue(EntityRenderer.class, mc.entityRenderer, previousZoom, THIRD_PERSON_DISTANCE_FIELDS);
-			previousZoomActive = false;
+			ReflectionHelper.setPrivateValue(EntityRenderer.class, mc.entityRenderer, seatedCameraDistance((EntityCrewSeat) mc.thePlayer.ridingEntity), THIRD_PERSON_DISTANCE_FIELDS);
+		} else {
+			if(previousThirdPersonView != -1) {
+				mc.gameSettings.thirdPersonView = previousThirdPersonView;
+				previousThirdPersonView = -1;
+			}
+			if(previousZoomActive) {
+				ReflectionHelper.setPrivateValue(EntityRenderer.class, mc.entityRenderer, previousZoom, THIRD_PERSON_DISTANCE_FIELDS);
+				previousZoomActive = false;
+			}
 		}
+	}
+
+	/** Small landing vehicles need the camera much closer than the tall Saturn V stack. */
+	private static float seatedCameraDistance(EntityCrewSeat seat) {
+		Entity owner = seat.getOwner();
+		if(owner instanceof EntityApolloModule) {
+			EntityApolloModule module = (EntityApolloModule) owner;
+			if(module.getPhase() != EntityApolloModule.Phase.TRANSIT) {
+				return module.isLander() ? LANDER_CAMERA_DISTANCE : CAPSULE_CAMERA_DISTANCE;
+			}
+		}
+		return SEATED_CAMERA_DISTANCE;
+	}
+
+	/** "Press <jump> to launch" while seated on a pad that can launch. */
+	@SubscribeEvent
+	public void onRenderLaunchHint(RenderGameOverlayEvent.Pre event) {
+		if(event.type != ElementType.CROSSHAIRS) return;
+
+		Minecraft mc = Minecraft.getMinecraft();
+		if(mc.thePlayer == null || !(mc.thePlayer.ridingEntity instanceof EntityCrewSeat)) return;
+
+		Entity owner = ((EntityCrewSeat) mc.thePlayer.ridingEntity).getOwner();
+		if(!(owner instanceof EntityApolloHatch) || !((EntityApolloHatch) owner).isReadyToLaunch()) return;
+
+		List<String> text = new ArrayList<String>();
+		text.add(I18nUtil.resolveKey("desc.apollo.launch", GameSettings.getKeyDisplayString(mc.gameSettings.keyBindJump.getKeyCode())));
+		ILookOverlay.printGeneric(event, I18nUtil.resolveKey("desc.apollo.title"), 0xffff00, 0x404000, text);
 	}
 
 	private static final String[] FX_LAYER_FIELDS = new String[] { "fxLayers", "field_78876_b" };
@@ -203,10 +257,19 @@ public class ModEventHandlerRenderer {
 		return World.doesBlockHaveSolidTopSurface(world, x, y + 1, z) && world.getBlock(x, y + 2, z).getMaterial() == Material.water;
 	}
 
+	/** Seated players are not drawn, the Apollo capsule is too small for the player model. */
+	@SubscribeEvent(priority = EventPriority.HIGHEST)
+	public void onRenderPlayerSeated(RenderPlayerEvent.Pre event) {
+		if(event.entityPlayer.ridingEntity instanceof EntityCrewSeat) {
+			event.setCanceled(true);
+		}
+	}
+
 	@SubscribeEvent(priority = EventPriority.LOWEST, receiveCanceled = true)
 	public void onRenderPlayerPre(RenderPlayerEvent.Pre event) {
 
 		EntityPlayer player = event.entityPlayer;
+		if(player.ridingEntity instanceof EntityCrewSeat) return;
 		RenderPlayer renderer = event.renderer;
 		ItemStack held = player.getHeldItem();
 

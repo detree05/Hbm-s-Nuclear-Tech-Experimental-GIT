@@ -1,7 +1,9 @@
 package com.hbm.render.world;
 
+import java.nio.FloatBuffer;
 import java.util.List;
 
+import org.lwjgl.BufferUtils;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL13;
 
@@ -58,6 +60,7 @@ public class RenderCelestialSky extends IRenderHandler {
 	private static final ResourceLocation LODE_STAR = new ResourceLocation(RefStrings.MODID, "textures/misc/star_lode.png");
 
 	public static final ResourceLocation RING_TEXTURE = new ResourceLocation(RefStrings.MODID, "textures/misc/space/rings.png");
+	private static final FloatBuffer MODELVIEW_BUFFER = BufferUtils.createFloatBuffer(16);
 	private static final ResourceLocation IMPACT_TEXTURE = new ResourceLocation(RefStrings.MODID, "textures/misc/space/impact.png");
 	private static final ResourceLocation SHOCKWAVE_TEXTURE = new ResourceLocation(RefStrings.MODID, "textures/particle/shockwave.png");
 	private static final ResourceLocation SHOCK_FLARE_TEXTURE = new ResourceLocation(RefStrings.MODID, "textures/particle/flare.png");
@@ -113,16 +116,35 @@ public class RenderCelestialSky extends IRenderHandler {
 		displayListsInitialized = true;
 	}
 
+	/**
+	 * Pushes the modelview with its translation stripped, so sky geometry is centred on the camera
+	 * even when the third-person camera is pulled far back from the player. Every caller must pop.
+	 */
+	protected static void pushCameraCenteredMatrix() {
+		GL11.glPushMatrix();
+		MODELVIEW_BUFFER.clear();
+		GL11.glGetFloat(GL11.GL_MODELVIEW_MATRIX, MODELVIEW_BUFFER);
+		MODELVIEW_BUFFER.put(12, 0.0F);
+		MODELVIEW_BUFFER.put(13, 0.0F);
+		MODELVIEW_BUFFER.put(14, 0.0F);
+		MODELVIEW_BUFFER.position(0);
+		GL11.glLoadMatrix(MODELVIEW_BUFFER);
+	}
+
 	@Override
 	public void render(float partialTicks, WorldClient world, Minecraft mc) {
 		if(!(world.provider instanceof WorldProviderCelestial)) return;
+		pushCameraCenteredMatrix();
 		SkyTargets.beginFrame();
 		if(!displayListsInitialized) initializeDisplayLists();
 
 		WorldProviderCelestial provider = (WorldProviderCelestial) world.provider;
 		SkyFrameState frame = SkyFrameState.get(world, partialTicks);
 		CelestialBody body = frame.getBody();
-		if(body == null) return;
+		if(body == null) {
+			GL11.glPopMatrix();
+			return;
+		}
 
 		SkyView.update(partialTicks);
 
@@ -356,6 +378,7 @@ public class RenderCelestialSky extends IRenderHandler {
 
 		GL11.glEnable(GL11.GL_TEXTURE_2D);
 		GL11.glDepthMask(true);
+		GL11.glPopMatrix();
 	}
 
 	/** Largest apparent size a body may be drawn at; the orbit sky overrides this. */

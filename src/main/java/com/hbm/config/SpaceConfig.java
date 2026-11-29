@@ -8,6 +8,7 @@ public class SpaceConfig {
 	public static int orbitDimension = -413;
 	public static int orbitBiome = 126;
 	public static int maxStationDistance = 32_000;
+	public static int crewLandingRadius = 1_000;
 
 	public static int moonDimension = 413_015;
 	public static int moonBiome = 125;
@@ -37,6 +38,7 @@ public class SpaceConfig {
 		final String CATEGORY_GENERAL = CommonConfig.CATEGORY_GENERAL;
 		maxStationDistance = CommonConfig.createConfigInt(config, CATEGORY_GENERAL, "1.93_maxStationDistance", "How far from the center of the dimension can orbital stations be generated", maxStationDistance);
 		crashOnBiomeConflict = CommonConfig.createConfigBool(config, CATEGORY_GENERAL, "1.94_crashOnBiomeConflict", "Crash if a celestial biome ID conflicts with an existing biome", crashOnBiomeConflict);
+		crewLandingRadius = CommonConfig.createConfigInt(config, CATEGORY_GENERAL, "1.95_crewLandingRadius", "Crew capsules land at a random point within this many blocks of 0,0 on the target body", crewLandingRadius);
 
 		final String CATEGORY_BIOME = CommonConfig.CATEGORY_BIOMES;
 		orbitBiome = CommonConfig.createConfigInt(config, CATEGORY_BIOME, "17.B03_orbitBiome", "Space Biome ID", orbitBiome);

@@ -112,6 +112,8 @@ public class EntityMappings {
 		addEntity(EntityTomBlast.class, "entity_tom_bust", 1000);
 		addEntity(EntityBuilding.class, "entity_falling_building", 1000);
 		addEntity(EntityRocketSoyuz.class, "entity_soyuz", 1000);
+		addEntity(EntityRocketApollo.class, "entity_apollo", 1000);
+		addEntity(EntityApolloModule.class, "entity_apollo_module", 1000);
 		addEntity(EntityRocketLambda.class, "entity_lambda_rocket", 1000);
 		addEntity(EntitySoyuzCapsule.class, "entity_soyuz_capsule", 1000);
 		addEntity(EntityParachuteCrate.class, "entity_parachute_crate", 1000);
@@ -160,8 +162,8 @@ public class EntityMappings {
 		addEntity(EntityItemBuoyant.class, "entity_item_buoyant", 100);
 
 		addEntity(SeatDummyEntity.class, "entity_ntm_seat_dummy", 250, false);
-		addEntity(EntitySoyuzCrewCapsule.class, "entity_soyuz_crew_capsule", 250, false);
-		addEntity(EntitySoyuzCrewCapsule.Seat.class, "entity_soyuz_crew_seat", 250, false);
+		addEntity(EntityApolloHatch.class, "entity_apollo_hatch", 250, false);
+		addEntity(EntityCrewSeat.class, "entity_crew_seat", 250, false);
 		addEntity(BoundingBoxDummyEntity.class, "entity_ntm_bounding_dummy", 250, false);
 		addEntity(TrainCargoTram.class, "entity_ntm_cargo_tram", 250, false);
 		addEntity(TrainCargoTramTrailer.class, "entity_ntm_cargo_tram_trailer", 250, false);

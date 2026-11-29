@@ -17,6 +17,19 @@ public final class RouteMath {
 	/** Physical seconds that pass for every celestial tick (21600 / 24000). */
 	public static final double SECONDS_PER_TICK = (double)AstronomyUtil.SECONDS_IN_KSP_DAY / (double)AstronomyUtil.TICKS_IN_DAY;
 
+	/** Drag factor of an open parachute in the descent model, per atm and (blocks/tick)^2. */
+	private static final double CHUTE_DRAG = 0.65D;
+	/** Drag factor of a capsule without a parachute. */
+	private static final double BARE_DRAG = 0.02D;
+	/** Atmosphere pressure (atm) from which a parachute alone brings a capsule down; thinner air needs a lander. */
+	public static final double MIN_CHUTE_PRESSURE = 0.05D;
+	/** Fastest a descending capsule can fall, in blocks/tick. */
+	private static final double MAX_DESCENT_SPEED = 4.0D;
+	/** Hardest a parachute brakes a capsule, in blocks/tick^2 (about 4 g); without it the opening would stop it dead. */
+	private static final double MAX_DECELERATION = 0.1D;
+	/** Deorbit burn that starts a descent from the parking orbit, in m/s. */
+	private static final double DEORBIT_DELTA_V = 100.0D;
+
 	private static final double LAMBERT_TOLERANCE = 1.0E-6D;
 	private static final int LAMBERT_MAX_ITERATIONS = 256;
 	private static final double LAMBERT_SINGULARITY = 1.0E-10D;
@@ -267,6 +280,41 @@ public final class RouteMath {
 		r = clampedRadius(R, r);
 		double a = 0.5D * (R + r);
 		return Math.PI * Math.sqrt(a * a * a / mu) / SECONDS_PER_TICK;
+	}
+
+	/** Downward acceleration at the body's surface, in blocks/tick^2. */
+	public static double gravityPerTick(CelestialBody body) {
+		return body.getSurfaceGravity() * AstronomyUtil.PLAYER_GRAVITY_MODIFIER * 0.05D;
+	}
+
+	/** Terminal speed of a capsule under an open parachute, in blocks/tick. Needs {@code pressureAtm >= MIN_CHUTE_PRESSURE}. */
+	private static double chuteTerminalSpeed(CelestialBody body, double pressureAtm) {
+		return Math.sqrt(gravityPerTick(body) / (CHUTE_DRAG * pressureAtm));
+	}
+
+	/** One tick of a falling capsule: gravity minus drag, in blocks/tick. */
+	public static double descentSpeed(double speed, double gravity, double pressureAtm, boolean chute) {
+		double drag = (chute ? CHUTE_DRAG : BARE_DRAG) * pressureAtm * speed * speed;
+		double next = Math.max(speed + gravity - drag, speed - MAX_DECELERATION);
+		return Math.max(0.0D, Math.min(MAX_DESCENT_SPEED, next));
+	}
+
+	/**
+	 * Delta-v of a capsule descent from the target's parking orbit to the surface, in m/s. Where the air can
+	 * carry a parachute it is a deorbit burn plus the chute terminal speed at 20 ticks per second, never more
+	 * than the orbital speed; below {@link #MIN_CHUTE_PRESSURE} it is a powered descent at 1.1 times the
+	 * circular orbital speed, the extra tenth for gravity losses.
+	 */
+	public static double landingDeltaV(CelestialBody target, double pressureAtm) {
+		if(target == null) return 0;
+
+		double mu = getMu(target);
+		double r = OrbitalMechanics.getOrbitalAltitude(target);
+		if(mu <= 0 || r <= 0) return 0;
+
+		if(pressureAtm < MIN_CHUTE_PRESSURE) return 1.1D * Math.sqrt(mu / r);
+
+		return Math.min(DEORBIT_DELTA_V + chuteTerminalSpeed(target, pressureAtm) * 20.0D, Math.sqrt(mu / r));
 	}
 
 	private static double clampedRadius(double R, double r) {

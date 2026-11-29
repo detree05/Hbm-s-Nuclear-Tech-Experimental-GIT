@@ -168,12 +168,13 @@ public class TileMappings {
 		put(TileEntityMultiblock.class, "tileentity_multi_core");
 		put(TileEntityChlorineSeal.class, "tileentity_chlorine_seal");
 		put(TileEntitySoyuzLauncher.class, "tileentity_soyuz_launcher");
-		put(TileEntityLaunchpadSoyuz.class, "tileentity_launchpad_soyuz");
+		put(TileEntityLaunchpadRocket.class, "tileentity_launchpad_rocket");
 		put(TileEntityLaunchpadLambda.class, "tileentity_launchpad_lambda");
 		put(TileEntityTesla.class, "tileentity_tesla_coil");
 		put(TileEntityBarrel.class, "tileentity_fluid_barrel");
 		put(TileEntityCyberCrab.class, "tileentity_crabs");
 		put(TileEntitySoyuzCapsule.class, "tileentity_soyuz_capsule");
+		put(TileEntityApolloLanded.class, "tileentity_apollo_landed");
 		put(TileEntitySupplyCrate.class, "tileentity_supply_crate");
 		put(TileEntityMachineRotaryFurnace.class, "tileentity_rotary_furnace");
 		put(TileEntityMachineCrystallizer.class, "tileentity_acidomatic");

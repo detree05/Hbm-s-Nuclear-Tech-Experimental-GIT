@@ -44,8 +44,6 @@ import net.minecraft.util.Vec3;
 @SideOnly(Side.CLIENT)
 public class RenderOrbitSky extends RenderCelestialSky {
 
-	public static final float ORBITAL_TILT = 80.0F;
-
 	// Fraction of the real destination size the tunnel hole ends the FTL leg at
 	private static final double DESTINATION_HOLE_END_SCALE = 0.1D;
 
@@ -133,12 +131,19 @@ public class RenderOrbitSky extends RenderCelestialSky {
 	@Override
 	public void render(float partialTicks, WorldClient world, Minecraft mc) {
 		if(!(world.provider instanceof WorldProviderOrbit)) return;
+		pushCameraCenteredMatrix();
 		SkyTargets.beginFrame();
 
 		SkyFrameState frame = SkyFrameState.get(world, partialTicks);
 		CelestialBody body = frame.getBody();
 		OrbitalStation station = OrbitalStation.clientStation;
-		if(body == null || station == null || station.orbiting == null) return;
+		if(body == null || station == null || station.orbiting == null) {
+			GL11.glPopMatrix();
+			return;
+		}
+
+		// A crew capsule in transit drives the sky from its own route, not from the station
+		boolean transit = frame.isTransitOverride();
 
 		SkyView.update(partialTicks);
 
@@ -157,13 +162,13 @@ public class RenderOrbitSky extends RenderCelestialSky {
 		// The body we left, kept through ARRIVING so the tear can close onto the new system
 		CelestialBody lastBody = frame.getLastBody();
 
-		if(station.state == StationState.FTL) {
+		if(!transit && station.state == StationState.FTL) {
 			renderStarfield(partialTicks, world, mc);
-		} else if(station.isWarping()) {
+		} else if(!transit && station.isWarping()) {
 			double unscaled = station.getUnscaledProgress(partialTicks);
 			double slicePosition = unscaled * 400 - 200;
 			renderSliced(partialTicks, world, mc, 1, slicePosition, unscaled, true, 1.0D);
-		} else if(lastBody != null && station.state == StationState.ARRIVING) {
+		} else if(!transit && lastBody != null && station.state == StationState.ARRIVING) {
 			// The tear has to be gone well before the sky finishes swinging round
 			double unscaled = station.getUnscaledProgress(partialTicks);
 			double closing = Math.min(1.0D, unscaled / 0.3D);
@@ -191,6 +196,7 @@ public class RenderOrbitSky extends RenderCelestialSky {
 		// the warp passes leave the cull face and the additive blend func behind
 		if(cullWasOn) GL11.glEnable(GL11.GL_CULL_FACE); else GL11.glDisable(GL11.GL_CULL_FACE);
 		OpenGlHelper.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
+		GL11.glPopMatrix();
 	}
 
 	/**
@@ -288,16 +294,17 @@ public class RenderOrbitSky extends RenderCelestialSky {
 
 		float starBrightness = getStarBrightness(partialTicks, world, frame);
 
-		renderStars(partialTicks, world, mc, starBrightness, 1.0F, frame.getStarFieldAngle(), ORBITAL_TILT, body.getStar());
+		renderStars(partialTicks, world, mc, starBrightness, 1.0F, frame.getStarFieldAngle(), OrbitalMechanics.ORBITAL_TILT, body.getStar());
 
 		if(drawBodies) {
 			renderOrbitBodies(partialTicks, world, mc, frame, true, true, 1.0D);
 		}
 	}
 
-	// A virtual observer uses the orbit rules, not the surface world's day/night star brightness
+	// A virtual observer or a capsule in transit uses the orbit rules, not the surface
+	// world's day/night star brightness
 	private float getStarBrightness(float partialTicks, WorldClient world, SkyFrameState frame) {
-		if(frame.getVirtualOrbitBody() == null) return world.getStarBrightness(partialTicks);
+		if(frame.getVirtualOrbitBody() == null && !frame.isTransitOverride()) return world.getStarBrightness(partialTicks);
 
 		return WorldProviderOrbit.getStarBrightness((float) frame.getStarDistanceKm(), frame.getEclipseAmount());
 	}
@@ -312,7 +319,7 @@ public class RenderOrbitSky extends RenderCelestialSky {
 
 		GL11.glPushMatrix();
 		{
-			GL11.glRotatef(ORBITAL_TILT, 1.0F, 0.0F, 0.0F);
+			GL11.glRotatef(OrbitalMechanics.ORBITAL_TILT, 1.0F, 0.0F, 0.0F);
 			GL11.glRotatef(-90.0F, 0.0F, 1.0F, 0.0F);
 			GL11.glRotatef(solarAngle * 360.0F, 1.0F, 0.0F, 0.0F);
 			// Hold the arrival sun on the tunnel axis as a whole-sky roll, so the planets and
@@ -743,7 +750,7 @@ public class RenderOrbitSky extends RenderCelestialSky {
 		// from its sky distance of 100 out to STAR_DISTANCE so the first arrival frame lines up
 		GL11.glPushMatrix();
 		{
-			GL11.glRotatef(ORBITAL_TILT, 1.0F, 0.0F, 0.0F);
+			GL11.glRotatef(OrbitalMechanics.ORBITAL_TILT, 1.0F, 0.0F, 0.0F);
 			GL11.glRotatef(-90.0F, 0.0F, 1.0F, 0.0F);
 			GL11.glRotatef(270.0F, 1.0F, 0.0F, 0.0F);
 			GL11.glScaled(STAR_DISTANCE / SolarSystem.SKY_DISTANCE, STAR_DISTANCE / SolarSystem.SKY_DISTANCE, STAR_DISTANCE / SolarSystem.SKY_DISTANCE);

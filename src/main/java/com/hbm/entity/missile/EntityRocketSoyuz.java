@@ -8,14 +8,12 @@ import com.hbm.dim.route.RouteLaunch;
 import com.hbm.explosion.ExplosionLarge;
 import com.hbm.items.ISatChip;
 import com.hbm.items.ModItems;
-import com.hbm.lib.ModDamageSource;
 import com.hbm.main.MainRegistry;
 
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
-import net.minecraft.util.AxisAlignedBB;
 import net.minecraft.world.World;
 import net.minecraft.world.chunk.IChunkProvider;
 
@@ -41,45 +39,28 @@ public class EntityRocketSoyuz extends EntityRocketBase {
 		super.onUpdate();
 		
 		if(!worldObj.isRemote) {
-			
-			List<Entity> list = worldObj.getEntitiesWithinAABBExcludingEntity(this, AxisAlignedBB.getBoundingBox(posX - 5, posY - 15, posZ - 5, posX + 5, posY, posZ + 5));
-			
-			for(Entity e : list) {
-				e.setFire(15);
-				e.attackEntityFrom(ModDamageSource.exhaust, 100.0F);
-				
-				if(e instanceof EntityPlayer) {
-					if(!memed) {
-						memed = true;
-						worldObj.playSoundEffect(posX, posY, posZ, "hbm:alarm.soyuzed", 100, 1.0F);
-					}
-					
-					((EntityPlayer)e).triggerAchievement(MainRegistry.achSoyuz);
-				}
-			}
+			exhaustDamage(5);
 		}
 		
 		if(worldObj.isRemote) {
-			spawnExhaust(posX, posY, posZ);
-			spawnExhaust(posX + 2.75, posY, posZ);
-			spawnExhaust(posX - 2.75, posY, posZ);
-			spawnExhaust(posX, posY, posZ + 2.75);
-			spawnExhaust(posX, posY, posZ - 2.75);
+			spawnKeroseneExhaust(worldObj, posX, posY, posZ);
+			spawnKeroseneExhaust(worldObj, posX + 2.75, posY, posZ);
+			spawnKeroseneExhaust(worldObj, posX - 2.75, posY, posZ);
+			spawnKeroseneExhaust(worldObj, posX, posY, posZ + 2.75);
+			spawnKeroseneExhaust(worldObj, posX, posY, posZ - 2.75);
 		}
 	}
 	
-	private void spawnExhaust(double x, double y, double z) {
-
-		NBTTagCompound data = new NBTTagCompound();
-		data.setString("type", "exhaust");
-		data.setString("mode", "soyuz");
-		data.setInteger("count", 1);
-		data.setDouble("width", worldObj.rand.nextDouble() * 0.25 - 0.5);
-		data.setDouble("posX", x);
-		data.setDouble("posY", y);
-		data.setDouble("posZ", z);
-		
-		MainRegistry.proxy.effectNT(data);
+	@Override
+	protected void onExhaustDamage(Entity e) {
+		if(e instanceof EntityPlayer) {
+			if(!memed) {
+				memed = true;
+				worldObj.playSoundEffect(posX, posY, posZ, "hbm:alarm.soyuzed", 100, 1.0F);
+			}
+			
+			((EntityPlayer)e).triggerAchievement(MainRegistry.achSoyuz);
+		}
 	}
 	
 	@Override

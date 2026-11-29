@@ -3,12 +3,12 @@ package com.hbm.inventory.gui;
 import org.lwjgl.opengl.GL11;
 
 import com.hbm.dim.CelestialRegistry;
-import com.hbm.inventory.container.ContainerLaunchpadSoyuz;
+import com.hbm.inventory.container.ContainerLaunchpadRocket;
 import com.hbm.lib.RefStrings;
 import com.hbm.packet.PacketDispatcher;
 import com.hbm.packet.toserver.NBTControlPacket;
-import com.hbm.tileentity.machine.TileEntityLaunchpadSoyuz;
-import com.hbm.tileentity.machine.TileEntityLaunchpadSoyuz.SoyuzStatus;
+import com.hbm.tileentity.machine.TileEntityLaunchpadRocket;
+import com.hbm.tileentity.machine.TileEntityLaunchpadRocket.RocketStatus;
 import com.hbm.util.i18n.I18nUtil;
 
 import net.minecraft.client.Minecraft;
@@ -17,13 +17,13 @@ import net.minecraft.entity.player.InventoryPlayer;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.ResourceLocation;
 
-public class GUILaunchpadSoyuz extends GuiInfoContainer {
+public class GUILaunchpadRocket extends GuiInfoContainer {
 
-	private static ResourceLocation texture = new ResourceLocation(RefStrings.MODID + ":textures/gui/machine/gui_launchpad_soyuz.png");
-	private TileEntityLaunchpadSoyuz launcher;
+	private static ResourceLocation texture = new ResourceLocation(RefStrings.MODID + ":textures/gui/machine/gui_launchpad_rocket.png");
+	private TileEntityLaunchpadRocket launcher;
 	
-	public GUILaunchpadSoyuz(InventoryPlayer invPlayer, TileEntityLaunchpadSoyuz tedf) {
-		super(new ContainerLaunchpadSoyuz(invPlayer, tedf));
+	public GUILaunchpadRocket(InventoryPlayer invPlayer, TileEntityLaunchpadRocket tedf) {
+		super(new ContainerLaunchpadRocket(invPlayer, tedf));
 		launcher = tedf;
 		
 		this.xSize = 212;
@@ -38,9 +38,8 @@ public class GUILaunchpadSoyuz extends GuiInfoContainer {
 		launcher.tanks[1].renderTankInfo(this, mouseX, mouseY, guiLeft + 188, guiTop + 44, 16, 52);
 		this.drawElectricityInfo(this, mouseX, mouseY, guiLeft + 152, guiTop + 44, 16, 52, launcher.power, launcher.maxPower);
 		
-		this.drawCustomInfoStat(mouseX, mouseY, guiLeft + 78, guiTop + 78, 18, 18, mouseX, mouseY, I18nUtil.resolveKeyArray("desc.gui.soyuz.cargo"));
-		this.drawCustomInfoStat(mouseX, mouseY, guiLeft + 96, guiTop + 78, 18, 18, mouseX, mouseY, I18nUtil.resolveKeyArray("desc.gui.soyuz.satellite"));
-		this.drawCustomInfoStat(mouseX, mouseY, guiLeft + 114, guiTop + 78, 18, 18, mouseX, mouseY, I18nUtil.resolveKeyArray("desc.gui.soyuz.crew"));
+		this.drawCustomInfoStat(mouseX, mouseY, guiLeft + 87, guiTop + 78, 18, 18, mouseX, mouseY, I18nUtil.resolveKeyArray("desc.gui.soyuz.cargo"));
+		this.drawCustomInfoStat(mouseX, mouseY, guiLeft + 105, guiTop + 78, 18, 18, mouseX, mouseY, I18nUtil.resolveKeyArray("desc.gui.soyuz.satellite"));
 		if(launcher.routeError != null) this.drawCustomInfoStat(mouseX, mouseY, guiLeft + 80, guiTop + 119, 50, 18, mouseX, mouseY, I18nUtil.resolveKey(launcher.routeError));
 	}
 
@@ -50,23 +49,20 @@ public class GUILaunchpadSoyuz extends GuiInfoContainer {
 		
 		NBTTagCompound data = null;
 
-		if(guiLeft + 78 <= x && guiLeft + 78 + 18 > x && guiTop + 78 < y && guiTop + 78 + 18 >= y) {
+		// the Apollo always flies its crew, the mode buttons only matter for the Soyuz
+		boolean selectMode = !launcher.loadedApollo;
+		if(selectMode && guiLeft + 87 <= x && guiLeft + 87 + 18 > x && guiTop + 78 < y && guiTop + 78 + 18 >= y) {
 			data = new NBTTagCompound();
-			data.setInteger("mode", TileEntityLaunchpadSoyuz.MODE_CARGO);
+			data.setInteger("mode", TileEntityLaunchpadRocket.MODE_CARGO);
 		}
 
-		if(guiLeft + 96 <= x && guiLeft + 96 + 18 > x && guiTop + 78 < y && guiTop + 78 + 18 >= y) {
+		if(selectMode && guiLeft + 105 <= x && guiLeft + 105 + 18 > x && guiTop + 78 < y && guiTop + 78 + 18 >= y) {
 			data = new NBTTagCompound();
-			data.setInteger("mode", TileEntityLaunchpadSoyuz.MODE_SATELLITE);
-		}
-
-		if(guiLeft + 114 <= x && guiLeft + 114 + 18 > x && guiTop + 78 < y && guiTop + 78 + 18 >= y) {
-			data = new NBTTagCompound();
-			data.setInteger("mode", TileEntityLaunchpadSoyuz.MODE_CREW);
+			data.setInteger("mode", TileEntityLaunchpadRocket.MODE_SATELLITE);
 		}
 
 		if(guiLeft + 114 <= x && guiLeft + 114 + 18 > x && guiTop + 98 < y && guiTop + 98 + 18 >= y
-				&& launcher.soyuzStatus == SoyuzStatus.READY) {
+				&& launcher.rocketStatus == RocketStatus.READY) {
 			data = new NBTTagCompound();
 			data.setBoolean("launch", true);
 		}
@@ -84,9 +80,7 @@ public class GUILaunchpadSoyuz extends GuiInfoContainer {
 		this.fontRendererObj.drawString(name, this.xSize / 2 - this.fontRendererObj.getStringWidth(name) / 2, 4, 0xffffff);
 		this.fontRendererObj.drawString(I18n.format("container.inventory"), 26, this.ySize - 96 + 2, 4210752);
 		
-		if(launcher.mode == TileEntityLaunchpadSoyuz.MODE_CREW) {
-			drawConstrainedLabel(I18nUtil.resolveKey("desc.gui.soyuz.idle"), 105, 128, 0xff0000, 1F, 46F);
-		} else if(launcher.soyuzStatus == SoyuzStatus.LAUNCHING) {
+		if(launcher.rocketStatus == RocketStatus.LAUNCHING) {
 			
 			int countdown = launcher.countdown;
 			
@@ -98,16 +92,18 @@ public class GUILaunchpadSoyuz extends GuiInfoContainer {
 			String text = secs + ":" + cents;
 			this.fontRendererObj.drawString(text, 105 - this.fontRendererObj.getStringWidth(text) / 2, 124, 0xff0000);
 			
-		} else if(launcher.mode != TileEntityLaunchpadSoyuz.MODE_CARGO && launcher.hasSatelliteLoaded() && !CelestialRegistry.canHoldSatellites(launcher.getWorldObj())) {
+		} else if(!launcher.loadedApollo && launcher.mode != TileEntityLaunchpadRocket.MODE_CARGO && launcher.hasSatelliteLoaded() && !CelestialRegistry.canHoldSatellites(launcher.getWorldObj())) {
 			drawConstrainedLabel(I18nUtil.resolveKey("commands.satellite.cannot_orbit"), 105, 128, 0xff0000, 1F, 46F);
-		} else if(launcher.soyuzStatus == SoyuzStatus.ABSENT) {
+		} else if(launcher.rocketStatus == RocketStatus.ABSENT) {
 			drawConstrainedLabel(I18nUtil.resolveKey("desc.gui.soyuz.idle"), 105, 128, 0xff0000, 1F, 46F);
-		} else if(launcher.soyuzStatus == SoyuzStatus.LOADING) {
+		} else if(launcher.rocketStatus == RocketStatus.LOADING) {
 			drawConstrainedLabel(I18nUtil.resolveKey("desc.gui.soyuz.loading"), 105, 128, 0xff8000, 1F, 46F);
-		} else if(launcher.soyuzStatus == SoyuzStatus.FUELING) {
+		} else if(launcher.rocketStatus == RocketStatus.FUELING) {
 			drawConstrainedLabel(I18nUtil.resolveKey("desc.gui.soyuz.fueling"), 105, 128, 0xffff00, 1F, 46F);
-		} else if(launcher.soyuzStatus == SoyuzStatus.READY) {
-			if(launcher.routeError != null) {
+		} else if(launcher.rocketStatus == RocketStatus.READY) {
+			if(launcher.loadedApollo && launcher.crewSeated == 0) {
+				drawConstrainedLabel(I18nUtil.resolveKey("desc.gui.soyuz.no_crew"), 105, 128, 0xff0000, 1F, 46F);
+			} else if(launcher.routeError != null) {
 				drawConstrainedLabel(I18nUtil.resolveKey("desc.gui.soyuz.idle"), 105, 128, 0xff0000, 1F, 46F);
 			} else {
 				drawConstrainedLabel(I18nUtil.resolveKey("desc.gui.soyuz.ready"), 105, 128, 0x00ff00, 1F, 46F);
@@ -124,12 +120,14 @@ public class GUILaunchpadSoyuz extends GuiInfoContainer {
 		int power = (int) (launcher.power * 52 / launcher.maxPower);
 		drawTexturedModalRect(guiLeft + 152, guiTop + 96 - power, 212, 52 - power, 16, power);
 		
-		if(launcher.mode == TileEntityLaunchpadSoyuz.MODE_CARGO) {
-			drawTexturedModalRect(guiLeft + 78, guiTop + 78, 212, 70, 18, 18);
-		} else if(launcher.mode == TileEntityLaunchpadSoyuz.MODE_SATELLITE) {
-			drawTexturedModalRect(guiLeft + 96, guiTop + 78, 230, 70, 18, 18);
-		} else {
-			drawTexturedModalRect(guiLeft + 114, guiTop + 78, 230, 88, 18, 18);
+		// the Apollo selects no mode
+		boolean selectMode = !launcher.loadedApollo;
+		if(selectMode) {
+			if(launcher.mode == TileEntityLaunchpadRocket.MODE_CARGO) {
+				drawTexturedModalRect(guiLeft + 87, guiTop + 78, 212, 70, 18, 18);
+			} else {
+				drawTexturedModalRect(guiLeft + 105, guiTop + 78, 230, 70, 18, 18);
+			}
 		}
 		
 		drawTexturedModalRect(guiLeft + 175, guiTop + 31, launcher.hasJetFuel() ? 228 : 234, 0, 6, 8);
@@ -144,21 +142,21 @@ public class GUILaunchpadSoyuz extends GuiInfoContainer {
 		else
 			drawTexturedModalRect(guiLeft + 96, guiTop + 98, 230, 52, 18, 18);
 		
-		if(launcher.mode == TileEntityLaunchpadSoyuz.MODE_SATELLITE) {
-			for(int i = 0; i < TileEntityLaunchpadSoyuz.SATELLITE_SLOTS.length; i++) {
-				int slot = TileEntityLaunchpadSoyuz.SATELLITE_SLOTS[i];
+		if(selectMode && launcher.mode == TileEntityLaunchpadRocket.MODE_SATELLITE) {
+			for(int i = 0; i < TileEntityLaunchpadRocket.SATELLITE_SLOTS.length; i++) {
+				int slot = TileEntityLaunchpadRocket.SATELLITE_SLOTS[i];
 				int slotX = i % 2 == 0 ? 86 : 108;
 				int slotY = i < 2 ? 39 : 57;
 				drawTexturedModalRect(guiLeft + slotX, guiTop + slotY, launcher.slots[slot] == null ? 212 : 230, 52, 18, 18);
 			}
-		} else if(launcher.mode == TileEntityLaunchpadSoyuz.MODE_CARGO) {
+		} else if(selectMode && launcher.mode == TileEntityLaunchpadRocket.MODE_CARGO) {
 			if(launcher.slots[1] == null)
 				drawTexturedModalRect(guiLeft + 78, guiTop + 98, 212, 52, 18, 18);
 			else
 				drawTexturedModalRect(guiLeft + 78, guiTop + 98, 230, 52, 18, 18);
 		}
 		
-		if(launcher.soyuzStatus == SoyuzStatus.LAUNCHING)
+		if(launcher.rocketStatus == RocketStatus.LAUNCHING)
 			drawTexturedModalRect(guiLeft + 114, guiTop + 98, 212, 88, 18, 18);
 		
 		launcher.tanks[0].renderTank(guiLeft + 170, guiTop + 96, this.zLevel, 16, 52);

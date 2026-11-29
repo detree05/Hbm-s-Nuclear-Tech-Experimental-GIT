@@ -1291,15 +1291,16 @@ public class ResourceManager {
 	public static final IModelCustom soyuz = new HFRWavefrontObject(new ResourceLocation(RefStrings.MODID, "models/soyuz.obj")).asVBO();
 	public static final IModelCustom soyuz_lander = new HFRWavefrontObject(new ResourceLocation(RefStrings.MODID, "models/soyuz_lander.obj")).asVBO();
 	public static final IModelCustom soyuz_module = new HFRWavefrontObject(new ResourceLocation(RefStrings.MODID, "models/soyuz_module.obj")).asVBO();
-	public static final IModelCustom soyuz_crew = new HFRWavefrontObject(new ResourceLocation(RefStrings.MODID, "models/soyuz_crew.obj")).asVBO();
+	public static final IModelCustom apollo = new HFRWavefrontObject(new ResourceLocation(RefStrings.MODID, "models/apollo.obj")).asVBO();
+	public static final IModelCustom apollo_lm = new HFRWavefrontObject(new ResourceLocation(RefStrings.MODID, "models/apollo_lm.obj")).asVBO();
 	public static final IModelCustom soyuz_launcher_legs = new HFRWavefrontObject(new ResourceLocation(RefStrings.MODID, "models/launch_table/soyuz_launcher_legs.obj")).noSmooth().asVBO();
 	public static final IModelCustom soyuz_launcher_table = new HFRWavefrontObject(new ResourceLocation(RefStrings.MODID, "models/launch_table/soyuz_launcher_table.obj")).noSmooth().asVBO();
 	public static final IModelCustom soyuz_launcher_tower_base = new HFRWavefrontObject(new ResourceLocation(RefStrings.MODID, "models/launch_table/soyuz_launcher_tower_base.obj")).noSmooth().asVBO();
 	public static final IModelCustom soyuz_launcher_tower = new HFRWavefrontObject(new ResourceLocation(RefStrings.MODID, "models/launch_table/soyuz_launcher_tower.obj")).noSmooth().asVBO();
 	public static final IModelCustom soyuz_launcher_support_base = new HFRWavefrontObject(new ResourceLocation(RefStrings.MODID, "models/launch_table/soyuz_launcher_support_base.obj")).noSmooth().asVBO();
 	public static final IModelCustom soyuz_launcher_support = new HFRWavefrontObject(new ResourceLocation(RefStrings.MODID, "models/launch_table/soyuz_launcher_support.obj")).noSmooth().asVBO();
-	public static final IModelCustom launchpad_soyuz = new HFRWavefrontObject("models/machines/launchpad_soyuz.obj").asVBO();
-	public static final IModelCustom launchpad_soyuz_bridge = new HFRWavefrontObject(new ResourceLocation(RefStrings.MODID, "models/machines/launchpad_soyuz_bridge.obj")).noSmooth().asVBO();
+	public static final IModelCustom launchpad_rocket = new HFRWavefrontObject("models/machines/launchpad_rocket.obj").asVBO();
+	public static final IModelCustom launchpad_rocket_bridge = new HFRWavefrontObject(new ResourceLocation(RefStrings.MODID, "models/machines/launchpad_rocket_bridge.obj")).noSmooth().asVBO();
 	public static final IModelCustom launchpad_lambda = new HFRWavefrontObject("models/machines/launchpad_lambda.obj").asVBO();
 	public static final IModelCustom lambda_rocket = new HFRWavefrontObject("models/lambda_rocket.obj").asVBO();
 
@@ -1449,7 +1450,6 @@ public class ResourceManager {
 	public static final ResourceLocation soyuz_bottomstage = new ResourceLocation(RefStrings.MODID, "textures/models/soyuz/bottomstage.png");
 	public static final ResourceLocation soyuz_topstage = new ResourceLocation(RefStrings.MODID, "textures/models/soyuz/topstage.png");
 	public static final ResourceLocation soyuz_payload = new ResourceLocation(RefStrings.MODID, "textures/models/soyuz/payload.png");
-	public static final ResourceLocation soyuz_crew_interior = new ResourceLocation(RefStrings.MODID, "textures/models/soyuz/crew_interior.png");
 	public static final ResourceLocation soyuz_payloadblocks = new ResourceLocation(RefStrings.MODID, "textures/models/soyuz/payloadblocks.png");
 	public static final ResourceLocation soyuz_les = new ResourceLocation(RefStrings.MODID, "textures/models/soyuz/les.png");
 	public static final ResourceLocation soyuz_lesthrusters = new ResourceLocation(RefStrings.MODID, "textures/models/soyuz/lesthrusters.png");
@@ -1480,6 +1480,8 @@ public class ResourceManager {
 	public static final ResourceLocation soyuz_authentic_booster = new ResourceLocation(RefStrings.MODID, "textures/models/soyuz_authentic/booster.png");
 	public static final ResourceLocation soyuz_authentic_boosterside = new ResourceLocation(RefStrings.MODID, "textures/models/soyuz_authentic/boosterside.png");
 	public static final ResourceLocation soyuz_memento = new ResourceLocation(RefStrings.MODID, "textures/items/polaroid_memento.png");
+	public static final ResourceLocation apollo_tex = new ResourceLocation(RefStrings.MODID, "textures/models/apollo.png");
+	public static final ResourceLocation apollo_lm_tex = new ResourceLocation(RefStrings.MODID, "textures/models/apollo_lm.png");
 
 	public static final ResourceLocation soyuz_lander_tex = new ResourceLocation(RefStrings.MODID, "textures/models/soyuz_capsule/soyuz_lander.png");
 	public static final ResourceLocation soyuz_lander_rust_tex = new ResourceLocation(RefStrings.MODID, "textures/models/soyuz_capsule/soyuz_lander_rust.png");
@@ -1498,8 +1500,8 @@ public class ResourceManager {
 	public static final ResourceLocation soyuz_launcher_support_base_tex = new ResourceLocation(RefStrings.MODID, "textures/models/soyuz_launcher/launcher_support_base.png");
 	public static final ResourceLocation soyuz_launcher_support_tex = new ResourceLocation(RefStrings.MODID, "textures/models/soyuz_launcher/launcher_support.png");
 
-	public static final ResourceLocation launchpad_soyuz_tex = new ResourceLocation(RefStrings.MODID, "textures/models/machines/launchpad_soyuz.png");
-	public static final ResourceLocation launchpad_soyuz_bridge_tex = new ResourceLocation(RefStrings.MODID, "textures/models/machines/launchpad_soyuz_bridge.png");
+	public static final ResourceLocation launchpad_rocket_tex = new ResourceLocation(RefStrings.MODID, "textures/models/machines/launchpad_rocket.png");
+	public static final ResourceLocation launchpad_rocket_bridge_tex = new ResourceLocation(RefStrings.MODID, "textures/models/machines/launchpad_rocket_bridge.png");
 	public static final ResourceLocation launchpad_lambda_tex = new ResourceLocation(RefStrings.MODID, "textures/models/machines/launchpad_lambda.png");
 	public static final ResourceLocation lambda_rocket_tex = new ResourceLocation(RefStrings.MODID, "textures/models/lambda_rocket.png");
 

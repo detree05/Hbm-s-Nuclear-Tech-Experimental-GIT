@@ -6,12 +6,12 @@ import net.minecraft.entity.player.InventoryPlayer;
 import net.minecraft.inventory.IInventory;
 import net.minecraft.inventory.Slot;
 
-public class ContainerLaunchpadSoyuz extends ContainerBase {
+public class ContainerLaunchpadRocket extends ContainerBase {
 	
-	public ContainerLaunchpadSoyuz(InventoryPlayer invPlayer, IInventory tedf) {
+	public ContainerLaunchpadRocket(InventoryPlayer invPlayer, IInventory tedf) {
 		super(invPlayer, tedf);
 		
-		//Soyuz
+		//Rocket
 		this.addSlotToContainer(new SlotNonRetarded(tedf, 0, 97, 99));
 		//Designator
 		this.addSlotToContainer(new SlotNonRetarded(tedf, 1, 79, 99));

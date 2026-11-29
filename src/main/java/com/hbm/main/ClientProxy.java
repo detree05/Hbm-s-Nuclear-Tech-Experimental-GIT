@@ -414,9 +414,10 @@ public class ClientProxy extends ServerProxy {
 		ClientRegistry.bindTileEntitySpecialRenderer(TileEntityCompactLauncher.class, new RenderCompactLauncher());
 		ClientRegistry.bindTileEntitySpecialRenderer(TileEntityLaunchTable.class, new RenderLaunchTable());
 		ClientRegistry.bindTileEntitySpecialRenderer(TileEntitySoyuzLauncher.class, new RenderSoyuzLauncher());
-		ClientRegistry.bindTileEntitySpecialRenderer(TileEntityLaunchpadSoyuz.class, new RenderLaunchpadSoyuz());
+		ClientRegistry.bindTileEntitySpecialRenderer(TileEntityLaunchpadRocket.class, new RenderLaunchpadRocket());
 		ClientRegistry.bindTileEntitySpecialRenderer(TileEntityLaunchpadLambda.class, new RenderLaunchpadLambda());
 		ClientRegistry.bindTileEntitySpecialRenderer(TileEntitySoyuzCapsule.class, new RenderCapsule());
+		ClientRegistry.bindTileEntitySpecialRenderer(TileEntityApolloLanded.class, new RenderApolloLanded());
 		//network
 		ClientRegistry.bindTileEntitySpecialRenderer(TileEntityPylon.class, new RenderPylon());
 		ClientRegistry.bindTileEntitySpecialRenderer(TileEntityConnector.class, new RenderConnector());
@@ -692,6 +693,8 @@ public class ClientProxy extends ServerProxy {
 		RenderingRegistry.registerEntityRenderingHandler(EntityMissileDoomsday.class, new RenderMissileNuclear());
 		RenderingRegistry.registerEntityRenderingHandler(EntityMissileDoomsdayRusted.class, new RenderMissileNuclear());
 		RenderingRegistry.registerEntityRenderingHandler(EntityRocketSoyuz.class, new RenderSoyuz());
+		RenderingRegistry.registerEntityRenderingHandler(EntityRocketApollo.class, new RenderApollo());
+		RenderingRegistry.registerEntityRenderingHandler(EntityApolloModule.class, new RenderApolloModule());
 		RenderingRegistry.registerEntityRenderingHandler(EntityRocketLambda.class, new RenderLambdaRocket());
 		RenderingRegistry.registerEntityRenderingHandler(EntitySoyuzCapsule.class, new RenderSoyuzCapsule());
 		RenderingRegistry.registerEntityRenderingHandler(EntityParachuteCrate.class, new RenderParachuteCrate());
@@ -723,8 +726,8 @@ public class ClientProxy extends ServerProxy {
 		RenderingRegistry.registerEntityRenderingHandler(EntityBoatRubber.class, new RenderBoatRubber());
 		//trains
 		RenderingRegistry.registerEntityRenderingHandler(SeatDummyEntity.class, new RenderEmpty());
-		RenderingRegistry.registerEntityRenderingHandler(EntitySoyuzCrewCapsule.class, new RenderEmpty());
-		RenderingRegistry.registerEntityRenderingHandler(EntitySoyuzCrewCapsule.Seat.class, new RenderEmpty());
+		RenderingRegistry.registerEntityRenderingHandler(EntityApolloHatch.class, new RenderEmpty());
+		RenderingRegistry.registerEntityRenderingHandler(EntityCrewSeat.class, new RenderEmpty());
 		RenderingRegistry.registerEntityRenderingHandler(BoundingBoxDummyEntity.class, new RenderEmpty());
 		RenderingRegistry.registerEntityRenderingHandler(TrainCargoTram.class, new RenderTrainCargoTram());
 		RenderingRegistry.registerEntityRenderingHandler(TrainCargoTramTrailer.class, new RenderTrainCargoTramTrailer());
@@ -1106,10 +1109,24 @@ public class ClientProxy extends ServerProxy {
 			if(Vec3.createVectorHelper(player.posX - x, player.posY - y, player.posZ - z).lengthVector() > 350) return;
 
 			if("soyuz".equals(mode)) {
+				// the flame blows along this unit direction
+				double dirX = data.getDouble("dirX");
+				double dirY = data.getDouble("dirY");
+				double dirZ = data.getDouble("dirZ");
 
 				for(int i = 0; i < count; i++) {
-					ParticleRocketFlame fx = new ParticleRocketFlame(man, world, x + rand.nextGaussian() * width, y, z + rand.nextGaussian() * width);
-					fx.motionY = -0.75 + rand.nextDouble() * 0.5;
+					// scatter across the nozzle, not along the flame
+					double scatterX = rand.nextGaussian() * width;
+					double scatterY = rand.nextGaussian() * width;
+					double scatterZ = rand.nextGaussian() * width;
+					double along = scatterX * dirX + scatterY * dirY + scatterZ * dirZ;
+
+					ParticleRocketFlame fx = new ParticleRocketFlame(man, world, x + scatterX - along * dirX, y + scatterY - along * dirY, z + scatterZ - along * dirZ);
+					double speed = 0.75 - rand.nextDouble() * 0.5;
+					fx.motionX = dirX * speed;
+					fx.motionY = dirY * speed;
+					fx.motionZ = dirZ * speed;
+
 					Minecraft.getMinecraft().effectRenderer.addEffect(fx);
 				}
 			}

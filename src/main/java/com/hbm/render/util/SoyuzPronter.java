@@ -2,6 +2,7 @@ package com.hbm.render.util;
 
 import org.lwjgl.opengl.GL11;
 
+import com.hbm.entity.missile.EntityApolloModule;
 import com.hbm.main.ResourceManager;
 
 import net.minecraft.client.Minecraft;
@@ -92,19 +93,15 @@ public class SoyuzPronter {
 	}
 	
 	public static void prontSoyuz(int type) {
-		prontSoyuz(type, true);
-	}
-	
-	public static void prontSoyuz(int type, boolean payload) {
 		
 		if(type >= SoyuzSkin.values().length || type < 0)
 			return;
 		
-		prontMain(type, payload);
+		prontMain(type);
 		prontBoosters(type);
 	}
 	
-	public static void prontMain(int type, boolean payload) {
+	public static void prontMain(int type) {
 		SoyuzSkin skin = SoyuzSkin.values()[type];
 
 		GL11.glPushMatrix();
@@ -121,10 +118,8 @@ public class SoyuzPronter {
 		tex.bindTexture(skin.topstage);
 		ResourceManager.soyuz.renderOnly("TopStage");
 		
-		if(payload) {
-			tex.bindTexture(skin.payload);
-			ResourceManager.soyuz.renderOnly("Payload");
-		}
+		tex.bindTexture(skin.payload);
+		ResourceManager.soyuz.renderOnly("Payload");
 		
 		tex.bindTexture(ResourceManager.soyuz_memento);
 		ResourceManager.soyuz.renderOnly("Memento");
@@ -181,42 +176,43 @@ public class SoyuzPronter {
 		GL11.glPopMatrix();
 	}
 	
-	private static final float HINGE_X = -0.574025F;
-	private static final float HINGE_Z = 1.385819F;
-	
-	public static void prontCrewPayload(int type, float door) {
-		
-		if(type >= SoyuzSkin.values().length || type < 0)
-			return;
-		
-		SoyuzSkin skin = SoyuzSkin.values()[type];
-		
+	/** The Saturn V (or only the named groups: S1Engines, S1, S2Interstage, S2, S2Engines, S3, S3Engines, SLA, SM, CM, LES), origin at the base of the first stage. */
+	public static void prontApollo(String... groups) {
+
 		GL11.glPushMatrix();
 		GL11.glEnable(GL11.GL_CULL_FACE);
 		GL11.glShadeModel(GL11.GL_SMOOTH);
 		TextureManager tex = Minecraft.getMinecraft().getTextureManager();
-		
-		tex.bindTexture(skin.payload);
-		ResourceManager.soyuz_crew.renderPart("Shell");
-		
-		tex.bindTexture(ResourceManager.soyuz_crew_interior);
-		ResourceManager.soyuz_crew.renderPart("Interior");
-		
-		GL11.glPushMatrix();
-		GL11.glTranslated(HINGE_X, 0, HINGE_Z);
-		GL11.glRotatef(-100F * door, 0, 1, 0);
-		GL11.glTranslated(-HINGE_X, 0, -HINGE_Z);
-		tex.bindTexture(skin.payload);
-		ResourceManager.soyuz_crew.renderPart("DoorShell");
-		tex.bindTexture(ResourceManager.soyuz_crew_interior);
-		ResourceManager.soyuz_crew.renderPart("DoorInterior");
-		GL11.glPopMatrix();
-		
+
+		tex.bindTexture(ResourceManager.apollo_tex);
+		if(groups.length == 0) {
+			ResourceManager.apollo.renderAll();
+		} else {
+			for(String group : groups) ResourceManager.apollo.renderPart(group);
+		}
+
 		GL11.glShadeModel(GL11.GL_FLAT);
-		
+
 		GL11.glPopMatrix();
 	}
-	
+
+	/** The Apollo lunar module (descent stage, descent engine, legs and ascent stage), origin at the base of the descent stage. */
+	public static void prontApolloLander() {
+
+		TextureManager tex = Minecraft.getMinecraft().getTextureManager();
+
+		tex.bindTexture(ResourceManager.apollo_lm_tex);
+		// the Probes group are the odd sticks under the legs, never draw them
+		ResourceManager.apollo_lm.renderOnly("Descent", "DescentEngine", "Legs", "Ascent");
+	}
+
+	/** The Apollo command module, origin at its base. */
+	public static void prontApolloCommandModule() {
+
+		GL11.glTranslated(0D, -EntityApolloModule.CM_BASE_Y, 0D);
+		prontApollo("CM");
+	}
+
 	public static void prontCapsule() {
 
 		GL11.glPushMatrix();

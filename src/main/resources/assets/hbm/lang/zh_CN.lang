@@ -6475,4 +6475,4 @@ ass.alclad=航天级铝陶瓷
 chem.lightconstruction=航空级轻质结构
 chem.carboncarbon=航空级碳纤维板
 rock.crushing=粉碎%s
-tile.launchpad_soyuz.name=联盟号发射台
+tile.launchpad_rocket.name=火箭发射台

@@ -6,11 +6,17 @@ import java.util.List;
 import com.hbm.dim.orbit.OrbitalStation;
 import com.hbm.dim.orbit.OrbitalStation.StationState;
 import com.hbm.dim.orbit.WorldProviderOrbit;
+import com.hbm.dim.route.TransitFlight;
 import com.hbm.dim.trait.CBT_Atmosphere;
+import com.hbm.entity.missile.EntityApolloModule;
+import com.hbm.entity.missile.EntityCrewSeat;
 import com.hbm.lib.Library;
 
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
+import net.minecraft.client.Minecraft;
+import net.minecraft.entity.Entity;
+import net.minecraft.util.MathHelper;
 import net.minecraft.world.World;
 
 /**
@@ -38,6 +44,7 @@ public final class SkyFrameState {
 	private static FrozenTime virtualOrbitFrozenTime;
 
 	private final List<OrbitalMechanics.AstroMetric> metrics = new ArrayList<OrbitalMechanics.AstroMetric>();
+	private final TransitFlight.Point transitPoint = new TransitFlight.Point();
 
 	private World world;
 	private long worldTime;
@@ -57,6 +64,7 @@ public final class SkyFrameState {
 	private double starDistanceKm;
 	private double eclipseAmount;
 	private CBT_Atmosphere atmosphere;
+	private boolean transitOverride;
 
 	private SkyFrameState() { }
 
@@ -152,6 +160,7 @@ public final class SkyFrameState {
 		this.sunInclination = 0;
 		this.starAzimuth = 0;
 		this.arrivalHoldRoll = 0;
+		this.transitOverride = false;
 		this.frameVirtualOrbit = virtualOrbit;
 		this.frameFrozenTime = virtualOrbitFrozenTime;
 
@@ -161,6 +170,12 @@ public final class SkyFrameState {
 		}
 
 		if(world.provider instanceof WorldProviderOrbit) {
+			EntityApolloModule transit = getTransitModule();
+			if(transit != null) {
+				updateTransit(world, partialTicks, transit);
+				return;
+			}
+
 			updateOrbit(world, partialTicks);
 			return;
 		}
@@ -192,15 +207,7 @@ public final class SkyFrameState {
 		atmosphere = null; // there is no atmosphere in orbit
 
 		if(station == null || station.orbiting == null || station.target == null) {
-			body = null;
-			solarAngle = 0;
-			travelSolarAngle = 0;
-			sunInclination = 0;
-			starAzimuth = 0;
-			metrics.clear();
-			sunSize = 0;
-			starDistanceKm = 0;
-			eclipseAmount = 0;
+			clearFrame();
 			return;
 		}
 
@@ -228,6 +235,95 @@ public final class SkyFrameState {
 
 		body = orbiting;
 		travelSolarAngle = calculateTravelAngle(station, partialTicks);
+	}
+
+	/** The Apollo module the client player is riding in TRANSIT, or null when not on a crew flight. */
+	private static EntityApolloModule getTransitModule() {
+		Minecraft mc = Minecraft.getMinecraft();
+		if(mc == null || mc.thePlayer == null) return null;
+
+		Entity riding = mc.thePlayer.ridingEntity;
+		if(!(riding instanceof EntityCrewSeat)) return null;
+
+		Entity owner = ((EntityCrewSeat) riding).getOwner();
+		if(!(owner instanceof EntityApolloModule)) return null;
+
+		EntityApolloModule module = (EntityApolloModule) owner;
+		if(module.getPhase() != EntityApolloModule.Phase.TRANSIT) return null;
+
+		return module;
+	}
+
+	/**
+	 * Fills the frame from the module's current point on its route: legs between the route bodies
+	 * split evenly over the flight time, with the observer eased between each leg's two satellite
+	 * orbits. The camera body is whichever end of the current leg is nearer; the sky's roll is held on a reference
+	 * that turns from one end to the other over a window around the middle of the leg.
+	 */
+	private void updateTransit(World world, float partialTicks, EntityApolloModule module) {
+		this.transitOverride = true;
+		this.atmosphere = null;
+
+		TransitFlight flight = module.getFlight();
+		if(!flight.isValid()) {
+			clearFrame();
+			return;
+		}
+
+		flight.pointAt(OrbitalMechanics.getCelestialTicks(world, partialTicks), transitPoint);
+
+		CelestialBody from = transitPoint.from;
+		CelestialBody to = transitPoint.to;
+		OrbitalMechanics.AstroPosition observer = transitPoint.observer;
+
+		OrbitalMechanics.calculateMetricsFromObserver(world, partialTicks, from.getStar(), observer, metrics);
+
+		OrbitalMechanics.AstroMetric fromMetric = findMetric(metrics, from);
+		OrbitalMechanics.AstroMetric toMetric = findMetric(metrics, to);
+		if(fromMetric == null || toMetric == null) {
+			clearFrame();
+			return;
+		}
+
+		boolean fromNearer = observer.distanceTo(fromMetric.position) <= observer.distanceTo(toMetric.position);
+		CelestialBody orbiting = fromNearer ? from : to;
+
+		starDistanceKm = observer.length();
+		sunSize = OrbitalMechanics.calculateSunSize(orbiting, starDistanceKm);
+
+		OrbitalMechanics.AstroPosition origin = new OrbitalMechanics.AstroPosition();
+		sunInclination = OrbitalMechanics.getApparentInclinationDegrees(observer, origin);
+		starAzimuth = Math.toDegrees(Math.atan2(-observer.y, -observer.x));
+
+		// the sky is held on a reference that swings from the leg's start body to its end body around the middle of the leg
+		double reference = TransitFlight.referenceAngle(transitPoint, fromMetric.position, toMetric.position);
+		float angle = (float) MathHelper.wrapAngleTo180_double(Math.toDegrees(Math.atan2(-observer.y, -observer.x) - reference));
+		solarAngle = 0.5F - (angle / 360.0F);
+		travelSolarAngle = solarAngle;
+		eclipseAmount = OrbitalMechanics.getEclipseFactor(metrics, sunSize, SolarSystem.MAX_APPARENT_SIZE_ORBIT);
+
+		body = orbiting;
+	}
+
+	private static OrbitalMechanics.AstroMetric findMetric(List<OrbitalMechanics.AstroMetric> metrics, CelestialBody body) {
+		for(int i = 0; i < metrics.size(); i++) {
+			OrbitalMechanics.AstroMetric metric = metrics.get(i);
+			if(metric.body == body) return metric;
+		}
+
+		return null;
+	}
+
+	private void clearFrame() {
+		body = null;
+		solarAngle = 0;
+		travelSolarAngle = 0;
+		sunInclination = 0;
+		starAzimuth = 0;
+		metrics.clear();
+		sunSize = 0;
+		starDistanceKm = 0;
+		eclipseAmount = 0;
 	}
 
 	/** Fills the frame as a station in ORBIT around the body, used by the virtual orbit override. */
@@ -290,6 +386,11 @@ public final class SkyFrameState {
 	/** The body this frame was filled for by the virtual orbit override, or null when it was not set. */
 	public CelestialBody getVirtualOrbitBody() {
 		return frameVirtualOrbit;
+	}
+
+	/** True while the frame follows an Apollo module in transit instead of the station. */
+	public boolean isTransitOverride() {
+		return transitOverride;
 	}
 
 	/**

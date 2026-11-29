@@ -68,7 +68,7 @@ public class EntityFalloutRain extends EntityExplosionChunkloading {
 								double percent = Math.hypot(x - posX, z - posZ) * 100 / getScale();
 								stomp(x, z, percent);
 								BiomeGenBase biome = getBiomeChange(percent, getScale(), worldObj.getBiomeGenForCoords(x, z));
-								if(biome != null) {
+								if(biome != null && worldObj.provider.dimensionId == 0) {
 									WorldUtil.setBiome(worldObj, x, z, biome);
 									biomeModified = true;
 								}
@@ -88,7 +88,7 @@ public class EntityFalloutRain extends EntityExplosionChunkloading {
 									double percent = distance * 100 / getScale();
 									stomp(x, z, percent);
 									BiomeGenBase biome = getBiomeChange(percent, getScale(), worldObj.getBiomeGenForCoords(x, z));
-									if(biome != null) {
+									if(biome != null && worldObj.provider.dimensionId == 0) {
 										WorldUtil.setBiome(worldObj, x, z, biome);
 										biomeModified = true;
 									}

@@ -9,7 +9,7 @@ import com.hbm.lib.RefStrings;
 import com.hbm.packet.PacketDispatcher;
 import com.hbm.packet.toserver.NBTControlPacket;
 import com.hbm.tileentity.machine.TileEntityLaunchpadLambda;
-import com.hbm.tileentity.machine.TileEntityLaunchpadSoyuz;
+import com.hbm.tileentity.machine.TileEntityLaunchpadRocket;
 import com.hbm.util.i18n.I18nUtil;
 
 import net.minecraft.client.Minecraft;
@@ -127,7 +127,7 @@ public class GUILaunchpadLambda extends GuiInfoContainer {
 		else
 			drawTexturedModalRect(guiLeft + 34, guiTop + 16, 228, 8, 18, 18);
 		
-		if(launcher.slots[1] == null || TileEntityLaunchpadSoyuz.needsOrbiter(launcher.slots[1]))
+		if(launcher.slots[1] == null || TileEntityLaunchpadRocket.needsOrbiter(launcher.slots[1]))
 			drawTexturedModalRect(guiLeft + 52, guiTop + 16, 210, 8, 18, 18);
 		else
 			drawTexturedModalRect(guiLeft + 52, guiTop + 16, 228, 8, 18, 18);

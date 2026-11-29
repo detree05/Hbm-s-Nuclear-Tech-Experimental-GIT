@@ -3,10 +3,12 @@ package com.hbm.blocks.machine;
 import java.util.ArrayList;
 import java.util.List;
 
+import static com.hbm.tileentity.machine.TileEntityLaunchpadRocket.WALKWAY_Y;
+
 import com.hbm.blocks.BlockDummyable;
 import com.hbm.handler.MultiblockHandlerXR;
 import com.hbm.tileentity.TileEntityProxyCombo;
-import com.hbm.tileentity.machine.TileEntityLaunchpadSoyuz;
+import com.hbm.tileentity.machine.TileEntityLaunchpadRocket;
 
 import net.minecraft.block.material.Material;
 import net.minecraft.entity.Entity;
@@ -19,68 +21,72 @@ import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
 import net.minecraftforge.common.util.ForgeDirection;
 
-public class LaunchpadSoyuz extends BlockDummyable {
+public class LaunchpadRocket extends BlockDummyable {
 
 	/** Pad-local collision boxes of the walkway: u0, u1, y0, y1, v0, v1. */
 	private static final float[][] CELL_BOXES = new float[][] {
-		{-4.5F, -3.5F, 39F, 39.125F, 1.5F, 2.5F},
-		{-4.5F, -4.4375F, 39.125F, 40.625F, 1.5F, 2.75F},
-		{-3.5625F, -3.5F, 39.125F, 40.625F, 1.5F, 2.75F}
+		{-4.5F, -3.5F, WALKWAY_Y - 0.125F, WALKWAY_Y, 1.5F, 2.5F},
+		{-4.5F, -4.4375F, WALKWAY_Y, WALKWAY_Y + 1.5F, 1.5F, 2.75F},
+		{-3.5625F, -3.5F, WALKWAY_Y, WALKWAY_Y + 1.5F, 1.5F, 2.75F}
 	};
 
-	/** Pad-local collision boxes of the lowered drawbridge gangway: u0, u1, y0, y1, v0, v1. */
-	private static final float[][] GANGWAY_BOXES = new float[][] {
-		{-4.4375F, -3.5625F, 39F, 39.125F, -2.5F, 1.5F},
-		{-4.4375F, -4.375F, 39.125F, 40.625F, -2.5F, 1.5F},
-		{-3.625F, -3.5625F, 39.125F, 40.625F, -2.5F, 1.5F}
+	/**
+	 * Lowered drawbridge gangway, cut into GANGWAY_STEP long pieces that follow the sloping deck: u0, u1, y0, y1 relative
+	 * to the deck top at the piece (TileEntityLaunchpadRocket.gangwayDeckY), deck slab and the two rails. Must match the model.
+	 */
+	private static final float[][] GANGWAY_STRIPS = new float[][] {
+		{-4.4375F, -3.5625F, -0.125F, 0F},
+		{-4.4375F, -4.375F, 0F, 1.5F},
+		{-3.625F, -3.5625F, 0F, 1.5F}
 	};
+	private static final float GANGWAY_STEP = 0.5F;
 
 	/** Pad-local gate box closing the open walkway end while the drawbridge is raised: u0, u1, y0, y1, v0, v1. */
-	private static final float[] GANGWAY_GATE_BOX = {-4.4375F, -3.5625F, 39.125F, 40.625F, 1.375F, 1.5F};
+	private static final float[] GANGWAY_GATE_BOX = {-4.4375F, -3.5625F, WALKWAY_Y, WALKWAY_Y + 1.5F, 1.375F, 1.5F};
 
 	/** Pad-local boxes of the tower at walkway level, the full-height support columns and the lift posts: u0, u1, y0, y1, v0, v1. */
 	private static final float[][] TOWER_BOXES = new float[][] {
-		{-6.25F, -6.1875F, 38.875F, 41.5F, 2.5F, 7.5F},		// side lattice walls
-		{-1.8125F, -1.75F, 38.875F, 41.5F, 2.5F, 7.5F},
-		{-6.5F, -6F, 38.875F, 41.5F, 2.5F, 3F},				// corner posts
-		{-6.5F, -6F, 38.875F, 41.5F, 7F, 7.5F},
-		{-2F, -1.5F, 38.875F, 41.5F, 2.5F, 3F},
-		{-2F, -1.5F, 38.875F, 41.5F, 7F, 7.5F},
-		{-1.75F, -1.5F, 38.875F, 41.5F, 3.5F, 4.5F},			// pipes
-		{-1.75F, -1.5F, 38.875F, 41.5F, 5.5F, 6.5F},
-		{-6F, -4.5F, 39.125F, 40.625F, 2.6875F, 2.75F},		// tower front railings
-		{-3.5F, -2F, 39.125F, 40.625F, 2.6875F, 2.75F},
-		{-6.5F, -1.5F, 38.875F, 39.125F, 2.5F, 4F},			// walkway-level floor around the hole
-		{-6.5F, -1.5F, 38.875F, 39.125F, 6F, 7.5F},
-		{-6.5F, -5F, 38.875F, 39.125F, 4F, 6F},
-		{-3F, -1.5F, 38.875F, 39.125F, 4F, 6F},
-		{-6.25F, -1.75F, 38.875F, 41.5F, 7.25F, 7.3125F},	// tower back lattice wall
-		{-5.0625F, -5F, 39.125F, 40.625F, 4.25F, 5.75F},		// railings around the hole
-		{-3F, -2.9375F, 39.125F, 40.625F, 4.25F, 5.75F},
-		{-4.75F, -3.25F, 39.125F, 40.625F, 6F, 6.0625F},
-		{-6.1875F, -5.4375F, 4F, 41.5F, 2.8125F, 3.5625F},	// support columns
-		{-6.1875F, -5.4375F, 4F, 41.5F, 6.4375F, 7.1875F},
-		{-2.5625F, -1.8125F, 4F, 41.5F, 2.8125F, 3.5625F},
-		{-2.5625F, -1.8125F, 4F, 41.5F, 6.4375F, 7.1875F},
-		{-5.0F, -4.75F, 4F, 41.5F, 4.0F, 4.25F},			// lift guide posts
-		{-5.0F, -4.75F, 4F, 41.5F, 5.75F, 6.0F},
-		{-3.25F, -3.0F, 4F, 41.5F, 4.0F, 4.25F},
-		{-3.25F, -3.0F, 4F, 41.5F, 5.75F, 6.0F}
+		{-6.25F, -6.1875F, WALKWAY_Y - 0.25F, 54F, 2.5F, 7.5F},		// side lattice walls
+		{-1.8125F, -1.75F, WALKWAY_Y - 0.25F, 54F, 2.5F, 7.5F},
+		{-6.5F, -6F, WALKWAY_Y - 0.25F, 54F, 2.5F, 3F},				// corner posts
+		{-6.5F, -6F, WALKWAY_Y - 0.25F, 54F, 7F, 7.5F},
+		{-2F, -1.5F, WALKWAY_Y - 0.25F, 54F, 2.5F, 3F},
+		{-2F, -1.5F, WALKWAY_Y - 0.25F, 54F, 7F, 7.5F},
+		{-1.75F, -1.5F, WALKWAY_Y - 0.25F, 54F, 3.5F, 4.5F},			// pipes
+		{-1.75F, -1.5F, WALKWAY_Y - 0.25F, 54F, 5.5F, 6.5F},
+		{-6F, -4.5F, WALKWAY_Y, WALKWAY_Y + 1.5F, 2.6875F, 2.75F},		// tower front railings
+		{-3.5F, -2F, WALKWAY_Y, WALKWAY_Y + 1.5F, 2.6875F, 2.75F},
+		{-6.5F, -1.5F, WALKWAY_Y - 0.25F, WALKWAY_Y, 2.5F, 4F},			// walkway-level floor around the hole
+		{-6.5F, -1.5F, WALKWAY_Y - 0.25F, WALKWAY_Y, 6F, 7.5F},
+		{-6.5F, -5F, WALKWAY_Y - 0.25F, WALKWAY_Y, 4F, 6F},
+		{-3F, -1.5F, WALKWAY_Y - 0.25F, WALKWAY_Y, 4F, 6F},
+		{-6.25F, -1.75F, WALKWAY_Y - 0.25F, 54F, 7.25F, 7.3125F},	// tower back lattice wall
+		{-5.0625F, -5F, WALKWAY_Y, WALKWAY_Y + 1.5F, 4.25F, 5.75F},		// railings around the hole
+		{-3F, -2.9375F, WALKWAY_Y, WALKWAY_Y + 1.5F, 4.25F, 5.75F},
+		{-4.75F, -3.25F, WALKWAY_Y, WALKWAY_Y + 1.5F, 6F, 6.0625F},
+		{-6.1875F, -5.4375F, 4F, 54F, 2.8125F, 3.5625F},	// support columns
+		{-6.1875F, -5.4375F, 4F, 54F, 6.4375F, 7.1875F},
+		{-2.5625F, -1.8125F, 4F, 54F, 2.8125F, 3.5625F},
+		{-2.5625F, -1.8125F, 4F, 54F, 6.4375F, 7.1875F},
+		{-5.0F, -4.75F, 4F, 54F, 4.0F, 4.25F},			// lift guide posts
+		{-5.0F, -4.75F, 4F, 54F, 5.75F, 6.0F},
+		{-3.25F, -3.0F, 4F, 54F, 4.0F, 4.25F},
+		{-3.25F, -3.0F, 4F, 54F, 5.75F, 6.0F}
 	};
 
 	private static final int DECK_CZ = 2;
 	private static final int WALKWAY_CX = -4;
-	private static final int WALKWAY_CZ_MIN = -2;
-	private static final int DECK_CY = 39;
+	private static final int WALKWAY_CZ_MIN = -3;
+	private static final int DECK_CY = 51;
 
 	private static final int LIFT_CX0 = -5;
 	private static final int LIFT_CX1 = -3;
 	private static final int LIFT_CZ0 = 4;
 	private static final int LIFT_CZ1 = 6;
 	private static final int LIFT_CELL_Y0 = 4;
-	private static final int LIFT_CELL_Y1 = 41;
+	private static final int LIFT_CELL_Y1 = 53;
 
-	/** Pad-local heights above the cage floor of the cage roof plate, matching the cage roof in tools/soyuz_crew/pad.py. */
+	/** Pad-local heights above the cage floor of the cage roof plate, matching the cage roof in the launchpad model. */
 	private static final float CAGE_ROOF_Y0 = 1.875F;
 	private static final float CAGE_ROOF_Y1 = 2.1875F;
 
@@ -88,7 +94,7 @@ public class LaunchpadSoyuz extends BlockDummyable {
 	private static final int PASSAGE_CX1 = -2;
 	private static final int PASSAGE_CZ0 = 3;
 	private static final int PASSAGE_CZ1 = 7;
-	private static final int PASSAGE_Y1 = 40;
+	private static final int PASSAGE_Y1 = 53;
 
 	private static final int GROUND_PASSAGE_CX0 = -5;
 	private static final int GROUND_PASSAGE_CX1 = -3;
@@ -125,13 +131,13 @@ public class LaunchpadSoyuz extends BlockDummyable {
 				|| isGroundPassageCell(cx, cy, cz);
 	}
 
-	public LaunchpadSoyuz() {
+	public LaunchpadRocket() {
 		super(Material.iron);
 	}
 
 	@Override
 	public TileEntity createNewTileEntity(World world, int meta) {
-		if(meta >= 12) return new TileEntityLaunchpadSoyuz();
+		if(meta >= 12) return new TileEntityLaunchpadRocket();
 		if(meta >= 6) return new TileEntityProxyCombo().power().fluid().inventory();
 		return null;
 	}
@@ -143,7 +149,7 @@ public class LaunchpadSoyuz extends BlockDummyable {
 		if(cell != null && isLiftCell(cell[3], cell[4], cell[5])) {
 			if(!world.isRemote) {
 				TileEntity tile = world.getTileEntity(cell[0], cell[1], cell[2]);
-				if(tile instanceof TileEntityLaunchpadSoyuz) ((TileEntityLaunchpadSoyuz) tile).toggleLift();
+				if(tile instanceof TileEntityLaunchpadRocket) ((TileEntityLaunchpadRocket) tile).toggleLift();
 			}
 			return true;
 		}
@@ -317,13 +323,13 @@ public class LaunchpadSoyuz extends BlockDummyable {
 		float cageBack = 0F;
 		float liftGate = 0F;
 		TileEntity tile = world.getTileEntity(coreX, coreY, coreZ);
-		if(tile instanceof TileEntityLaunchpadSoyuz) {
-			TileEntityLaunchpadSoyuz launchpad = (TileEntityLaunchpadSoyuz) tile;
-			gangway = launchpad.positions[TileEntityLaunchpadSoyuz.INDEX_GANGWAY];
-			lift = launchpad.positions[TileEntityLaunchpadSoyuz.INDEX_LIFT];
-			cageFront = launchpad.positions[TileEntityLaunchpadSoyuz.INDEX_CAGE_FRONT];
-			cageBack = launchpad.positions[TileEntityLaunchpadSoyuz.INDEX_CAGE_BACK];
-			liftGate = launchpad.positions[TileEntityLaunchpadSoyuz.INDEX_LIFT_GATE];
+		if(tile instanceof TileEntityLaunchpadRocket) {
+			TileEntityLaunchpadRocket launchpad = (TileEntityLaunchpadRocket) tile;
+			gangway = launchpad.positions[TileEntityLaunchpadRocket.INDEX_GANGWAY];
+			lift = launchpad.positions[TileEntityLaunchpadRocket.INDEX_LIFT];
+			cageFront = launchpad.positions[TileEntityLaunchpadRocket.INDEX_CAGE_FRONT];
+			cageBack = launchpad.positions[TileEntityLaunchpadRocket.INDEX_CAGE_BACK];
+			liftGate = launchpad.positions[TileEntityLaunchpadRocket.INDEX_LIFT_GATE];
 		}
 
 		List<AxisAlignedBB> boxes = new ArrayList<AxisAlignedBB>();
@@ -337,17 +343,22 @@ public class LaunchpadSoyuz extends BlockDummyable {
 		}
 
 		if(gangway >= 1F) {
-			for(float[] box : GANGWAY_BOXES) {
-				addClippedBox(boxes, box[0], box[1], box[2], box[3], box[4], box[5], cx, cy, cz, coreX, coreY, coreZ, dir, rot, clipTop);
+			float endV = TileEntityLaunchpadRocket.GANGWAY_END_V;
+			for(float v1 = TileEntityLaunchpadRocket.GANGWAY_HINGE_V; v1 > endV + 0.001F; v1 -= GANGWAY_STEP) {
+				float v0 = Math.max(v1 - GANGWAY_STEP, endV);
+				float top = TileEntityLaunchpadRocket.gangwayDeckY((v0 + v1) * 0.5F);
+				for(float[] strip : GANGWAY_STRIPS) {
+					addClippedBox(boxes, strip[0], strip[1], top + strip[2], top + strip[3], v0, v1, cx, cy, cz, coreX, coreY, coreZ, dir, rot, clipTop);
+				}
 			}
 		} else {
 			addClippedBox(boxes, GANGWAY_GATE_BOX[0], GANGWAY_GATE_BOX[1], GANGWAY_GATE_BOX[2], GANGWAY_GATE_BOX[3], GANGWAY_GATE_BOX[4], GANGWAY_GATE_BOX[5],
 					cx, cy, cz, coreX, coreY, coreZ, dir, rot, clipTop);
 		}
 
-		float y = TileEntityLaunchpadSoyuz.LIFT_Y0 + TileEntityLaunchpadSoyuz.LIFT_TRAVEL * lift;
+		float y = TileEntityLaunchpadRocket.LIFT_Y0 + TileEntityLaunchpadRocket.LIFT_TRAVEL * lift;
 
-		addClippedBox(boxes, TileEntityLaunchpadSoyuz.LIFT_U0, TileEntityLaunchpadSoyuz.LIFT_U1, y - 0.5F, y, TileEntityLaunchpadSoyuz.LIFT_V0, TileEntityLaunchpadSoyuz.LIFT_V1, cx, cy, cz, coreX, coreY, coreZ, dir, rot, clipTop);
+		addClippedBox(boxes, TileEntityLaunchpadRocket.LIFT_U0, TileEntityLaunchpadRocket.LIFT_U1, y - 0.5F, y, TileEntityLaunchpadRocket.LIFT_V0, TileEntityLaunchpadRocket.LIFT_V1, cx, cy, cz, coreX, coreY, coreZ, dir, rot, clipTop);
 		addClippedBox(boxes, -4.75F, -4.6875F, y, y + CAGE_ROOF_Y0, 4.0F, 6.0F, cx, cy, cz, coreX, coreY, coreZ, dir, rot, clipTop);
 		addClippedBox(boxes, -3.3125F, -3.25F, y, y + CAGE_ROOF_Y0, 4.0F, 6.0F, cx, cy, cz, coreX, coreY, coreZ, dir, rot, clipTop);
 		addClippedBox(boxes, -4.75F, -3.25F, y + CAGE_ROOF_Y0, y + CAGE_ROOF_Y1, 4.0F, 6.0F, cx, cy, cz, coreX, coreY, coreZ, dir, rot, clipTop);
@@ -361,7 +372,7 @@ public class LaunchpadSoyuz extends BlockDummyable {
 		}
 
 		if(liftGate < 1F) {
-			addClippedBox(boxes, -4.75F, -3.25F, 39.125F, 40.625F, 3.9375F, 4.0F, cx, cy, cz, coreX, coreY, coreZ, dir, rot, clipTop);
+			addClippedBox(boxes, -4.75F, -3.25F, TileEntityLaunchpadRocket.WALKWAY_Y, TileEntityLaunchpadRocket.WALKWAY_Y + 1.5F, 3.9375F, 4.0F, cx, cy, cz, coreX, coreY, coreZ, dir, rot, clipTop);
 		}
 
 		return boxes;

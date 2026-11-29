@@ -4,7 +4,9 @@ import java.util.List;
 
 import com.hbm.dim.CelestialBody;
 import com.hbm.dim.CelestialRegistry;
+import com.hbm.dim.CelestialState;
 import com.hbm.dim.OrbitalMechanics;
+import com.hbm.dim.trait.CBT_Atmosphere;
 import com.hbm.items.ISatChip;
 import com.hbm.items.machine.ItemRoutePlate;
 import com.hbm.saveddata.RouteTransitSavedData;
@@ -33,6 +35,7 @@ public final class RouteLaunch {
 	private static final String ERROR_WORLD_BELOW = "route.error.world_below";
 	private static final String ERROR_LUNAR_MINER = "route.error.lunar_miner";
 	private static final String ERROR_FREQUENCY = "route.error.frequency";
+	private static final String ERROR_NO_SURFACE = "route.error.no_surface";
 
 	private RouteLaunch() { }
 
@@ -49,27 +52,12 @@ public final class RouteLaunch {
 	 * destination's orbiting satellites independently.
 	 */
 	public static String check(World padWorld, ItemStack plate, ItemStack[] satellites, int maxDeltaV) {
-		if(plate == null || !(plate.getItem() instanceof ItemRoutePlate) || !ItemRoutePlate.isWritten(plate)) {
-			return ERROR_PLATE;
-		}
-
-		long nowTick = nowTick(padWorld);
-
-		CelestialBody padBody = CelestialRegistry.getBody(padWorld);
-		CelestialBody from = ItemRoutePlate.getFrom(plate);
-		if(padBody == null || from == null || !from.id.equals(padBody.id)) {
-			return ERROR_PLATE_START;
-		}
-
-		if(!ItemRoutePlate.isSameBody(plate)) {
-			if(ItemRoutePlate.isExpired(plate, nowTick)) return ERROR_PLATE_EXPIRED;
-			if(nowTick < ItemRoutePlate.getDepartTick(plate)) return ERROR_PLATE_WAITING;
-		}
+		String error = checkPlate(padWorld, plate);
+		if(error != null) return error;
 
 		if(ItemRoutePlate.getDeltaV(plate) > maxDeltaV) return ERROR_DELTA_V;
 
 		CelestialBody target = ItemRoutePlate.getTarget(plate);
-		if(target == null) return ERROR_PLATE;
 
 		// only an already loaded destination is checked: this runs every tick and must not keep the target dimension loaded
 		World destination = target.dimensionId == CelestialBody.NO_DIMENSION ? padWorld : DimensionManager.getWorld(target.dimensionId);
@@ -98,11 +86,81 @@ public final class RouteLaunch {
 		return null;
 	}
 
+	/**
+	 * Validates a plate for a crew flight: the plate itself, a target the crew can land on and the route plus
+	 * the capsule descent within the rocket's delta-v. There are no satellites to check.
+	 * @return {@code null} when the route can be flown, otherwise a lang key describing why not.
+	 */
+	public static String checkCrew(World padWorld, ItemStack plate, int maxDeltaV) {
+		String error = checkPlate(padWorld, plate);
+		if(error != null) return error;
+
+		CelestialBody target = ItemRoutePlate.getTarget(plate);
+
+		if(target.gasGiant || target.blackHole || target.asteroid || target.dimensionId == CelestialBody.NO_DIMENSION || ItemRoutePlate.isSameBody(plate)) {
+			return ERROR_NO_SURFACE;
+		}
+
+		if(crewDeltaV(plate) > maxDeltaV) return ERROR_DELTA_V;
+
+		return null;
+	}
+
+	/** Validates the plate itself and its departure window. @return {@code null} when usable, otherwise a lang key. */
+	private static String checkPlate(World padWorld, ItemStack plate) {
+		if(plate == null || !(plate.getItem() instanceof ItemRoutePlate) || !ItemRoutePlate.isWritten(plate)) {
+			return ERROR_PLATE;
+		}
+
+		long nowTick = nowTick(padWorld);
+
+		CelestialBody padBody = CelestialRegistry.getBody(padWorld);
+		CelestialBody from = ItemRoutePlate.getFrom(plate);
+		if(padBody == null || from == null || !from.id.equals(padBody.id)) {
+			return ERROR_PLATE_START;
+		}
+
+		if(!ItemRoutePlate.isSameBody(plate)) {
+			if(ItemRoutePlate.isExpired(plate, nowTick)) return ERROR_PLATE_EXPIRED;
+			if(nowTick < ItemRoutePlate.getDepartTick(plate)) return ERROR_PLATE_WAITING;
+		}
+
+		if(ItemRoutePlate.getTarget(plate) == null) return ERROR_PLATE;
+
+		return null;
+	}
+
+	/** Current pressure of a body's atmosphere in atm; the default trait is used while its world is not loaded. */
+	private static double getTargetPressure(CelestialBody target) {
+		World world = target.dimensionId == CelestialBody.NO_DIMENSION ? null : DimensionManager.getWorld(target.dimensionId);
+
+		CBT_Atmosphere atmosphere = world != null
+			? CelestialState.getTrait(world, target, CBT_Atmosphere.class)
+			: target.getDefaultTrait(CBT_Atmosphere.class);
+
+		return atmosphere == null ? 0 : atmosphere.getPressure();
+	}
+
+	/** Route delta-v plus the capsule descent at the target, in m/s. */
+	private static double crewDeltaV(ItemStack plate) {
+		CelestialBody target = ItemRoutePlate.getTarget(plate);
+		double deltaV = ItemRoutePlate.getDeltaV(plate);
+
+		return target == null ? deltaV : deltaV + RouteMath.landingDeltaV(target, getTargetPressure(target));
+	}
+
 	/** Full fuel requirement for the route, in mB. */
 	public static int routeFuel(ItemStack plate, int tank, int maxDeltaV) {
-		double deltaV = ItemRoutePlate.getDeltaV(plate);
-		int fuel = (int) Math.round(deltaV * tank / maxDeltaV);
-		return Math.min(fuel, tank);
+		return fuelForDeltaV(ItemRoutePlate.getDeltaV(plate), tank, maxDeltaV);
+	}
+
+	/** Full fuel requirement for a crew route including the capsule descent, in mB. */
+	public static int crewRouteFuel(ItemStack plate, int tank, int maxDeltaV) {
+		return fuelForDeltaV(crewDeltaV(plate), tank, maxDeltaV);
+	}
+
+	private static int fuelForDeltaV(double deltaV, int tank, int maxDeltaV) {
+		return Math.min((int) Math.round(deltaV * tank / maxDeltaV), tank);
 	}
 
 	/** Turns a launched batch of satellites into orbiting ones, or queues them for their arrival tick. */

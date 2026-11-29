@@ -112,7 +112,7 @@ public class TileEntityLaunchpadLambda extends TileEntityMachineBase implements 
 	@Override
 	public boolean isItemValidForSlot(int slot, ItemStack stack) {
 		if(slot == 0) return stack.getItem() == ModItems.missile_lambda;
-		if(slot == 1) return stack.getItem() instanceof ISatChip && !TileEntityLaunchpadSoyuz.needsOrbiter(stack);
+		if(slot == 1) return stack.getItem() instanceof ISatChip && !TileEntityLaunchpadRocket.needsOrbiter(stack);
 		if(slot == 2) return this.isFluidContainer(stack, tanks[0]);
 		if(slot == 3) return false;
 		if(slot == 4) return this.isFluidContainer(stack, tanks[1]);
@@ -520,7 +520,7 @@ public class TileEntityLaunchpadLambda extends TileEntityMachineBase implements 
 		if(this.power < this.CONSUMPTION) return false;
 		if(slots[1] == null) return false;
 		if(!this.isItemValidForSlot(1, slots[1])) return false;
-		if(TileEntityLaunchpadSoyuz.needsOrbiter(slots[1])) return false;
+		if(TileEntityLaunchpadRocket.needsOrbiter(slots[1])) return false;
 		if(slots[1].getItem() instanceof ISatChip && !CelestialRegistry.canHoldSatellites(worldObj)) return false;
 		if(this.routeError != null) return false;
 		

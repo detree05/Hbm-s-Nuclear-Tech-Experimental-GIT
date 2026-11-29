@@ -78,7 +78,7 @@ public class TileEntitySoyuzLauncher extends TileEntityMachineBase implements IS
 			tanks[0].loadTank(4, 5, slots);
 			tanks[1].loadTank(6, 7, slots);
 			
-			routeError = mode != 0 || slots[2] == null ? null : RouteLaunch.check(worldObj, slots[27], slots[2], TileEntityLaunchpadSoyuz.MAX_ROUTE_DELTA_V);
+			routeError = mode != 0 || slots[2] == null ? null : RouteLaunch.check(worldObj, slots[27], slots[2], TileEntityLaunchpadRocket.MAX_ROUTE_DELTA_V);
 			
 			power = Library.chargeTEFromItems(slots, 8, power, maxPower);
 			
@@ -281,7 +281,7 @@ public class TileEntitySoyuzLauncher extends TileEntityMachineBase implements IS
 		if(mode == 1)
 			return Math.min(5000 + getDist(), 128_000);
 		
-		return RouteLaunch.routeFuel(slots[27], tanks[0].getMaxFill(), TileEntityLaunchpadSoyuz.MAX_ROUTE_DELTA_V);
+		return RouteLaunch.routeFuel(slots[27], tanks[0].getMaxFill(), TileEntityLaunchpadRocket.MAX_ROUTE_DELTA_V);
 	}
 	
 	public int getDist() {

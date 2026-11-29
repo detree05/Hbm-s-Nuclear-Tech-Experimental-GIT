@@ -12,7 +12,6 @@ import com.hbm.dim.SkyFrameState;
 import com.hbm.dim.SolarSystem;
 import com.hbm.dim.WorldProviderCelestial;
 import com.hbm.dim.trait.CBT_Atmosphere;
-import com.hbm.render.world.RenderOrbitSky;
 import com.hbm.saveddata.SatelliteSavedData;
 import com.hbm.saveddata.satellites.SatelliteOrbit;
 
@@ -182,7 +181,7 @@ public final class SkyTargets {
 		rotateZ(direction, frame.getSunInclination());
 		rotateX(direction, frame.getTravelSolarAngle() * 360.0D);
 		rotateY(direction, -90.0D);
-		rotateX(direction, RenderOrbitSky.ORBITAL_TILT);
+		rotateX(direction, OrbitalMechanics.ORBITAL_TILT);
 		return direction;
 	}
 
@@ -195,7 +194,7 @@ public final class SkyTargets {
 		rotateX(direction, metric.angle);
 		rotateX(direction, frame.getTravelSolarAngle() * 360.0D);
 		rotateY(direction, -90.0D);
-		rotateX(direction, RenderOrbitSky.ORBITAL_TILT);
+		rotateX(direction, OrbitalMechanics.ORBITAL_TILT);
 		return direction;
 	}
 
@@ -208,7 +207,7 @@ public final class SkyTargets {
 		rotateX(direction, distant.pitch);
 		rotateX(direction, frame.getStarFieldAngle() * 360.0D);
 		rotateY(direction, -90.0D);
-		rotateX(direction, RenderOrbitSky.ORBITAL_TILT);
+		rotateX(direction, OrbitalMechanics.ORBITAL_TILT);
 		return direction;
 	}
 

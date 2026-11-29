@@ -25,7 +25,7 @@ import com.hbm.packet.toserver.NBTControlPacket;
 import com.hbm.render.tileentity.RenderSpaceTerminal;
 import com.hbm.render.util.CelestialBodyIconRenderer;
 import com.hbm.tileentity.machine.TileEntityLaunchpadLambda;
-import com.hbm.tileentity.machine.TileEntityLaunchpadSoyuz;
+import com.hbm.tileentity.machine.TileEntityLaunchpadRocket;
 import com.hbm.tileentity.machine.TileEntitySpaceTerminal;
 import com.hbm.util.i18n.I18nUtil;
 
@@ -547,7 +547,7 @@ public class GUIScreenSpaceTerminal extends GuiScreen {
 			y += drawWrapped(I18nUtil.resolveKey("gui.space_terminal.departure", departureText()), x, y, innerW, TEXT, limitY) + 4;
 
 			if(y + 10 <= limitY) y += drawCapability(new ItemStack(ModItems.missile_lambda), "gui.space_terminal.lambda", TileEntityLaunchpadLambda.MAX_ROUTE_DELTA_V, result.deltaV, x, y, innerW, limitY);
-			if(y + 10 <= limitY) y += drawCapability(new ItemStack(ModItems.missile_soyuz), "gui.space_terminal.soyuz", TileEntityLaunchpadSoyuz.MAX_ROUTE_DELTA_V, result.deltaV, x, y, innerW, limitY);
+			if(y + 10 <= limitY) y += drawCapability(new ItemStack(ModItems.missile_soyuz), "gui.space_terminal.soyuz", TileEntityLaunchpadRocket.MAX_ROUTE_DELTA_V, result.deltaV, x, y, innerW, limitY);
 		}
 
 		for(int i = 0; i < activeFlights.size(); i++) {

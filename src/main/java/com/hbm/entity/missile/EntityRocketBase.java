@@ -6,6 +6,8 @@ import java.util.List;
 import com.hbm.dim.CelestialRegistry;
 import com.hbm.dim.route.RouteLaunch;
 import com.hbm.items.ISatChip;
+import com.hbm.lib.ModDamageSource;
+import com.hbm.main.MainRegistry;
 
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
@@ -13,6 +15,7 @@ import net.minecraft.entity.Entity;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
+import net.minecraft.util.AxisAlignedBB;
 import net.minecraft.world.World;
 
 public abstract class EntityRocketBase extends Entity {
@@ -79,6 +82,43 @@ public abstract class EntityRocketBase extends Entity {
 
 	protected abstract ItemStack getRocketItem();
 
+	/** Kerosene engine plume of the Soyuz and Apollo stacks, client only. */
+	public static void spawnKeroseneExhaust(World world, double x, double y, double z) {
+		spawnKeroseneExhaust(world, x, y, z, 0D, -1D, 0D);
+	}
+
+	/** Kerosene engine plume blowing along the given unit direction (the stack in transit points anywhere), client only. */
+	public static void spawnKeroseneExhaust(World world, double x, double y, double z, double dirX, double dirY, double dirZ) {
+
+		NBTTagCompound data = new NBTTagCompound();
+		data.setString("type", "exhaust");
+		data.setString("mode", "soyuz");
+		data.setInteger("count", 1);
+		data.setDouble("width", world.rand.nextDouble() * 0.25 - 0.5);
+		data.setDouble("posX", x);
+		data.setDouble("posY", y);
+		data.setDouble("posZ", z);
+		data.setDouble("dirX", dirX);
+		data.setDouble("dirY", dirY);
+		data.setDouble("dirZ", dirZ);
+
+		MainRegistry.proxy.effectNT(data);
+	}
+
+	/** Burns entities in the exhaust below the rocket on the server. */
+	protected void exhaustDamage(double halfSize) {
+		List<Entity> list = worldObj.getEntitiesWithinAABBExcludingEntity(this, AxisAlignedBB.getBoundingBox(posX - halfSize, posY - 15, posZ - halfSize, posX + halfSize, posY, posZ + halfSize));
+
+		for(Entity e : list) {
+			e.setFire(15);
+			e.attackEntityFrom(ModDamageSource.exhaust, 100.0F);
+			onExhaustDamage(e);
+		}
+	}
+
+	/** Reaction of a subclass to an entity caught in its exhaust, server side. */
+	protected void onExhaustDamage(Entity entity) { }
+
 	@Override
 	public void readEntityFromNBT(NBTTagCompound nbt) {
 
@@ -123,5 +163,13 @@ public abstract class EntityRocketBase extends Entity {
 	@SideOnly(Side.CLIENT)
 	public boolean isInRangeToRenderDist(double distance) {
 		return distance < 500000;
+	}
+
+	/** Vanilla pushes the entity up out of colliding blocks on every position packet, which snaps a tall rocket off the tower. */
+	@Override
+	@SideOnly(Side.CLIENT)
+	public void setPositionAndRotation2(double x, double y, double z, float yaw, float pitch, int increments) {
+		this.setPosition(x, y, z);
+		this.setRotation(yaw, pitch);
 	}
 }

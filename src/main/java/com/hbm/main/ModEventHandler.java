@@ -8,6 +8,8 @@ import com.hbm.blocks.machine.BlockBeamBase;
 import com.hbm.blocks.generic.BlockAshes;
 import com.hbm.blocks.generic.BlockPedestal;
 import com.hbm.config.SpaceConfig;
+import com.hbm.entity.missile.ApolloCrew;
+import com.hbm.entity.missile.EntityCrewSeat;
 import com.hbm.dim.CelestialBody;
 import com.hbm.dim.CelestialGravity;
 import com.hbm.dim.CelestialRegistry;
@@ -161,6 +163,8 @@ public class ModEventHandler {
 
 		if(!event.player.worldObj.isRemote) {
 
+			if(event.player instanceof EntityPlayerMP) ApolloCrew.handleLogin((EntityPlayerMP) event.player);
+
 			if(GeneralConfig.enableMOTD) {
 				event.player.addChatMessage(new ChatComponentText("Loaded world with Hbm's Nuclear Tech Mod " + RefStrings.VERSION + " for Minecraft 1.7.10!"));
 
@@ -214,6 +218,15 @@ public class ModEventHandler {
 					PacketDispatcher.wrapper.sendTo(new SerializableRecipePacket(true), (EntityPlayerMP) event.player);
 				}
 			}
+		}
+	}
+
+	@SubscribeEvent
+	public void onPlayerLogout(PlayerEvent.PlayerLoggedOutEvent event) {
+
+		if(!event.player.worldObj.isRemote && event.player instanceof EntityPlayerMP) {
+			EntityPlayerMP player = (EntityPlayerMP) event.player;
+			if(player.ridingEntity instanceof EntityCrewSeat) ((EntityCrewSeat) player.ridingEntity).onRiderLogout(player);
 		}
 	}
 
