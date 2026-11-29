@@ -547,7 +547,7 @@ public class TileEntityLaunchpadRocket extends TileEntityMachineBase implements 
 	/** World position of a seat in the command module. */
 	public Vec3 getCrewSeatPos(int index) {
 		Vec3 rocket = getRocketPos();
-		double[] offset = EntityApolloModule.seatOffset(index, getPadRotation(), false, false);
+		double[] offset = EntityApolloModule.seatOffset(index, getPadRotation());
 		
 		return Vec3.createVectorHelper(rocket.xCoord + offset[0], rocket.yCoord + offset[1], rocket.zCoord + offset[2]);
 	}

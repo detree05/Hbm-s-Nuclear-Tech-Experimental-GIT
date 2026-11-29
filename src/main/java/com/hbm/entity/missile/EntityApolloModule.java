@@ -179,15 +179,15 @@ public class EntityApolloModule extends Entity implements EntityCrewSeat.SlotOwn
 	}
 
 	/** World-frame offset of a seat from the entity origin, for a stack turned by the pad rotation (degrees, GL convention). */
-	public static double[] seatOffset(int index, float rotation, boolean fromCmBase, boolean lander) {
-		double[] seat = lander ? new double[][] { {-0.5, 3.3, 0.6}, {0, 3.3, 0.6}, {0.5, 3.3, 0.6} }[index] : new double[][] { {-0.55, 46.9, 0}, {0, 46.9, 0}, {0.55, 46.9, 0} }[index];
+	public static double[] seatOffset(int index, float rotation) {
+		double[] seat = new double[][] { {-0.55, 46.9, 0}, {0, 46.9, 0}, {0.55, 46.9, 0} }[index];
 
-		return yaw(seat[0], seat[1] - (!lander && fromCmBase ? 46.69D : 0D), seat[2], rotation);
+		return yaw(seat[0], seat[1], seat[2], rotation);
 	}
 
 	/** World-frame offset of a transit seat: the upright stack's seat turned onto the nose (see {@link #getNose}). */
 	public static double[] transitSeatOffset(int index, float rotation, double[] nose) {
-		return TransitFlight.turnFromUp(seatOffset(index, rotation, false, false), nose);
+		return TransitFlight.turnFromUp(seatOffset(index, rotation), nose);
 	}
 
 	/** Offset of a seat slot from the module, asked by the seat every tick on both sides: in transit it follows the stack's nose. */
@@ -195,7 +195,8 @@ public class EntityApolloModule extends Entity implements EntityCrewSeat.SlotOwn
 	public double[] getSeatOffset(int slot) {
 		if(getPhase() == Phase.TRANSIT) return transitSeatOffset(slot, getStackRotation(), getNose(getTransitElapsed(0F)));
 
-		return seatOffset(slot, getStackRotation(), true, isLander());
+		// Seated players are not drawn, so on the small descent vehicles all seats sit on the axis and the third-person camera (which orbits the player) stays centred on the capsule/lander instead of being 0.55 blocks off to the side.
+		return new double[] { 0D, isLander() ? 3.3D : 0.21D, 0D };
 	}
 
 	public Phase getPhase() {

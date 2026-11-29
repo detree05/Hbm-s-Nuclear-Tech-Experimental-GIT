@@ -55,7 +55,7 @@ public class EntityRocketApollo extends EntityRocketBase implements EntityCrewSe
 	}
 
 	private double[] seatOffsetOf(int slot) {
-		return EntityApolloModule.seatOffset(slot, getPadRotation(), false, false);
+		return EntityApolloModule.seatOffset(slot, getPadRotation());
 	}
 
 	/** Ground beside the pad, handed over before lift-off; used when a seat or the whole rocket is lost. */
