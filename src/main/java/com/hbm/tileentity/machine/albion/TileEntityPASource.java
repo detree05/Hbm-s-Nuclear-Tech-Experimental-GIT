@@ -14,6 +14,8 @@ import com.hbm.util.EnumUtil;
 import com.hbm.util.fauxpointtwelve.BlockPos;
 
 import api.hbm.redstoneoverradio.IRORValueProvider;
+import appeng.api.implementations.tiles.ICraftingMachine;
+import appeng.api.networking.crafting.ICraftingPatternDetails;
 import cpw.mods.fml.common.Optional;
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
@@ -25,6 +27,7 @@ import li.cil.oc.api.network.SimpleComponent;
 import net.minecraft.block.Block;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.inventory.Container;
+import net.minecraft.inventory.InventoryCrafting;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.tileentity.TileEntity;
@@ -33,8 +36,11 @@ import net.minecraft.util.MathHelper;
 import net.minecraft.world.World;
 import net.minecraftforge.common.util.ForgeDirection;
 
-@Optional.InterfaceList({@Optional.Interface(iface = "li.cil.oc.api.network.SimpleComponent", modid = "OpenComputers")})
-public class TileEntityPASource extends TileEntityCooledBase implements IGUIProvider, IConditionalInvAccess, IControlReceiver, SimpleComponent, CompatHandler.OCComponent, IRORValueProvider, IRORInteractive {
+@Optional.InterfaceList({
+		@Optional.Interface(iface = "li.cil.oc.api.network.SimpleComponent", modid = "OpenComputers"),
+		@Optional.Interface(iface = "appeng.api.implementations.tiles.ICraftingMachine", modid = "appliedenergistics2")
+})
+public class TileEntityPASource extends TileEntityCooledBase implements IGUIProvider, IConditionalInvAccess, IControlReceiver, SimpleComponent, CompatHandler.OCComponent, IRORValueProvider, IRORInteractive, ICraftingMachine {
 
 	public static final long usage = 100_000;
 	public Particle particle;
@@ -74,6 +80,33 @@ public class TileEntityPASource extends TileEntityCooledBase implements IGUIProv
 
 	@Override public String getName() { return "container.paSource"; }
 	@Override public int getInventoryStackLimit() { return 1; }
+
+	@Override
+	@Optional.Method(modid = "appliedenergistics2")
+	public boolean acceptsPlans() {
+		return true;
+	}
+
+	@Override
+	@Optional.Method(modid = "appliedenergistics2")
+	public boolean pushPattern(ICraftingPatternDetails patternDetails, InventoryCrafting table, ForgeDirection ejectionDirection) {
+		ItemStack[] inputs = new ItemStack[2];
+		int count = 0;
+
+		for(int i = 0; i < table.getSizeInventory(); i++) {
+			ItemStack stack = table.getStackInSlot(i);
+			if(stack != null) {
+				if(count >= 2) return false;
+				inputs[count++] = stack;
+			}
+		}
+
+		if(count != 2) return false;
+		if(!this.isItemValidForSlot(1, inputs[0])) return false;
+		if(!this.isItemValidForSlot(2, inputs[1])) return false;
+
+		return insertItems(inputs, new int[][] {{1}, {2}});
+	}
 
 	@Override
 	public void updateEntity() {

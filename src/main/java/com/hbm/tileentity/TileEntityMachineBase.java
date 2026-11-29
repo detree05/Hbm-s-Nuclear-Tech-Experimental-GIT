@@ -5,6 +5,7 @@ import com.hbm.inventory.fluid.tank.FluidTank;
 import com.hbm.items.ModItems;
 import com.hbm.items.machine.IItemFluidIdentifier;
 import com.hbm.items.machine.ItemMachineUpgrade;
+import com.hbm.util.InventoryUtil;
 import com.hbm.util.fauxpointtwelve.DirPos;
 
 import api.hbm.energymk2.IBatteryItem;
@@ -77,6 +78,39 @@ public abstract class TileEntityMachineBase extends TileEntityLoadedBase impleme
 	@Override
 	public int getInventoryStackLimit() {
 		return 64;
+	}
+
+	protected boolean insertItems(ItemStack[] inputs, int[][] candidates) {
+		ItemStack[] planned = new ItemStack[slots.length];
+		for(int i = 0; i < slots.length; i++) planned[i] = slots[i] == null ? null : slots[i].copy();
+
+		for(int i = 0; i < candidates.length; i++) {
+			ItemStack stack = inputs[i];
+			int limit = Math.min(stack.getMaxStackSize(), this.getInventoryStackLimit());
+			boolean placed = false;
+
+			for(int j = 0; j < candidates[i].length && !placed; j++) {
+				ItemStack slot = planned[candidates[i][j]];
+				if(slot != null && InventoryUtil.doesStackDataMatch(slot, stack) && slot.stackSize + stack.stackSize <= limit) {
+					slot.stackSize += stack.stackSize;
+					placed = true;
+				}
+			}
+
+			for(int j = 0; j < candidates[i].length && !placed; j++) {
+				int target = candidates[i][j];
+				if(planned[target] == null && stack.stackSize <= limit) {
+					planned[target] = stack.copy();
+					placed = true;
+				}
+			}
+
+			if(!placed) return false;
+		}
+
+		for(int i = 0; i < slots.length; i++) slots[i] = planned[i];
+		this.markDirty();
+		return true;
 	}
 
 	@Override

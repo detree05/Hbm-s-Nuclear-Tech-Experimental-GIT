@@ -19,16 +19,24 @@ import com.hbm.tileentity.TilePortShapes;
 import com.hbm.tileentity.TilePort.PortDef;
 
 import api.hbm.fluidmk2.IFluidStandardReceiverMK2;
+import appeng.api.implementations.tiles.ICraftingMachine;
+import appeng.api.networking.crafting.ICraftingPatternDetails;
+import cpw.mods.fml.common.Optional;
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.inventory.Container;
+import net.minecraft.inventory.InventoryCrafting;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.world.World;
+import net.minecraftforge.common.util.ForgeDirection;
 
-public class TileEntityICFPress extends TileEntityMachineBase implements IFluidStandardReceiverMK2, IGUIProvider, IFluidCopiable {
+@Optional.InterfaceList({
+		@Optional.Interface(iface = "appeng.api.implementations.tiles.ICraftingMachine", modid = "appliedenergistics2")
+})
+public class TileEntityICFPress extends TileEntityMachineBase implements IFluidStandardReceiverMK2, IGUIProvider, IFluidCopiable, ICraftingMachine {
 	
 	public FluidTank[] tanks;
 	public int muon;
@@ -47,6 +55,47 @@ public class TileEntityICFPress extends TileEntityMachineBase implements IFluidS
 	@Override
 	public String getName() {
 		return "container.machineICFPress";
+	}
+
+	@Override
+	@Optional.Method(modid = "appliedenergistics2")
+	public boolean acceptsPlans() {
+		return true;
+	}
+
+	@Override
+	@Optional.Method(modid = "appliedenergistics2")
+	public boolean pushPattern(ICraftingPatternDetails patternDetails, InventoryCrafting table, ForgeDirection ejectionDirection) {
+		ItemStack[] inputs = new ItemStack[table.getSizeInventory()];
+		int count = 0;
+
+		for(int i = 0; i < table.getSizeInventory(); i++) {
+			ItemStack stack = table.getStackInSlot(i);
+			if(stack != null) inputs[count++] = stack;
+		}
+
+		if(count == 0) return false;
+
+		int[][] candidates = new int[count][];
+		int otherIndex = 0;
+
+		for(int i = 0; i < count; i++) {
+			ItemStack stack = inputs[i];
+
+			if(stack.getItem() == ModItems.icf_pellet_empty) {
+				candidates[i] = new int[] {0};
+			} else if(stack.getItem() == ModItems.particle_muon) {
+				candidates[i] = new int[] {2};
+			} else {
+				if(otherIndex >= 2) return false;
+				candidates[i] = new int[] {4 + otherIndex};
+				otherIndex++;
+			}
+
+			if(!this.isItemValidForSlot(candidates[i][0], stack)) return false;
+		}
+
+		return insertItems(inputs, candidates);
 	}
 
 	@Override

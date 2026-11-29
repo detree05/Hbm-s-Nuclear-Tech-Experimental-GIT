@@ -15,6 +15,8 @@ import api.hbm.redstoneoverradio.IRORInfo;
 import api.hbm.redstoneoverradio.IRORInteractive;
 import api.hbm.redstoneoverradio.IRORValueProvider;
 import api.hbm.tile.IHeatSource;
+import appeng.api.implementations.tiles.ICraftingMachine;
+import appeng.api.networking.crafting.ICraftingPatternDetails;
 import com.hbm.inventory.material.Mats;
 import com.hbm.util.Compat;
 import cpw.mods.fml.common.Loader;
@@ -23,6 +25,7 @@ import li.cil.oc.api.machine.Arguments;
 import li.cil.oc.api.machine.Context;
 import li.cil.oc.api.network.SimpleComponent;
 import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.inventory.InventoryCrafting;
 import net.minecraft.inventory.ISidedInventory;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
@@ -32,9 +35,10 @@ import net.minecraftforge.common.util.ForgeDirection;
 
 @Optional.InterfaceList({
 		@Optional.Interface(iface = "com.hbm.handler.CompatHandler.OCComponent", modid = "opencomputers"),
-		@Optional.Interface(iface = "li.cil.oc.api.network.SimpleComponent", modid = "opencomputers")
+		@Optional.Interface(iface = "li.cil.oc.api.network.SimpleComponent", modid = "opencomputers"),
+		@Optional.Interface(iface = "appeng.api.implementations.tiles.ICraftingMachine", modid = "appliedenergistics2")
 })
-public class TileEntityProxyCombo extends TileEntityProxyBase implements IEnergyReceiverMK2, IEnergyConductorMK2, ISidedInventory, IFluidReceiverMK2, IHeatSource, ICrucibleAcceptor, SimpleComponent, OCComponent, IRORValueProvider, IRORInteractive {
+public class TileEntityProxyCombo extends TileEntityProxyBase implements IEnergyReceiverMK2, IEnergyConductorMK2, ISidedInventory, IFluidReceiverMK2, IHeatSource, ICrucibleAcceptor, SimpleComponent, OCComponent, IRORValueProvider, IRORInteractive, ICraftingMachine {
 
 	TileEntity tile;
 	boolean inventory;
@@ -75,6 +79,28 @@ public class TileEntityProxyCombo extends TileEntityProxyBase implements IEnergy
 	/** Returns the core tile entity, or a delegate object. */
 	protected Object getCoreObject() {
 		return getTile();
+	}
+
+	@Override
+	@Optional.Method(modid = "appliedenergistics2")
+	public boolean acceptsPlans() {
+		if(!inventory) return false;
+
+		if(getCoreObject() instanceof ICraftingMachine) {
+			return ((ICraftingMachine)getCoreObject()).acceptsPlans();
+		}
+		return false;
+	}
+
+	@Override
+	@Optional.Method(modid = "appliedenergistics2")
+	public boolean pushPattern(ICraftingPatternDetails patternDetails, InventoryCrafting table, ForgeDirection ejectionDirection) {
+		if(!inventory) return false;
+
+		if(getCoreObject() instanceof ICraftingMachine) {
+			return ((ICraftingMachine)getCoreObject()).pushPattern(patternDetails, table, ejectionDirection);
+		}
+		return false;
 	}
 
 	@Override

@@ -30,12 +30,16 @@ import com.hbm.util.CrucibleUtil;
 import com.hbm.util.fauxpointtwelve.BlockPos;
 
 import api.hbm.fluidmk2.IFluidStandardTransceiverMK2;
+import appeng.api.implementations.tiles.ICraftingMachine;
+import appeng.api.networking.crafting.ICraftingPatternDetails;
+import cpw.mods.fml.common.Optional;
 import cpw.mods.fml.common.network.NetworkRegistry.TargetPoint;
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.inventory.Container;
+import net.minecraft.inventory.InventoryCrafting;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.tileentity.TileEntityFurnace;
@@ -44,7 +48,10 @@ import net.minecraft.util.Vec3;
 import net.minecraft.world.World;
 import net.minecraftforge.common.util.ForgeDirection;
 
-public class TileEntityMachineRotaryFurnace extends TileEntityMachinePolluting implements IFluidStandardTransceiverMK2, IGUIProvider, IFluidCopiable, IConditionalInvAccess, IConfigurableMachine {
+@Optional.InterfaceList({
+		@Optional.Interface(iface = "appeng.api.implementations.tiles.ICraftingMachine", modid = "appliedenergistics2")
+})
+public class TileEntityMachineRotaryFurnace extends TileEntityMachinePolluting implements IFluidStandardTransceiverMK2, IGUIProvider, IFluidCopiable, IConditionalInvAccess, IConfigurableMachine, ICraftingMachine {
 
 	public FluidTank[] tanks;
 	public boolean isProgressing;
@@ -88,6 +95,35 @@ public class TileEntityMachineRotaryFurnace extends TileEntityMachinePolluting i
 	@Override
 	public String getName() {
 		return "container.machineRotaryFurnace";
+	}
+
+	@Override
+	@Optional.Method(modid = "appliedenergistics2")
+	public boolean acceptsPlans() {
+		return true;
+	}
+
+	@Override
+	@Optional.Method(modid = "appliedenergistics2")
+	public boolean pushPattern(ICraftingPatternDetails patternDetails, InventoryCrafting table, ForgeDirection ejectionDirection) {
+		ItemStack[] inputs = new ItemStack[3];
+		int count = 0;
+
+		for(int i = 0; i < table.getSizeInventory(); i++) {
+			ItemStack stack = table.getStackInSlot(i);
+			if(stack != null) {
+				if(count >= 3) return false;
+				inputs[count++] = stack;
+			}
+		}
+
+		if(count == 0) return false;
+		if(RotaryFurnaceRecipes.getRecipe(tanks[0].getTankType(), inputs) == null) return false;
+
+		int[][] candidates = new int[count][];
+		for(int i = 0; i < count; i++) candidates[i] = new int[] {0, 1, 2};
+
+		return insertItems(inputs, candidates);
 	}
 
 	public TilePort[] steamPorts;
