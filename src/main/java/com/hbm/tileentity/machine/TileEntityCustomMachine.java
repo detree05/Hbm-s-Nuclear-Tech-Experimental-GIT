@@ -30,19 +30,26 @@ import com.hbm.util.fauxpointtwelve.DirPos;
 import api.hbm.energymk2.IEnergyProviderMK2;
 import api.hbm.energymk2.IEnergyReceiverMK2;
 import api.hbm.fluidmk2.IFluidStandardTransceiverMK2;
+import appeng.api.implementations.tiles.ICraftingMachine;
+import appeng.api.networking.crafting.ICraftingPatternDetails;
+import cpw.mods.fml.common.Optional;
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.block.Block;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.inventory.Container;
+import net.minecraft.inventory.InventoryCrafting;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.world.World;
 import net.minecraftforge.common.util.ForgeDirection;
 
-public class TileEntityCustomMachine extends TileEntityMachinePolluting implements IFluidStandardTransceiverMK2, IEnergyProviderMK2, IEnergyReceiverMK2, IGUIProvider {
+@Optional.InterfaceList({
+		@Optional.Interface(iface = "appeng.api.implementations.tiles.ICraftingMachine", modid = "appliedenergistics2")
+})
+public class TileEntityCustomMachine extends TileEntityMachinePolluting implements IFluidStandardTransceiverMK2, IEnergyProviderMK2, IEnergyReceiverMK2, IGUIProvider, ICraftingMachine {
 
 	public String machineType;
 	public MachineConfiguration config;
@@ -101,6 +108,66 @@ public class TileEntityCustomMachine extends TileEntityMachinePolluting implemen
 	@Override
 	public String getName() {
 		return config != null ? config.localizedName : "INVALID";
+	}
+
+	@Override
+	@Optional.Method(modid = "appliedenergistics2")
+	public boolean acceptsPlans() {
+		return true;
+	}
+
+	@Override
+	@Optional.Method(modid = "appliedenergistics2")
+	public boolean pushPattern(ICraftingPatternDetails patternDetails, InventoryCrafting table, ForgeDirection ejectionDirection) {
+		if(this.config == null) return false;
+
+		ItemStack[] inputs = new ItemStack[table.getSizeInventory()];
+		int count = 0;
+
+		for(int i = 0; i < table.getSizeInventory(); i++) {
+			ItemStack stack = table.getStackInSlot(i);
+			if(stack != null) inputs[count++] = stack;
+		}
+
+		if(count == 0) return false;
+
+		List<CustomMachineRecipe> recipes = CustomMachineRecipes.recipes.get(this.config.recipeKey);
+		if(recipes == null || recipes.isEmpty()) return false;
+
+		outer:
+		for(CustomMachineRecipe recipe : recipes) {
+			int required = 0;
+			for(int i = 0; i < recipe.inputItems.length; i++) {
+				if(recipe.inputItems[i] != null) required++;
+			}
+
+			if(required != count) continue;
+
+			int[][] candidates = new int[count][];
+			boolean[] used = new boolean[count];
+
+			for(int i = 0; i < recipe.inputItems.length; i++) {
+				if(recipe.inputItems[i] == null) continue;
+
+				int pick = -1;
+				for(int j = 0; j < count && pick < 0; j++) {
+					if(used[j]) continue;
+					ItemStack stack = inputs[j];
+					if(!recipe.inputItems[i].matchesRecipe(stack, true)) continue;
+					if(!this.isItemValidForSlot(4 + i, stack)) continue;
+					pick = j;
+				}
+
+				if(pick < 0) continue outer;
+
+				used[pick] = true;
+				candidates[pick] = new int[] { 4 + i };
+			}
+
+			return insertItems(inputs, candidates);
+		}
+
+		return false;
 	}
 
 	@Override

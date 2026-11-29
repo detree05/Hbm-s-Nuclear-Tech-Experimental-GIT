@@ -9,11 +9,15 @@ import com.hbm.tileentity.IGUIProvider;
 import com.hbm.tileentity.TileEntityMachineBase;
 
 import com.hbm.util.BufferUtil;
+import appeng.api.implementations.tiles.ICraftingMachine;
+import appeng.api.networking.crafting.ICraftingPatternDetails;
+import cpw.mods.fml.common.Optional;
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.inventory.Container;
+import net.minecraft.inventory.InventoryCrafting;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.tileentity.TileEntityFurnace;
@@ -21,7 +25,10 @@ import net.minecraft.util.AxisAlignedBB;
 import net.minecraft.world.World;
 import net.minecraftforge.common.util.ForgeDirection;
 
-public class TileEntityMachinePress extends TileEntityMachineBase implements IGUIProvider {
+@Optional.InterfaceList({
+		@Optional.Interface(iface = "appeng.api.implementations.tiles.ICraftingMachine", modid = "appliedenergistics2")
+})
+public class TileEntityMachinePress extends TileEntityMachineBase implements IGUIProvider, ICraftingMachine {
 
 	public int speed = 0; // speed ticks up once (or four times if preheated) when operating
 	public static final int maxSpeed = 400; // max speed ticks for acceleration
@@ -46,6 +53,31 @@ public class TileEntityMachinePress extends TileEntityMachineBase implements IGU
 	@Override
 	public String getName() {
 		return "container.press";
+	}
+
+	@Override
+	@Optional.Method(modid = "appliedenergistics2")
+	public boolean acceptsPlans() {
+		return true;
+	}
+
+	@Override
+	@Optional.Method(modid = "appliedenergistics2")
+	public boolean pushPattern(ICraftingPatternDetails patternDetails, InventoryCrafting table, ForgeDirection ejectionDirection) {
+		ItemStack input = null;
+
+		for(int i = 0; i < table.getSizeInventory(); i++) {
+			ItemStack stack = table.getStackInSlot(i);
+			if(stack != null) {
+				if(input != null) return false;
+				input = stack;
+			}
+		}
+
+		if(input == null) return false;
+		if(PressRecipes.getOutput(input, slots[1]) == null) return false;
+
+		return insertItems(new ItemStack[] { input }, new int[][] { { 2 } });
 	}
 
 	@Override

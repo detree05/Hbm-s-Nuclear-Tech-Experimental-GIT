@@ -8,17 +8,25 @@ import com.hbm.inventory.recipes.AmmoPressRecipes.AmmoPressRecipe;
 import com.hbm.tileentity.IGUIProvider;
 import com.hbm.tileentity.TileEntityMachineBase;
 
+import appeng.api.implementations.tiles.ICraftingMachine;
+import appeng.api.networking.crafting.ICraftingPatternDetails;
+import cpw.mods.fml.common.Optional;
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.inventory.Container;
+import net.minecraft.inventory.InventoryCrafting;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.AxisAlignedBB;
 import net.minecraft.world.World;
+import net.minecraftforge.common.util.ForgeDirection;
 
-public class TileEntityMachineAmmoPress extends TileEntityMachineBase implements IControlReceiver, IGUIProvider {
+@Optional.InterfaceList({
+		@Optional.Interface(iface = "appeng.api.implementations.tiles.ICraftingMachine", modid = "appliedenergistics2")
+})
+public class TileEntityMachineAmmoPress extends TileEntityMachineBase implements IControlReceiver, IGUIProvider, ICraftingMachine {
 	
 	public int selectedRecipe = -1;
 	
@@ -41,6 +49,45 @@ public class TileEntityMachineAmmoPress extends TileEntityMachineBase implements
 	@Override
 	public String getName() {
 		return "container.machineAmmoPress";
+	}
+
+	@Override
+	@Optional.Method(modid = "appliedenergistics2")
+	public boolean acceptsPlans() {
+		return true;
+	}
+
+	@Override
+	@Optional.Method(modid = "appliedenergistics2")
+	public boolean pushPattern(ICraftingPatternDetails patternDetails, InventoryCrafting table, ForgeDirection ejectionDirection) {
+		ItemStack[] inputs = new ItemStack[table.getSizeInventory()];
+		int count = 0;
+
+		for(int i = 0; i < table.getSizeInventory(); i++) {
+			ItemStack stack = table.getStackInSlot(i);
+			if(stack != null) inputs[count++] = stack;
+		}
+
+		if(count == 0) return false;
+
+		int[][] candidates = new int[count][];
+		boolean[] used = new boolean[9];
+
+		for(int i = 0; i < count; i++) {
+			ItemStack stack = inputs[i];
+			int target = -1;
+
+			for(int j = 0; j < 9 && target < 0; j++) {
+				if(used[j]) continue;
+				if(isItemValidForSlot(j, stack)) target = j;
+			}
+
+			if(target < 0) return false;
+			used[target] = true;
+			candidates[i] = new int[] { target };
+		}
+
+		return insertItems(inputs, candidates);
 	}
 
 	@Override
