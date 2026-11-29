@@ -84,6 +84,8 @@ public abstract class TileEntityMachineBase extends TileEntityLoadedBase impleme
 		ItemStack[] planned = new ItemStack[slots.length];
 		for(int i = 0; i < slots.length; i++) planned[i] = slots[i] == null ? null : slots[i].copy();
 
+		boolean[] merged = new boolean[slots.length];
+
 		for(int i = 0; i < candidates.length; i++) {
 			ItemStack stack = inputs[i];
 			int limit = Math.min(stack.getMaxStackSize(), this.getInventoryStackLimit());
@@ -93,6 +95,7 @@ public abstract class TileEntityMachineBase extends TileEntityLoadedBase impleme
 				ItemStack slot = planned[candidates[i][j]];
 				if(slot != null && InventoryUtil.doesStackDataMatch(slot, stack) && slot.stackSize + stack.stackSize <= limit) {
 					slot.stackSize += stack.stackSize;
+					merged[candidates[i][j]] = true;
 					placed = true;
 				}
 			}
@@ -106,6 +109,13 @@ public abstract class TileEntityMachineBase extends TileEntityLoadedBase impleme
 			}
 
 			if(!placed) return false;
+		}
+
+		for(int i = 0; i < candidates.length; i++) {
+			for(int j = 0; j < candidates[i].length; j++) {
+				int target = candidates[i][j];
+				if(slots[target] != null && !merged[target]) return false;
+			}
 		}
 
 		for(int i = 0; i < slots.length; i++) slots[i] = planned[i];

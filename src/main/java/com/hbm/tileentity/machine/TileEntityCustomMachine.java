@@ -164,6 +164,10 @@ public class TileEntityCustomMachine extends TileEntityMachinePolluting implemen
 				candidates[pick] = new int[] { 4 + i };
 			}
 
+			for(int i = 0; i < this.config.itemInCount; i++) {
+				if((i >= recipe.inputItems.length || recipe.inputItems[i] == null) && slots[4 + i] != null) return false;
+			}
+
 			return insertItems(inputs, candidates);
 		}
 
