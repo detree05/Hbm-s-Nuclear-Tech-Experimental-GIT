@@ -66,9 +66,7 @@ public class AudioDynamic extends MovingSound {
 	public void stop() {
 		LoopedSoundManager.getInstance().unregister(this);
 		
-		if(this.isSoundHandlerPlaying()) {
-			Minecraft.getMinecraft().getSoundHandler().stopSound(this);
-		}
+		Minecraft.getMinecraft().getSoundHandler().stopSound(this);
 	}
 	
 	public boolean isSoundHandlerPlaying() {

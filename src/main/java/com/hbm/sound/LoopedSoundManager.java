@@ -1,5 +1,6 @@
 package com.hbm.sound;
 
+import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
@@ -14,9 +15,13 @@ import com.hbm.config.GeneralConfig;
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 import cpw.mods.fml.common.gameevent.TickEvent;
 import cpw.mods.fml.common.gameevent.TickEvent.ClientTickEvent;
+import cpw.mods.fml.relauncher.ReflectionHelper;
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.audio.ISound;
+import net.minecraft.client.audio.SoundHandler;
+import net.minecraft.client.audio.SoundManager;
 import net.minecraft.client.entity.EntityClientPlayerMP;
 import net.minecraft.entity.Entity;
 import net.minecraft.util.ResourceLocation;
@@ -27,6 +32,9 @@ public class LoopedSoundManager {
 	private static final LoopedSoundManager INSTANCE = new LoopedSoundManager();
 	private static final double HYSTERESIS = 2.0D;
 	private static final double AUDIBLE_BONUS = 2.0D;
+
+	private static final Field SOUND_MANAGER_FIELD = ReflectionHelper.findField(SoundHandler.class, "sndManager", "field_147694_f");
+	private static final Field PLAYING_SOUNDS_FIELD = ReflectionHelper.findField(SoundManager.class, "playingSounds", "field_148629_h");
 
 	private final List<AudioDynamic> sounds = new ArrayList<AudioDynamic>();
 
@@ -48,16 +56,29 @@ public class LoopedSoundManager {
 		return this.sounds.contains(sound);
 	}
 
+	@SuppressWarnings("unchecked")
 	@SubscribeEvent
 	public void onClientTick(ClientTickEvent event) {
 		if(event.phase != TickEvent.Phase.END) return;
 
 		Minecraft mc = Minecraft.getMinecraft();
+		if(mc.isGamePaused()) return;
+
 		EntityClientPlayerMP player = mc.thePlayer;
 
 		if(mc.theWorld == null || player == null) {
 			this.stopAll();
 			return;
+		}
+
+		Map<String, ISound> playingSounds = null;
+		try {
+			SoundManager sndManager = (SoundManager) SOUND_MANAGER_FIELD.get(mc.getSoundHandler());
+			if(sndManager != null) {
+				playingSounds = (Map<String, ISound>) PLAYING_SOUNDS_FIELD.get(sndManager);
+			}
+		} catch(Exception ex) {
+			playingSounds = null;
 		}
 
 		List<AudioDynamic> snapshot = new ArrayList<AudioDynamic>(this.sounds);
@@ -75,7 +96,7 @@ public class LoopedSoundManager {
 		List<Candidate> candidates = new ArrayList<Candidate>();
 
 		for(AudioDynamic sound : snapshot) {
-			boolean audible = sound.isSoundHandlerPlaying();
+			boolean audible = playingSounds != null ? playingSounds.containsValue(sound) : sound.isSoundHandlerPlaying();
 			boolean attachedToPlayer = sound.parentEntity == player;
 			double distance = this.distanceToPlayer(sound, player);
 
@@ -110,13 +131,13 @@ public class LoopedSoundManager {
 			count++;
 
 			if(!candidate.audible) {
-				Minecraft.getMinecraft().getSoundHandler().playSound(candidate.sound);
+				mc.getSoundHandler().playSound(candidate.sound);
 			}
 		}
 
 		for(AudioDynamic sound : snapshot) {
-			if(!selected.contains(sound) && sound.isSoundHandlerPlaying()) {
-				Minecraft.getMinecraft().getSoundHandler().stopSound(sound);
+			if(!selected.contains(sound) && (playingSounds != null ? playingSounds.containsValue(sound) : sound.isSoundHandlerPlaying())) {
+				mc.getSoundHandler().stopSound(sound);
 			}
 		}
 	}
