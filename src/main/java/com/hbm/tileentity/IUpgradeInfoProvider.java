@@ -21,9 +21,12 @@ public interface IUpgradeInfoProvider {
 	}
 
 	public static final String KEY_ACID = "upgrade.acid";
+	public static final String KEY_AFTERBURN = "upgrade.afterburn";
 	public static final String KEY_BURN = "upgrade.burn";
+	public static final String KEY_CAPACITY = "upgrade.capacity";
 	public static final String KEY_CONSUMPTION = "upgrade.consumption";
 	public static final String KEY_COOLANT_CONSUMPTION = "upgrade.coolantConsumption";
+	public static final String KEY_DAMAGE = "upgrade.damage";
 	public static final String KEY_DELAY = "upgrade.delay";
 	public static final String KEY_SPEED = "upgrade.speed";
 	public static final String KEY_EFFICIENCY = "upgrade.efficiency";

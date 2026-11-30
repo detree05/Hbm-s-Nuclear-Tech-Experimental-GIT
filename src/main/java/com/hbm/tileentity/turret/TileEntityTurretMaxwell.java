@@ -14,7 +14,6 @@ import com.hbm.lib.ModDamageSource;
 import com.hbm.packet.toclient.AuxParticlePacketNT;
 import com.hbm.potion.HbmPotion;
 import com.hbm.tileentity.IUpgradeInfoProvider;
-import com.hbm.util.BobMathUtil;
 import com.hbm.util.EntityDamageUtil;
 import com.hbm.util.i18n.I18nUtil;
 
@@ -82,7 +81,7 @@ public class TileEntityTurretMaxwell extends TileEntityTurretBaseNT implements I
 	public void provideInfo(UpgradeType type, int level, List<String> info, boolean extendedInfo) {
 		info.add(IUpgradeInfoProvider.getStandardLabel(ModBlocks.turret_maxwell));
 		if(type == UpgradeType.SPEED) {
-			info.add(EnumChatFormatting.GREEN + "Damage +0." + (level * 25) + "/t");
+			info.add(EnumChatFormatting.GREEN + I18nUtil.resolveKey(this.KEY_DAMAGE, "+" + (level * 100) + "%"));
 		}
 		if(type == UpgradeType.POWER) {
 			info.add(EnumChatFormatting.GREEN + I18nUtil.resolveKey(this.KEY_CONSUMPTION, "-" + (level * 3) + "%"));
@@ -91,10 +90,10 @@ public class TileEntityTurretMaxwell extends TileEntityTurretBaseNT implements I
 			info.add(EnumChatFormatting.GREEN + I18nUtil.resolveKey(this.KEY_RANGE, "+" + (level * 3) + "m"));
 		}
 		if(type == UpgradeType.AFTERBURN) {
-			info.add(EnumChatFormatting.GREEN + "Afterburn +3s");
+			info.add(EnumChatFormatting.GREEN + I18nUtil.resolveKey(this.KEY_AFTERBURN, "+" + (level * 3) + "s"));
 		}
 		if(type == UpgradeType.OVERDRIVE) {
-			info.add((BobMathUtil.getBlink() ? EnumChatFormatting.RED : EnumChatFormatting.DARK_GRAY) + "YES");
+			info.add(EnumChatFormatting.GREEN + I18nUtil.resolveKey(this.KEY_DAMAGE, "+" + (level * 1000) + "%"));
 		}
 	}
 

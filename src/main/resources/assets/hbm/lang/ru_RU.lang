@@ -6254,8 +6254,11 @@ upgrade.delay=Время %s
 upgrade.efficiency=Эффективность %s
 upgrade.fortune=Удача %s
 upgrade.overheatChance=Шанс перегрева %s
+upgrade.capacity=Ёмкость %s
 upgrade.productivity=Продуктивность %s
 upgrade.range=Радиус %s
+upgrade.damage=Урон %s
+upgrade.afterburn=Поджог %s
 upgrade.speed=Скорость процесса %s
 
 upgrade.gui.title=§lПринимаемые улучшения:§r
