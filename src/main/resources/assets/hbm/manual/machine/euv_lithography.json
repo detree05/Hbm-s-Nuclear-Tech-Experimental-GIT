@@ -1,0 +1,13 @@
+{
+	"name": "EUV Lithography Machine",
+	"icon": ["hbm:tile.machine_euv_lithography", 1, 0],
+	"trigger": [["hbm:tile.machine_euv_lithography"], ["hbm:item.circuit", 1, 21], ["hbm:item.circuit", 1, 22], ["hbm:item.circuit", 1, 23]],
+	"title": {
+		"en_US": "EUV Lithography Machine",
+		"ru_RU": "Установка EUV-литографии"
+	},
+	"content": {
+		"en_US": "The EUV Lithography Machine exposes silicon wafers with extreme ultraviolet light, turning them into EUV silicon wafers. It only works inside a working [[cleanroom|Cleanroom]] and needs a lot of power, photoresist and hydrogen.<br><br>EUV silicon wafers are made into aerospace microchips and aerospace grade circuit boards, which rockets, satellites, satellite dishes and their controllers need. Solid state quantum processors also need EUV wafers, and the wafers give cheaper microchips and versatile integrated circuits.",
+		"ru_RU": "Установка EUV-литографии засвечивает кремниевые пластины жёстким ультрафиолетом и превращает их в EUV-пластины. Она работает только внутри рабочей [[чистой комнаты|Cleanroom]] и требует много энергии, фоторезиста и водорода.<br><br>Из EUV-пластин делают аэрокосмические микрочипы и аэрокосмические платы — они нужны ракетам, сателлитам, спутниковым тарелкам и их контроллерам. EUV-пластины также нужны твердотельным квантовым процессорам и дают более дешёвые микрочипы и универсальные интегральные схемы."
+	}
+}

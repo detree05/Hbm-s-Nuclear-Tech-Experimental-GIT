@@ -200,6 +200,7 @@ public class Fluids {
 	public static FluidType ARGON;
 	public static FluidType KRYPTON;
 	public static FluidType POTASSIUMPERMANGANATE;
+	public static FluidType PHOTORESIST;
 
 	/* Legacy names for compatibility purposes */
 	@Deprecated public static FluidType ACID;	//JAOPCA uses this, apparently
@@ -427,6 +428,7 @@ public class Fluids {
 		ARGON =					new FluidType("ARGON",				0xFD70D0, 0, 0, 0, EnumSymbol.CROYGENIC).addContainers(new CD_Gastank(0xFD70D0, 0x303030)).addTraits(GASEOUS);
 		KRYPTON =				new FluidType("KRYPTON",			0x9AC6E6, 0, 0, 0, EnumSymbol.CROYGENIC).addContainers(new CD_Gastank(0x9AC6E6, 0x303030)).addTraits(GASEOUS);
 		POTASSIUMPERMANGANATE =	new FluidType("POTASSIUMPERMANGANATE",	0x560046, 4, 0, 0, EnumSymbol.ACID).addTraits(LIQUID, new FT_Corrosive(15), new FT_Poison(true, 1));
+		PHOTORESIST =			new FluidType("PHOTORESIST",		0xE8C870, 2, 3, 0, EnumSymbol.NONE).addTraits(new FT_Flammable(10_000), LIQUID);
 		
 		// ^ ^ ^ ^ ^ ^ ^ ^
 		//ADD NEW FLUIDS HERE
@@ -621,6 +623,7 @@ public class Fluids {
 		//bug meth
 		metaOrder.add(PHEROMONE);
 		metaOrder.add(PHEROMONE_M);
+		metaOrder.add(PHOTORESIST);
 
 		//ANY INTERNAL RENAMING MUST BE REFLECTED HERE - DON'T FORGET TO CHANGE: LANG FILES + TYPE'S STRING ID + NAME OF TANK/GUI TEXTURE FILES!
 		// V

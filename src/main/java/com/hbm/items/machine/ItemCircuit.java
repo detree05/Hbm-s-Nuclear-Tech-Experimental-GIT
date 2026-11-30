@@ -1,11 +1,15 @@
 package com.hbm.items.machine;
 
 import java.util.List;
+import java.util.Locale;
 
 import com.hbm.items.ItemEnumMulti;
+import com.hbm.render.icon.TextureLightLevel;
 
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
+import net.minecraft.client.renderer.texture.IIconRegister;
+import net.minecraft.client.renderer.texture.TextureMap;
 import net.minecraft.creativetab.CreativeTabs;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.Item;
@@ -15,6 +19,19 @@ public class ItemCircuit extends ItemEnumMulti {
 
 	public ItemCircuit() {
 		super(EnumCircuitType.class, true, true);
+	}
+
+	@Override
+	@SideOnly(Side.CLIENT)
+	public void registerIcons(IIconRegister reg) {
+		
+		//setTextureEntry only inserts a name that is still free, so the light level sprite has to be in before super asks for it
+		if(reg instanceof TextureMap) {
+			String name = this.getIconString() + "." + EnumCircuitType.SILICON_EUV.name().toLowerCase(Locale.US);
+			((TextureMap) reg).setTextureEntry(name, new TextureLightLevel(name));
+		}
+		
+		super.registerIcons(reg);
 	}
 
 	@Override
@@ -37,6 +54,9 @@ public class ItemCircuit extends ItemEnumMulti {
 		list.add(new ItemStack(item, 1, EnumCircuitType.BISMOID.ordinal()));
 		list.add(new ItemStack(item, 1, EnumCircuitType.QUANTUM.ordinal()));
 		list.add(new ItemStack(item, 1, EnumCircuitType.CRYSTAL.ordinal()));
+		list.add(new ItemStack(item, 1, EnumCircuitType.SILICON_EUV.ordinal()));
+		list.add(new ItemStack(item, 1, EnumCircuitType.CHIP_AEROSPACE.ordinal()));
+		list.add(new ItemStack(item, 1, EnumCircuitType.AEROSPACE.ordinal()));
 		list.add(new ItemStack(item, 1, EnumCircuitType.CONTROLLER_CHASSIS.ordinal()));
 		list.add(new ItemStack(item, 1, EnumCircuitType.CONTROLLER.ordinal()));
 		list.add(new ItemStack(item, 1, EnumCircuitType.CONTROLLER_ADVANCED.ordinal()));
@@ -65,6 +85,9 @@ public class ItemCircuit extends ItemEnumMulti {
 		ATOMIC_CLOCK,
 		NUMITRON,
 		CRYSTAL,
+		SILICON_EUV,
+		CHIP_AEROSPACE,
+		AEROSPACE,
 	}
 	
 	@Override

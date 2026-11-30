@@ -221,6 +221,10 @@ public class ChemicalPlantRecipes extends GenericRecipes<GenericRecipe> {
 				.inputFluids(new FluidStack(Fluids.AROMATICS, 500, GeneralConfig.enable528PressurizedRecipes ? 1 : 0), new FluidStack(Fluids.PETROLEUM, 500, GeneralConfig.enable528PressurizedRecipes ? 1 : 0))
 				.outputItems(new ItemStack(ModItems.ingot_bakelite)));
 		
+		this.register(new GenericRecipe("chem.photoresist").setup(100, 1_000)
+				.inputFluids(new FluidStack(Fluids.AROMATICS, 500), new FluidStack(Fluids.XYLENE, 1_000), new FluidStack(Fluids.NITRIC_ACID, 250))
+				.outputFluids(new FluidStack(Fluids.PHOTORESIST, 1_000)));
+		
 		this.register(new GenericRecipe("chem.rubber").setup(100, 200)
 				.inputItems(new OreDictStack(S.dust()))
 				.inputFluids(new FluidStack(Fluids.UNSATURATEDS, 500, GeneralConfig.enable528PressurizedRecipes ? 2 : 0))

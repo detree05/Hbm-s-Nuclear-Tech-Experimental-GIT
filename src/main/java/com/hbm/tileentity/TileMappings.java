@@ -367,6 +367,7 @@ public class TileMappings {
 		put(TileEntityMachinePrecAss.class, "tileentity_precass");
 		put(TileEntityMachineChemicalPlant.class, "tileentity_chemicalplant");
 		put(TileEntityMachineChemicalFactory.class, "tileentity_chemicalfactory");
+		put(TileEntityMachineEuvLithography.class, "tileentity_euvlithography");
 		put(TileEntityMachinePUREX.class, "tileentity_purex");
 		put(TileEntityMachineSuperComputer.class, "tileentity_supercomputer");
 

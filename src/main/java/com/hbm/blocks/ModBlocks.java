@@ -1008,6 +1008,7 @@ public class ModBlocks {
 
 	public static Block machine_chemical_plant;
 	public static Block machine_chemical_factory;
+	public static Block machine_euv_lithography;
 	public static Block machine_purex;
 	public static Block machine_mixer;
 
@@ -1173,10 +1174,10 @@ public class ModBlocks {
 	public static Block air_vent;
 	public static Block cleanroom_controller;
 	public static Block cleanroom_vent;
-	public static Block machine_thermal_regulator;
 	public static Block cleanroom_pipe;
 	public static Block cleanroom_cable;
 	public static Block cleanroom_pneumatic_tube;
+	public static Block machine_thermal_regulator;
 	public static Block chlorine_gas;
 
 	public static Block gas_radon;
@@ -2264,6 +2265,7 @@ public class ModBlocks {
 		machine_soldering_station = new MachineSolderingStation(Material.iron).setBlockName("machine_soldering_station").setHardness(5.0F).setResistance(30.0F).setCreativeTab(MainRegistry.machineTab).setBlockTextureName(RefStrings.MODID + ":block_steel");
 		machine_chemical_plant = new MachineChemicalPlant(Material.iron).setBlockName("machine_chemical_plant").setHardness(5.0F).setResistance(30.0F).setCreativeTab(MainRegistry.machineTab).setBlockTextureName(RefStrings.MODID + ":block_steel");
 		machine_chemical_factory = new MachineChemicalFactory(Material.iron).setBlockName("machine_chemical_factory").setHardness(5.0F).setResistance(30.0F).setCreativeTab(MainRegistry.machineTab).setBlockTextureName(RefStrings.MODID + ":block_steel");
+		machine_euv_lithography = new MachineEuvLithography(Material.iron).setBlockName("machine_euv_lithography").setHardness(5.0F).setResistance(30.0F).setCreativeTab(MainRegistry.machineTab).setBlockTextureName(RefStrings.MODID + ":block_steel");
 		machine_purex = new MachinePUREX(Material.iron).setBlockName("machine_purex").setHardness(5.0F).setResistance(30.0F).setCreativeTab(MainRegistry.machineTab).setBlockTextureName(RefStrings.MODID + ":block_steel");
 		machine_mixer = new MachineMixer(Material.iron).setBlockName("machine_mixer").setHardness(5.0F).setResistance(30.0F).setCreativeTab(MainRegistry.machineTab).setBlockTextureName(RefStrings.MODID + ":block_steel");
 		machine_supercomputer = new MachineSuperComputer(Material.iron).setBlockName("machine_supercomputer").setHardness(5.0F).setResistance(30.0F).setCreativeTab(MainRegistry.machineTab).setBlockTextureName(RefStrings.MODID + ":block_steel");
@@ -2343,11 +2345,11 @@ public class ModBlocks {
 		air_vent = new BlockAirPump(Material.iron).setBlockName("air_vent").setHardness(5.0F).setResistance(10.0F).setCreativeTab(MainRegistry.machineTab).setBlockTextureName(RefStrings.MODID + ":block_steel_machine");
 		cleanroom_controller = new BlockCleanroomController(Material.iron).setBlockName("cleanroom_controller").setHardness(5.0F).setResistance(10.0F).setCreativeTab(MainRegistry.machineTab).setBlockTextureName(RefStrings.MODID + ":cleanroom_plating");
 		cleanroom_vent = new BlockCleanroomVent(Material.iron).setBlockName("cleanroom_vent").setHardness(5.0F).setResistance(10.0F).setCreativeTab(MainRegistry.machineTab);
-		machine_thermal_regulator = new MachineThermalRegulator(Material.iron).setBlockName("machine_thermal_regulator").setHardness(5.0F).setResistance(30.0F).setCreativeTab(MainRegistry.machineTab).setBlockTextureName(RefStrings.MODID + ":block_steel");
-		chlorine_gas = new BlockGasClorine().setBlockName("chlorine_gas").setHardness(0.0F).setResistance(0.0F).setCreativeTab(MainRegistry.machineTab).setBlockTextureName(RefStrings.MODID + ":chlorine_gas");
 		cleanroom_pipe = new BlockCleanroomPipe().setBlockName("cleanroom_pipe").setHardness(5.0F).setResistance(10.0F).setCreativeTab(MainRegistry.machineTab);
 		cleanroom_cable = new BlockCleanroomCable().setBlockName("cleanroom_cable").setHardness(5.0F).setResistance(10.0F).setCreativeTab(MainRegistry.machineTab);
 		cleanroom_pneumatic_tube = new BlockCleanroomPneumoTube().setBlockName("cleanroom_pneumatic_tube").setHardness(5.0F).setResistance(10.0F).setCreativeTab(MainRegistry.machineTab);
+		machine_thermal_regulator = new MachineThermalRegulator(Material.iron).setBlockName("machine_thermal_regulator").setHardness(5.0F).setResistance(30.0F).setCreativeTab(MainRegistry.machineTab).setBlockTextureName(RefStrings.MODID + ":block_steel");
+		chlorine_gas = new BlockGasClorine().setBlockName("chlorine_gas").setHardness(0.0F).setResistance(0.0F).setCreativeTab(MainRegistry.machineTab).setBlockTextureName(RefStrings.MODID + ":chlorine_gas");
 
 		gas_radon = new BlockGasRadon().setBlockName("gas_radon").setCreativeTab(MainRegistry.machineTab).setBlockTextureName(RefStrings.MODID + ":gas_radon");
 		gas_radon_dense = new BlockGasRadonDense().setBlockName("gas_radon_dense").setCreativeTab(MainRegistry.machineTab).setBlockTextureName(RefStrings.MODID + ":gas_radon_dense");
@@ -3331,6 +3333,7 @@ public class ModBlocks {
 		register(machine_precass);
 		register(machine_chemical_plant);
 		register(machine_chemical_factory);
+		register(machine_euv_lithography);
 		register(machine_purex);
 		register(machine_arc_welder);
 		register(machine_soldering_station);
@@ -3564,12 +3567,12 @@ public class ModBlocks {
 		GameRegistry.registerBlock(air_vent, air_vent.getUnlocalizedName());
 		GameRegistry.registerBlock(cleanroom_controller, cleanroom_controller.getUnlocalizedName());
 		GameRegistry.registerBlock(cleanroom_vent, cleanroom_vent.getUnlocalizedName());
-		register(machine_thermal_regulator);
-		GameRegistry.registerBlock(chlorine_gas, chlorine_gas.getUnlocalizedName());
-		GameRegistry.registerBlock(gas_radon, gas_radon.getUnlocalizedName());
 		GameRegistry.registerBlock(cleanroom_pipe, cleanroom_pipe.getUnlocalizedName());
 		GameRegistry.registerBlock(cleanroom_cable, cleanroom_cable.getUnlocalizedName());
 		GameRegistry.registerBlock(cleanroom_pneumatic_tube, cleanroom_pneumatic_tube.getUnlocalizedName());
+		register(machine_thermal_regulator);
+		GameRegistry.registerBlock(chlorine_gas, chlorine_gas.getUnlocalizedName());
+		GameRegistry.registerBlock(gas_radon, gas_radon.getUnlocalizedName());
 		GameRegistry.registerBlock(gas_radon_dense, gas_radon_dense.getUnlocalizedName());
 		GameRegistry.registerBlock(gas_radon_tomb, gas_radon_tomb.getUnlocalizedName());
 		GameRegistry.registerBlock(gas_meltdown, gas_meltdown.getUnlocalizedName());

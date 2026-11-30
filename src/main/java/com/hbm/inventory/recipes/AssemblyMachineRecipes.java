@@ -129,7 +129,13 @@ public class AssemblyMachineRecipes extends GenericRecipes<GenericRecipe> {
 			this.register(new GenericRecipe("ass.chipBismoid").setup(100, 1_500).outputItems(DictFrame.fromOne(ModItems.circuit, EnumCircuitType.CHIP_BISMOID))
 					.inputItems(new ComparableStack(ModItems.plate_polymer, 2), new ComparableStack(ModItems.circuit, 2, EnumCircuitType.SILICON), new OreDictStack(ANY_BISMOID.nugget()), new OreDictStack(GOLD.wireFine(), 2)));
 			this.register(new GenericRecipe("ass.chipQuantum").setup(200, 15_000).outputItems(DictFrame.fromOne(ModItems.circuit, EnumCircuitType.CHIP_QUANTUM))
-					.inputItems(new OreDictStack(ANY_HARDPLASTIC.ingot(), 2), new OreDictStack(BSCCO.wireDense()), new ComparableStack(ModItems.pellet_charged), new OreDictStack(GOLD.wireFine(), 8)));
+					.inputItems(new OreDictStack(ANY_HARDPLASTIC.ingot(), 2), new OreDictStack(BSCCO.wireDense()), new ComparableStack(ModItems.pellet_charged), new OreDictStack(GOLD.wireFine(), 8), new ComparableStack(ModItems.circuit, 1, EnumCircuitType.SILICON_EUV)));
+			this.register(new GenericRecipe("ass.chipAerospace").setup(100, 2_000).outputItems(DictFrame.fromOne(ModItems.circuit, EnumCircuitType.CHIP_AEROSPACE, 2))
+					.inputItems(new ComparableStack(ModItems.circuit, 1, EnumCircuitType.SILICON_EUV), new ComparableStack(ModItems.plate_polymer, 2), new OreDictStack(GOLD.wireFine(), 4)));
+			this.register(new GenericRecipe("ass.chipEuv").setup(100, 1_000).outputItems(DictFrame.fromOne(ModItems.circuit, EnumCircuitType.CHIP, 8))
+					.inputItems(new ComparableStack(ModItems.circuit, 1, EnumCircuitType.SILICON_EUV), new ComparableStack(ModItems.plate_polymer, 2), new OreDictStack(GOLD.wireFine(), 4)));
+			this.register(new GenericRecipe("ass.chipBismoidEuv").setup(100, 2_000).outputItems(DictFrame.fromOne(ModItems.circuit, EnumCircuitType.CHIP_BISMOID, 4))
+					.inputItems(new ComparableStack(ModItems.circuit, 1, EnumCircuitType.SILICON_EUV), new OreDictStack(ANY_BISMOID.nugget()), new ComparableStack(ModItems.plate_polymer, 2), new OreDictStack(GOLD.wireFine(), 2)));
 			this.register(new GenericRecipe("ass.atomicClock").setup(300, 1_000).outputItems(DictFrame.fromOne(ModItems.circuit, EnumCircuitType.ATOMIC_CLOCK))
 					.inputItems(new OreDictStack(ANY_PLASTIC.ingot(), 2), new ComparableStack(ModItems.circuit, 3, EnumCircuitType.CHIP), new OreDictStack(SR.dust(), 1)));
 
@@ -149,7 +155,7 @@ public class AssemblyMachineRecipes extends GenericRecipes<GenericRecipe> {
 		this.register(new GenericRecipe("ass.ftldrive").setup(600, 50_000).outputItems(new ItemStack(ModItems.ftl_drive, 1))
 				.inputItems(new OreDictStack(STEEL.plate(), 8), new ComparableStack(ModItems.drive, 1, EnumDriveType.DISK_EMPTY), new ComparableStack(ModItems.item_expensive, 1, EnumExpensiveType.DEGENERATE_MATTER), new ComparableStack(ModItems.circuit, 4, EnumCircuitType.QUANTUM), new OreDictStack(GOLD.wireDense(), 16)));
 		this.register(new GenericRecipe("ass.routeplate").setup(200, 1_000).outputItems(new ItemStack(ModItems.route_plate, 1))
-				.inputItems(new OreDictStack(STEEL.plate(), 4), new ComparableStack(ModItems.circuit, 1, EnumCircuitType.ADVANCED), new ComparableStack(ModItems.circuit, 2, EnumCircuitType.CHIP)));
+				.inputItems(new OreDictStack(STEEL.plate(), 4), new ComparableStack(ModItems.circuit, 2, EnumCircuitType.CHIP_AEROSPACE)));
 
 		// machine parts
 		this.register(new GenericRecipe("ass.centrifugetower").setup(100, 100).outputItems(new ItemStack(ModItems.centrifuge_element, 1))
@@ -291,6 +297,8 @@ public class AssemblyMachineRecipes extends GenericRecipes<GenericRecipe> {
 		this.register(new GenericRecipe("ass.chemplantAlt").setup(200, 100).outputItems(new ItemStack(ModBlocks.machine_chemical_plant, 1))
 				.inputItems(new OreDictStack(DURA.plate(), 8), new OreDictStack(CU.pipe(), 4), new ComparableStack(ModItems.motor, 2), new ComparableStack(ModItems.circuit, 1, EnumCircuitType.BASIC))
 				.inputItemsEx(new ComparableStack(ModItems.item_expensive, 5, EnumExpensiveType.STEEL_PLATING), new OreDictStack(CU.pipe(), 4), new ComparableStack(ModItems.motor, 2), new ComparableStack(ModItems.circuit, 2, EnumCircuitType.BASIC)));
+		this.register(new GenericRecipe("ass.euvlitho").setup(1_200, 10_000).outputItems(new ItemStack(ModBlocks.machine_euv_lithography, 1))
+				.inputItems(new OreDictStack(STEEL.plateWelded(), 16), new OreDictStack(ANY_RESISTANTALLOY.ingot(), 16), new ComparableStack(ModBlocks.glass_quartz, 16), new ComparableStack(ModItems.laser_crystal_co2, 1), new ComparableStack(ModItems.motor_desh, 4), new ComparableStack(ModItems.circuit, 4, EnumCircuitType.BISMOID), new ComparableStack(ModItems.circuit, 1, EnumCircuitType.CONTROLLER_ADVANCED)));
 		this.register(new GenericRecipe("ass.purex").setup(300, 100).outputItems(new ItemStack(ModBlocks.machine_purex, 1))
 				.inputItems(new OreDictStack(STEEL.shell(), 4), new OreDictStack(RUBBER.pipe(), 8), new OreDictStack(PB.plateCast(), 4), new ComparableStack(ModItems.motor_desh, 1), new ComparableStack(ModItems.circuit, 4, EnumCircuitType.BASIC))
 				.inputItemsEx(new ComparableStack(ModItems.item_expensive, 2, EnumExpensiveType.LEAD_PLATING), new OreDictStack(STEEL.shell(), 4), new OreDictStack(RUBBER.pipe(), 12), new ComparableStack(ModItems.motor_desh, 3), new ComparableStack(ModItems.item_expensive, 2, EnumExpensiveType.CIRCUIT)));
@@ -333,11 +341,15 @@ public class AssemblyMachineRecipes extends GenericRecipes<GenericRecipe> {
 		this.register(new GenericRecipe("ass.observatory").setup(600, 1_500).outputItems(new ItemStack(ModBlocks.observatory, 1))
 				.inputItems(new OreDictStack(ANY_CONCRETE.any(), 32), new ComparableStack(ModItems.part_generic, 32, EnumPartType.GLASS_POLARIZED), new ComparableStack(ModItems.motor, 4), new OreDictStack(STEEL.plate(), 16), new OreDictStack(GOLD.wireDense(), 64), new ComparableStack(ModItems.circuit, 4, EnumCircuitType.BASIC), new ComparableStack(ModItems.circuit, 1, EnumCircuitType.ADVANCED)));
 		this.register(new GenericRecipe("ass.wideband_dish").setup(600, 1_500).outputItems(new ItemStack(ModBlocks.machine_wideband_dish, 1))
-				.inputItems(new OreDictStack(ANY_CONCRETE.any(), 32), new OreDictStack(STEEL.plate(), 24), new OreDictStack(AL.plate(), 16), new ComparableStack(ModItems.motor, 4), new ComparableStack(ModItems.magnetron, 2), new ComparableStack(ModItems.circuit, 1, EnumCircuitType.ADVANCED)));
+				.inputItems(new OreDictStack(ANY_CONCRETE.any(), 32), new OreDictStack(STEEL.plate(), 24), new OreDictStack(AL.plate(), 16), new ComparableStack(ModItems.motor, 4), new ComparableStack(ModItems.magnetron, 2), new ComparableStack(ModItems.circuit, 1, EnumCircuitType.AEROSPACE)));
 		this.register(new GenericRecipe("ass.dish_controller").setup(200, 500).outputItems(new ItemStack(ModBlocks.machine_dish_controller, 1))
-				.inputItems(new OreDictStack(STEEL.plate(), 8), new ComparableStack(ModItems.crt_display, 1), new ComparableStack(ModItems.circuit, 2, EnumCircuitType.ADVANCED), new ComparableStack(ModItems.circuit, 1, EnumCircuitType.CONTROLLER)));
+				.inputItems(new OreDictStack(STEEL.plate(), 8), new ComparableStack(ModItems.crt_display, 1), new ComparableStack(ModItems.circuit, 2, EnumCircuitType.AEROSPACE), new ComparableStack(ModItems.circuit, 1, EnumCircuitType.CONTROLLER)));
 		this.register(new GenericRecipe("ass.hubble_terminal").setup(600, 5_000).outputItems(new ItemStack(ModBlocks.machine_hubble_terminal, 1))
-				.inputItems(new OreDictStack(STEEL.plate(), 16), new ComparableStack(ModItems.crt_display, 2), new ComparableStack(ModItems.part_generic, 8, EnumPartType.GLASS_POLARIZED), new ComparableStack(ModItems.circuit, 4, EnumCircuitType.ADVANCED), new ComparableStack(ModItems.circuit, 2, EnumCircuitType.QUANTUM), new ComparableStack(ModItems.circuit, 1, EnumCircuitType.CONTROLLER), new OreDictStack(GOLD.wireDense(), 16)));
+				.inputItems(new OreDictStack(STEEL.plate(), 16), new ComparableStack(ModItems.crt_display, 2), new ComparableStack(ModItems.part_generic, 8, EnumPartType.GLASS_POLARIZED), new ComparableStack(ModItems.circuit, 4, EnumCircuitType.AEROSPACE), new ComparableStack(ModItems.circuit, 2, EnumCircuitType.QUANTUM), new ComparableStack(ModItems.circuit, 1, EnumCircuitType.CONTROLLER), new OreDictStack(GOLD.wireDense(), 16)));
+		this.register(new GenericRecipe("ass.spaceterminal").setup(400, 2_000).outputItems(new ItemStack(ModBlocks.space_terminal, 1))
+				.inputItems(new OreDictStack(STEEL.plate(), 16), new ComparableStack(ModItems.crt_display, 4), new OreDictStack(ANY_PLASTIC.ingot(), 8), new ComparableStack(ModItems.circuit, 2, EnumCircuitType.AEROSPACE), new ComparableStack(ModItems.circuit, 1, EnumCircuitType.CONTROLLER)));
+		this.register(new GenericRecipe("ass.orbitalcomputer").setup(400, 5_000).outputItems(new ItemStack(ModBlocks.orbital_station_computer, 1))
+				.inputItems(new OreDictStack(STEEL.plate(), 8), new ComparableStack(ModItems.crt_display, 2), new ComparableStack(ModItems.circuit, 2, EnumCircuitType.AEROSPACE), new ComparableStack(ModItems.circuit, 1, EnumCircuitType.CONTROLLER_ADVANCED)));
 		this.register(new GenericRecipe("ass.flarestack").setup(100, 100).outputItems(new ItemStack(ModBlocks.machine_flare, 1))
 				.inputItems(new OreDictStack(STEEL.plate(), 12), new OreDictStack(CU.plate(), 4), new OreDictStack(STEEL.shell(), 4), new ComparableStack(ModItems.thermo_element, 3))
 				.inputItemsEx(new ComparableStack(ModItems.item_expensive, 8, EnumExpensiveType.STEEL_PLATING), new OreDictStack(CU.plate(), 4), new ComparableStack(ModItems.thermo_element, 3))
@@ -981,11 +993,11 @@ public class AssemblyMachineRecipes extends GenericRecipes<GenericRecipe> {
 
 		// space
 		this.register(new GenericRecipe("ass.launchpadrocket").setup(1_200, 5_000).outputItems(new ItemStack(ModBlocks.launchpad_rocket, 1))
-				.inputItems(new ComparableStack(ModBlocks.concrete_rebar, 64), new OreDictStack(STEEL.plateWelded(), 48), new OreDictStack(ANY_RESISTANTALLOY.plateWelded(), 12), new OreDictStack(ANY_HARDPLASTIC.ingot(), 24), new ComparableStack(ModItems.motor, 24), new ComparableStack(ModItems.circuit, 1, EnumCircuitType.CONTROLLER_ADVANCED))
-				.inputItemsEx(new ComparableStack(ModBlocks.concrete_rebar, 64), new ComparableStack(ModItems.item_expensive, 32, EnumExpensiveType.FERRO_PLATING), new OreDictStack(ANY_HARDPLASTIC.ingot(), 64), new ComparableStack(ModItems.motor, 32), new ComparableStack(ModItems.circuit, 1, EnumCircuitType.CONTROLLER_ADVANCED)));
+				.inputItems(new ComparableStack(ModBlocks.concrete_rebar, 64), new OreDictStack(STEEL.plateWelded(), 48), new OreDictStack(ANY_RESISTANTALLOY.plateWelded(), 12), new OreDictStack(ANY_HARDPLASTIC.ingot(), 24), new ComparableStack(ModItems.motor, 24), new ComparableStack(ModItems.circuit, 1, EnumCircuitType.CONTROLLER_ADVANCED), new ComparableStack(ModItems.circuit, 2, EnumCircuitType.AEROSPACE))
+				.inputItemsEx(new ComparableStack(ModBlocks.concrete_rebar, 64), new ComparableStack(ModItems.item_expensive, 32, EnumExpensiveType.FERRO_PLATING), new OreDictStack(ANY_HARDPLASTIC.ingot(), 64), new ComparableStack(ModItems.motor, 32), new ComparableStack(ModItems.circuit, 1, EnumCircuitType.CONTROLLER_ADVANCED), new ComparableStack(ModItems.circuit, 2, EnumCircuitType.AEROSPACE)));
 		this.register(new GenericRecipe("ass.launchpadlambda").setup(1_200, 5_000).outputItems(new ItemStack(ModBlocks.launchpad_lambda, 1))
-				.inputItems(new ComparableStack(ModBlocks.concrete_rebar, 64), new OreDictStack(STEEL.plateWelded(), 24), new ComparableStack(ModItems.motor_bismuth, 4), new ComparableStack(ModItems.circuit, 1, EnumCircuitType.CONTROLLER_ADVANCED), new ComparableStack(ModItems.drive, 1, EnumDriveType.DISK_FLIGHTDATA_PROCESSED))
-				.inputItemsEx(new ComparableStack(ModBlocks.concrete_rebar, 64), new ComparableStack(ModItems.item_expensive, 8, EnumExpensiveType.BRONZE_TUBES), new ComparableStack(ModItems.circuit, 3, EnumCircuitType.CONTROLLER_ADVANCED), new ComparableStack(ModItems.drive, 16, EnumDriveType.DISK_FLIGHTDATA_PROCESSED)));
+				.inputItems(new ComparableStack(ModBlocks.concrete_rebar, 64), new OreDictStack(STEEL.plateWelded(), 24), new ComparableStack(ModItems.motor_bismuth, 4), new ComparableStack(ModItems.circuit, 1, EnumCircuitType.CONTROLLER_ADVANCED), new ComparableStack(ModItems.drive, 1, EnumDriveType.DISK_FLIGHTDATA_PROCESSED), new ComparableStack(ModItems.circuit, 2, EnumCircuitType.AEROSPACE))
+				.inputItemsEx(new ComparableStack(ModBlocks.concrete_rebar, 64), new ComparableStack(ModItems.item_expensive, 8, EnumExpensiveType.BRONZE_TUBES), new ComparableStack(ModItems.circuit, 3, EnumCircuitType.CONTROLLER_ADVANCED), new ComparableStack(ModItems.drive, 16, EnumDriveType.DISK_FLIGHTDATA_PROCESSED), new ComparableStack(ModItems.circuit, 2, EnumCircuitType.AEROSPACE)));
 		this.register(new GenericRecipe("ass.satdock").setup(100, 5_000).outputItems(new ItemStack(ModBlocks.sat_dock, 1))
 				.inputItems(new OreDictStack(ANY_RESISTANTALLOY.ingot(), 2), new OreDictStack(ANY_HARDPLASTIC.ingot(), 8), new ComparableStack(ModItems.circuit, 1, EnumCircuitType.CONTROLLER)));
 		
@@ -1000,9 +1012,20 @@ public class AssemblyMachineRecipes extends GenericRecipes<GenericRecipe> {
 						new ComparableStack(ModItems.rocket_fuel, 64),
 						new ComparableStack(ModItems.thruster_small, 12),
 						new ComparableStack(ModItems.thruster_medium, 12),
-						new ComparableStack(ModItems.circuit, 4, EnumCircuitType.CONTROLLER),
+						new ComparableStack(ModItems.circuit, 4, EnumCircuitType.AEROSPACE),
 						new ComparableStack(ModItems.part_generic, 32, EnumPartType.LDE),
 						new ComparableStack(ModItems.drive, 4, EnumDriveType.FLASH_FLIGHTSIM)).setPools528(GenericRecipes.POOL_PREFIX_528 + "soyuz"));
+		this.register(new GenericRecipe("ass.apollo").setup(9_000, 50_000).outputItems(new ItemStack(ModItems.missile_apollo, 1))
+				.inputItems(new OreDictStack(AL.shell(), 32),
+						new OreDictStack(TI.shell(), 32),
+						new OreDictStack(RUBBER.ingot(), 64),
+						new ComparableStack(ModItems.rocket_fuel, 64),
+						new ComparableStack(ModItems.thruster_medium, 16),
+						new ComparableStack(ModItems.thruster_large, 4),
+						new ComparableStack(ModItems.circuit, 8, EnumCircuitType.AEROSPACE),
+						new ComparableStack(ModItems.circuit, 2, EnumCircuitType.CONTROLLER_ADVANCED),
+						new ComparableStack(ModItems.part_generic, 48, EnumPartType.LDE),
+						new ComparableStack(ModItems.drive, 8, EnumDriveType.FLASH_FLIGHTSIM)));
 		this.register(new GenericRecipe("ass.lander").setup(2_400, 25_000).outputItems(new ItemStack(ModItems.missile_soyuz_lander, 1))
 				.inputItems(new OreDictStack(AL.shell(), 4),
 						new OreDictStack(RUBBER.ingot(), 16),
@@ -1010,12 +1033,13 @@ public class AssemblyMachineRecipes extends GenericRecipes<GenericRecipe> {
 						new ComparableStack(ModItems.thruster_small, 3),
 						new ComparableStack(ModItems.circuit, 3, EnumCircuitType.CONTROLLER_ADVANCED),
 						new ComparableStack(ModItems.part_generic, 12, EnumPartType.LDE),
-						new ComparableStack(ModItems.drive, 8, EnumDriveType.FLASH_FLIGHTSIM)).setPools528(GenericRecipes.POOL_PREFIX_528 + "soyuz"));
+						new ComparableStack(ModItems.drive, 8, EnumDriveType.FLASH_FLIGHTSIM),
+						new ComparableStack(ModItems.circuit, 2, EnumCircuitType.AEROSPACE)).setPools528(GenericRecipes.POOL_PREFIX_528 + "soyuz"));
 		this.register(new GenericRecipe("ass.lambdarocket").setup(1_200, 50_000).outputItems(new ItemStack(ModItems.missile_lambda, 1))
 				.inputItems(new ComparableStack(ModItems.part_generic, 32, EnumPartType.ALCLAD),
 						new ComparableStack(ModItems.ingot_tungsten_carbide, 12),
 						new ComparableStack(ModItems.rocket_fuel, 64),
-						new ComparableStack(ModItems.circuit, 24, EnumCircuitType.BASIC),
+						new ComparableStack(ModItems.circuit, 4, EnumCircuitType.AEROSPACE),
 						new ComparableStack(ModItems.drive, 1, EnumDriveType.DISK_FLIGHTDATA_PROCESSED)).setPools528(GenericRecipes.POOL_PREFIX_528 + "soyuz"));
 
 		this.register(new GenericRecipe("ass.spacelab").setup(1_200, 25_000).outputItems(new ItemStack(ModItems.satellite, 1, EnumSatType.SCIENCE.ordinal()))
@@ -1024,14 +1048,17 @@ public class AssemblyMachineRecipes extends GenericRecipes<GenericRecipe> {
 						new ComparableStack(ModItems.circuit, 16, EnumCircuitType.BASIC),
 						new ComparableStack(ModItems.circuit, 4, EnumCircuitType.ATOMIC_CLOCK),
 						new ComparableStack(ModItems.part_generic, 16, EnumPartType.LDE),
+						new ComparableStack(ModItems.circuit, 2, EnumCircuitType.AEROSPACE),
 						new ComparableStack(ModItems.circuit, 1, EnumCircuitType.CONTROLLER)));
 		this.register(new GenericRecipe("ass.sensorrelay").setup(600, 25_000).outputItems(new ItemStack(ModItems.satellite, 1, EnumSatType.SCIENCE_SENSOR.ordinal()))
 				.inputItems(new OreDictStack(AL.shell(), 1),
 						new ComparableStack(ModItems.coil_gold, 4),
 						new ComparableStack(ModItems.circuit, 1, EnumCircuitType.QUANTUM),
+						new ComparableStack(ModItems.circuit, 2, EnumCircuitType.AEROSPACE),
 						new ComparableStack(ModItems.part_generic, 1, EnumPartType.LDE))
 				.inputItemsEx( new ComparableStack(ModItems.item_expensive, 1, EnumExpensiveType.BRONZE_TUBES),
 						new ComparableStack(ModItems.circuit, 1, EnumCircuitType.QUANTUM),
+						new ComparableStack(ModItems.circuit, 2, EnumCircuitType.AEROSPACE),
 						new ComparableStack(ModItems.part_generic, 1, EnumPartType.LDE)));
 		this.register(new GenericRecipe("ass.0gassembler").setup(600, 25_000).outputItems(new ItemStack(ModItems.satellite, 1, EnumSatType.SCIENCE_ASSEMBLER.ordinal()))
 				.inputItems(new OreDictStack(AL.shell(), 4),
@@ -1039,6 +1066,7 @@ public class AssemblyMachineRecipes extends GenericRecipes<GenericRecipe> {
 						new OreDictStack(PURG.billet(), 16),
 						new ComparableStack(ModItems.motor_bismuth, 4),
 						new ComparableStack(ModItems.circuit, 4, EnumCircuitType.QUANTUM),
+						new ComparableStack(ModItems.circuit, 2, EnumCircuitType.AEROSPACE),
 						new ComparableStack(ModItems.part_generic, 4, EnumPartType.LDE)));
 		this.register(new GenericRecipe("ass.spysat").setup(1_200, 25_000).outputItems(new ItemStack(ModItems.satellite, 1, EnumSatType.SPY.ordinal()))
 				.inputItems(new OreDictStack(AL.shell(), 16),
@@ -1046,6 +1074,7 @@ public class AssemblyMachineRecipes extends GenericRecipes<GenericRecipe> {
 						new ComparableStack(ModItems.circuit, 16, EnumCircuitType.BASIC),
 						new ComparableStack(ModItems.part_generic, 8, EnumPartType.GLASS_POLARIZED),
 						new ComparableStack(ModItems.part_generic, 16, EnumPartType.LDE),
+						new ComparableStack(ModItems.circuit, 2, EnumCircuitType.AEROSPACE),
 						new ComparableStack(ModItems.circuit, 3, EnumCircuitType.CONTROLLER)));
 		this.register(new GenericRecipe("ass.scansat").setup(1_200, 25_000).outputItems(new ItemStack(ModItems.satellite, 1, EnumSatType.SCANNER.ordinal()))
 				.inputItems(new OreDictStack(AL.shell(), 16),
@@ -1053,6 +1082,7 @@ public class AssemblyMachineRecipes extends GenericRecipes<GenericRecipe> {
 						new OreDictStack(GOLD.wireDense(), 32),
 						new ComparableStack(ModItems.circuit, 16, EnumCircuitType.BISMOID),
 						new ComparableStack(ModItems.part_generic, 16, EnumPartType.LDE),
+						new ComparableStack(ModItems.circuit, 2, EnumCircuitType.AEROSPACE),
 						new ComparableStack(ModItems.circuit, 3, EnumCircuitType.CONTROLLER)));
 		this.register(new GenericRecipe("ass.radarsat").setup(1_200, 25_000).outputItems(new ItemStack(ModItems.satellite, 1, EnumSatType.RADAR.ordinal()))
 				.inputItems(new OreDictStack(GOLD.plateCast(), 16),
@@ -1060,6 +1090,7 @@ public class AssemblyMachineRecipes extends GenericRecipes<GenericRecipe> {
 						new ComparableStack(ModItems.magnetron, 32),
 						new ComparableStack(ModItems.circuit, 16, EnumCircuitType.BISMOID),
 						new ComparableStack(ModItems.part_generic, 4, EnumPartType.LDE),
+						new ComparableStack(ModItems.circuit, 2, EnumCircuitType.AEROSPACE),
 						new ComparableStack(ModItems.circuit, 3, EnumCircuitType.CONTROLLER)));
 		this.register(new GenericRecipe("ass.datarelaysat").setup(1_200, 25_000).outputItems(new ItemStack(ModItems.satellite, 1, EnumSatType.DATA_RELAY.ordinal()))
 				.inputItems(new OreDictStack(GOLD.plateCast(), 16),
@@ -1067,6 +1098,7 @@ public class AssemblyMachineRecipes extends GenericRecipes<GenericRecipe> {
 						new ComparableStack(ModItems.magnetron, 16),
 						new ComparableStack(ModItems.circuit, 32, EnumCircuitType.BISMOID),
 						new ComparableStack(ModItems.part_generic, 4, EnumPartType.LDE),
+						new ComparableStack(ModItems.circuit, 2, EnumCircuitType.AEROSPACE),
 						new ComparableStack(ModItems.circuit, 3, EnumCircuitType.CONTROLLER)));
 		this.register(new GenericRecipe("ass.kerbonetsat").setup(1_200, 25_000).outputItems(new ItemStack(ModItems.satellite, 1, EnumSatType.KERBONET_RELAY.ordinal()))
 				.inputItems(new OreDictStack(GOLD.plateCast(), 16),
@@ -1074,6 +1106,7 @@ public class AssemblyMachineRecipes extends GenericRecipes<GenericRecipe> {
 						new ComparableStack(ModItems.magnetron, 48),
 						new ComparableStack(ModItems.circuit, 16, EnumCircuitType.BISMOID),
 						new ComparableStack(ModItems.part_generic, 4, EnumPartType.LDE),
+						new ComparableStack(ModItems.circuit, 2, EnumCircuitType.AEROSPACE),
 						new ComparableStack(ModItems.circuit, 3, EnumCircuitType.CONTROLLER)));
 		this.register(new GenericRecipe("ass.hubblesat").setup(1_200, 25_000).outputItems(new ItemStack(ModItems.satellite, 1, EnumSatType.HUBBLE.ordinal()))
 				.inputItems(new OreDictStack(GOLD.plateCast(), 16),
@@ -1082,6 +1115,7 @@ public class AssemblyMachineRecipes extends GenericRecipes<GenericRecipe> {
 						new ComparableStack(ModItems.circuit, 32, EnumCircuitType.BISMOID),
 						new ComparableStack(ModItems.part_generic, 8, EnumPartType.LDE),
 						new ComparableStack(ModItems.circuit, 4, EnumCircuitType.CONTROLLER),
+						new ComparableStack(ModItems.circuit, 2, EnumCircuitType.AEROSPACE),
 						new ComparableStack(ModItems.neutrino_lens, 1)));
 		this.register(new GenericRecipe("ass.astrominer").setup(1_200, 25_000).outputItems(new ItemStack(ModItems.satellite, 1, EnumSatType.MINER_ASTRO.ordinal()))
 				.inputItems(new OreDictStack(BIGMT.plateCast(), 16),
@@ -1089,6 +1123,7 @@ public class AssemblyMachineRecipes extends GenericRecipes<GenericRecipe> {
 						new ComparableStack(ModItems.thruster_medium, 1),
 						new ComparableStack(ModItems.motor_bismuth, 4),
 						new ComparableStack(ModItems.part_generic, 16, EnumPartType.LDE),
+						new ComparableStack(ModItems.circuit, 2, EnumCircuitType.AEROSPACE),
 						new ComparableStack(ModItems.circuit, 2, EnumCircuitType.CONTROLLER_ADVANCED)));
 		this.register(new GenericRecipe("ass.lunarminer").setup(1_200, 25_000).outputItems(new ItemStack(ModItems.satellite, 1, EnumSatType.MINER_LUNAR.ordinal()))
 				.inputItems(new OreDictStack(BIGMT.plateCast(), 16),
@@ -1096,6 +1131,7 @@ public class AssemblyMachineRecipes extends GenericRecipes<GenericRecipe> {
 						new ComparableStack(ModItems.thruster_medium, 1),
 						new ComparableStack(ModItems.motor_bismuth, 4),
 						new ComparableStack(ModItems.part_generic, 16, EnumPartType.LDE),
+						new ComparableStack(ModItems.circuit, 2, EnumCircuitType.AEROSPACE),
 						new ComparableStack(ModItems.circuit, 2, EnumCircuitType.CONTROLLER_ADVANCED)));
 		this.register(new GenericRecipe("ass.orbitallaser").setup(1_200, 25_000).outputItems(new ItemStack(ModItems.satellite, 1, EnumSatType.PRECISION_LASER.ordinal()))
 				.inputItems(new OreDictStack(WEAPONSTEEL.shell(), 16),
@@ -1103,6 +1139,7 @@ public class AssemblyMachineRecipes extends GenericRecipes<GenericRecipe> {
 						new ComparableStack(ModItems.battery_pack, 1, EnumBatteryPack.CAPACITOR_TANTALUM),
 						new ComparableStack(ModItems.crystal_redstone, 16),
 						new ComparableStack(ModItems.part_generic, 16, EnumPartType.LDE),
+						new ComparableStack(ModItems.circuit, 2, EnumCircuitType.AEROSPACE),
 						new ComparableStack(ModItems.circuit, 3, EnumCircuitType.CONTROLLER_ADVANCED)));
 		this.register(new GenericRecipe("ass.deathray").setup(1_200, 25_000).outputItems(new ItemStack(ModItems.satellite, 1, EnumSatType.DEATH_RAY.ordinal()))
 				.inputItems(new OreDictStack(WEAPONSTEEL.shell(), 32),
@@ -1110,6 +1147,7 @@ public class AssemblyMachineRecipes extends GenericRecipes<GenericRecipe> {
 						new ComparableStack(ModItems.battery_pack, 1, EnumBatteryPack.CAPACITOR_BISMUTH),
 						new OreDictStack(EMERALD.gem(), 32),
 						new ComparableStack(ModItems.part_generic, 16, EnumPartType.LDE),
+						new ComparableStack(ModItems.circuit, 2, EnumCircuitType.AEROSPACE),
 						new ComparableStack(ModItems.circuit, 5, EnumCircuitType.CONTROLLER_ADVANCED)));
 		this.register(new GenericRecipe("ass.xenrelay").setup(1_200, 25_000).outputItems(new ItemStack(ModItems.satellite, 1, EnumSatType.XENIUM_RESONATOR.ordinal()))
 				.inputItems(new OreDictStack(GOLD.plateCast(), 16),
@@ -1117,12 +1155,14 @@ public class AssemblyMachineRecipes extends GenericRecipes<GenericRecipe> {
 						new ComparableStack(ModItems.crystal_xen, 1),
 						new ComparableStack(ModItems.circuit, 24, EnumCircuitType.BISMOID),
 						new ComparableStack(ModItems.part_generic, 4, EnumPartType.LDE),
+						new ComparableStack(ModItems.circuit, 2, EnumCircuitType.AEROSPACE),
 						new ComparableStack(ModItems.circuit, 1, EnumCircuitType.CONTROLLER_ADVANCED)));
 		this.register(new GenericRecipe("ass.relaysat").setup(1_200, 25_000).outputItems(new ItemStack(ModItems.satellite, 1, EnumSatType.RELAY.ordinal()))
 				.inputItems(new OreDictStack(AL.shell(), 16),
 						new ComparableStack(ModItems.photo_panel, 16),
 						new ComparableStack(ModItems.circuit, 24, EnumCircuitType.BASIC),
 						new ComparableStack(ModItems.part_generic, 16, EnumPartType.LDE),
+						new ComparableStack(ModItems.circuit, 2, EnumCircuitType.AEROSPACE),
 						new ComparableStack(ModItems.circuit, 1, EnumCircuitType.CONTROLLER)));
 		this.register(new GenericRecipe("ass.detectorsat").setup(1_200, 25_000).outputItems(new ItemStack(ModItems.satellite, 1, EnumSatType.DETECTOR.ordinal()))
 				.inputItems(new OreDictStack(GOLD.plateCast(), 16),
@@ -1130,6 +1170,7 @@ public class AssemblyMachineRecipes extends GenericRecipes<GenericRecipe> {
 						new OreDictStack(BSCCO.wireDense(), 16),
 						new ComparableStack(ModItems.circuit, 24, EnumCircuitType.BISMOID),
 						new ComparableStack(ModItems.part_generic, 16, EnumPartType.LDE),
+						new ComparableStack(ModItems.circuit, 2, EnumCircuitType.AEROSPACE),
 						new ComparableStack(ModItems.circuit, 1, EnumCircuitType.CONTROLLER_ADVANCED)));
 		this.register(new GenericRecipe("ass.rayscansat").setup(1_200, 25_000).outputItems(new ItemStack(ModItems.satellite, 1, EnumSatType.RAY_SCAN.ordinal()))
 				.inputItems(new OreDictStack(BIGMT.shell(), 16),
@@ -1137,6 +1178,7 @@ public class AssemblyMachineRecipes extends GenericRecipes<GenericRecipe> {
 						new OreDictStack(SBD.wireDense(), 16),
 						new ComparableStack(ModItems.circuit, 16, EnumCircuitType.QUANTUM),
 						new ComparableStack(ModItems.part_generic, 16, EnumPartType.LDE),
+						new ComparableStack(ModItems.circuit, 2, EnumCircuitType.AEROSPACE),
 						new ComparableStack(ModItems.circuit, 3, EnumCircuitType.CONTROLLER_ADVANCED)));
 
 		this.register(new GenericRecipe("ass.asat").setup(1_200, 25_000).outputItems(new ItemStack(ModItems.satellite, 1, EnumSatType.ASAT.ordinal()))
@@ -1144,12 +1186,14 @@ public class AssemblyMachineRecipes extends GenericRecipes<GenericRecipe> {
 						new OreDictStack(PURG.billet(), 12),
 						new ComparableStack(ModItems.satellite, 1, EnumSatType.SCIENCE_SENSOR),
 						new ComparableStack(ModItems.part_generic, 16, EnumPartType.LDE),
+						new ComparableStack(ModItems.circuit, 2, EnumCircuitType.AEROSPACE),
 						new ComparableStack(ModItems.circuit, 5, EnumCircuitType.CONTROLLER_ADVANCED)));
 		this.register(new GenericRecipe("ass.asatmissile").setup(600, 25_000).outputItems(new ItemStack(ModItems.satellite, 1, EnumSatType.ASAT_AMMO.ordinal()))
 				.inputItems(new OreDictStack(WEAPONSTEEL.shell(), 12),
 						new ComparableStack(ModItems.rocket_fuel, 32),
 						new ComparableStack(ModItems.part_generic, 16, EnumPartType.ALCLAD),
 						new OreDictStack(ANY_HIGHEXPLOSIVE.ingot(), 32),
+						new ComparableStack(ModItems.circuit, 1, EnumCircuitType.AEROSPACE),
 						new ComparableStack(ModItems.circuit, 1, EnumCircuitType.CONTROLLER)));
 
 		this.register(new GenericRecipe("ass.satlink").setup(100, 1_000).outputItems(new ItemStack(ModBlocks.machine_satlink))

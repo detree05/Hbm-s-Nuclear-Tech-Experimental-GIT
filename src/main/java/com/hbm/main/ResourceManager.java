@@ -400,6 +400,7 @@ public class ResourceManager {
 	public static final IModelCustom wideband_dish = new HFRWavefrontObject(new ResourceLocation(RefStrings.MODID, "models/machines/wideband_dish.obj")).asVBO();
 	public static final IModelCustom dish_controller = new HFRWavefrontObject(new ResourceLocation(RefStrings.MODID, "models/machines/dish_controller.obj")).asVBO();
 	public static final IModelCustom hubble_terminal = new HFRWavefrontObject(new ResourceLocation(RefStrings.MODID, "models/machines/hubble_terminal.obj")).asVBO();
+	public static final IModelCustom euv_lithography = new HFRWavefrontObject(new ResourceLocation(RefStrings.MODID, "models/machines/euv_lithography.obj")).asVBO();
 	public static final IModelCustom cage_lamp = new HFRWavefrontObject(new ResourceLocation(RefStrings.MODID, "models/lights/cage_lamp.obj")).noSmooth();
 	public static final IModelCustom fluorescent_lamp = new HFRWavefrontObject(new ResourceLocation(RefStrings.MODID, "models/lights/fluorescent_lamp.obj")).noSmooth();
 	public static final IModelCustom flood_lamp = new HFRWavefrontObject(new ResourceLocation(RefStrings.MODID, "models/lights/flood_lamp.obj")).noSmooth();
@@ -848,6 +849,7 @@ public class ResourceManager {
 	public static final ResourceLocation wideband_dish_tex = new ResourceLocation(RefStrings.MODID, "textures/models/machines/wideband_dish.png");
 	public static final ResourceLocation dish_controller_tex = new ResourceLocation(RefStrings.MODID, "textures/models/machines/dish_controller.png");
 	public static final ResourceLocation hubble_terminal_tex = new ResourceLocation(RefStrings.MODID, "textures/models/machines/hubble_terminal.png");
+	public static final ResourceLocation euv_lithography_tex = new ResourceLocation(RefStrings.MODID, "textures/models/machines/euv_lithography.png");
 
 	//Tesla Coil
 	public static final ResourceLocation tesla_tex = new ResourceLocation(RefStrings.MODID, "textures/models/tesla.png");
