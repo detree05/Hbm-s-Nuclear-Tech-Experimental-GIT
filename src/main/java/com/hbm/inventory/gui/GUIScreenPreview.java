@@ -116,4 +116,9 @@ public class GUIScreenPreview extends GuiScreen {
 			this.mc.thePlayer.closeScreen();
 		}
 	}
+
+	@Override
+	public boolean doesGuiPauseGame() {
+		return false;
+	}
 }

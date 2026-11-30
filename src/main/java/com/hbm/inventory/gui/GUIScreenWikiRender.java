@@ -161,4 +161,9 @@ public class GUIScreenWikiRender extends GuiScreen {
 		}
 	}
 
+	@Override
+	public boolean doesGuiPauseGame() {
+		return false;
+	}
+
 }

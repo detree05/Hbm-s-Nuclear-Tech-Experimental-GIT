@@ -148,4 +148,9 @@ public class GUIScreenSlicePrinter extends GuiScreen {
 		}
 	}
 
+	@Override
+	public boolean doesGuiPauseGame() {
+		return false;
+	}
+
 }

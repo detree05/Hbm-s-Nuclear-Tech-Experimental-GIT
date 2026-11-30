@@ -444,4 +444,9 @@ public class GuiQMAW extends GuiScreen {
 			this.mc.setIngameFocus();
 		}
 	}
+
+	@Override
+	public boolean doesGuiPauseGame() {
+		return false;
+	}
 }

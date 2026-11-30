@@ -381,6 +381,10 @@ public class BlockWandJigsaw extends BlockContainer implements IBlockSideRotatio
 			}
 		}
 
+		@Override
+		public boolean doesGuiPauseGame() {
+			return false;
+		}
 	}
 
 }

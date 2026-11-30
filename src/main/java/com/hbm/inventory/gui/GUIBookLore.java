@@ -185,4 +185,9 @@ public class GUIBookLore extends GuiScreen {
 			this.mc.thePlayer.closeScreen();
 		}
 	}
+
+	@Override
+	public boolean doesGuiPauseGame() {
+		return false;
+	}
 }

@@ -254,4 +254,9 @@ public class GUIScreenGuide extends GuiScreen {
 			Minecraft.getMinecraft().thePlayer.closeScreen();
 		}
 	}
+
+	@Override
+	public boolean doesGuiPauseGame() {
+		return false;
+	}
 }

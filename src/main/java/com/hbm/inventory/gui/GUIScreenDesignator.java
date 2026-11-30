@@ -211,4 +211,9 @@ public class GUIScreenDesignator extends GuiScreen {
 		
 	}
 
+	@Override
+	public boolean doesGuiPauseGame() {
+		return false;
+	}
+
 }

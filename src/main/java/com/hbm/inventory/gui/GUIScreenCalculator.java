@@ -396,4 +396,9 @@ public class GUIScreenCalculator extends GuiScreen {
 	{
 		selectedHist = MathHelper.clamp_int(selectedHist, -1, (qmawMode ? (isInputEmpty() ? qmawHistory.size() : qmawResults.size()) : calcHistory.size()) - 1);
 	}
+
+	@Override
+	public boolean doesGuiPauseGame() {
+		return false;
+	}
 }
