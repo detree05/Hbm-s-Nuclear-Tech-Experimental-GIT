@@ -46,14 +46,13 @@ public class TileEntityCleanroomController extends TileEntityMachineBase impleme
 	private static final int SHELL_CHECK_INTERVAL = 20;
 	public static final double DEPRESS_PRESSURE_DIFF = 0.25D; // Minimum inside/outside pressure difference (atm) before a leak plays the depressurisation effect
 	public static final double MIN_OXYGEN = 0.5D;
-	private static final double LEAK_RATE = 0.00005D; // Liquid oxygen consumed by a working room per tick (atm)
+	private static final double LEAK_RATE = 0.00005D; // Oxygen lost by a working room per tick (atm)
 
 	private AtmosphereBlob currentBlob;
 	private boolean registered = false;
 	private int registerWait = 10;
 	private int lastSize = 0;
 	private double co2OxygenRemainder = 0;
-	private double leakDebt = 0;
 
 	private final Map<FluidType, Double> composition = new LinkedHashMap<>();
 	private volatile double totalPressure;
@@ -106,15 +105,11 @@ public class TileEntityCleanroomController extends TileEntityMachineBase impleme
 		}
 
 		status = computeStatus();
-		leakDebt = status == Status.WORKING ? LEAK_RATE * getRoomSize() * BLOCKS_PER_ATM : 0;
+		if(status == Status.WORKING) {
+			removeGas(Fluids.OXYGEN, LEAK_RATE * roomSize * BLOCKS_PER_ATM);
+		}
 
 		this.networkPackNT(100);
-	}
-
-	public double takeLeakDebt(double max) {
-		double taken = Math.min(leakDebt, max);
-		leakDebt -= taken;
-		return taken;
 	}
 
 	private boolean updateBlob() {
