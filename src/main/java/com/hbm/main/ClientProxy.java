@@ -19,6 +19,10 @@ import com.hbm.blocks.network.BlockNetworkSeparator.TileEntityNetworkSeparator;
 import com.hbm.blocks.network.FlowControlPump.TileEntityFlowControlPump;
 import com.hbm.blocks.network.FluidPump.TileEntityFluidPump;
 import com.hbm.config.GeneralConfig;
+import com.hbm.config.SpaceConfig;
+import com.hbm.dim.CelestialRegistry;
+import com.hbm.dim.CelestialState;
+import com.hbm.dim.trait.CBT_Atmosphere;
 import com.hbm.entity.cart.EntityMinecartCrate;
 import com.hbm.entity.cart.EntityMinecartNTM;
 import com.hbm.entity.effect.*;
@@ -832,11 +836,11 @@ public class ClientProxy extends ServerProxy {
 		RenderingRegistry.registerBlockHandler(new RenderLight());
 		RenderingRegistry.registerBlockHandler(new RenderCRT());
 		RenderingRegistry.registerBlockHandler(new RenderToaster());
+		RenderingRegistry.registerBlockHandler(new RenderCleanroomController());
 		RenderingRegistry.registerBlockHandler(new RenderPartitioner());
 		RenderingRegistry.registerBlockHandler(new RenderPneumoTube());
 
 		RenderingRegistry.registerBlockHandler(new RenderFoundryBasin());
-		RenderingRegistry.registerBlockHandler(new RenderCleanroomController());
 		RenderingRegistry.registerBlockHandler(new RenderFoundryMold());
 		RenderingRegistry.registerBlockHandler(new RenderFoundryChannel());
 		RenderingRegistry.registerBlockHandler(new RenderFoundryTank());
@@ -891,6 +895,14 @@ public class ClientProxy extends ServerProxy {
 		double x = data.getDouble("posX");
 		double y = data.getDouble("posY");
 		double z = data.getDouble("posZ");
+
+		boolean inOrbit = false;
+		double pressure = 0;
+		if("missileContrail".equals(type) || "tower".equals(type) || "splash".equals(type)) {
+			inOrbit = SpaceConfig.inOrbit(world);
+			CBT_Atmosphere atmosphere = !inOrbit ? CelestialState.getTrait(world, CelestialRegistry.getBody(world), CBT_Atmosphere.class) : null;
+			pressure = atmosphere != null ? atmosphere.getPressure() : 0;
+		}
 
 		if(ParticleCreators.particleCreators.containsKey(type)) {
 			ParticleCreators.particleCreators.get(type).makeParticle(world, player, man, rand, x, y, z, data);
@@ -955,7 +967,7 @@ public class ClientProxy extends ServerProxy {
 
 		// End MK2 porting.
 
-		if("missileContrail".equals(type)) {
+		if("missileContrail".equals(type) || "depress".equals(type)) {
 
 			if(Vec3.createVectorHelper(player.posX - x, player.posY - y, player.posZ - z).lengthVector() > 350) return;
 
@@ -975,6 +987,11 @@ public class ClientProxy extends ServerProxy {
 			fx.motionY = mY;
 			fx.motionZ = mZ;
 			if(data.hasKey("maxAge")) fx.setMaxAge(data.getInteger("maxAge"));
+			if(data.hasKey("color")) {
+				Color color = new Color(data.getInteger("color"));
+				fx.setCustomColor(color.getRed() / 255F, color.getGreen() / 255F, color.getBlue() / 255F);
+			}
+			if(!"depress".equals(type)) fx.setAtmosphericPressure(pressure);
 			Minecraft.getMinecraft().effectRenderer.addEffect(fx);
 		}
 
@@ -1758,27 +1775,36 @@ public class ClientProxy extends ServerProxy {
 			Minecraft.getMinecraft().effectRenderer.addEffect(new ParticleRBMKMush(man, world, x, y, z, scale));
 		}
 
-		if("tower".equals(type)) {
+		if("tower".equals(type) || ("splash".equals(type) && pressure < 0.08)) {
 			if(particleSetting == 0 || (particleSetting == 1 && rand.nextBoolean())) {
 				ParticleCoolingTower fx = new ParticleCoolingTower(man, world, x, y, z);
-				fx.setLift(data.getFloat("lift"));
+				fx.setLift(inOrbit ? 0 : data.getFloat("lift"));
 				fx.setBaseScale(data.getFloat("base"));
 				fx.setMaxScale(data.getFloat("max"));
-				fx.setLife(data.getInteger("life") / (particleSetting + 1));
-				if(data.hasKey("noWind")) fx.noWind();
+				if(data.hasKey("noWind") || pressure < 0.08) fx.noWind();
 				if(data.hasKey("strafe")) fx.setStrafe(data.getFloat("strafe"));
 				if(data.hasKey("alpha")) fx.alphaMod(data.getFloat("alpha"));
-
+				int life = data.getInteger("life");
+				fx.motionX = data.getDouble("mX");
+				fx.motionY = data.getDouble("mY");
+				fx.motionZ = data.getDouble("mZ");
+				if(pressure < 0.08) {
+					double factor = (0.08 - pressure) * 4;
+					fx.motionX += (rand.nextDouble() - 0.5) * factor;
+					fx.motionY += (rand.nextDouble() - 0.5) * factor;
+					fx.motionZ += (rand.nextDouble() - 0.5) * factor;
+					life /= 8;
+				}
+				fx.setLife(Math.max(1, life / (particleSetting + 1)));
 				if(data.hasKey("color")) {
 					Color color = new Color(data.getInteger("color"));
 					fx.setRBGColorF(color.getRed() / 255F, color.getGreen() / 255F, color.getBlue() / 255F);
 				}
-
 				Minecraft.getMinecraft().effectRenderer.addEffect(fx);
 			}
 		}
 
-		if("splash".equals(type)) {
+		if("splash".equals(type) && pressure >= 0.08) {
 			if(particleSetting == 0 || (particleSetting == 1 && rand.nextBoolean())) {
 				ParticleSplash fx = new ParticleSplash(man, world, x, y, z);
 

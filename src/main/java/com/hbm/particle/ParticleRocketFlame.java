@@ -16,6 +16,9 @@ public class ParticleRocketFlame extends EntityFX {
 	
 	private int age;
 	private int maxAge;
+	private float customRed = 1F;
+	private float customGreen = 0.6F;
+	private float customBlue = 0F;
 
 	public ParticleRocketFlame(TextureManager p_i1213_1_, World p_i1218_1_, double p_i1218_2_, double p_i1218_4_, double p_i1218_6_) {
 		super(p_i1218_1_, p_i1218_2_, p_i1218_4_, p_i1218_6_);
@@ -31,6 +34,28 @@ public class ParticleRocketFlame extends EntityFX {
 	
 	public ParticleRocketFlame setMaxAge(int maxAge) {
 		this.maxAge = maxAge;
+		return this;
+	}
+	
+	public ParticleRocketFlame setAtmosphericPressure(double pressure) {
+		if(pressure < 0.08) {
+			double factor = (0.08 - pressure) * 20;
+			this.motionX += (rand.nextDouble() - 0.5) * factor;
+			this.motionY += (rand.nextDouble() - 0.5) * factor;
+			this.motionZ += (rand.nextDouble() - 0.5) * factor;
+		}
+		if(pressure < 0.05) {
+			this.maxAge /= 4;
+		} else if(pressure < 0.2) {
+			this.maxAge /= 2;
+		}
+		return this;
+	}
+	
+	public ParticleRocketFlame setCustomColor(float red, float green, float blue) {
+		this.customRed = red;
+		this.customGreen = green;
+		this.customBlue = blue;
 		return this;
 	}
 
@@ -61,6 +86,8 @@ public class ParticleRocketFlame extends EntityFX {
 	@Override
 	public void renderParticle(Tessellator p_70539_1_, float interp, float sX, float sY, float sZ, float dX, float dZ) {
 
+		if(age == 0) return;
+
 		Random urandom = new Random(this.getEntityId());
 
 		for(int i = 0; i < 10; i++) {
@@ -68,9 +95,9 @@ public class ParticleRocketFlame extends EntityFX {
 			float add = urandom.nextFloat() * 0.3F;
 			float dark = 1 - Math.min(((float) (age) / (float) (maxAge * 0.25F)), 1);
 
-			this.particleRed = 1 * dark + add;
-			this.particleGreen = 0.6F * dark + add;
-			this.particleBlue = 0 + add;
+			this.particleRed = customRed * dark + add;
+			this.particleGreen = customGreen * dark + add;
+			this.particleBlue = customBlue * dark + add;
 
 			this.particleAlpha = (float) Math.pow(1 - Math.min(((float) (age) / (float) (maxAge)), 1), 0.5);
 
