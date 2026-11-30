@@ -2677,10 +2677,6 @@ public class ModBlocks {
 		GameRegistry.registerBlock(lantern, lantern.getUnlocalizedName());
 		GameRegistry.registerBlock(lantern_behemoth, lantern_behemoth.getUnlocalizedName());
 		GameRegistry.registerBlock(observatory, observatory.getUnlocalizedName());
-		GameRegistry.registerBlock(space_terminal, space_terminal.getUnlocalizedName());
-		GameRegistry.registerBlock(machine_wideband_dish, machine_wideband_dish.getUnlocalizedName());
-		GameRegistry.registerBlock(machine_dish_controller, machine_dish_controller.getUnlocalizedName());
-		GameRegistry.registerBlock(machine_hubble_terminal, machine_hubble_terminal.getUnlocalizedName());
 		GameRegistry.registerBlock(spotlight_incandescent, spotlight_incandescent.getUnlocalizedName());
 		GameRegistry.registerBlock(spotlight_incandescent_off, spotlight_incandescent_off.getUnlocalizedName());
 		GameRegistry.registerBlock(spotlight_fluoro, spotlight_fluoro.getUnlocalizedName());
@@ -3333,6 +3329,11 @@ public class ModBlocks {
 		register(machine_precass);
 		register(machine_chemical_plant);
 		register(machine_chemical_factory);
+		GameRegistry.registerBlock(cleanroom_controller, cleanroom_controller.getUnlocalizedName());
+		GameRegistry.registerBlock(cleanroom_vent, cleanroom_vent.getUnlocalizedName());
+		GameRegistry.registerBlock(cleanroom_pipe, cleanroom_pipe.getUnlocalizedName());
+		GameRegistry.registerBlock(cleanroom_cable, cleanroom_cable.getUnlocalizedName());
+		GameRegistry.registerBlock(cleanroom_pneumatic_tube, cleanroom_pneumatic_tube.getUnlocalizedName());
 		register(machine_euv_lithography);
 		register(machine_purex);
 		register(machine_arc_welder);
@@ -3340,6 +3341,10 @@ public class ModBlocks {
 		register(machine_arc_furnace);
 		register(machine_mixer);
 		register(machine_supercomputer);
+		GameRegistry.registerBlock(space_terminal, space_terminal.getUnlocalizedName());
+		GameRegistry.registerBlock(machine_wideband_dish, machine_wideband_dish.getUnlocalizedName());
+		GameRegistry.registerBlock(machine_dish_controller, machine_dish_controller.getUnlocalizedName());
+		GameRegistry.registerBlock(machine_hubble_terminal, machine_hubble_terminal.getUnlocalizedName());
 		register(machine_fluidtank);
 		register(machine_bigasstank);
 		register(machine_orbus);
@@ -3565,11 +3570,6 @@ public class ModBlocks {
 		GameRegistry.registerBlock(vent_pink_cloud, vent_pink_cloud.getUnlocalizedName());
 		GameRegistry.registerBlock(vent_chlorine_seal, vent_chlorine_seal.getUnlocalizedName());
 		GameRegistry.registerBlock(air_vent, air_vent.getUnlocalizedName());
-		GameRegistry.registerBlock(cleanroom_controller, cleanroom_controller.getUnlocalizedName());
-		GameRegistry.registerBlock(cleanroom_vent, cleanroom_vent.getUnlocalizedName());
-		GameRegistry.registerBlock(cleanroom_pipe, cleanroom_pipe.getUnlocalizedName());
-		GameRegistry.registerBlock(cleanroom_cable, cleanroom_cable.getUnlocalizedName());
-		GameRegistry.registerBlock(cleanroom_pneumatic_tube, cleanroom_pneumatic_tube.getUnlocalizedName());
 		register(machine_thermal_regulator);
 		GameRegistry.registerBlock(chlorine_gas, chlorine_gas.getUnlocalizedName());
 		GameRegistry.registerBlock(gas_radon, gas_radon.getUnlocalizedName());
