@@ -1,10 +1,13 @@
 package com.hbm.tileentity.machine;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import com.hbm.blocks.ModBlocks;
 import com.hbm.blocks.machine.ICleanroomBlock;
@@ -44,6 +47,7 @@ public class TileEntityCleanroomController extends TileEntityMachineBase impleme
 
 	public static final double BLOCKS_PER_ATM = 5.0D;
 	private static final int SHELL_CHECK_INTERVAL = 20;
+	private static final int MAX_SOLID_GROUP = 512;
 	public static final double DEPRESS_PRESSURE_DIFF = 0.25D; // Minimum inside/outside pressure difference (atm) before a leak plays the depressurisation effect
 	public static final double MIN_OXYGEN = 0.5D;
 	private static final double LEAK_RATE = 0.00005D; // Oxygen lost by a working room per tick (atm)
@@ -168,6 +172,8 @@ public class TileEntityCleanroomController extends TileEntityMachineBase impleme
 		badShellPos = null;
 		if(currentBlob == null) return;
 
+		Set<ThreeInts> interior = new HashSet<>();
+
 		for(ThreeInts pos : currentBlob.getLocationsSnapshot()) {
 			if(!currentBlob.contains(pos)) continue;
 
@@ -175,12 +181,51 @@ public class TileEntityCleanroomController extends TileEntityMachineBase impleme
 				ThreeInts neighbour = pos.getPositionAtOffset(dir);
 				if(currentBlob.contains(neighbour)) continue;
 
-				if(!isAllowedShell(worldObj, neighbour)) {
-					badShellPos = neighbour;
+				if(!AtmosphereBlob.isBlockSealed(worldObj, neighbour)) {
+					currentBlob.addBlock(neighbour);
 					return;
+				}
+
+				if(!isAllowedShell(worldObj, neighbour) && !interior.contains(neighbour)) {
+					ThreeInts shellPos = findShellSolid(neighbour, interior);
+					if(shellPos != null) {
+						badShellPos = shellPos;
+						return;
+					}
 				}
 			}
 		}
+	}
+
+	private ThreeInts findShellSolid(ThreeInts start, Set<ThreeInts> interior) {
+		Set<ThreeInts> group = new HashSet<>();
+		ArrayDeque<ThreeInts> queue = new ArrayDeque<>();
+		queue.add(start);
+
+		while(!queue.isEmpty()) {
+			ThreeInts pos = queue.poll();
+			if(!group.add(pos)) continue;
+
+			if(group.size() > MAX_SOLID_GROUP) return start;
+
+			for(ForgeDirection dir : ForgeDirection.VALID_DIRECTIONS) {
+				ThreeInts neighbour = pos.getPositionAtOffset(dir);
+				if(currentBlob.contains(neighbour)) continue;
+				if(group.contains(neighbour) || interior.contains(neighbour)) continue;
+
+				if(!worldObj.getChunkProvider().chunkExists(neighbour.x >> 4, neighbour.z >> 4)) {
+					return pos;
+				}
+
+				if(isAllowedShell(worldObj, neighbour)) continue;
+				if(!AtmosphereBlob.isBlockSealed(worldObj, neighbour)) return pos;
+
+				queue.add(neighbour);
+			}
+		}
+
+		interior.addAll(group);
+		return null;
 	}
 
 	private static boolean isAllowedShell(World world, ThreeInts pos) {
@@ -447,7 +492,7 @@ public class TileEntityCleanroomController extends TileEntityMachineBase impleme
 				.appendSibling(new ChatComponentText(" " + String.format("%.3f", pressure) + " atm").setChatStyle(new ChatStyle().setColor(pressure >= MIN_OXYGEN - 1.0E-9 ? EnumChatFormatting.GREEN : EnumChatFormatting.RED))));
 
 		ChatComponentTranslation state;
-		if(status == Status.BAD_SHELL && badShellPos != null) state = new ChatComponentTranslation("cleanroom.status.bad_shell", badShellPos.x, badShellPos.y, badShellPos.z);
+		if(status == Status.BAD_SHELL && badShellPos != null) state = new ChatComponentTranslation("cleanroom.status.bad_shell", Block.blockRegistry.getNameForObject(worldObj.getBlock(badShellPos.x, badShellPos.y, badShellPos.z)) + ":" + worldObj.getBlockMetadata(badShellPos.x, badShellPos.y, badShellPos.z), badShellPos.x, badShellPos.y, badShellPos.z);
 		else state = new ChatComponentTranslation("cleanroom.status." + status.name().toLowerCase(Locale.US));
 		state.setChatStyle(new ChatStyle().setColor(status == Status.WORKING ? EnumChatFormatting.GREEN : EnumChatFormatting.RED));
 		player.addChatMessage(new ChatComponentTranslation("cleanroom.state").setChatStyle(new ChatStyle().setColor(EnumChatFormatting.YELLOW))

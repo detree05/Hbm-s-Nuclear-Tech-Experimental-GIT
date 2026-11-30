@@ -275,6 +275,7 @@ public class AtmosphereBlob implements Runnable {
 						pool.execute(this);
 					} catch (RejectedExecutionException e) {
 						MainRegistry.logger.warn("Atmosphere calculation at " + this.getRootPosition() + " aborted due to oversize queue!");
+						executing = false;
 					}
 				} else {
 					this.run();
@@ -404,62 +405,62 @@ public class AtmosphereBlob implements Runnable {
 
 	@Override
 	public void run() {
-		Stack<ThreeInts> stack = new Stack<>();
-		stack.push(blockPos);
+		try {
+			Stack<ThreeInts> stack = new Stack<>();
+			stack.push(blockPos);
 
-		final int maxSize = this.getBlobMaxRadius();
-		final HashSet<ThreeInts> addableBlocks = new HashSet<>();
+			final int maxSize = this.getBlobMaxRadius();
+			final HashSet<ThreeInts> addableBlocks = new HashSet<>();
 
-		// Breadth first search; non recursive
-		while(!stack.isEmpty()) {
-			ThreeInts stackElement = stack.pop();
-			addableBlocks.add(stackElement);
+			// Breadth first search; non recursive
+			while(!stack.isEmpty()) {
+				ThreeInts stackElement = stack.pop();
+				addableBlocks.add(stackElement);
 
-			for(ForgeDirection dir : ForgeDirection.VALID_DIRECTIONS) {
-				ThreeInts searchNextPosition = stackElement.getPositionAtOffset(dir);
+				for(ForgeDirection dir : ForgeDirection.VALID_DIRECTIONS) {
+					ThreeInts searchNextPosition = stackElement.getPositionAtOffset(dir);
 
-				// Don't path areas we have already scanned
-				if(!graph.contains(searchNextPosition) && !addableBlocks.contains(searchNextPosition)) {
+					// Don't path areas we have already scanned
+					if(!graph.contains(searchNextPosition) && !addableBlocks.contains(searchNextPosition)) {
 
-					try {
-						if(isPositionAllowed(handler.getWorld(), searchNextPosition)) {
-							if(searchNextPosition.getDistanceSquared(this.getRootPosition()) <= maxSize * maxSize) {
-								stack.push(searchNextPosition);
-								addableBlocks.add(searchNextPosition);
-							} else {
-								// BANG HISSS
-								if(runDepress) decompress(blockPos, depressDir);
+						try {
+							if(isPositionAllowed(handler.getWorld(), searchNextPosition)) {
+								if(searchNextPosition.getDistanceSquared(this.getRootPosition()) <= maxSize * maxSize) {
+									stack.push(searchNextPosition);
+									addableBlocks.add(searchNextPosition);
+								} else {
+									// BANG HISSS
+									if(runDepress) decompress(blockPos, depressDir);
 
-								// Failed to seal, void
-								clearBlob();
-								executing = false;
-								return;
+									// Failed to seal, void
+									clearBlob();
+									return;
+								}
 							}
-						}
-					} catch (Exception e){
-						// Catches errors with additional information
-						MainRegistry.logger.info("Error: AtmosphereBlob has failed to form correctly due to an error. \nCurrentBlock: " + stackElement + "\tNextPos: " + searchNextPosition + "\tDir: " + dir + "\tStackSize: " + stack.size());
-						e.printStackTrace();
+						} catch (Exception e){
+							// Catches errors with additional information
+							MainRegistry.logger.info("Error: AtmosphereBlob has failed to form correctly due to an error. \nCurrentBlock: " + stackElement + "\tNextPos: " + searchNextPosition + "\tDir: " + dir + "\tStackSize: " + stack.size());
+							e.printStackTrace();
 
-						// Failed to seal, void
-						clearBlob();
-						executing = false;
-						return;
+							// Failed to seal, void
+							clearBlob();
+							return;
+						}
 					}
 				}
 			}
-		}
 
-		//only one instance can editing this at a time because this will not run again b/c "worker" is not null
-		synchronized (graph) {
-			for(ThreeInts addableBlock : addableBlocks) {
-				addSingleBlock(addableBlock);
+			//only one instance can editing this at a time because this will not run again b/c "worker" is not null
+			synchronized (graph) {
+				for(ThreeInts addableBlock : addableBlocks) {
+					addSingleBlock(addableBlock);
+				}
+
+				handler.onBlobCreated(this);
 			}
-
-			handler.onBlobCreated(this);
+		} finally {
+			executing = false;
 		}
-
-		executing = false;
 	}
 
 
