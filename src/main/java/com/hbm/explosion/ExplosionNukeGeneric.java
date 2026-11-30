@@ -481,7 +481,10 @@ public class ExplosionNukeGeneric {
 
 				boolean inner = t < 0.5D + (rand.nextFloat() - 0.5F) * 0.2F;
 
-				for(int Y = surface; Y > surface - 24 && Y > 0; Y--) {
+				int top = world.getChunkFromBlockCoords(X, Z).getTopFilledSegment() + 15;
+				int startY = Math.min(y0 + radius, top);
+
+				for(int Y = startY; Y >= y0 - radius && Y > 0; Y--) {
 					Block b = world.getBlock(X, Y, Z);
 					if(b == Blocks.air) continue;
 
