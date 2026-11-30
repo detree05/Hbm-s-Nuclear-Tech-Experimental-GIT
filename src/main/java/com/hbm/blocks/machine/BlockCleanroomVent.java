@@ -23,7 +23,7 @@ import net.minecraft.world.World;
 import net.minecraftforge.client.event.RenderGameOverlayEvent.Pre;
 import net.minecraftforge.common.util.ForgeDirection;
 
-public class BlockCleanroomVent extends BlockContainer implements ILookOverlay {
+public class BlockCleanroomVent extends BlockContainer implements ICleanroomBlock, ILookOverlay {
 
 	@SideOnly(Side.CLIENT)
 	private IIcon iconFront;
@@ -32,6 +32,11 @@ public class BlockCleanroomVent extends BlockContainer implements ILookOverlay {
 
 	public BlockCleanroomVent(Material mat) {
 		super(mat);
+	}
+
+	@Override
+	public int getRenderType() {
+		return ICleanroomBlock.renderID;
 	}
 
 	@Override
@@ -44,23 +49,10 @@ public class BlockCleanroomVent extends BlockContainer implements ILookOverlay {
 
 	@Override
 	@SideOnly(Side.CLIENT)
-	public IIcon getIcon(IBlockAccess world, int x, int y, int z, int side) {
-		return getDirectionalIcon(side, world.getBlockMetadata(x, y, z));
-	}
-
-	@Override
-	@SideOnly(Side.CLIENT)
-	public IIcon getIcon(int side, int metadata) {
-		// Inventory rendering uses metadata 0, show the grille on the side facing the viewer
-		if(metadata == 0) metadata = 3;
-		return getDirectionalIcon(side, metadata);
-	}
-
-	@SideOnly(Side.CLIENT)
-	private IIcon getDirectionalIcon(int side, int front) {
-		if(side == front) return this.iconFront;
-		if(side == ForgeDirection.getOrientation(front).getOpposite().ordinal()) return this.iconBack;
-		return this.blockIcon;
+	public IIcon getCleanroomOverlay(IBlockAccess world, int x, int y, int z, int side, int metadata) {
+		if(side == metadata) return this.iconFront;
+		if(side == ForgeDirection.getOrientation(metadata).getOpposite().ordinal()) return this.iconBack;
+		return null;
 	}
 
 	@Override

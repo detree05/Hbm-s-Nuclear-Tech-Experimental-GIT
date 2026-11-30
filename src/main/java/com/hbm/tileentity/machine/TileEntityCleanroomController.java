@@ -7,14 +7,7 @@ import java.util.List;
 import java.util.Map;
 
 import com.hbm.blocks.ModBlocks;
-import com.hbm.blocks.network.BlockCable;
-import com.hbm.blocks.network.BlockCableGauge;
-import com.hbm.blocks.network.BlockCablePaintable;
-import com.hbm.blocks.network.IBlockFluidDuct;
-import com.hbm.blocks.network.PowerCableBox;
-import com.hbm.blocks.network.pneumatic.PneumoPipeAnchor;
-import com.hbm.blocks.network.pneumatic.PneumoTube;
-import com.hbm.blocks.network.pneumatic.PneumoTubePaintableBlock;
+import com.hbm.blocks.machine.ICleanroomBlock;
 import com.hbm.dim.trait.CBT_Atmosphere;
 import com.hbm.dim.trait.CBT_Atmosphere.FluidEntry;
 import com.hbm.handler.ThreeInts;
@@ -198,22 +191,10 @@ public class TileEntityCleanroomController extends TileEntityMachineBase impleme
 	private static boolean isAllowedShell(World world, ThreeInts pos) {
 		Block block = world.getBlock(pos.x, pos.y, pos.z);
 
-		if(block == ModBlocks.cleanroom_plating || block == ModBlocks.cleanroom_controller || block == ModBlocks.cleanroom_vent) return true;
+		if(block == ModBlocks.cleanroom_plating || block instanceof ICleanroomBlock) return true;
 		if(block instanceof IBlockSealable) return true;
-		if(isCoveredPipeOrCable(block)) return AtmosphereBlob.isBlockSealed(world, pos);
 
 		return false;
-	}
-
-	private static boolean isCoveredPipeOrCable(Block block) {
-		return block instanceof IBlockFluidDuct
-				|| block instanceof BlockCable
-				|| block instanceof BlockCablePaintable
-				|| block instanceof BlockCableGauge
-				|| block instanceof PowerCableBox
-				|| block instanceof PneumoTube
-				|| block instanceof PneumoTubePaintableBlock
-				|| block instanceof PneumoPipeAnchor;
 	}
 
 	private Status computeStatus() {

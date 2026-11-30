@@ -1,7 +1,6 @@
 package com.hbm.blocks.machine;
 
 import com.hbm.lib.RefStrings;
-import cpw.mods.fml.client.registry.RenderingRegistry;
 import com.hbm.tileentity.machine.TileEntityCleanroomController;
 
 import cpw.mods.fml.relauncher.Side;
@@ -15,11 +14,10 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.IIcon;
 import net.minecraft.util.MathHelper;
+import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
 
-public class BlockCleanroomController extends BlockContainer {
-
-	public static int renderID = RenderingRegistry.getNextAvailableRenderId();
+public class BlockCleanroomController extends BlockContainer implements ICleanroomBlock {
 
 	@SideOnly(Side.CLIENT)
 	private IIcon iconFront;
@@ -33,7 +31,7 @@ public class BlockCleanroomController extends BlockContainer {
 
 	@Override
 	public int getRenderType() {
-		return renderID;
+		return ICleanroomBlock.renderID;
 	}
 
 	@Override
@@ -46,9 +44,9 @@ public class BlockCleanroomController extends BlockContainer {
 
 	@Override
 	@SideOnly(Side.CLIENT)
-	public IIcon getIcon(int side, int metadata) {
-		if(metadata < 2 || metadata > 5) return this.blockIcon;
-		return side == metadata ? this.iconFront : this.blockIcon;
+	public IIcon getCleanroomOverlay(IBlockAccess world, int x, int y, int z, int side, int metadata) {
+		if(metadata < 2 || metadata > 5) return null;
+		return side == metadata ? this.iconFront : null;
 	}
 
 	@SideOnly(Side.CLIENT)

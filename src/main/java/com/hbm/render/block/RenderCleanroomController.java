@@ -2,19 +2,32 @@ package com.hbm.render.block;
 
 import org.lwjgl.opengl.GL11;
 
+import com.hbm.blocks.ModBlocks;
 import com.hbm.blocks.machine.BlockCleanroomController;
+import com.hbm.blocks.machine.BlockCleanroomVent;
+import com.hbm.blocks.machine.ICleanroomBlock;
+import com.hbm.render.block.ct.CTContext;
+import com.hbm.render.block.ct.RenderBlocksCT;
 
 import cpw.mods.fml.client.registry.ISimpleBlockRenderingHandler;
+import cpw.mods.fml.relauncher.Side;
+import cpw.mods.fml.relauncher.SideOnly;
 import net.minecraft.block.Block;
 import net.minecraft.client.renderer.RenderBlocks;
 import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.util.IIcon;
 import net.minecraft.world.IBlockAccess;
+import net.minecraftforge.common.util.ForgeDirection;
 
+@SideOnly(Side.CLIENT)
 public class RenderCleanroomController implements ISimpleBlockRenderingHandler {
+
+	private static final double OVERLAY_EPSILON = 1.0D / 512.0D;
 
 	@Override
 	public void renderInventoryBlock(Block block, int metadata, int modelId, RenderBlocks renderer) {
+		int meta = metadata;
+		if(block instanceof BlockCleanroomController || block instanceof BlockCleanroomVent) meta = 3;
 
 		Tessellator tessellator = Tessellator.instance;
 		block.setBlockBoundsForItemRender();
@@ -22,47 +35,45 @@ public class RenderCleanroomController implements ISimpleBlockRenderingHandler {
 		GL11.glRotatef(90.0F, 0.0F, 1.0F, 0.0F);
 		GL11.glTranslatef(-0.5F, -0.5F, -0.5F);
 
-		tessellator.startDrawingQuads();
-		tessellator.setNormal(0.0F, -1.0F, 0.0F);
-		renderer.renderFaceYNeg(block, 0.0D, 0.0D, 0.0D, block.getIcon(0, 3));
-		tessellator.draw();
-		tessellator.startDrawingQuads();
-		tessellator.setNormal(0.0F, 1.0F, 0.0F);
-		renderer.renderFaceYPos(block, 0.0D, 0.0D, 0.0D, block.getIcon(1, 3));
-		tessellator.draw();
-		tessellator.startDrawingQuads();
-		tessellator.setNormal(0.0F, 0.0F, -1.0F);
-		renderer.renderFaceZNeg(block, 0.0D, 0.0D, 0.0D, block.getIcon(2, 3));
-		tessellator.draw();
-		tessellator.startDrawingQuads();
-		tessellator.setNormal(0.0F, 0.0F, 1.0F);
-		renderer.renderFaceZPos(block, 0.0D, 0.0D, 0.0D, block.getIcon(3, 3));
-		tessellator.draw();
-		tessellator.startDrawingQuads();
-		tessellator.setNormal(-1.0F, 0.0F, 0.0F);
-		renderer.renderFaceXNeg(block, 0.0D, 0.0D, 0.0D, block.getIcon(4, 3));
-		tessellator.draw();
-		tessellator.startDrawingQuads();
-		tessellator.setNormal(1.0F, 0.0F, 0.0F);
-		renderer.renderFaceXPos(block, 0.0D, 0.0D, 0.0D, block.getIcon(5, 3));
-		tessellator.draw();
+		boolean ao = renderer.enableAO;
+		renderer.enableAO = false;
 
-		tessellator.startDrawingQuads();
-		renderKeyboard(tessellator, (BlockCleanroomController) block, 3, 0.0D, 0.0D, 0.0D, 0, false);
-		tessellator.draw();
+		IIcon base = ModBlocks.cleanroom_plating.getIcon(0, 0);
+		for(int side = 0; side < 6; side++) {
+			drawInventoryFace(tessellator, renderer, block, side, base, 0.0D);
+		}
+
+		ICleanroomBlock cleanroom = (ICleanroomBlock) block;
+		for(int side = 0; side < 6; side++) {
+			IIcon icon = cleanroom.getCleanroomOverlay(null, 0, 0, 0, side, meta);
+			if(icon == null) continue;
+			drawInventoryFace(tessellator, renderer, block, side, icon, OVERLAY_EPSILON);
+		}
+
+		renderer.enableAO = ao;
+
+		if(block instanceof BlockCleanroomController) {
+			tessellator.startDrawingQuads();
+			renderKeyboard(tessellator, (BlockCleanroomController) block, meta, 0.0D, 0.0D, 0.0D, 0, false);
+			tessellator.draw();
+		}
 
 		GL11.glTranslatef(0.5F, 0.5F, 0.5F);
 	}
 
 	@Override
 	public boolean renderWorldBlock(IBlockAccess world, int x, int y, int z, Block block, int modelId, RenderBlocks renderer) {
+		RenderBlocksCT rbct = RenderBlocksCT.instance;
+		rbct.prepWorld(world);
 
-		Tessellator tessellator = Tessellator.instance;
-		renderer.renderStandardBlock(block, x, y, z);
+		CTContext.loadContext(world, x, y, z, block);
+		rbct.renderStandardBlock(block, x, y, z);
+		CTContext.dropContext();
 
 		int metadata = world.getBlockMetadata(x, y, z);
+		renderOverlays(world, x, y, z, block, metadata, renderer);
 
-		if(metadata >= 2 && metadata <= 5) {
+		if(block instanceof BlockCleanroomController && metadata >= 2 && metadata <= 5) {
 			int bx = x;
 			int bz = z;
 
@@ -74,10 +85,80 @@ public class RenderCleanroomController implements ISimpleBlockRenderingHandler {
 			}
 
 			int brightness = block.getMixedBrightnessForBlock(world, bx, y, bz);
-			renderKeyboard(tessellator, (BlockCleanroomController) block, metadata, x, y, z, brightness, true);
+			renderKeyboard(Tessellator.instance, (BlockCleanroomController) block, metadata, x, y, z, brightness, true);
 		}
 
 		return true;
+	}
+
+	private void renderOverlays(IBlockAccess world, int x, int y, int z, Block block, int metadata, RenderBlocks renderer) {
+		ICleanroomBlock cleanroom = (ICleanroomBlock) block;
+		Tessellator tessellator = Tessellator.instance;
+
+		boolean ao = renderer.enableAO;
+		renderer.enableAO = false;
+		renderer.setRenderBounds(0.0D, 0.0D, 0.0D, 1.0D, 1.0D, 1.0D);
+
+		for(int side = 0; side < 6; side++) {
+			ForgeDirection dir = ForgeDirection.getOrientation(side);
+
+			if(!renderer.renderAllFaces && !block.shouldSideBeRendered(world, x + dir.offsetX, y + dir.offsetY, z + dir.offsetZ, side)) continue;
+
+			IIcon icon = cleanroom.getCleanroomOverlay(world, x, y, z, side, metadata);
+			if(icon == null) continue;
+
+			// light of the air block in front of the face, like vanilla flat lighting; the block's own position is dark inside an opaque block
+			int brightness = block.getMixedBrightnessForBlock(world, x + dir.offsetX, y + dir.offsetY, z + dir.offsetZ);
+
+			float shade = getShade(side);
+			tessellator.setBrightness(brightness);
+			tessellator.setColorOpaque_F(shade, shade, shade);
+			renderFace(renderer, block, x + dir.offsetX * OVERLAY_EPSILON, y + dir.offsetY * OVERLAY_EPSILON, z + dir.offsetZ * OVERLAY_EPSILON, side, icon);
+		}
+
+		renderer.enableAO = ao;
+	}
+
+	private void drawInventoryFace(Tessellator tessellator, RenderBlocks renderer, Block block, int side, IIcon icon, double offset) {
+		ForgeDirection dir = ForgeDirection.getOrientation(side);
+
+		tessellator.startDrawingQuads();
+		setNormal(tessellator, side);
+		tessellator.setColorOpaque_F(1.0F, 1.0F, 1.0F);
+		renderFace(renderer, block, dir.offsetX * offset, dir.offsetY * offset, dir.offsetZ * offset, side, icon);
+		tessellator.draw();
+	}
+
+	private void renderFace(RenderBlocks renderer, Block block, double x, double y, double z, int side, IIcon icon) {
+		switch(side) {
+		case 0: renderer.renderFaceYNeg(block, x, y, z, icon); break;
+		case 1: renderer.renderFaceYPos(block, x, y, z, icon); break;
+		case 2: renderer.renderFaceZNeg(block, x, y, z, icon); break;
+		case 3: renderer.renderFaceZPos(block, x, y, z, icon); break;
+		case 4: renderer.renderFaceXNeg(block, x, y, z, icon); break;
+		case 5: renderer.renderFaceXPos(block, x, y, z, icon); break;
+		}
+	}
+
+	private float getShade(int side) {
+		switch(side) {
+		case 0: return 0.5F;
+		case 1: return 1.0F;
+		case 2:
+		case 3: return 0.8F;
+		default: return 0.6F;
+		}
+	}
+
+	private void setNormal(Tessellator tessellator, int side) {
+		switch(side) {
+		case 0: tessellator.setNormal(0.0F, -1.0F, 0.0F); break;
+		case 1: tessellator.setNormal(0.0F, 1.0F, 0.0F); break;
+		case 2: tessellator.setNormal(0.0F, 0.0F, -1.0F); break;
+		case 3: tessellator.setNormal(0.0F, 0.0F, 1.0F); break;
+		case 4: tessellator.setNormal(-1.0F, 0.0F, 0.0F); break;
+		case 5: tessellator.setNormal(1.0F, 0.0F, 0.0F); break;
+		}
 	}
 
 	private void renderKeyboard(Tessellator tessellator, BlockCleanroomController block, int metadata, double x, double y, double z, int brightness, boolean world) {
@@ -89,43 +170,43 @@ public class RenderCleanroomController implements ISimpleBlockRenderingHandler {
 		}
 
 		tessellator.setColorOpaque_F(1.0F, 1.0F, 1.0F);
-		setNormal(tessellator, 0.0F, 1.0F, 0.0F, metadata);
-		addVertex(tessellator, x, y, z, 2.0F, 6.0F, 16.0F, metadata, icon, 2.0F, 0.0F);
-		addVertex(tessellator, x, y, z, 2.0F, 4.0F, 22.0F, metadata, icon, 2.0F, 6.0F);
-		addVertex(tessellator, x, y, z, 14.0F, 4.0F, 22.0F, metadata, icon, 14.0F, 6.0F);
-		addVertex(tessellator, x, y, z, 14.0F, 6.0F, 16.0F, metadata, icon, 14.0F, 0.0F);
+		setKeyboardNormal(tessellator, 0.0F, 1.0F, 0.0F, metadata);
+		addKeyboardVertex(tessellator, x, y, z, 3.0F, 6.0F, 16.0F, metadata, icon, 2.0F, 0.0F);
+		addKeyboardVertex(tessellator, x, y, z, 3.0F, 4.0F, 22.0F, metadata, icon, 2.0F, 6.0F);
+		addKeyboardVertex(tessellator, x, y, z, 15.0F, 4.0F, 22.0F, metadata, icon, 14.0F, 6.0F);
+		addKeyboardVertex(tessellator, x, y, z, 15.0F, 6.0F, 16.0F, metadata, icon, 14.0F, 0.0F);
 
 		tessellator.setColorOpaque_F(0.8F, 0.8F, 0.8F);
-		setNormal(tessellator, 0.0F, 0.0F, 1.0F, metadata);
-		addVertex(tessellator, x, y, z, 2.0F, 3.0F, 22.0F, metadata, icon, 2.0F, 7.0F);
-		addVertex(tessellator, x, y, z, 14.0F, 3.0F, 22.0F, metadata, icon, 14.0F, 7.0F);
-		addVertex(tessellator, x, y, z, 14.0F, 4.0F, 22.0F, metadata, icon, 14.0F, 6.0F);
-		addVertex(tessellator, x, y, z, 2.0F, 4.0F, 22.0F, metadata, icon, 2.0F, 6.0F);
+		setKeyboardNormal(tessellator, 0.0F, 0.0F, 1.0F, metadata);
+		addKeyboardVertex(tessellator, x, y, z, 3.0F, 3.0F, 22.0F, metadata, icon, 2.0F, 7.0F);
+		addKeyboardVertex(tessellator, x, y, z, 15.0F, 3.0F, 22.0F, metadata, icon, 14.0F, 7.0F);
+		addKeyboardVertex(tessellator, x, y, z, 15.0F, 4.0F, 22.0F, metadata, icon, 14.0F, 6.0F);
+		addKeyboardVertex(tessellator, x, y, z, 3.0F, 4.0F, 22.0F, metadata, icon, 2.0F, 6.0F);
 
 		tessellator.setColorOpaque_F(0.6F, 0.6F, 0.6F);
-		setNormal(tessellator, 1.0F, 0.0F, 0.0F, metadata);
-		addVertex(tessellator, x, y, z, 14.0F, 6.0F, 16.0F, metadata, icon, 2.0F, 6.0F);
-		addVertex(tessellator, x, y, z, 14.0F, 4.0F, 22.0F, metadata, icon, 8.0F, 6.0F);
-		addVertex(tessellator, x, y, z, 14.0F, 3.0F, 22.0F, metadata, icon, 8.0F, 7.0F);
-		addVertex(tessellator, x, y, z, 14.0F, 5.0F, 16.0F, metadata, icon, 2.0F, 7.0F);
+		setKeyboardNormal(tessellator, 1.0F, 0.0F, 0.0F, metadata);
+		addKeyboardVertex(tessellator, x, y, z, 15.0F, 6.0F, 16.0F, metadata, icon, 2.0F, 6.0F);
+		addKeyboardVertex(tessellator, x, y, z, 15.0F, 4.0F, 22.0F, metadata, icon, 8.0F, 6.0F);
+		addKeyboardVertex(tessellator, x, y, z, 15.0F, 3.0F, 22.0F, metadata, icon, 8.0F, 7.0F);
+		addKeyboardVertex(tessellator, x, y, z, 15.0F, 5.0F, 16.0F, metadata, icon, 2.0F, 7.0F);
 
-		setNormal(tessellator, -1.0F, 0.0F, 0.0F, metadata);
-		addVertex(tessellator, x, y, z, 2.0F, 6.0F, 16.0F, metadata, icon, 2.0F, 6.0F);
-		addVertex(tessellator, x, y, z, 2.0F, 5.0F, 16.0F, metadata, icon, 2.0F, 7.0F);
-		addVertex(tessellator, x, y, z, 2.0F, 3.0F, 22.0F, metadata, icon, 8.0F, 7.0F);
-		addVertex(tessellator, x, y, z, 2.0F, 4.0F, 22.0F, metadata, icon, 8.0F, 6.0F);
+		setKeyboardNormal(tessellator, -1.0F, 0.0F, 0.0F, metadata);
+		addKeyboardVertex(tessellator, x, y, z, 3.0F, 6.0F, 16.0F, metadata, icon, 2.0F, 6.0F);
+		addKeyboardVertex(tessellator, x, y, z, 3.0F, 5.0F, 16.0F, metadata, icon, 2.0F, 7.0F);
+		addKeyboardVertex(tessellator, x, y, z, 3.0F, 3.0F, 22.0F, metadata, icon, 8.0F, 7.0F);
+		addKeyboardVertex(tessellator, x, y, z, 3.0F, 4.0F, 22.0F, metadata, icon, 8.0F, 6.0F);
 
 		tessellator.setColorOpaque_F(0.5F, 0.5F, 0.5F);
-		setNormal(tessellator, 0.0F, -1.0F, 0.0F, metadata);
-		addVertex(tessellator, x, y, z, 2.0F, 5.0F, 16.0F, metadata, icon, 2.0F, 8.0F);
-		addVertex(tessellator, x, y, z, 14.0F, 5.0F, 16.0F, metadata, icon, 14.0F, 8.0F);
-		addVertex(tessellator, x, y, z, 14.0F, 3.0F, 22.0F, metadata, icon, 14.0F, 14.0F);
-		addVertex(tessellator, x, y, z, 2.0F, 3.0F, 22.0F, metadata, icon, 2.0F, 14.0F);
+		setKeyboardNormal(tessellator, 0.0F, -1.0F, 0.0F, metadata);
+		addKeyboardVertex(tessellator, x, y, z, 3.0F, 5.0F, 16.0F, metadata, icon, 2.0F, 8.0F);
+		addKeyboardVertex(tessellator, x, y, z, 15.0F, 5.0F, 16.0F, metadata, icon, 14.0F, 8.0F);
+		addKeyboardVertex(tessellator, x, y, z, 15.0F, 3.0F, 22.0F, metadata, icon, 14.0F, 14.0F);
+		addKeyboardVertex(tessellator, x, y, z, 3.0F, 3.0F, 22.0F, metadata, icon, 2.0F, 14.0F);
 
 		tessellator.setColorOpaque_F(1.0F, 1.0F, 1.0F);
 	}
 
-	private void addVertex(Tessellator tessellator, double x, double y, double z, float px, float py, float pz, int metadata, IIcon icon, float u, float v) {
+	private void addKeyboardVertex(Tessellator tessellator, double x, double y, double z, float px, float py, float pz, int metadata, IIcon icon, float u, float v) {
 
 		float dx = px - 8.0F;
 		float dz = pz - 8.0F;
@@ -154,7 +235,7 @@ public class RenderCleanroomController implements ISimpleBlockRenderingHandler {
 		tessellator.addVertexWithUV(x + (rx + 8.0F) / 16.0F, y + py / 16.0F, z + (rz + 8.0F) / 16.0F, icon.getInterpolatedU(u), icon.getInterpolatedV(v));
 	}
 
-	private void setNormal(Tessellator tessellator, float nx, float ny, float nz, int metadata) {
+	private void setKeyboardNormal(Tessellator tessellator, float nx, float ny, float nz, int metadata) {
 
 		float rx;
 		float rz;
@@ -188,6 +269,6 @@ public class RenderCleanroomController implements ISimpleBlockRenderingHandler {
 
 	@Override
 	public int getRenderId() {
-		return BlockCleanroomController.renderID;
+		return ICleanroomBlock.renderID;
 	}
 }

@@ -1,6 +1,7 @@
 package com.hbm.blocks.generic;
 
 import com.hbm.blocks.ModBlocks;
+import com.hbm.blocks.machine.ICleanroomBlock;
 import com.hbm.render.block.ct.CT;
 import com.hbm.render.block.ct.CTStitchReceiver;
 import com.hbm.render.block.ct.IBlockCT;
@@ -43,6 +44,7 @@ public class BlockDecoCT extends BlockOre implements IBlockCT {
 		// i don't care
 		if(this == ModBlocks.deco_steel && block == ModBlocks.deco_rusty_steel) return true;
 		if(this == ModBlocks.deco_rusty_steel && block == ModBlocks.deco_steel) return true;
+		if(this == ModBlocks.cleanroom_plating && block instanceof ICleanroomBlock) return true;
 		return this == block;
 	}
 }

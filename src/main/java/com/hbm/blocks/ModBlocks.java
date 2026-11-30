@@ -1174,6 +1174,9 @@ public class ModBlocks {
 	public static Block cleanroom_controller;
 	public static Block cleanroom_vent;
 	public static Block machine_thermal_regulator;
+	public static Block cleanroom_pipe;
+	public static Block cleanroom_cable;
+	public static Block cleanroom_pneumatic_tube;
 	public static Block chlorine_gas;
 
 	public static Block gas_radon;
@@ -2342,6 +2345,9 @@ public class ModBlocks {
 		cleanroom_vent = new BlockCleanroomVent(Material.iron).setBlockName("cleanroom_vent").setHardness(5.0F).setResistance(10.0F).setCreativeTab(MainRegistry.machineTab);
 		machine_thermal_regulator = new MachineThermalRegulator(Material.iron).setBlockName("machine_thermal_regulator").setHardness(5.0F).setResistance(30.0F).setCreativeTab(MainRegistry.machineTab).setBlockTextureName(RefStrings.MODID + ":block_steel");
 		chlorine_gas = new BlockGasClorine().setBlockName("chlorine_gas").setHardness(0.0F).setResistance(0.0F).setCreativeTab(MainRegistry.machineTab).setBlockTextureName(RefStrings.MODID + ":chlorine_gas");
+		cleanroom_pipe = new BlockCleanroomPipe().setBlockName("cleanroom_pipe").setHardness(5.0F).setResistance(10.0F).setCreativeTab(MainRegistry.machineTab);
+		cleanroom_cable = new BlockCleanroomCable().setBlockName("cleanroom_cable").setHardness(5.0F).setResistance(10.0F).setCreativeTab(MainRegistry.machineTab);
+		cleanroom_pneumatic_tube = new BlockCleanroomPneumoTube().setBlockName("cleanroom_pneumatic_tube").setHardness(5.0F).setResistance(10.0F).setCreativeTab(MainRegistry.machineTab);
 
 		gas_radon = new BlockGasRadon().setBlockName("gas_radon").setCreativeTab(MainRegistry.machineTab).setBlockTextureName(RefStrings.MODID + ":gas_radon");
 		gas_radon_dense = new BlockGasRadonDense().setBlockName("gas_radon_dense").setCreativeTab(MainRegistry.machineTab).setBlockTextureName(RefStrings.MODID + ":gas_radon_dense");
@@ -3561,6 +3567,9 @@ public class ModBlocks {
 		register(machine_thermal_regulator);
 		GameRegistry.registerBlock(chlorine_gas, chlorine_gas.getUnlocalizedName());
 		GameRegistry.registerBlock(gas_radon, gas_radon.getUnlocalizedName());
+		GameRegistry.registerBlock(cleanroom_pipe, cleanroom_pipe.getUnlocalizedName());
+		GameRegistry.registerBlock(cleanroom_cable, cleanroom_cable.getUnlocalizedName());
+		GameRegistry.registerBlock(cleanroom_pneumatic_tube, cleanroom_pneumatic_tube.getUnlocalizedName());
 		GameRegistry.registerBlock(gas_radon_dense, gas_radon_dense.getUnlocalizedName());
 		GameRegistry.registerBlock(gas_radon_tomb, gas_radon_tomb.getUnlocalizedName());
 		GameRegistry.registerBlock(gas_meltdown, gas_meltdown.getUnlocalizedName());
