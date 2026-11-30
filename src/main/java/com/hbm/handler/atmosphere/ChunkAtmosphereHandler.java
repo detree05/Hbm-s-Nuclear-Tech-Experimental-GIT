@@ -25,6 +25,7 @@ import com.hbm.inventory.fluid.trait.FT_Corrosive;
 import com.hbm.inventory.fluid.trait.FT_Poison;
 import com.hbm.inventory.fluid.trait.FT_Toxin;
 import com.hbm.main.MainRegistry;
+import com.hbm.tileentity.machine.TileEntityCleanroomController;
 import com.hbm.util.Tuple.Pair;
 
 import cpw.mods.fml.common.gameevent.TickEvent;
@@ -108,10 +109,23 @@ public class ChunkAtmosphereHandler {
 		HashMap<IAtmosphereProvider, AtmosphereBlob> blobs = worldBlobs.get(world.provider.dimensionId);
 		if(blobs == null) return null;
 
-		CBT_Atmosphere atmosphere = getCelestialAtmosphere(world);
+		CBT_Atmosphere atmosphere = null;
+		AtmosphereBlob cleanroomBlob = null;
 
 		for(AtmosphereBlob blob : blobs.values()) {
 			if(blob == excludeBlob) continue;
+
+			if(blob.contains(pos) && blob.handler instanceof TileEntityCleanroomController) {
+				atmosphere = ((TileEntityCleanroomController) blob.handler).getCompositionAtmosphere();
+				cleanroomBlob = blob;
+				break;
+			}
+		}
+
+		if(atmosphere == null) atmosphere = getCelestialAtmosphere(world);
+
+		for(AtmosphereBlob blob : blobs.values()) {
+			if(blob == excludeBlob || blob == cleanroomBlob) continue;
 
 			if(blob.contains(pos)) {
 				double pressure = blob.handler.getFluidPressure();
@@ -134,7 +148,7 @@ public class ChunkAtmosphereHandler {
 	}
 
 	// returns a atmosphere that is safe for modification
-	private CBT_Atmosphere getCelestialAtmosphere(World world) {
+	public CBT_Atmosphere getCelestialAtmosphere(World world) {
 		CelestialBody body = CelestialRegistry.getBody(world);
 		if(body == null) return new CBT_Atmosphere();
 

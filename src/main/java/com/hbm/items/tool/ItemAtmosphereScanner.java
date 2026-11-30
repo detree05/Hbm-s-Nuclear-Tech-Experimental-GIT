@@ -27,12 +27,14 @@ public class ItemAtmosphereScanner extends Item {
 		CBT_Atmosphere atmosphere = ChunkAtmosphereManager.proxy.getAtmosphere(entity);
 
 		boolean hasAtmosphere = false;
+		int line = 0;
 		if(atmosphere != null) {
 			for(int i = 0; i < atmosphere.fluids.size(); i++) {
 				FluidEntry entry = atmosphere.fluids.get(i);
 				if(entry.pressure > 0.0001) {
 					String pressure = String.format("%.4f", BobMathUtil.roundDecimal(entry.pressure, 4));
-					PacketDispatcher.wrapper.sendTo(new PlayerInformPacket(ChatBuilder.startTranslation(entry.fluid.getUnlocalizedName()).color(EnumChatFormatting.AQUA).next(": ").next(pressure + "atm").color(EnumChatFormatting.RESET).flush(), 969 + i, 4000), player);
+					PacketDispatcher.wrapper.sendTo(new PlayerInformPacket(ChatBuilder.startTranslation(entry.fluid.getUnlocalizedName()).color(EnumChatFormatting.AQUA).next(": ").next(pressure + "atm").color(EnumChatFormatting.RESET).flush(), 969 + line, 4000), player);
+					line++;
 					hasAtmosphere = true;
 				}
 			}
@@ -40,6 +42,12 @@ public class ItemAtmosphereScanner extends Item {
 
 		if(!hasAtmosphere) {
 			PacketDispatcher.wrapper.sendTo(new PlayerInformPacket(ChatBuilder.startTranslation("atmosphere.vacuum").color(EnumChatFormatting.YELLOW).flush(), 969, 4000), player);
+			line = 1;
+		}
+
+		int maxLines = atmosphere != null ? Math.max(CBT_Atmosphere.MAX_FLUIDS, atmosphere.fluids.size()) : CBT_Atmosphere.MAX_FLUIDS;
+		for(int i = line; i < maxLines; i++) {
+			PacketDispatcher.wrapper.sendTo(new PlayerInformPacket("", 969 + i, 1), player);
 		}
 	}
 

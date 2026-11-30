@@ -225,6 +225,15 @@ public class AssemblyMachineRecipes extends GenericRecipes<GenericRecipe> {
 		this.register(new GenericRecipe("ass.vitrifiedbarrel").setup(400, 400).outputItems(new ItemStack(ModBlocks.vitrified_barrel, 1))
 			.inputItems(new ComparableStack(ModItems.tank_steel, 1), new OreDictStack(PB.plate(), 2), new ComparableStack(ModItems.nuclear_waste_vitrified, 10)));
 
+		this.register(new GenericRecipe("ass.barfrp").setup(100, 100).outputItems(new ItemStack(ModItems.bar_frp, 2))
+				.inputItems(new OreDictStack(FIBER.ingot(), 2), new OreDictStack(ANY_HARDPLASTIC.ingot(), 1)));
+		this.register(new GenericRecipe("ass.cleanroomplating").setup(100, 100).outputItems(new ItemStack(ModBlocks.cleanroom_plating, 4))
+				.inputItems(new OreDictStack(AL.plate(), 4), new ComparableStack(ModItems.bar_frp, 2)));
+		this.register(new GenericRecipe("ass.cleanroomvent").setup(100, 100).outputItems(new ItemStack(ModBlocks.cleanroom_vent, 1))
+				.inputItems(new ComparableStack(ModBlocks.air_vent, 1), new ComparableStack(ModBlocks.cleanroom_plating, 4)));
+		this.register(new GenericRecipe("ass.cleanroomcontroller").setup(200, 100).outputItems(new ItemStack(ModBlocks.cleanroom_controller, 1))
+				.inputItems(new ComparableStack(ModBlocks.cleanroom_plating, 4), new ComparableStack(ModItems.tank_steel, 1), new OreDictStack(IRON.plate(), 4), new ComparableStack(ModItems.circuit, 2, EnumCircuitType.BASIC)));
+
 		// nuclear door mod
 		this.register(new GenericRecipe("ass.vaultdoor").setup(600, 100).outputItems(new ItemStack(ModBlocks.vault_door, 1))
 				.inputItems(new OreDictStack(STEEL.ingot(), 32), new OreDictStack(DURA.ingot(), 32), new OreDictStack(PB.plateCast(), 8), new OreDictStack(ANY_RUBBER.ingot(), 12), new OreDictStack(DURA.bolt(), 32), new ComparableStack(ModItems.motor, 3)));

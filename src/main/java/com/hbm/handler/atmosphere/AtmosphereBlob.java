@@ -20,6 +20,7 @@ import com.hbm.entity.effect.EntityDepress;
 import com.hbm.handler.ThreeInts;
 import com.hbm.inventory.fluid.FluidType;
 import com.hbm.main.MainRegistry;
+import com.hbm.tileentity.machine.TileEntityCleanroomController;
 import com.hbm.util.AdjacencyGraph;
 
 import net.minecraft.block.Block;
@@ -298,6 +299,10 @@ public class AtmosphereBlob implements Runnable {
 		return handler.getRootPosition();
 	}
 
+	public IAtmosphereProvider getHandler() {
+		return handler;
+	}
+
 	/**
 	 * Gets adjacent blocks if they exist in the blob
 	 * @param blockPos block to find things adjacent to
@@ -379,6 +384,15 @@ public class AtmosphereBlob implements Runnable {
 	 */
 	public Set<ThreeInts> getLocations() {
 		return graph.getKeys();
+	}
+
+	/**
+	 * @return a copy of all locations, safe to iterate while the blob is being updated
+	 */
+	public Set<ThreeInts> getLocationsSnapshot() {
+		synchronized(graph) {
+			return new HashSet<>(graph.getKeys());
+		}
 	}
 
 	/**
@@ -465,6 +479,13 @@ public class AtmosphereBlob implements Runnable {
 
 	public void decompress(ThreeInts pos, ForgeDirection dir) {
 		World world = handler.getWorld();
+
+		// Cleanroom leaks only hiss when the pressure difference is significant
+		if(handler instanceof TileEntityCleanroomController) {
+			double inside = ((TileEntityCleanroomController) handler).getTotalPressure();
+			double outside = ChunkAtmosphereManager.proxy.getCelestialAtmosphere(world).getPressure();
+			if(Math.abs(inside - outside) < TileEntityCleanroomController.DEPRESS_PRESSURE_DIFF) return;
+		}
 
 		EntityDepress depress = new EntityDepress(world, dir.getOpposite(), 20);
 		depress.posX = pos.x + 0.5;
