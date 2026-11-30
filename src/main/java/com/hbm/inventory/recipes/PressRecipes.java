@@ -28,6 +28,8 @@ import com.hbm.util.Compat;
 import com.hbm.util.ItemStackUtil;
 import com.hbm.util.Tuple.Pair;
 
+import cpw.mods.fml.common.Loader;
+import cpw.mods.fml.common.registry.GameRegistry;
 import net.minecraft.init.Blocks;
 import net.minecraft.init.Items;
 import net.minecraft.item.Item;
@@ -94,6 +96,12 @@ public class PressRecipes extends SerializableRecipe {
 		}
 
 		makeRecipe(StampType.CIRCUIT, new OreDictStack(SI.billet()),						DictFrame.fromOne(ModItems.circuit, EnumCircuitType.SILICON));
+		if(Loader.isModLoaded("appliedenergistics2")) {
+			Item aeSilicon = GameRegistry.findItem("appliedenergistics2", "item.ItemMultiMaterial");
+			if(aeSilicon != null) {
+				makeRecipe(StampType.CIRCUIT, new ComparableStack(ModItems.circuit, 1, EnumCircuitType.SILICON), new ItemStack(aeSilicon, 1, 20));
+			}
+		}
 
 		makeRecipe(StampType.PRINTING1, new ComparableStack(Items.paper), DictFrame.fromOne(ModItems.page_of_, EnumPages.PAGE1));
 		makeRecipe(StampType.PRINTING2, new ComparableStack(Items.paper), DictFrame.fromOne(ModItems.page_of_, EnumPages.PAGE2));
