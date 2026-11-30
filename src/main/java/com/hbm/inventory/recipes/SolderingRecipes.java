@@ -106,6 +106,15 @@ public class SolderingRecipes extends SerializableRecipe {
 						new OreDictStack(PB.wireFine(), 4)}
 		));
 		
+		recipes.add(new SolderingRecipe(new ItemStack(ModItems.route_plate, 1), 200, 1_000,
+				new AStack[] {
+						new ComparableStack(ModItems.circuit, 2, EnumCircuitType.CHIP_AEROSPACE)},
+				new AStack[] {
+						new OreDictStack(STEEL.plate(), 4)},
+				new AStack[] {
+						new OreDictStack(PB.wireFine(), 2)}
+		));
+		
 		recipes.add(new SolderingRecipe(new ItemStack(ModItems.circuit, 1, EnumCircuitType.QUANTUM.ordinal()), 400, 100_000,
 				new FluidStack(Fluids.HELIUM4, 1_000),
 				new AStack[] {

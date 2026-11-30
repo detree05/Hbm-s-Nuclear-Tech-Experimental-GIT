@@ -153,9 +153,7 @@ public class AssemblyMachineRecipes extends GenericRecipes<GenericRecipe> {
 		this.register(new GenericRecipe("ass.diskdrive").setup(200, 250).outputItems(DictFrame.fromOne(ModItems.drive, EnumDriveType.DISK_EMPTY))
 				.inputItems(new OreDictStack(ANY_PLASTIC.ingot(), 8), new ComparableStack(ModItems.circuit, 1, EnumCircuitType.BASIC), new OreDictStack(ND.wireDense())));
 		this.register(new GenericRecipe("ass.ftldrive").setup(600, 50_000).outputItems(new ItemStack(ModItems.ftl_drive, 1))
-				.inputItems(new OreDictStack(STEEL.plate(), 8), new ComparableStack(ModItems.drive, 1, EnumDriveType.DISK_EMPTY), new ComparableStack(ModItems.item_expensive, 1, EnumExpensiveType.DEGENERATE_MATTER), new ComparableStack(ModItems.circuit, 4, EnumCircuitType.QUANTUM), new OreDictStack(GOLD.wireDense(), 16)));
-		this.register(new GenericRecipe("ass.routeplate").setup(200, 1_000).outputItems(new ItemStack(ModItems.route_plate, 1))
-				.inputItems(new OreDictStack(STEEL.plate(), 4), new ComparableStack(ModItems.circuit, 2, EnumCircuitType.CHIP_AEROSPACE)));
+				.inputItems(new OreDictStack(STEEL.plate(), 8), new ComparableStack(ModItems.drive, 1, EnumDriveType.DISK_EMPTY), new ComparableStack(ModItems.circuit, 4, EnumCircuitType.QUANTUM), new OreDictStack(GOLD.wireDense(), 16)));
 
 		// machine parts
 		this.register(new GenericRecipe("ass.centrifugetower").setup(100, 100).outputItems(new ItemStack(ModItems.centrifuge_element, 1))
