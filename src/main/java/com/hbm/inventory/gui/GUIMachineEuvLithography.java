@@ -51,12 +51,12 @@ public class GUIMachineEuvLithography extends GuiInfoContainer {
 		int p = (int) (euvLithography.power * 52 / euvLithography.maxPower);
 		drawTexturedModalRect(guiLeft + 152, guiTop + 70 - p, 176, 52 - p, 16, p);
 
-		euvLithography.inputTanks[0].renderTank(guiLeft + 7, guiTop + 67, this.zLevel, 16, 52);
-		euvLithography.inputTanks[1].renderTank(guiLeft + 117, guiTop + 67, this.zLevel, 16, 52);
-
 		if(euvLithography.euvModule.progress > 0) {
 			int h = (int) (57 * euvLithography.euvModule.progress);
 			drawTexturedModalRect(guiLeft + 49, guiTop + 15, 200, 0, 42, h);
 		}
+
+		euvLithography.inputTanks[0].renderTank(guiLeft + 7, guiTop + 67, this.zLevel, 16, 52);
+		euvLithography.inputTanks[1].renderTank(guiLeft + 117, guiTop + 67, this.zLevel, 16, 52);
 	}
 }

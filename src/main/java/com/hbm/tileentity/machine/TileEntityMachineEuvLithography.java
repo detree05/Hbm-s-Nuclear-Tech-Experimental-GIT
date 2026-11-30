@@ -69,17 +69,36 @@ public class TileEntityMachineEuvLithography extends TileEntityMachineBase imple
 				.fluidInput(inputTanks[0], inputTanks[1]);
 	}
 	
-	protected PortDef[] cachedPorts;
-	public PortDef[] getPorts() {
-		if(cachedPorts == null) {
+	protected PortDef[] cachedPowerPorts;
+	public PortDef[] getPowerPorts() {
+		if(cachedPowerPorts == null) {
 			ForgeDirection dir = ForgeDirection.getOrientation(this.getBlockMetadata() - BlockDummyable.offset);
 			ForgeDirection rot = dir.getRotation(ForgeDirection.UP);
-			cachedPorts = new PortDef[6];
+			cachedPowerPorts = new PortDef[2];
 			int i = 0;
 			for(int side = -1; side <= 1; side += 2) {
 				ForgeDirection face = side == -1 ? rot.getOpposite() : rot;
-				for(int depth = -1; depth <= 1; depth++) {
-					cachedPorts[i++] = PortDef.make(
+				cachedPowerPorts[i++] = PortDef.make(
+						xCoord + rot.offsetX * side * 3,
+						yCoord,
+						zCoord + rot.offsetZ * side * 3,
+						face);
+			}
+		}
+		return cachedPowerPorts;
+	}
+
+	protected PortDef[] cachedFluidPorts;
+	public PortDef[] getFluidPorts() {
+		if(cachedFluidPorts == null) {
+			ForgeDirection dir = ForgeDirection.getOrientation(this.getBlockMetadata() - BlockDummyable.offset);
+			ForgeDirection rot = dir.getRotation(ForgeDirection.UP);
+			cachedFluidPorts = new PortDef[4];
+			int i = 0;
+			for(int side = -1; side <= 1; side += 2) {
+				ForgeDirection face = side == -1 ? rot.getOpposite() : rot;
+				for(int depth = -1; depth <= 1; depth += 2) {
+					cachedFluidPorts[i++] = PortDef.make(
 							xCoord + rot.offsetX * side * 3 + dir.offsetX * depth,
 							yCoord,
 							zCoord + rot.offsetZ * side * 3 + dir.offsetZ * depth,
@@ -87,7 +106,7 @@ public class TileEntityMachineEuvLithography extends TileEntityMachineBase imple
 				}
 			}
 		}
-		return cachedPorts;
+		return cachedFluidPorts;
 	}
 
 	@Override
@@ -100,8 +119,8 @@ public class TileEntityMachineEuvLithography extends TileEntityMachineBase imple
 		
 		if(!worldObj.isRemote) {
 
-			this.setupPowerPorts(getPorts());
-			this.setupFluidInPorts(getReceivingTanks(), PortDef.combine(getPorts()));
+			this.setupPowerPorts(getPowerPorts());
+			this.setupFluidInPorts(getReceivingTanks(), PortDef.combine(getFluidPorts()));
 			this.updatePortPIFIFO();
 			
 			if(worldObj.getTotalWorldTime() % 20 == 0) this.cleanroom = checkCleanroom();
@@ -179,7 +198,7 @@ public class TileEntityMachineEuvLithography extends TileEntityMachineBase imple
 	}
 
 	@Override public AudioWrapper createAudioLoop() {
-		return MainRegistry.proxy.getLoopedSound(NTMSounds.CHEMPLANT_LOOP, xCoord, yCoord, zCoord, 1F, 15F, 1.0F, 20);
+		return MainRegistry.proxy.getLoopedSound(NTMSounds.FEL_LOOP, xCoord, yCoord, zCoord, 1F, 15F, 1.4F, 20);
 	}
 
 	@Override public void onChunkUnload() {

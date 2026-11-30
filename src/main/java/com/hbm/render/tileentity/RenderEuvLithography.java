@@ -35,13 +35,6 @@ public class RenderEuvLithography extends TileEntitySpecialRenderer implements I
 		bindTexture(ResourceManager.euv_lithography_tex);
 		ResourceManager.euv_lithography.renderPart("Body");
 
-		double stageOffset = litho.didProcess ? Math.sin((tile.getWorldObj().getTotalWorldTime() + interp) * 0.05D) * 0.75D : 0D;
-
-		GL11.glPushMatrix();
-		GL11.glTranslated(stageOffset, 0, 0);
-		ResourceManager.euv_lithography.renderPart("Stage");
-		GL11.glPopMatrix();
-
 		if(litho.didProcess) {
 			float lastBrightnessX = OpenGlHelper.lastBrightnessX;
 			float lastBrightnessY = OpenGlHelper.lastBrightnessY;
@@ -68,12 +61,15 @@ public class RenderEuvLithography extends TileEntitySpecialRenderer implements I
 		return new ItemRenderBase() {
 			public void renderInventory() {
 				GL11.glRotated(90, 0, 1, 0);
-				GL11.glScaled(2.25, 2.25, 2.25);
+				GL11.glTranslated(0, -0.5, 0);
+				GL11.glScaled(2, 2, 2);
+			}
+			public void renderNonInv() {
+				GL11.glRotated(90, 0, 1, 0);
 			}
 			public void renderCommon() {
 				bindTexture(ResourceManager.euv_lithography_tex);
 				ResourceManager.euv_lithography.renderPart("Body");
-				ResourceManager.euv_lithography.renderPart("Stage");
 				ResourceManager.euv_lithography.renderPart("Lamp");
 			}
 		};
