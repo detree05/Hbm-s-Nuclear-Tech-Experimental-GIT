@@ -53,14 +53,14 @@ public class TileEntityCleanroomController extends TileEntityMachineBase impleme
 	private static final int SHELL_CHECK_INTERVAL = 20;
 	public static final double DEPRESS_PRESSURE_DIFF = 0.25D; // Minimum inside/outside pressure difference (atm) before a leak plays the depressurisation effect
 	public static final double MIN_OXYGEN = 0.5D;
-	public static final double LEAK_RATE = 0.00005D; // Air lost by a sealed room per tick (atm)
-	public static final double LEAK_MIN_PRESSURE = 0.2D; // Pressure the leak cannot drop the room below (atm)
+	private static final double LEAK_RATE = 0.00005D; // Liquid oxygen consumed by a working room per tick (atm)
 
 	private AtmosphereBlob currentBlob;
 	private boolean registered = false;
 	private int registerWait = 10;
 	private int lastSize = 0;
 	private double co2OxygenRemainder = 0;
+	private double leakDebt = 0;
 
 	private final Map<FluidType, Double> composition = new LinkedHashMap<>();
 	private volatile double totalPressure;
@@ -103,8 +103,6 @@ public class TileEntityCleanroomController extends TileEntityMachineBase impleme
 			checkShell();
 		}
 
-		leakAir();
-
 		double total = 0;
 		int roomSize = getRoomSize();
 		if(currentBlob != null) {
@@ -115,29 +113,15 @@ public class TileEntityCleanroomController extends TileEntityMachineBase impleme
 		}
 
 		status = computeStatus();
+		leakDebt = status == Status.WORKING ? LEAK_RATE * getRoomSize() * BLOCKS_PER_ATM : 0;
 
 		this.networkPackNT(100);
 	}
 
-	private void leakAir() {
-		int size = getRoomSize();
-		if(size <= 0 || currentBlob == null) return;
-
-		double total = 0;
-		for(double amount : composition.values()) total += amount;
-
-		double totalAtm = total / (size * BLOCKS_PER_ATM);
-		if(totalAtm <= LEAK_MIN_PRESSURE) return;
-
-		double leakAtm = Math.min(LEAK_RATE, totalAtm - LEAK_MIN_PRESSURE);
-		double leakUnits = leakAtm * size * BLOCKS_PER_ATM;
-
-		for(Map.Entry<FluidType, Double> entry : composition.entrySet()) {
-			entry.setValue(entry.getValue() - leakUnits * (entry.getValue() / total));
-		}
-		composition.values().removeIf(value -> value <= 1.0E-9);
-
-		this.markChanged();
+	public double takeLeakDebt(double max) {
+		double taken = Math.min(leakDebt, max);
+		leakDebt -= taken;
+		return taken;
 	}
 
 	private boolean updateBlob() {

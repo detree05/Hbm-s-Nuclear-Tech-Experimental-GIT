@@ -23,6 +23,7 @@ public class TileEntityCleanroomVent extends TileEntityMachineBase implements IF
 
 	private TileEntityCleanroomController cleanroom;
 	private int onTicks = 0;
+	private double leakRemainder = 0;
 
 	public FluidTank tank;
 
@@ -145,6 +146,12 @@ public class TileEntityCleanroomVent extends TileEntityMachineBase implements IF
 				}
 			}
 		}
+
+		// Liquid oxygen consumed while the cleanroom is working
+		leakRemainder += cleanroom.takeLeakDebt(tank.getFill());
+		int whole = (int) leakRemainder;
+		leakRemainder -= whole;
+		tank.setFill(tank.getFill() - whole);
 
 		if(moved) onTicks = 20;
 
