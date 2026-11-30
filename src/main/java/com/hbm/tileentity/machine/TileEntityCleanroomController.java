@@ -2,6 +2,7 @@ package com.hbm.tileentity.machine;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.Locale;
 import java.util.List;
 import java.util.Map;
 
@@ -30,6 +31,7 @@ import net.minecraft.block.Block;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
+import net.minecraft.util.ChatComponentText;
 import net.minecraft.util.ChatComponentTranslation;
 import net.minecraft.util.ChatStyle;
 import net.minecraft.util.EnumChatFormatting;
@@ -479,31 +481,16 @@ public class TileEntityCleanroomController extends TileEntityMachineBase impleme
 	}
 
 	public void sendStatus(EntityPlayer player) {
-		player.addChatMessage(new ChatComponentTranslation("cleanroom.title").setChatStyle(new ChatStyle().setColor(EnumChatFormatting.YELLOW)));
+		player.addChatMessage(new ChatComponentText("===== ").appendSibling(new ChatComponentTranslation("cleanroom.title")).appendSibling(new ChatComponentText(" =====")).setChatStyle(new ChatStyle().setColor(EnumChatFormatting.GOLD)));
+		double pressure = getTotalPressure();
+		player.addChatMessage(new ChatComponentTranslation("cleanroom.pressure").setChatStyle(new ChatStyle().setColor(EnumChatFormatting.YELLOW))
+				.appendSibling(new ChatComponentText(" " + String.format("%.3f", pressure) + " atm").setChatStyle(new ChatStyle().setColor(pressure >= MIN_OXYGEN - 1.0E-9 ? EnumChatFormatting.GREEN : EnumChatFormatting.RED))));
 
-		boolean working = status == Status.WORKING;
-		player.addChatMessage(new ChatComponentTranslation(working ? "cleanroom.status.working" : "cleanroom.status.not_working")
-				.setChatStyle(new ChatStyle().setColor(working ? EnumChatFormatting.GREEN : EnumChatFormatting.RED)));
-
-		switch(status) {
-		case UNSEALED:
-			addProblem(player, "cleanroom.status.unsealed");
-			break;
-		case BAD_SHELL:
-			if(badShellPos != null) addProblem(player, "cleanroom.status.bad_shell", badShellPos.x, badShellPos.y, badShellPos.z);
-			break;
-		case LOW_OXYGEN:
-			addProblem(player, "cleanroom.status.low_oxygen");
-			break;
-		case IMPURE:
-			addProblem(player, "cleanroom.status.impure");
-			break;
-		default:
-			break;
-		}
-	}
-
-	private void addProblem(EntityPlayer player, String key, Object... args) {
-		player.addChatMessage(new ChatComponentTranslation(key, args).setChatStyle(new ChatStyle().setColor(EnumChatFormatting.RED)));
+		ChatComponentTranslation state;
+		if(status == Status.BAD_SHELL && badShellPos != null) state = new ChatComponentTranslation("cleanroom.status.bad_shell", badShellPos.x, badShellPos.y, badShellPos.z);
+		else state = new ChatComponentTranslation("cleanroom.status." + status.name().toLowerCase(Locale.US));
+		state.setChatStyle(new ChatStyle().setColor(status == Status.WORKING ? EnumChatFormatting.GREEN : EnumChatFormatting.RED));
+		player.addChatMessage(new ChatComponentTranslation("cleanroom.state").setChatStyle(new ChatStyle().setColor(EnumChatFormatting.YELLOW))
+				.appendSibling(new ChatComponentText(" ")).appendSibling(state));
 	}
 }

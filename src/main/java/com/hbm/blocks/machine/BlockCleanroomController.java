@@ -74,6 +74,7 @@ public class BlockCleanroomController extends BlockContainer {
 	public boolean onBlockActivated(World world, int x, int y, int z, EntityPlayer player, int side, float hitX, float hitY, float hitZ) {
 		if(player.isSneaking()) return false;
 		if(!world.isRemote) {
+			world.playSoundAtEntity(player, "hbm:item.techBoop", 1.0F, 1.0F);
 			TileEntity tile = world.getTileEntity(x, y, z);
 			if(tile instanceof TileEntityCleanroomController) ((TileEntityCleanroomController) tile).sendStatus(player);
 		}
