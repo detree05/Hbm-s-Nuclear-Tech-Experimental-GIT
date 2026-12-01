@@ -2,20 +2,27 @@ package com.hbm.tileentity.machine;
 
 import java.util.List;
 
+import com.hbm.blocks.BlockDummyable;
 import com.hbm.handler.atmosphere.AtmosphereBlob;
 import com.hbm.handler.atmosphere.ChunkAtmosphereHandler;
 import com.hbm.handler.atmosphere.ChunkAtmosphereManager;
 import com.hbm.inventory.fluid.Fluids;
 import com.hbm.inventory.fluid.tank.FluidTank;
+import com.hbm.main.MainRegistry;
+import com.hbm.main.NTMSounds;
+import com.hbm.sound.AudioWrapper;
 import com.hbm.tileentity.TileEntityMachineBase;
-import com.hbm.tileentity.TilePortShapes;
 import com.hbm.tileentity.TilePort.PortDef;
 
 import api.hbm.energymk2.IEnergyReceiverMK2;
 import api.hbm.fluidmk2.IFluidStandardTransceiverMK2;
+import cpw.mods.fml.relauncher.Side;
+import cpw.mods.fml.relauncher.SideOnly;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.util.AxisAlignedBB;
 import net.minecraft.util.MathHelper;
+import net.minecraftforge.common.util.ForgeDirection;
 
 public class TileEntityMachineThermalRegulator extends TileEntityMachineBase implements IEnergyReceiverMK2, IFluidStandardTransceiverMK2 {
 
@@ -35,6 +42,13 @@ public class TileEntityMachineThermalRegulator extends TileEntityMachineBase imp
 	public boolean missingPower;
 	public boolean missingWater;
 
+	public float fan;
+	public float prevFan;
+	private float fanSpeed;
+
+	private AudioWrapper audioFan;
+	private AudioWrapper audioHum;
+
 	public static final long BASE_CONSUMPTION = 100_000;
 	private static final double CONSUMPTION_NORM = 960_000D;
 	private static final double WATER_NORM = 9_600D;
@@ -46,7 +60,21 @@ public class TileEntityMachineThermalRegulator extends TileEntityMachineBase imp
 	}
 
 	protected PortDef[] cachedPorts;
-	public PortDef[] getPorts() { if(cachedPorts == null) cachedPorts = TilePortShapes.around(xCoord, yCoord, zCoord); return cachedPorts; }
+
+	public PortDef[] getPorts() {
+		if(cachedPorts == null) {
+			ForgeDirection dir = ForgeDirection.getOrientation(this.getBlockMetadata() - BlockDummyable.offset);
+			ForgeDirection rot = dir.getRotation(ForgeDirection.UP);
+
+			cachedPorts = new PortDef[] {
+					PortDef.make(xCoord, yCoord, zCoord, dir, rot.getOpposite()),
+					PortDef.make(xCoord - dir.offsetX, yCoord, zCoord - dir.offsetZ, dir.getOpposite(), rot.getOpposite()),
+					PortDef.make(xCoord + rot.offsetX, yCoord, zCoord + rot.offsetZ, dir, rot),
+					PortDef.make(xCoord - dir.offsetX + rot.offsetX, yCoord, zCoord - dir.offsetZ + rot.offsetZ, dir.getOpposite(), rot)
+			};
+		}
+		return cachedPorts;
+	}
 
 	// Geometric step by magnitude: 5 below 50, 25 below 200, 100 above; negatives never exceed 25
 	public static float getStep(float temperature) {
@@ -135,7 +163,70 @@ public class TileEntityMachineThermalRegulator extends TileEntityMachineBase imp
 			}
 
 			this.networkPackNT(25);
+		} else {
+			prevFan = fan;
+
+			if(consumption > 0 && stabilizing) {
+				if(fanSpeed < 30F) fanSpeed += 1.0F;
+			} else {
+				if(fanSpeed > 0F) fanSpeed -= 1.0F;
+			}
+
+			fan += fanSpeed;
+
+			if(fan >= 360F) {
+				fan -= 360F;
+				prevFan -= 360F;
+			}
+
+			if(consumption > 0 && stabilizing) {
+				if(audioFan == null) {
+					audioFan = createAudioLoop();
+					audioFan.startSound();
+				} else if(!audioFan.isPlaying()) {
+					audioFan = rebootAudio(audioFan);
+				}
+
+				audioFan.keepAlive();
+				audioFan.updateVolume(this.getVolume(0.25F));
+
+				if(audioHum == null || !audioHum.isPlaying()) {
+					audioHum = MainRegistry.proxy.getLoopedSound(NTMSounds.ELECTRIC_HUM_LOOP, xCoord, yCoord, zCoord, this.getVolume(0.4F), 15F, 0.75F, 5);
+					audioHum.startSound();
+				}
+				audioHum.updatePitch(0.75F);
+				audioHum.keepAlive();
+			} else {
+				if(audioFan != null) {
+					audioFan.stopSound();
+					audioFan = null;
+				}
+
+				if(audioHum != null) {
+					audioHum.stopSound();
+					audioHum = null;
+				}
+			}
 		}
+	}
+
+	@Override
+	public AudioWrapper createAudioLoop() {
+		return MainRegistry.proxy.getLoopedSound(NTMSounds.ELECTRIC_MOTOR_LOOP, xCoord, yCoord, zCoord, 0.25F, 10F, 1.0F, 20);
+	}
+
+	@Override
+	public void onChunkUnload() {
+		super.onChunkUnload();
+		if(audioFan != null) { audioFan.stopSound(); audioFan = null; }
+		if(audioHum != null) { audioHum.stopSound(); audioHum = null; }
+	}
+
+	@Override
+	public void invalidate() {
+		super.invalidate();
+		if(audioFan != null) { audioFan.stopSound(); audioFan = null; }
+		if(audioHum != null) { audioHum.stopSound(); audioHum = null; }
 	}
 
 	private AtmosphereBlob getBlob() {
@@ -187,6 +278,31 @@ public class TileEntityMachineThermalRegulator extends TileEntityMachineBase imp
 		nbt.setFloat("targetTemperature", targetTemperature);
 		water.writeToNBT(nbt, "water");
 		steam.writeToNBT(nbt, "steam");
+	}
+
+	AxisAlignedBB bb = null;
+
+	@Override
+	public AxisAlignedBB getRenderBoundingBox() {
+
+		if(bb == null) {
+			bb = AxisAlignedBB.getBoundingBox(
+					xCoord - 1,
+					yCoord,
+					zCoord - 1,
+					xCoord + 2,
+					yCoord + 2,
+					zCoord + 2
+					);
+		}
+
+		return bb;
+	}
+
+	@Override
+	@SideOnly(Side.CLIENT)
+	public double getMaxRenderDistanceSquared() {
+		return 65536.0D;
 	}
 
 	@Override

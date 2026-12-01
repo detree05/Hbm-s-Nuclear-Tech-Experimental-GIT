@@ -3,9 +3,10 @@ package com.hbm.blocks.machine;
 import java.util.ArrayList;
 import java.util.List;
 
-import com.hbm.blocks.BlockContainerBase;
+import com.hbm.blocks.BlockDummyable;
 import com.hbm.blocks.ILookOverlay;
 import com.hbm.handler.atmosphere.IBlockSealable;
+import com.hbm.tileentity.TileEntityProxyCombo;
 import com.hbm.tileentity.machine.TileEntityMachineThermalRegulator;
 import com.hbm.util.BobMathUtil;
 import com.hbm.util.i18n.I18nUtil;
@@ -17,8 +18,9 @@ import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.EnumChatFormatting;
 import net.minecraft.world.World;
 import net.minecraftforge.client.event.RenderGameOverlayEvent.Pre;
+import net.minecraftforge.common.util.ForgeDirection;
 
-public class MachineThermalRegulator extends BlockContainerBase implements ILookOverlay, IToolable, IBlockSealable {
+public class MachineThermalRegulator extends BlockDummyable implements ILookOverlay, IToolable, IBlockSealable {
 
 	public MachineThermalRegulator(Material mat) {
 		super(mat);
@@ -26,7 +28,42 @@ public class MachineThermalRegulator extends BlockContainerBase implements ILook
 
 	@Override
 	public TileEntity createNewTileEntity(World world, int meta) {
-		return new TileEntityMachineThermalRegulator();
+		if(meta >= 12) return new TileEntityMachineThermalRegulator();
+		if(meta >= 6) return new TileEntityProxyCombo().power().fluid();
+		return null;
+	}
+
+	@Override
+	public int[] getDimensions() {
+		return new int[] {1, 0, 1, 0, 1, 0};
+	}
+
+	@Override
+	public int getOffset() {
+		return 0;
+	}
+
+	@Override
+	public int[][] getAllPorts(ForgeDirection dir) {
+		return rotatePorts(new int[][] {
+			{0, 0, 0, ForgeDirection.WEST.ordinal()},
+			{0, 0, 0, ForgeDirection.SOUTH.ordinal()},
+			{1, 0, 0, ForgeDirection.EAST.ordinal()},
+			{1, 0, 0, ForgeDirection.SOUTH.ordinal()},
+			{0, 0, -1, ForgeDirection.WEST.ordinal()},
+			{0, 0, -1, ForgeDirection.NORTH.ordinal()},
+			{1, 0, -1, ForgeDirection.EAST.ordinal()},
+			{1, 0, -1, ForgeDirection.NORTH.ordinal()}
+		}, dir);
+	}
+
+	@Override
+	protected void fillSpace(World world, int x, int y, int z, ForgeDirection dir, int o) {
+		super.fillSpace(world, x, y, z, dir, o);
+
+		for(int[] offset : getAllPorts(dir)) {
+			this.makeExtra(world, x + offset[0], y + offset[1], z + offset[2]);
+		}
 	}
 
 	// Don't wall off the room's air blob, so the regulator sits inside the sealed volume it regulates
@@ -42,7 +79,11 @@ public class MachineThermalRegulator extends BlockContainerBase implements ILook
 
 		if(world.isRemote) return true;
 
-		TileEntity te = world.getTileEntity(x, y, z);
+		int[] pos = this.findCore(world, x, y, z);
+
+		if(pos == null) return false;
+
+		TileEntity te = world.getTileEntity(pos[0], pos[1], pos[2]);
 
 		if(!(te instanceof TileEntityMachineThermalRegulator)) return false;
 
@@ -54,7 +95,11 @@ public class MachineThermalRegulator extends BlockContainerBase implements ILook
 	@Override
 	public void printHook(Pre event, World world, int x, int y, int z) {
 
-		TileEntity te = world.getTileEntity(x, y, z);
+		int[] pos = this.findCore(world, x, y, z);
+
+		if(pos == null) return;
+
+		TileEntity te = world.getTileEntity(pos[0], pos[1], pos[2]);
 
 		if(!(te instanceof TileEntityMachineThermalRegulator)) return;
 

@@ -69,36 +69,17 @@ public class TileEntityMachineEuvLithography extends TileEntityMachineBase imple
 				.fluidInput(inputTanks[0], inputTanks[1]);
 	}
 	
-	protected PortDef[] cachedPowerPorts;
-	public PortDef[] getPowerPorts() {
-		if(cachedPowerPorts == null) {
+	protected PortDef[] cachedPorts;
+	public PortDef[] getPorts() {
+		if(cachedPorts == null) {
 			ForgeDirection dir = ForgeDirection.getOrientation(this.getBlockMetadata() - BlockDummyable.offset);
 			ForgeDirection rot = dir.getRotation(ForgeDirection.UP);
-			cachedPowerPorts = new PortDef[2];
+			cachedPorts = new PortDef[6];
 			int i = 0;
 			for(int side = -1; side <= 1; side += 2) {
 				ForgeDirection face = side == -1 ? rot.getOpposite() : rot;
-				cachedPowerPorts[i++] = PortDef.make(
-						xCoord + rot.offsetX * side * 3,
-						yCoord,
-						zCoord + rot.offsetZ * side * 3,
-						face);
-			}
-		}
-		return cachedPowerPorts;
-	}
-
-	protected PortDef[] cachedFluidPorts;
-	public PortDef[] getFluidPorts() {
-		if(cachedFluidPorts == null) {
-			ForgeDirection dir = ForgeDirection.getOrientation(this.getBlockMetadata() - BlockDummyable.offset);
-			ForgeDirection rot = dir.getRotation(ForgeDirection.UP);
-			cachedFluidPorts = new PortDef[4];
-			int i = 0;
-			for(int side = -1; side <= 1; side += 2) {
-				ForgeDirection face = side == -1 ? rot.getOpposite() : rot;
-				for(int depth = -1; depth <= 1; depth += 2) {
-					cachedFluidPorts[i++] = PortDef.make(
+				for(int depth = -1; depth <= 1; depth++) {
+					cachedPorts[i++] = PortDef.make(
 							xCoord + rot.offsetX * side * 3 + dir.offsetX * depth,
 							yCoord,
 							zCoord + rot.offsetZ * side * 3 + dir.offsetZ * depth,
@@ -106,7 +87,7 @@ public class TileEntityMachineEuvLithography extends TileEntityMachineBase imple
 				}
 			}
 		}
-		return cachedFluidPorts;
+		return cachedPorts;
 	}
 
 	@Override
@@ -119,8 +100,8 @@ public class TileEntityMachineEuvLithography extends TileEntityMachineBase imple
 		
 		if(!worldObj.isRemote) {
 
-			this.setupPowerPorts(getPowerPorts());
-			this.setupFluidInPorts(getReceivingTanks(), PortDef.combine(getFluidPorts()));
+			this.setupPowerPorts(getPorts());
+			this.setupFluidInPorts(getReceivingTanks(), PortDef.combine(getPorts()));
 			this.updatePortPIFIFO();
 			
 			if(worldObj.getTotalWorldTime() % 20 == 0) this.cleanroom = checkCleanroom();
