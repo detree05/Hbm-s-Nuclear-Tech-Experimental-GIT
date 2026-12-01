@@ -113,7 +113,7 @@ public class RenderSpaceTerminal extends TileEntitySpecialRenderer implements II
 		if(te.disk != null) {
 			bindTexture(ResourceManager.space_terminal_disk_tex);
 			GL11.glPushMatrix();
-			GL11.glTranslated(-1.125D, 0.78D, 2.47D);
+			GL11.glTranslated(-1.125D, 0.64D, 2.47D);
 			GL11.glDisable(GL11.GL_CULL_FACE);
 			HardDriveRenderer.render(0.22D, 0.32D, 0.05D);
 			GL11.glEnable(GL11.GL_CULL_FACE);

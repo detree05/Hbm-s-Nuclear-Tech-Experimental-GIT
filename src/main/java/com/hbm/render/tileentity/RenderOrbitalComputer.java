@@ -42,7 +42,7 @@ public class RenderOrbitalComputer extends TileEntitySpecialRenderer implements 
 				GL11.glPushMatrix();
 				GL11.glTranslated(-0.28125D, 0.80D, -0.4375D);
 				GL11.glRotatef(-15F, 1F, 0F, 0F);
-				GL11.glTranslated(0D, -0.03D, 0D);
+				GL11.glTranslated(0D, -0.186D, 0D);
 				GL11.glRotatef(90F, 0F, 1F, 0F);
 				GL11.glDisable(GL11.GL_CULL_FACE);
 				HardDriveRenderer.render(0.25D, 0.35D, 0.05D);
