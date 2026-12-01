@@ -154,6 +154,8 @@ public class AssemblyMachineRecipes extends GenericRecipes<GenericRecipe> {
 				.inputItems(new OreDictStack(ANY_PLASTIC.ingot(), 8), new ComparableStack(ModItems.circuit, 1, EnumCircuitType.BASIC), new OreDictStack(ND.wireDense())));
 		this.register(new GenericRecipe("ass.ftldrive").setup(600, 50_000).outputItems(new ItemStack(ModItems.ftl_drive, 1))
 				.inputItems(new OreDictStack(STEEL.plate(), 8), new ComparableStack(ModItems.drive, 1, EnumDriveType.DISK_EMPTY), new ComparableStack(ModItems.circuit, 4, EnumCircuitType.QUANTUM), new OreDictStack(GOLD.wireDense(), 16)));
+		this.register(new GenericRecipe("ass.ftlwarpthruster").setup(1_200, 100_000).outputItems(new ItemStack(ModBlocks.machine_ftl_warp_thruster, 1))
+				.inputItems(new OreDictStack(BIGMT.plateCast(), 16), new OreDictStack(STEEL.plateWelded(), 32), new ComparableStack(ModItems.motor_bismuth, 4), new ComparableStack(ModItems.coil_magnetized_tungsten, 16), new OreDictStack(BSCCO.wireDense(), 16), new ComparableStack(ModItems.circuit, 8, EnumCircuitType.QUANTUM), new ComparableStack(ModItems.circuit, 4, EnumCircuitType.AEROSPACE)));
 
 		// machine parts
 		this.register(new GenericRecipe("ass.centrifugetower").setup(100, 100).outputItems(new ItemStack(ModItems.centrifuge_element, 1))

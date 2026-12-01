@@ -103,6 +103,9 @@ public class ResourceManager {
 	public static final IModelCustom orbital_computer = new HFRWavefrontObject(new ResourceLocation(RefStrings.MODID, "models/machines/spaceship_computer.obj")).asVBO();
 	public static final ResourceLocation orbital_computer_tex = new ResourceLocation(RefStrings.MODID, "textures/models/machines/spaceship_computer.png");
 	public static final ResourceLocation orbital_computer_drive_tex = new ResourceLocation(RefStrings.MODID, "textures/models/machines/spaceship_computer_drive.png");
+	public static final IModelCustom ftl_warp_thruster = new HFRWavefrontObject(new ResourceLocation(RefStrings.MODID, "models/machines/ftl_warp_thruster.obj")).asVBO();
+	public static final ResourceLocation ftl_warp_thruster_tex = new ResourceLocation(RefStrings.MODID, "textures/models/machines/ftl_warp_thruster.png");
+	public static final ResourceLocation ftl_warp_thruster_glow_tex = new ResourceLocation(RefStrings.MODID, "textures/models/machines/ftl_warp_thruster_glow.png");
 
 	//Turbofan
 	public static final IModelCustom turbofan = new HFRWavefrontObject(new ResourceLocation(RefStrings.MODID, "models/machines/turbofan.obj")).asVBO();

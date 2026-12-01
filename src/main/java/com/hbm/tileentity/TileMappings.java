@@ -123,6 +123,7 @@ public class TileMappings {
 		put(TileEntityOrbitalStation.class, "tileentity_orbital_station");
 		put(TileEntityOrbitalStationComputer.class, "tileentity_orbital_station_computer");
 		put(TileEntityStationPropulsionCreative.class, "tileentity_propulsion_creative");
+		put(TileEntityFtlWarpThruster.class, "tileentity_ftl_warp_thruster");
 		put(TileEntityCrateIron.class, "tileentity_crate_iron");
 		put(TileEntityCrateSteel.class, "tileentity_crate_steel");
 		put(TileEntityCrateDesh.class, "tileentity_crate_desh");
