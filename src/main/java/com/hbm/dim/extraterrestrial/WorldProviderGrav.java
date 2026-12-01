@@ -106,14 +106,14 @@ public class WorldProviderGrav extends WorldProviderCelestial {
 	@Override
 	@SideOnly(Side.CLIENT)
 	public IRenderHandler getSkyRenderer() {
-		if (hollowsFade() > 0.5F) return NOOP_RENDERER;
+		if (hollowsFade() > 0.5F) return NoopRenderer.INSTANCE;
 		return super.getSkyRenderer();
 	}
 
 	@Override
 	@SideOnly(Side.CLIENT)
 	public IRenderHandler getCloudRenderer() {
-		if (hollowsFade() > 0.5F) return NOOP_RENDERER;
+		if (hollowsFade() > 0.5F) return NoopRenderer.INSTANCE;
 		return super.getCloudRenderer();
 	}
 
@@ -121,11 +121,13 @@ public class WorldProviderGrav extends WorldProviderCelestial {
 	// clear colour (the fog colour) is the background, instead of the celestial sky's black void box
 	// past the loaded chunks.
 	@SideOnly(Side.CLIENT)
-	private static final IRenderHandler NOOP_RENDERER = new IRenderHandler() {
+	private static class NoopRenderer extends IRenderHandler {
+		static final NoopRenderer INSTANCE = new NoopRenderer();
+
 		@Override
 		public void render(float partialTicks, WorldClient world, Minecraft mc) {
 		}
-	};
+	}
 
 	// 0 at and above COLOR_TOP, ramping smoothly to 1 over HOLLOWS_FADE_BAND blocks below it. The
 	// ramp depends only on the camera height. Fog, fog colour, the brightness floor and the

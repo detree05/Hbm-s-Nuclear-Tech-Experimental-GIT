@@ -95,12 +95,11 @@ public class OrbitalMechanics {
 	}
 
 	public static double getCelestialTicks(World world, float partialTicks) {
-		double frozen = SkyFrameState.getFrozenCelestialTicks();
-		if(!Double.isNaN(frozen)) return frozen;
-
 		long base = -1;
 
 		if(world != null && world.isRemote) {
+			double frozen = SkyFrameState.getFrozenCelestialTicks();
+			if(!Double.isNaN(frozen)) return frozen;
 			base = clientCelestialTicks;
 		} else {
 			SolarSystemSavedData data = SolarSystemSavedData.get();
