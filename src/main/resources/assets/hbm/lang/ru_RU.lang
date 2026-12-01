@@ -4656,7 +4656,6 @@ stat.ntmBullets=Сделано выстрелов
 stat.ntmLegendary=Создано легендарных предметов
 stat.ntmMines=Подрывов на минах
 
-thermalRegulator.target=Цель
 thermalRegulator.power=Энергия
 thermalRegulator.noPower=Недостаточно энергии
 thermalRegulator.noWater=Недостаточно воды

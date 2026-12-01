@@ -21,7 +21,6 @@ import cpw.mods.fml.relauncher.SideOnly;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.AxisAlignedBB;
-import net.minecraft.util.MathHelper;
 import net.minecraftforge.common.util.ForgeDirection;
 
 public class TileEntityMachineThermalRegulator extends TileEntityMachineBase implements IEnergyReceiverMK2, IFluidStandardTransceiverMK2 {
@@ -32,9 +31,7 @@ public class TileEntityMachineThermalRegulator extends TileEntityMachineBase imp
 	public FluidTank water;
 	public FluidTank steam;
 
-	public float targetTemperature = 20F;
-	public static final float MIN_TEMPERATURE = -273.15F;
-	public static final float MAX_TEMPERATURE = 100F;
+	private static final float TARGET_TEMPERATURE = 25F;
 
 	public long consumption;
 	public boolean stabilizing;
@@ -76,28 +73,6 @@ public class TileEntityMachineThermalRegulator extends TileEntityMachineBase imp
 		return cachedPorts;
 	}
 
-	// Geometric step by magnitude: 5 below 50, 25 below 200, 100 above; negatives never exceed 25
-	public static float getStep(float temperature) {
-		float mag = Math.abs(temperature);
-		if(mag < 50F) return 5F;
-		if(mag < 200F || temperature < 0F) return 25F;
-		return 100F;
-	}
-
-	public void adjustTarget(boolean decrease) {
-		float step = getStep(targetTemperature);
-		float raw = targetTemperature + (decrease ? -step : step);
-
-		if(raw <= MIN_TEMPERATURE) {
-			targetTemperature = MIN_TEMPERATURE;
-		} else {
-			// Snap onto the step grid so leaving the off-grid absolute-zero floor lands on clean multiples
-			targetTemperature = MathHelper.clamp_float(Math.round(raw / step) * step, MIN_TEMPERATURE, MAX_TEMPERATURE);
-		}
-
-		markDirty();
-	}
-
 	@Override
 	public String getName() {
 		return "container.machineThermalRegulator";
@@ -122,8 +97,8 @@ public class TileEntityMachineThermalRegulator extends TileEntityMachineBase imp
 			if(this.sealed) {
 				float outside = blob.getOutsideTemperature();
 
-				if(Math.abs(targetTemperature - outside) >= 0.05F) {
-					double required = blob.getThermalPowerForTarget(targetTemperature) / ChunkAtmosphereHandler.TEMPERATURE_INTERVAL;
+				if(Math.abs(TARGET_TEMPERATURE - outside) >= 0.05F) {
+					double required = blob.getThermalPowerForTarget(TARGET_TEMPERATURE) / ChunkAtmosphereHandler.TEMPERATURE_INTERVAL;
 					double watts = required - blob.getThermalPowerThisTick();
 
 					// Another regulator already holds this target - stand by as a backup
@@ -239,7 +214,6 @@ public class TileEntityMachineThermalRegulator extends TileEntityMachineBase imp
 		super.serialize(buf);
 		buf.writeLong(power);
 		buf.writeLong(consumption);
-		buf.writeFloat(targetTemperature);
 		buf.writeBoolean(stabilizing);
 		buf.writeBoolean(sealed);
 		buf.writeBoolean(missingPower);
@@ -253,7 +227,6 @@ public class TileEntityMachineThermalRegulator extends TileEntityMachineBase imp
 		super.deserialize(buf);
 		power = buf.readLong();
 		consumption = buf.readLong();
-		targetTemperature = buf.readFloat();
 		stabilizing = buf.readBoolean();
 		sealed = buf.readBoolean();
 		missingPower = buf.readBoolean();
@@ -266,7 +239,6 @@ public class TileEntityMachineThermalRegulator extends TileEntityMachineBase imp
 	public void readFromNBT(NBTTagCompound nbt) {
 		super.readFromNBT(nbt);
 		this.power = nbt.getLong("power");
-		this.targetTemperature = nbt.getFloat("targetTemperature");
 		water.readFromNBT(nbt, "water");
 		steam.readFromNBT(nbt, "steam");
 	}
@@ -275,7 +247,6 @@ public class TileEntityMachineThermalRegulator extends TileEntityMachineBase imp
 	public void writeToNBT(NBTTagCompound nbt) {
 		super.writeToNBT(nbt);
 		nbt.setLong("power", power);
-		nbt.setFloat("targetTemperature", targetTemperature);
 		water.writeToNBT(nbt, "water");
 		steam.writeToNBT(nbt, "steam");
 	}

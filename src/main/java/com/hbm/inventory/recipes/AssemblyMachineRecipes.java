@@ -237,6 +237,8 @@ public class AssemblyMachineRecipes extends GenericRecipes<GenericRecipe> {
 				.inputItems(new ComparableStack(ModBlocks.air_vent, 1), new ComparableStack(ModBlocks.cleanroom_plating, 4)));
 		this.register(new GenericRecipe("ass.cleanroomcontroller").setup(200, 100).outputItems(new ItemStack(ModBlocks.cleanroom_controller, 1))
 				.inputItems(new ComparableStack(ModBlocks.cleanroom_plating, 4), new ComparableStack(ModItems.tank_steel, 1), new OreDictStack(IRON.plate(), 4), new ComparableStack(ModItems.circuit, 2, EnumCircuitType.BASIC)));
+		this.register(new GenericRecipe("ass.thermalregulator").setup(200, 100).outputItems(new ItemStack(ModBlocks.machine_thermal_regulator, 1))
+				.inputItems(new OreDictStack(STEEL.plate(), 8), new ComparableStack(ModItems.coil_copper, 4), new ComparableStack(ModItems.tank_steel, 2), new ComparableStack(ModItems.motor, 2), new ComparableStack(ModItems.circuit, 2, EnumCircuitType.BASIC)));
 
 		// nuclear door mod
 		this.register(new GenericRecipe("ass.vaultdoor").setup(600, 100).outputItems(new ItemStack(ModBlocks.vault_door, 1))

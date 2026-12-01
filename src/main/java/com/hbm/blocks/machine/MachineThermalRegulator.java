@@ -11,16 +11,14 @@ import com.hbm.tileentity.machine.TileEntityMachineThermalRegulator;
 import com.hbm.util.BobMathUtil;
 import com.hbm.util.i18n.I18nUtil;
 
-import api.hbm.block.IToolable;
 import net.minecraft.block.material.Material;
-import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.EnumChatFormatting;
 import net.minecraft.world.World;
 import net.minecraftforge.client.event.RenderGameOverlayEvent.Pre;
 import net.minecraftforge.common.util.ForgeDirection;
 
-public class MachineThermalRegulator extends BlockDummyable implements ILookOverlay, IToolable, IBlockSealable {
+public class MachineThermalRegulator extends BlockDummyable implements ILookOverlay, IBlockSealable {
 
 	public MachineThermalRegulator(Material mat) {
 		super(mat);
@@ -73,26 +71,6 @@ public class MachineThermalRegulator extends BlockDummyable implements ILookOver
 	}
 
 	@Override
-	public boolean onScrew(World world, EntityPlayer player, int x, int y, int z, int side, float fX, float fY, float fZ, ToolType tool) {
-
-		if(tool != ToolType.SCREWDRIVER) return false;
-
-		if(world.isRemote) return true;
-
-		int[] pos = this.findCore(world, x, y, z);
-
-		if(pos == null) return false;
-
-		TileEntity te = world.getTileEntity(pos[0], pos[1], pos[2]);
-
-		if(!(te instanceof TileEntityMachineThermalRegulator)) return false;
-
-		((TileEntityMachineThermalRegulator) te).adjustTarget(player.isSneaking());
-
-		return true;
-	}
-
-	@Override
 	public void printHook(Pre event, World world, int x, int y, int z) {
 
 		int[] pos = this.findCore(world, x, y, z);
@@ -106,7 +84,6 @@ public class MachineThermalRegulator extends BlockDummyable implements ILookOver
 		TileEntityMachineThermalRegulator regulator = (TileEntityMachineThermalRegulator) te;
 
 		List<String> text = new ArrayList<>();
-		text.add(EnumChatFormatting.AQUA + I18nUtil.resolveKey("thermalRegulator.target") + ": " + EnumChatFormatting.RESET + String.format("%.1f", regulator.targetTemperature) + "°C");
 
 		if(!regulator.sealed) {
 			text.add("&[" + (BobMathUtil.getBlink() ? 0xff0000 : 0xffff00) + "&]! ! ! " + I18nUtil.resolveKey("atmosphere.noSeal") + " ! ! !");
