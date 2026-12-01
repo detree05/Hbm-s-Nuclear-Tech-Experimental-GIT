@@ -68,7 +68,7 @@ public class TileEntityStationPropulsionCreative extends TileEntity implements I
 
 	@Override
 	public int startBurn() {
-		return 20;
+		return 10;
 	}
 
 	@Override

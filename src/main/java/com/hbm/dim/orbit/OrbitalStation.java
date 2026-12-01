@@ -177,7 +177,7 @@ public class OrbitalStation {
 
 	// Has the side effect of beginning engine burns
 	private int getLeaveTime() {
-		int leaveTime = 20;
+		int leaveTime = 10;
 		for(IPropulsion engine : engines) {
 			int time = engine.startBurn();
 			if(time > leaveTime) leaveTime = time;
