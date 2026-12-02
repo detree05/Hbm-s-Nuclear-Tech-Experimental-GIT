@@ -21,6 +21,9 @@ public class ItemHardDrive extends Item {
 	@SideOnly(Side.CLIENT)
 	public void addInformation(ItemStack stack, EntityPlayer player, List list, boolean bool) {
 		List<String> bodies = PlanetaryData.getDiskBodies(stack);
+		int satId = PlanetaryData.getDiskSatId(stack);
+
+		if(satId != 0) list.add(EnumChatFormatting.AQUA + I18nUtil.resolveKey("desc.hard_drive.sat_id", satId));
 
 		if(bodies.isEmpty()) {
 			list.add(EnumChatFormatting.GRAY + I18nUtil.resolveKey("desc.hard_drive.empty"));

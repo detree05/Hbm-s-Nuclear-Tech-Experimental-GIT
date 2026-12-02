@@ -95,6 +95,17 @@ public class PlanetaryData {
 		stack.setTagCompound(null);
 	}
 
+	public static int getDiskSatId(ItemStack stack) {
+		if(!isDisk(stack) || !stack.hasTagCompound()) return 0;
+		return stack.stackTagCompound.getInteger("satId");
+	}
+
+	public static void setDiskSatId(ItemStack stack, int satId) {
+		if(!isDisk(stack)) return;
+		NBTTagCompound tag = getOrCreateTag(stack);
+		tag.setInteger("satId", satId);
+	}
+
 	public static List<String> getDiskBodies(ItemStack stack) {
 		List<String> bodies = new ArrayList<String>();
 		if(stack == null || !stack.hasTagCompound()) return bodies;

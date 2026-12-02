@@ -2796,6 +2796,7 @@ desc.drive.planet.accuracy=Accuracy: %s%%
 desc.drive.planet.supercomputed=Supercomputed (+25%%)
 desc.hard_drive.empty=No planetary data
 desc.hard_drive.count=Planetary data: %s bodies
+desc.hard_drive.sat_id=Satellite ID: %s
 item.route_plate.name=Route Board
 desc.route_plate.empty=Blank route board
 desc.route_plate.route=%s -> %s
