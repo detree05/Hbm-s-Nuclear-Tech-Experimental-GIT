@@ -8,6 +8,7 @@ import com.hbm.dim.route.RouteLaunch;
 import com.hbm.items.ISatChip;
 import com.hbm.lib.ModDamageSource;
 import com.hbm.main.MainRegistry;
+import com.hbm.sound.AudioWrapper;
 
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
@@ -23,6 +24,7 @@ public abstract class EntityRocketBase extends Entity {
 	protected ItemStack[] payload;
 	protected ItemStack routePlate;
 	protected double acceleration = 0.00D;
+	private AudioWrapper burnSound;
 
 	public EntityRocketBase(World world, int payloadCapacity) {
 		super(world);
@@ -105,6 +107,18 @@ public abstract class EntityRocketBase extends Entity {
 		MainRegistry.proxy.effectNT(data);
 	}
 
+	/** Engine sound loop of the rocket in flight, client only. */
+	@SideOnly(Side.CLIENT)
+	protected void updateClientAudio() {
+		if(burnSound == null || !burnSound.isPlaying()) {
+			burnSound = MainRegistry.proxy.getLoopedSound("hbm:entity.rocketFlyLight", (float) posX, (float) posY, (float) posZ, 1.0F, 250.0F, 1.0F, 5);
+			burnSound.startSound();
+		}
+
+		burnSound.keepAlive();
+		burnSound.updatePosition((float) posX, (float) posY, (float) posZ);
+	}
+
 	/** Burns entities in the exhaust below the rocket on the server. */
 	protected void exhaustDamage(double halfSize) {
 		List<Entity> list = worldObj.getEntitiesWithinAABBExcludingEntity(this, AxisAlignedBB.getBoundingBox(posX - halfSize, posY - 15, posZ - halfSize, posX + halfSize, posY, posZ + halfSize));
@@ -118,6 +132,16 @@ public abstract class EntityRocketBase extends Entity {
 
 	/** Reaction of a subclass to an entity caught in its exhaust, server side. */
 	protected void onExhaustDamage(Entity entity) { }
+
+	@Override
+	public void setDead() {
+		if(burnSound != null) {
+			burnSound.stopSound();
+			burnSound = null;
+		}
+
+		super.setDead();
+	}
 
 	@Override
 	public void readEntityFromNBT(NBTTagCompound nbt) {

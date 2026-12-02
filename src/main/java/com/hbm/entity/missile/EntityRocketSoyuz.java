@@ -48,6 +48,8 @@ public class EntityRocketSoyuz extends EntityRocketBase {
 			spawnKeroseneExhaust(worldObj, posX - 2.75, posY, posZ);
 			spawnKeroseneExhaust(worldObj, posX, posY, posZ + 2.75);
 			spawnKeroseneExhaust(worldObj, posX, posY, posZ - 2.75);
+
+			updateClientAudio();
 		}
 	}
 	

@@ -24,6 +24,7 @@ import com.hbm.main.MainRegistry;
 import com.hbm.saveddata.CrewRescueSavedData;
 import com.hbm.sound.AudioWrapper;
 import com.hbm.tileentity.machine.storage.TileEntityApolloLanded;
+import com.hbm.util.ParticleUtil;
 
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
@@ -784,11 +785,11 @@ public class EntityApolloModule extends Entity implements EntityCrewSeat.SlotOwn
 			if(stage >= 0) {
 				spawnPlumes(stage, getNose(elapsed));
 			} else {
-				spawnLanderPlume();
+				ParticleUtil.spawnGasFlame(worldObj, posX, posY + 0.88D, posZ, 0D, -1D, 0D);
 			}
 
 			if(burnSound == null || !burnSound.isPlaying()) {
-				burnSound = MainRegistry.proxy.getLoopedSound("hbm:weapon.rocketFlame", (float) posX, (float) posY, (float) posZ, 2F, 100F, 1F, 20);
+				burnSound = MainRegistry.proxy.getLoopedSound("hbm:entity.rocketFlyLight", (float) posX, (float) posY, (float) posZ, 1.0F, 250.0F, 1.0F, 5);
 				burnSound.startSound();
 			}
 
@@ -806,12 +807,6 @@ public class EntityApolloModule extends Entity implements EntityCrewSeat.SlotOwn
 			double[] offset = TransitFlight.turnFromUp(yaw(engine[0], engineY(stage), engine[1], getStackRotation()), nose);
 			EntityRocketBase.spawnKeroseneExhaust(worldObj, posX + offset[0], posY + offset[1], posZ + offset[2], -nose[0], -nose[1], -nose[2]);
 		}
-	}
-
-	/** Exhaust of the lunar module's descent engine, straight down from the bell exit. */
-	@SideOnly(Side.CLIENT)
-	private void spawnLanderPlume() {
-		EntityRocketBase.spawnKeroseneExhaust(worldObj, posX, posY + 0.88D, posZ);
 	}
 
 	@SideOnly(Side.CLIENT)

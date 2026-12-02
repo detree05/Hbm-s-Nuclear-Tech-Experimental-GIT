@@ -76,6 +76,8 @@ public class EntityRocketApollo extends EntityRocketBase implements EntityCrewSe
 			for(double[] engine : new double[][] { {0, 0}, {1.41, 1.41}, {1.41, -1.41}, {-1.41, 1.41}, {-1.41, -1.41} }) {
 				spawnKeroseneExhaust(worldObj, posX + engine[0], posY, posZ + engine[1]);
 			}
+
+			updateClientAudio();
 			return;
 		}
 
