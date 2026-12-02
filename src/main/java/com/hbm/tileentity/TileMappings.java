@@ -433,6 +433,7 @@ public class TileMappings {
 
 	private static void putFusion() {
 		put(TileEntityFusionTorusStruct.class, "tileentity_fusion_torus_struct");
+		put(TileEntityFtlWarpThrusterStruct.class, "tileentity_ftl_warp_thruster_struct");
 		put(TileEntityFusionTorus.class, "tileentity_fusion_torus");
 		put(TileEntityFusionKlystron.class, "tileentity_fusion_klystron");
 		put(TileEntityFusionKlystronCreative.class, "tileentity_fusion_klystron_creative");

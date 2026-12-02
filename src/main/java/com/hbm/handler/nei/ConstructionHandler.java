@@ -5,6 +5,7 @@ import java.util.HashMap;
 import java.util.List;
 
 import com.hbm.blocks.ModBlocks;
+import com.hbm.blocks.machine.MachineFtlWarpThruster;
 import com.hbm.blocks.machine.fusion.MachineFusionTorus;
 import com.hbm.inventory.material.Mats;
 import com.hbm.items.ModItems;
@@ -124,6 +125,24 @@ public class ConstructionHandler extends NEIUniversalHandler {
 		
 		bufferedRecipes.put(torus, new ItemStack(ModBlocks.fusion_torus));
 		bufferedTools.put(torus, new ItemStack(ModBlocks.struct_torus_core));
+		
+		/* FTL WARP THRUSTER */
+		int[] ftlCounts = new int[5];
+		for(int dx = -10; dx <= 8; dx++) for(int y = 0; y <= 4; y++) for(int dz = -2; dz <= 2; dz++) {
+			int meta = MachineFtlWarpThruster.getLayoutMeta(dx, y, dz);
+			if(meta >= 0) ftlCounts[meta]++;
+		}
+		
+		List<ItemStack> ftlItems = new ArrayList();
+		for(int meta = 0; meta < ftlCounts.length; meta++) {
+			int count = ftlCounts[meta];
+			while(count > 0) { int a = Math.min(count, 256); ftlItems.add(new ItemStack(ModBlocks.ftl_component, a, meta)); count -= a; }
+		}
+		for(ItemStack stack : ftlItems) ItemStackUtil.addStackSizeLabel(stack);
+		ItemStack[] ftl = ftlItems.toArray(new ItemStack[0]);
+		
+		bufferedRecipes.put(ftl, new ItemStack(ModBlocks.machine_ftl_warp_thruster));
+		bufferedTools.put(ftl, new ItemStack(ModBlocks.struct_ftl_core));
 		
 		return recipes ? bufferedRecipes : bufferedTools;
 	}

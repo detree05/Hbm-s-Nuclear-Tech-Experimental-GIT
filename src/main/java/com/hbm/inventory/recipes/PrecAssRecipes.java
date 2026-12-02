@@ -16,6 +16,7 @@ import com.hbm.items.ItemEnums.EnumExpensiveType;
 import com.hbm.items.ItemEnums.EnumLegendaryType;
 import com.hbm.items.ModItems;
 import com.hbm.items.machine.ItemCircuit.EnumCircuitType;
+import com.hbm.items.machine.ItemDrive.EnumDriveType;
 import com.hbm.items.machine.ItemOrbitalAssembly.EnumOrbitalAssembly;
 import com.hbm.items.special.ItemSingularity.EnumSingularityType;
 
@@ -62,6 +63,11 @@ public class PrecAssRecipes extends GenericRecipes<GenericRecipe> {
 						new OreDictStack(BSCCO.wireDense(), 16),
 						new ComparableStack(ModItems.item_expensive, 1, EnumExpensiveType.DEGENERATE_MATTER)),
 				DictFrame.fromOne(ModItems.orbital_assembly, EnumOrbitalAssembly.SINGULARITY), GeneralConfig.enableExpensiveMode ? 25 : 50, 100);
+
+		registerPair(new GenericRecipe("precass.ftlcore").setup(600, 20_000L)
+				.inputItems(new ComparableStack(ModItems.circuit, 16, EnumCircuitType.QUANTUM), new ComparableStack(ModItems.circuit, 16, EnumCircuitType.AEROSPACE), new OreDictStack(BIGMT.plateCast(), 16), new OreDictStack(ANY_HARDPLASTIC.ingot(), 64), new ComparableStack(ModItems.drive, 16, EnumDriveType.FLASH_FLIGHTSIM), new ComparableStack(ModItems.drive, 16, EnumDriveType.FLASH_PARTICLESIM))
+				.inputItemsEx(new ComparableStack(ModItems.item_expensive, 2, EnumExpensiveType.COMPUTER), new ComparableStack(ModItems.item_expensive, 16, EnumExpensiveType.PLASTIC), new ComparableStack(ModItems.circuit, 32, EnumCircuitType.QUANTUM), new ComparableStack(ModItems.circuit, 32, EnumCircuitType.AEROSPACE), new ComparableStack(ModItems.drive, 32, EnumDriveType.FLASH_FLIGHTSIM), new ComparableStack(ModItems.drive, 32, EnumDriveType.FLASH_PARTICLESIM)),
+				DictFrame.fromOne(ModItems.orbital_assembly, EnumOrbitalAssembly.FTL_CORE), GeneralConfig.enableExpensiveMode ? 25 : 50, 100);
 
 		// i cast: bleeding anus
 		// i cast: XL horse dildo (unlubed)

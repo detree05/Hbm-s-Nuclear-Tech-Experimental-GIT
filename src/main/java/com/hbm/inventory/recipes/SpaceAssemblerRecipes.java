@@ -1,5 +1,6 @@
 package com.hbm.inventory.recipes;
 
+import com.hbm.blocks.ModBlocks;
 import com.hbm.inventory.OreDictManager.DictFrame;
 import com.hbm.inventory.RecipesCommon.ComparableStack;
 import com.hbm.inventory.recipes.loader.GenericRecipes;
@@ -35,6 +36,9 @@ public class SpaceAssemblerRecipes extends GenericRecipes<GenericRecipeNoPower> 
 		this.register((GenericRecipeNoPower) new GenericRecipeNoPower("space.singularity").setup(5 * minute, 0L)
 				.inputItems(new ComparableStack(ModItems.orbital_assembly, 1, EnumOrbitalAssembly.SINGULARITY))
 				.outputItems(DictFrame.fromOne(ModItems.singularity, EnumSingularityType.STANDARD)));
+		this.register((GenericRecipeNoPower) new GenericRecipeNoPower("space.ftlcore").setup(10 * minute, 0L)
+				.inputItems(new ComparableStack(ModItems.orbital_assembly, 1, EnumOrbitalAssembly.FTL_CORE))
+				.outputItems(new ItemStack(ModBlocks.struct_ftl_core, 1)));
 	}
 
 	@Override

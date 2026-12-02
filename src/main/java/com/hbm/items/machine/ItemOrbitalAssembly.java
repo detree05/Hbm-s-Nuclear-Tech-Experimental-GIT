@@ -18,7 +18,8 @@ public class ItemOrbitalAssembly extends ItemEnumMulti implements ISatChip {
 	
 	public static enum EnumOrbitalAssembly {
 		CRYSTAL_CIRCUIT,
-		SINGULARITY
+		SINGULARITY,
+		FTL_CORE
 	}
 
 	@Override

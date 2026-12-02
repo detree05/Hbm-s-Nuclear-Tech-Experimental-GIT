@@ -154,9 +154,15 @@ public class AssemblyMachineRecipes extends GenericRecipes<GenericRecipe> {
 				.inputItems(new OreDictStack(ANY_PLASTIC.ingot(), 8), new ComparableStack(ModItems.circuit, 1, EnumCircuitType.BASIC), new OreDictStack(ND.wireDense())));
 		this.register(new GenericRecipe("ass.ftldrive").setup(600, 50_000).outputItems(new ItemStack(ModItems.ftl_drive, 1))
 				.inputItems(new OreDictStack(STEEL.plate(), 8), new ComparableStack(ModItems.drive, 1, EnumDriveType.DISK_EMPTY), new ComparableStack(ModItems.circuit, 4, EnumCircuitType.QUANTUM), new OreDictStack(GOLD.wireDense(), 16)));
-		this.register(new GenericRecipe("ass.ftlwarpthruster").setup(1_200, 100_000).outputItems(new ItemStack(ModBlocks.machine_ftl_warp_thruster, 1))
-				.inputItems(new OreDictStack(BIGMT.plateCast(), 16), new OreDictStack(STEEL.plateWelded(), 32), new ComparableStack(ModItems.motor_bismuth, 4), new ComparableStack(ModItems.coil_magnetized_tungsten, 16), new OreDictStack(BSCCO.wireDense(), 16), new ComparableStack(ModItems.circuit, 8, EnumCircuitType.QUANTUM), new ComparableStack(ModItems.circuit, 4, EnumCircuitType.AEROSPACE)));
-
+		this.register(new GenericRecipe("ass.ftlframe").setup(200, 5_000).outputItems(new ItemStack(ModBlocks.ftl_component, 2, 0))
+				.inputItems(new OreDictStack(STEEL.plateWelded(), 4), new OreDictStack(BIGMT.plateCast(), 2), new OreDictStack(ANY_RESISTANTALLOY.plateWelded(), 1), new OreDictStack(ANY_PLASTIC.ingot(), 8))
+				.inputItemsEx(new ComparableStack(ModItems.item_expensive, 1, EnumExpensiveType.HEAVY_FRAME), new ComparableStack(ModItems.item_expensive, 2, EnumExpensiveType.STEEL_PLATING), new ComparableStack(ModItems.item_expensive, 1, EnumExpensiveType.PLASTIC), new OreDictStack(BIGMT.plateCast(), 4)));
+		this.register(new GenericRecipe("ass.ftlcasing").setup(300, 10_000).outputItems(new ItemStack(ModBlocks.ftl_component, 2, 1))
+				.inputItems(new OreDictStack(STEEL.plateWelded(), 4), new OreDictStack(BSCCO.wireDense(), 2), new OreDictStack(ANY_HARDPLASTIC.ingot(), 8), new ComparableStack(ModItems.circuit, 2, EnumCircuitType.AEROSPACE))
+				.inputItemsEx(new ComparableStack(ModItems.item_expensive, 2, EnumExpensiveType.STEEL_PLATING), new ComparableStack(ModItems.item_expensive, 1, EnumExpensiveType.PLASTIC), new OreDictStack(BSCCO.wireDense(), 8), new ComparableStack(ModItems.circuit, 4, EnumCircuitType.AEROSPACE)));
+		this.register(new GenericRecipe("ass.ftlrotor").setup(300, 20_000).outputItems(new ItemStack(ModBlocks.ftl_component, 2, 3))
+				.inputItems(new ComparableStack(ModItems.motor_bismuth, 2), new OreDictStack(STEEL.plateWelded(), 4), new OreDictStack(ANY_HARDPLASTIC.ingot(), 8), new ComparableStack(ModItems.circuit, 2, EnumCircuitType.AEROSPACE))
+				.inputItemsEx(new ComparableStack(ModItems.motor_bismuth, 4), new ComparableStack(ModItems.item_expensive, 1, EnumExpensiveType.HEAVY_FRAME), new ComparableStack(ModItems.item_expensive, 1, EnumExpensiveType.PLASTIC), new ComparableStack(ModItems.circuit, 4, EnumCircuitType.AEROSPACE)));
 		// machine parts
 		this.register(new GenericRecipe("ass.centrifugetower").setup(100, 100).outputItems(new ItemStack(ModItems.centrifuge_element, 1))
 				.inputItems(new OreDictStack(DURA.plate(), 4), new OreDictStack(TI.plate(), 4), new ComparableStack(ModItems.motor, 1)));

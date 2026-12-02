@@ -15,6 +15,7 @@ import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.EnumChatFormatting;
 import net.minecraft.world.World;
 import net.minecraftforge.client.event.RenderGameOverlayEvent.Pre;
+import net.minecraftforge.common.util.ForgeDirection;
 
 public class MachineFtlWarpThruster extends BlockDummyable implements ILookOverlay {
 
@@ -39,6 +40,35 @@ public class MachineFtlWarpThruster extends BlockDummyable implements ILookOverl
 	@Override
 	public int getOffset() {
 		return 8;
+	}
+
+	// Only widens BlockDummyable.fillSpace to public for TileEntityFtlWarpThrusterStruct (like MachineFusionTorus).
+	@Override
+	public void fillSpace(World world, int x, int y, int z, ForgeDirection dir, int o) {
+		super.fillSpace(world, x, y, z, dir, o);
+	}
+
+	/** Required ftl_component meta for a cell relative to the struct core, or -1 if not checked. */
+	public static int getLayoutMeta(int dx, int y, int dz) {
+
+		if(dx < -10 || dx > 8 || y < 0 || y > 4 || dz < -2 || dz > 2) return -1;
+
+		boolean frameSlice = dx >= -6; // frame slices are dx -6..8
+		boolean rib = dx == -6 || dx == -3 || dx == 1 || dx == 8; // ribs carry the whole outer ring
+		boolean outer = y == 0 || y == 4 || dz == -2 || dz == 2;
+		boolean corner = (y == 0 || y == 4) && (dz == -2 || dz == 2);
+		boolean inner = y >= 1 && y <= 3 && dz >= -1 && dz <= 1 && !(y == 2 && dz == 0);
+
+		if(frameSlice && (corner || (rib && outer))) return 0; // frame
+
+		if(inner) {
+			if(dx <= -8) return 4; // emitter
+			else if(dx <= -4) return 3; // rotor
+			else if(dx <= 0) return 1; // casing
+			else return 2; // coil
+		}
+
+		return -1;
 	}
 
 	@Override

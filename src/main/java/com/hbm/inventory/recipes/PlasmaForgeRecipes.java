@@ -215,6 +215,12 @@ public class PlasmaForgeRecipes extends GenericRecipes<PlasmaForgeRecipe> {
 		this.register((PlasmaForgeRecipe) new PlasmaForgeRecipe("plsm.icfpress").setInputEnergy(1_000_000).setup(800, 10_000_000).outputItems(new ItemStack(ModBlocks.machine_icf_press, 1))
 				.inputItems(new OreDictStack(GOLD.plateCast(), 8), new ComparableStack(ModItems.motor, 4), new ComparableStack(ModItems.circuit, 1, EnumCircuitType.BISMOID))
 				.setPools528(PlasmaForgeRecipes.POOL_PREFIX_528 + "chlorophyte"));
+		this.register((PlasmaForgeRecipe) new PlasmaForgeRecipe("plsm.ftlcoil").setInputEnergy(1_000_000).setup(800, 10_000_000).outputItems(new ItemStack(ModBlocks.ftl_component, 1, 2))
+				.inputItems(new ComparableStack(ModItems.coil_magnetized_tungsten, 4), new OreDictStack(BSCCO.wireDense(), 4), new OreDictStack(ANY_PLASTIC.ingot(), 8), new ComparableStack(ModItems.circuit, 1, EnumCircuitType.AEROSPACE))
+				.inputItemsEx(new ComparableStack(ModItems.coil_magnetized_tungsten, 8), new OreDictStack(BSCCO.wireDense(), 16), new ComparableStack(ModItems.item_expensive, 1, EnumExpensiveType.PLASTIC), new ComparableStack(ModItems.circuit, 2, EnumCircuitType.AEROSPACE)));
+		this.register((PlasmaForgeRecipe) new PlasmaForgeRecipe("plsm.ftlemitter").setInputEnergy(1_000_000).setup(800, 10_000_000).outputItems(new ItemStack(ModBlocks.ftl_component, 1, 4))
+				.inputItems(new ComparableStack(ModItems.ingot_electronium, 2), new OreDictStack(BSCCO.wireDense(), 4), new OreDictStack(ANY_HARDPLASTIC.ingot(), 16), new ComparableStack(ModItems.circuit, 4, EnumCircuitType.AEROSPACE), new ComparableStack(ModItems.circuit, 1, EnumCircuitType.QUANTUM))
+				.inputItemsEx(new ComparableStack(ModItems.ingot_electronium, 4), new OreDictStack(BSCCO.wireDense(), 8), new ComparableStack(ModItems.item_expensive, 2, EnumExpensiveType.PLASTIC), new ComparableStack(ModItems.circuit, 8, EnumCircuitType.AEROSPACE), new ComparableStack(ModItems.circuit, 2, EnumCircuitType.QUANTUM)));
 
 		// weapons
 		this.register((PlasmaForgeRecipe) new PlasmaForgeRecipe("plsm.schrabhammer").setInputEnergy(25_000_000).setup(6_000, 10_000_000).outputItems(new ItemStack(ModItems.schrabidium_hammer, 1))
