@@ -14,6 +14,9 @@ public class TileEntityOrbitalStation extends TileEntityMachineBase {
 
 	private OrbitalStation station;
 
+	public float rot;
+	public float prevRot;
+
 	public TileEntityOrbitalStation() {
 		super(0);
 	}
@@ -36,7 +39,19 @@ public class TileEntityOrbitalStation extends TileEntityMachineBase {
 
 			this.networkPackNT(OrbitalStation.STATION_SIZE / 2);
 		} else {
-			if(isCore() && station != null) station.update(worldObj);
+			if(isCore()) {
+				prevRot = rot;
+
+				if(station != null && station.moduleDocked) {
+					rot += 2.25F;
+					if(rot > 90F) rot = 90F;
+				} else {
+					rot -= 2.25F;
+					if(rot < 0F) rot = 0F;
+				}
+
+				if(station != null) station.update(worldObj);
+			}
 		}
 	}
 
@@ -58,7 +73,9 @@ public class TileEntityOrbitalStation extends TileEntityMachineBase {
 	public void deserialize(ByteBuf buf) {
 		super.deserialize(buf);
 
-		if(isCore()) OrbitalStation.clientStation = station = OrbitalStation.deserialize(buf);
+		if(isCore()) {
+			OrbitalStation.clientStation = station = OrbitalStation.deserialize(buf);
+		}
 	}
 
 	AxisAlignedBB bb = null;

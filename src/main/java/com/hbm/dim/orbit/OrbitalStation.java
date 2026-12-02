@@ -41,6 +41,8 @@ public class OrbitalStation {
 	public boolean hasStation = false;
 
 	public int freq = 0; // satellite ID, 0 = none
+	public boolean dockOccupied = false; // a crew vehicle is docked or on its way
+	public boolean moduleDocked = false; // the docked crew module is held by the port clamps
 
 	// the coordinates of the station within the dimension
 	public int dX;
@@ -305,6 +307,8 @@ public class OrbitalStation {
 		buf.writeBoolean(hasEngines);
 		buf.writeFloat(gravityMultiplier);
 		buf.writeInt(freq);
+		buf.writeBoolean(dockOccupied);
+		buf.writeBoolean(moduleDocked);
 
 		BufferUtil.writeString(buf, name);
 
@@ -325,6 +329,8 @@ public class OrbitalStation {
 		station.hasEngines = buf.readBoolean();
 		station.gravityMultiplier = buf.readFloat();
 		station.freq = buf.readInt();
+		station.dockOccupied = buf.readBoolean();
+		station.moduleDocked = buf.readBoolean();
 
 		station.name = BufferUtil.readString(buf);
 
@@ -343,6 +349,15 @@ public class OrbitalStation {
 	private static CelestialBody readBody(int netId) {
 		CelestialBody body = CelestialRegistry.byNetId(netId);
 		return body != null ? body : CelestialRegistry.kerbin();
+	}
+
+	/** The block position of a command module docked to the station: the station centre, one block below the port core. */
+	public static int[] getDockPos(OrbitalStation station) {
+		return new int[] {
+			station.dX * STATION_SIZE + STATION_SIZE / 2,
+			126, // Y of the block a docked command module occupies, directly below the port core at y 127
+			station.dZ * STATION_SIZE + STATION_SIZE / 2
+		};
 	}
 
 	public static void spawn(World world, int x, int z) {

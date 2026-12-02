@@ -33,8 +33,21 @@ public class RenderOrbitalStation extends TileEntitySpecialRenderer implements I
 
 		GL11.glShadeModel(GL11.GL_SMOOTH);
 
+		TileEntityOrbitalStation station = (TileEntityOrbitalStation) te;
+		float armRotation = station.prevRot + (station.rot - station.prevRot) * interp;
+
 		bindTexture(ResourceManager.docking_port_tex);
-		ResourceManager.docking_port.renderAll();
+		ResourceManager.docking_port.renderPart("Port");
+
+		for(int i = 0; i < 4; i++) {
+			GL11.glPushMatrix();
+			GL11.glRotatef(i * 90F, 0F, 1F, 0F);
+			GL11.glTranslatef(0F, -1.75F, -2F);
+			GL11.glRotatef(-armRotation, 1F, 0F, 0F);
+			GL11.glTranslatef(0F, 1.75F, 2F);
+			ResourceManager.docking_port.renderPart("ArmZP");
+			GL11.glPopMatrix();
+		}
 
 		GL11.glShadeModel(GL11.GL_FLAT);
 		GL11.glPopMatrix();

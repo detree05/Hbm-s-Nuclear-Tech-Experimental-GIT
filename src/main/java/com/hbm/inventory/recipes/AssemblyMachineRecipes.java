@@ -1208,6 +1208,16 @@ public class AssemblyMachineRecipes extends GenericRecipes<GenericRecipe> {
 						new ComparableStack(ModItems.part_generic, 8, EnumPartType.LDE),
 						new ComparableStack(ModItems.drive, 16, EnumDriveType.FLASH_FLIGHTSIM)));
 
+		this.register(new GenericRecipe("ass.droppod").setup(200, 100).outputItems(new ItemStack(ModItems.drop_pod, 1))
+				.inputItems(new OreDictStack(AL.shell(), 4),
+						new OreDictStack(STEEL.plate(), 8),
+						new OreDictStack(FIBER.ingot(), 4),
+						new OreDictStack(ANY_PLASTIC.ingot(), 2),
+						new ComparableStack(ModItems.circuit, 1, EnumCircuitType.ADVANCED),
+						new ComparableStack(ModItems.thruster_small, 4),
+						new ComparableStack(ModItems.fluid_tank_full, 4, Fluids.KEROSENE.getID()),
+						new ComparableStack(ModItems.fluid_tank_full, 4, Fluids.OXYGEN.getID())));
+
 		this.register(new GenericRecipe("ass.satlink").setup(100, 1_000).outputItems(new ItemStack(ModBlocks.machine_satlink))
 				.inputItems(new ComparableStack(ModBlocks.steel_scaffold, 16),
 						new OreDictStack(AL.plate(), 16),

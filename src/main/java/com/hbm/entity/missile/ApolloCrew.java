@@ -89,6 +89,18 @@ public final class ApolloCrew {
 		return null;
 	}
 
+	/** The members who are in {@code world}, in crew order. */
+	public List<EntityPlayerMP> online(World world) {
+		List<EntityPlayerMP> online = new ArrayList<EntityPlayerMP>();
+
+		for(UUID id : members) {
+			EntityPlayer player = world.func_152378_a(id);
+			if(player instanceof EntityPlayerMP) online.add((EntityPlayerMP) player);
+		}
+
+		return online;
+	}
+
 	/**
 	 * Seats every member who is online in {@code world} near the given point: each one not already in one of the
 	 * seats takes the first ready, empty seat and loses any fall distance.

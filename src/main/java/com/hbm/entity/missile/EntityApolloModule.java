@@ -31,7 +31,6 @@ import cpw.mods.fml.relauncher.SideOnly;
 import net.minecraft.block.Block;
 import net.minecraft.block.material.Material;
 import net.minecraft.entity.Entity;
-import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
@@ -41,7 +40,6 @@ import net.minecraft.util.DamageSource;
 import net.minecraft.util.MathHelper;
 import net.minecraft.world.World;
 import net.minecraft.world.WorldServer;
-import net.minecraftforge.common.DimensionManager;
 import net.minecraftforge.common.util.ForgeDirection;
 
 /**
@@ -152,6 +150,10 @@ public class EntityApolloModule extends Entity implements EntityCrewSeat.SlotOwn
 	private boolean descentStarted;
 	private int descentHoldTicks;
 	private AudioWrapper burnSound;
+
+	private boolean stationTarget;
+	private int stationX;
+	private int stationZ;
 
 	public EntityApolloModule(World world) {
 		super(world);
@@ -371,6 +373,7 @@ public class EntityApolloModule extends Entity implements EntityCrewSeat.SlotOwn
 
 		if(worldObj.isRemote) {
 			updateClient();
+			EntityCrewSeat.placeSeatsOf(this);
 			return;
 		}
 
@@ -390,6 +393,8 @@ public class EntityApolloModule extends Entity implements EntityCrewSeat.SlotOwn
 		} else {
 			updateLanded();
 		}
+
+		EntityCrewSeat.placeSeatsOf(this);
 	}
 
 	private void updateSeats() {
@@ -428,6 +433,19 @@ public class EntityApolloModule extends Entity implements EntityCrewSeat.SlotOwn
 	 * comes down instead of at the old transit position.
 	 */
 	private void arrive() {
+		if(stationTarget) {
+			OrbitalStation station = findStation();
+			WorldServer orbitWorld = EntityDropPod.getWorld(SpaceConfig.orbitDimension);
+
+			if(station != null && orbitWorld != null) {
+				beginDocking(station, orbitWorld);
+				return;
+			}
+
+			// the station is gone or its dimension cannot be loaded: land on the target body instead
+			clearStationReservation();
+		}
+
 		CelestialBody target = getTargetBody();
 		WorldServer targetWorld = getArrivalWorld(target);
 
@@ -463,7 +481,7 @@ public class EntityApolloModule extends Entity implements EntityCrewSeat.SlotOwn
 		// members who are offline now come back at the landing site, not in the old orbit slot
 		crew.rememberOffline(target.dimensionId, x, 600D, z);
 
-		List<EntityPlayerMP> online = getOnlineCrew();
+		List<EntityPlayerMP> online = crew.online(worldObj);
 		releaseSeats();
 
 		for(EntityPlayerMP player : online) {
@@ -473,17 +491,46 @@ public class EntityApolloModule extends Entity implements EntityCrewSeat.SlotOwn
 		setDead();
 	}
 
+	/** The orbital station this flight is headed for, or null when it no longer exists or orbits another body. */
+	private OrbitalStation findStation() {
+		OrbitalStationSavedData data = OrbitalStationSavedData.get();
+		if(data == null) return null;
+
+		OrbitalStation station = data.getStationAt(stationX, stationZ);
+		return station != null && station.orbits(getTargetBody()) ? station : null;
+	}
+
+	/** Arrives as a drop pod, which keeps the port reservation and carries the crew down to the port. */
+	private void beginDocking(OrbitalStation station, WorldServer orbitWorld) {
+		releaseSeats();
+
+		EntityDropPod.dockFromTransit(station, orbitWorld, this.payload, this.crew);
+
+		// the drop pod owns the port reservation now
+		this.stationTarget = false;
+		setDead();
+	}
+
+	/** Frees the port reserved by a flight that will not dock after all. */
+	private void clearStationReservation() {
+		if(!stationTarget) return;
+
+		OrbitalStationSavedData data = OrbitalStationSavedData.get();
+		if(data != null) {
+			OrbitalStation station = data.getStationAt(stationX, stationZ);
+			if(station != null) {
+				station.dockOccupied = false;
+				data.markDirty();
+			}
+		}
+
+		stationTarget = false;
+	}
+
 	/** The world of an arrival body, initialising it when needed, or null when it has no dimension or cannot be loaded. */
 	private static WorldServer getArrivalWorld(CelestialBody body) {
 		if(body == null || body.dimensionId == CelestialBody.NO_DIMENSION) return null;
-
-		WorldServer world = DimensionManager.getWorld(body.dimensionId);
-		if(world == null) {
-			DimensionManager.initDimension(body.dimensionId);
-			world = DimensionManager.getWorld(body.dimensionId);
-		}
-
-		return world;
+		return EntityDropPod.getWorld(body.dimensionId);
 	}
 
 	private void updateDescent() {
@@ -545,10 +592,13 @@ public class EntityApolloModule extends Entity implements EntityCrewSeat.SlotOwn
 	}
 
 	private boolean allOnlineCrewSeated() {
-		for(int i = 0; i < crew.size(); i++) {
-			EntityPlayer player = worldObj.func_152378_a(crew.get(i));
-			// a crew member who has not arrived in this world yet (queued teleport) must not be left behind
-			if(player == null || player.worldObj != worldObj || !ApolloCrew.isRiding(player, seats)) return false;
+		List<EntityPlayerMP> online = crew.online(worldObj);
+
+		// a crew member who has not arrived in this world yet (queued teleport) must not be left behind
+		if(online.size() != crew.size()) return false;
+
+		for(EntityPlayerMP player : online) {
+			if(!ApolloCrew.isRiding(player, seats)) return false;
 		}
 
 		return true;
@@ -582,7 +632,7 @@ public class EntityApolloModule extends Entity implements EntityCrewSeat.SlotOwn
 		if(touchdownSpeed > SAFE_TOUCHDOWN_SPEED) {
 			float damage = Math.max(1F, (float) ((touchdownSpeed - SAFE_TOUCHDOWN_SPEED) * 10D));
 
-			for(EntityPlayer player : getOnlineCrew()) {
+			for(EntityPlayerMP player : crew.online(worldObj)) {
 				if(player.isEntityAlive()) player.attackEntityFrom(DamageSource.fall, damage);
 			}
 		}
@@ -664,17 +714,6 @@ public class EntityApolloModule extends Entity implements EntityCrewSeat.SlotOwn
 		return worldObj.func_147461_a(box).isEmpty() ? top : Double.NaN;
 	}
 
-	private List<EntityPlayerMP> getOnlineCrew() {
-		List<EntityPlayerMP> online = new ArrayList<EntityPlayerMP>();
-
-		for(int i = 0; i < crew.size(); i++) {
-			EntityPlayer player = worldObj.func_152378_a(crew.get(i));
-			if(player instanceof EntityPlayerMP) online.add((EntityPlayerMP) player);
-		}
-
-		return online;
-	}
-
 	@Override
 	public void removeCrewMember(UUID id) {
 		crew.remove(id);
@@ -700,11 +739,7 @@ public class EntityApolloModule extends Entity implements EntityCrewSeat.SlotOwn
 	 * false without spawning anything when the orbit dimension or the station data is missing.
 	 */
 	public static boolean startTransit(ApolloCrew crew, ItemStack plate, long launchTick, ItemStack[] cargo, float rotation) {
-		WorldServer orbitWorld = DimensionManager.getWorld(SpaceConfig.orbitDimension);
-		if(orbitWorld == null) {
-			DimensionManager.initDimension(SpaceConfig.orbitDimension);
-			orbitWorld = DimensionManager.getWorld(SpaceConfig.orbitDimension);
-		}
+		WorldServer orbitWorld = EntityDropPod.getWorld(SpaceConfig.orbitDimension);
 
 		OrbitalStationSavedData stationData = OrbitalStationSavedData.get();
 		if(orbitWorld == null || stationData == null) return false;
@@ -723,6 +758,19 @@ public class EntityApolloModule extends Entity implements EntityCrewSeat.SlotOwn
 		module.setStackRotation(rotation);
 		System.arraycopy(cargo, 0, module.payload, 0, cargo.length);
 		module.crew.addAll(crew);
+
+		// reserve the station port; a plate without a station target flies to the body as before
+		if(ItemRoutePlate.hasStation(plate)) {
+			OrbitalStation targetStation = stationData.getStationAt(ItemRoutePlate.getStationX(plate), ItemRoutePlate.getStationZ(plate));
+
+			if(targetStation != null && targetStation.orbits(ItemRoutePlate.getTarget(plate)) && !targetStation.dockOccupied) {
+				targetStation.dockOccupied = true;
+				stationData.markDirty();
+				module.stationTarget = true;
+				module.stationX = targetStation.dX;
+				module.stationZ = targetStation.dZ;
+			}
+		}
 
 		orbitWorld.getChunkProvider().loadChunk(MathHelper.floor_double(x) >> 4, MathHelper.floor_double(z) >> 4);
 		orbitWorld.spawnEntityInWorld(module);
@@ -853,14 +901,17 @@ public class EntityApolloModule extends Entity implements EntityCrewSeat.SlotOwn
 		if(worldObj.isRemote) {
 			stopClientAudio();
 		} else if(!this.isDead) {
-			// the vehicle is gone (landed and emptied, or burnt up): offline crew log in at its exit, not in mid-air
-			if(phase != Phase.TRANSIT) {
+			if(phase == Phase.TRANSIT) {
+				// a flight that ends before arrival never docks, so its reserved port becomes free again
+				clearStationReservation();
+				if(worldObj.provider.dimensionId == SpaceConfig.orbitDimension) freeTransitSlot();
+			} else {
+				// the vehicle is gone (landed and emptied, or burnt up): offline crew log in at its exit, not in mid-air
 				double[] exit = findExit();
 				crew.rememberOffline(worldObj.provider.dimensionId, exit[0], exit[1], exit[2]);
 			}
 
 			releaseSeats();
-			if(phase == Phase.TRANSIT && worldObj.provider.dimensionId == SpaceConfig.orbitDimension) freeTransitSlot();
 		}
 
 		super.setDead();
@@ -889,6 +940,9 @@ public class EntityApolloModule extends Entity implements EntityCrewSeat.SlotOwn
 		nbt.setBoolean("descentStarted", descentStarted);
 		nbt.setInteger("descentHoldTicks", descentHoldTicks);
 		nbt.setFloat("rotation", getStackRotation());
+		nbt.setBoolean("stationTarget", stationTarget);
+		nbt.setInteger("stationX", stationX);
+		nbt.setInteger("stationZ", stationZ);
 
 		NBTTagList items = new NBTTagList();
 		for(int i = 0; i < payload.length; i++) {
@@ -915,6 +969,9 @@ public class EntityApolloModule extends Entity implements EntityCrewSeat.SlotOwn
 		this.speed = nbt.getDouble("speed");
 		this.descentStarted = nbt.getBoolean("descentStarted");
 		this.descentHoldTicks = nbt.getInteger("descentHoldTicks");
+		this.stationTarget = nbt.getBoolean("stationTarget");
+		this.stationX = nbt.getInteger("stationX");
+		this.stationZ = nbt.getInteger("stationZ");
 
 		this.payload = new ItemStack[TileEntityApolloLanded.SLOTS];
 		NBTTagList items = nbt.getTagList("items", 10);

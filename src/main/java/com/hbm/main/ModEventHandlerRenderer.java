@@ -7,6 +7,7 @@ import java.util.List;
 import com.hbm.blocks.BlockDummyable;
 import com.hbm.blocks.ICustomBlockHighlight;
 import com.hbm.blocks.ILookOverlay;
+import com.hbm.blocks.machine.BlockOrbitalStation;
 import com.hbm.config.ClientConfig;
 import com.hbm.config.RadiationConfig;
 import com.hbm.dim.CelestialBody;
@@ -17,6 +18,7 @@ import com.hbm.dim.trait.CBT_Liquid;
 import com.hbm.entity.missile.EntityApolloHatch;
 import com.hbm.entity.missile.EntityApolloModule;
 import com.hbm.entity.missile.EntityCrewSeat;
+import com.hbm.entity.missile.EntityDropPod;
 import com.hbm.extprop.HbmLivingProps;
 import com.hbm.handler.pollution.PollutionHandler.PollutionType;
 import com.hbm.inventory.fluid.Fluids;
@@ -106,6 +108,8 @@ public class ModEventHandlerRenderer {
 		if(event.phase != Phase.START) return;
 
 		Minecraft mc = Minecraft.getMinecraft();
+		BlockOrbitalStation.cameraPassThrough = mc.thePlayer != null && mc.thePlayer.ridingEntity instanceof EntityCrewSeat
+				&& ((EntityCrewSeat) mc.thePlayer.ridingEntity).getOwner() instanceof EntityDropPod;
 		if(mc.thePlayer == null || mc.entityRenderer == null) return;
 
 		if(mc.thePlayer.ridingEntity instanceof EntityCrewSeat) {
@@ -135,6 +139,9 @@ public class ModEventHandlerRenderer {
 	/** Small landing vehicles need the camera much closer than the tall Saturn V stack. */
 	private static float seatedCameraDistance(EntityCrewSeat seat) {
 		Entity owner = seat.getOwner();
+		if(owner instanceof EntityDropPod) {
+			return 6F;
+		}
 		if(owner instanceof EntityApolloModule) {
 			EntityApolloModule module = (EntityApolloModule) owner;
 			if(module.getPhase() != EntityApolloModule.Phase.TRANSIT) {

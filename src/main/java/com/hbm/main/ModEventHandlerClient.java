@@ -19,6 +19,7 @@ import com.hbm.dim.orbit.OrbitalStation.StationState;
 import com.hbm.dim.orbit.WorldProviderOrbit;
 import com.hbm.dim.state.ClientCelestialState;
 import com.hbm.dim.trait.CBT_Temperature;
+import com.hbm.entity.missile.EntityCrewSeat;
 import com.hbm.entity.mob.EntityHunterChopper;
 import com.hbm.entity.projectile.EntityChopperMine;
 import com.hbm.entity.train.EntityRailCarRidable;
@@ -1084,6 +1085,8 @@ public class ModEventHandlerClient {
 
 	@SubscribeEvent
 	public void clientTick(ClientTickEvent event) {
+
+		if(event.phase == Phase.START) EntityCrewSeat.advanceClientTickStamp();
 
 		Minecraft mc = Minecraft.getMinecraft();
 		ArmorNo9.updateWorldHook(mc.theWorld);

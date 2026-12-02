@@ -2,9 +2,12 @@ package com.hbm.tileentity.machine;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 import com.hbm.dim.CelestialBody;
 import com.hbm.dim.CelestialRegistry;
+import com.hbm.dim.orbit.OrbitalStation;
+import com.hbm.dim.orbit.OrbitalStationSavedData;
 import com.hbm.dim.route.RouteLaunch;
 import com.hbm.dim.route.RoutePlanner;
 import com.hbm.dim.route.RouteResult;
@@ -14,6 +17,9 @@ import com.hbm.inventory.gui.GUIScreenSpaceTerminal;
 import com.hbm.items.machine.ItemRoutePlate;
 import com.hbm.items.machine.PlanetaryData;
 import com.hbm.saveddata.RouteTransitSavedData;
+import com.hbm.saveddata.SatelliteSavedData;
+import com.hbm.saveddata.satellites.SatelliteBase;
+import com.hbm.saveddata.satellites.XSatelliteRegistry;
 import com.hbm.tileentity.IGUIProvider;
 
 import cpw.mods.fml.relauncher.Side;
@@ -26,9 +32,11 @@ import net.minecraft.nbt.NBTTagList;
 import net.minecraft.network.NetworkManager;
 import net.minecraft.network.Packet;
 import net.minecraft.network.play.server.S35PacketUpdateTileEntity;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.AxisAlignedBB;
 import net.minecraft.world.World;
+import net.minecraft.world.WorldServer;
 
 public class TileEntitySpaceTerminal extends TileEntity implements IControlReceiver, IGUIProvider {
 
@@ -38,6 +46,7 @@ public class TileEntitySpaceTerminal extends TileEntity implements IControlRecei
 	public ItemStack disk;
 	public ItemStack plate;
 	public NBTTagList flights = new NBTTagList();
+	public NBTTagList targets = new NBTTagList();
 
 	@Override
 	public boolean canUpdate() {
@@ -65,6 +74,60 @@ public class TileEntitySpaceTerminal extends TileEntity implements IControlRecei
 			flights = list;
 			worldObj.markBlockForUpdate(xCoord, yCoord, zCoord);
 		}
+
+		NBTTagList targetList = buildTargets();
+		if(!targetList.equals(targets)) {
+			targets = targetList;
+			worldObj.markBlockForUpdate(xCoord, yCoord, zCoord);
+		}
+	}
+
+	private NBTTagList buildTargets() {
+		NBTTagList list = new NBTTagList();
+
+		int satId = disk != null ? PlanetaryData.getDiskSatId(disk) : 0;
+		if(satId == 0) return list;
+
+		OrbitalStationSavedData stationData = OrbitalStationSavedData.get();
+		if(stationData != null) {
+			for(OrbitalStation station : stationData.getStations().values()) {
+				if(!station.hasStation || station.freq != satId) continue;
+
+				NBTTagCompound tag = new NBTTagCompound();
+				tag.setBoolean("station", true);
+				tag.setInteger("x", station.dX);
+				tag.setInteger("z", station.dZ);
+				tag.setString("name", station.name);
+				tag.setString("body", station.orbiting != null ? station.orbiting.id : "");
+				tag.setBoolean("occupied", station.dockOccupied);
+				list.appendTag(tag);
+			}
+		}
+
+		MinecraftServer server = MinecraftServer.getServer();
+		if(server != null) {
+			for(WorldServer worldServer : server.worldServers) {
+				SatelliteSavedData satelliteData = SatelliteSavedData.getData(worldServer);
+				if(satelliteData == null) continue;
+
+				for(Map.Entry<Integer, SatelliteBase> entry : satelliteData.sats.entrySet()) {
+					if(entry.getKey().intValue() != satId) continue;
+
+					SatelliteBase satellite = entry.getValue();
+					NBTTagCompound tag = new NBTTagCompound();
+					tag.setBoolean("station", false);
+					tag.setString("type", satellite.getType());
+					tag.setString("body", satellite.body);
+
+					ItemStack item = XSatelliteRegistry.getItemForId(satellite.getID());
+					if(item != null) tag.setTag("item", item.writeToNBT(new NBTTagCompound()));
+
+					list.appendTag(tag);
+				}
+			}
+		}
+
+		return list;
 	}
 
 	private ItemStack takeHeldItem(EntityPlayer player) {
@@ -142,10 +205,26 @@ public class TileEntitySpaceTerminal extends TileEntity implements IControlRecei
 
 		boolean sameBody = start == target;
 
+		boolean stationTarget = data.hasKey("stationX") && data.hasKey("stationZ");
+		OrbitalStation station = null;
+
+		if(stationTarget) {
+			if(disk == null) return;
+
+			int satId = PlanetaryData.getDiskSatId(disk);
+			if(satId == 0) return;
+
+			OrbitalStationSavedData stationData = OrbitalStationSavedData.get();
+			if(stationData == null) return;
+
+			station = stationData.getStationAt(data.getInteger("stationX"), data.getInteger("stationZ"));
+			if(station == null || station.freq != satId || !station.orbits(target)) return;
+		}
+
 		if(!sameBody) {
 			if(disk == null) return;
 			List<String> diskBodies = PlanetaryData.getDiskBodies(disk);
-			if(!diskBodies.contains(targetId)) return;
+			if(!stationTarget && !diskBodies.contains(targetId)) return;
 			for(int i = 0; i < flybys.size(); i++) {
 				if(!diskBodies.contains(flybys.get(i).id)) return;
 			}
@@ -159,6 +238,7 @@ public class TileEntitySpaceTerminal extends TileEntity implements IControlRecei
 		if(!result.valid) return;
 
 		ItemRoutePlate.write(plate, start, target, flybys, depart, result, worldObj.provider.dimensionId, xCoord, yCoord, zCoord);
+		if(stationTarget) ItemRoutePlate.setStation(plate, station.dX, station.dZ);
 
 		this.markDirty();
 		worldObj.markBlockForUpdate(xCoord, yCoord, zCoord);
@@ -185,6 +265,7 @@ public class TileEntitySpaceTerminal extends TileEntity implements IControlRecei
 		NBTTagCompound nbt = new NBTTagCompound();
 		this.writeToNBT(nbt);
 		nbt.setTag("flights", flights);
+		nbt.setTag("targets", targets);
 		return new S35PacketUpdateTileEntity(this.xCoord, this.yCoord, this.zCoord, 0, nbt);
 	}
 
@@ -193,6 +274,7 @@ public class TileEntitySpaceTerminal extends TileEntity implements IControlRecei
 		NBTTagCompound nbt = pkt.func_148857_g();
 		this.readFromNBT(nbt);
 		this.flights = nbt.getTagList("flights", 10);
+		this.targets = nbt.getTagList("targets", 10);
 	}
 
 	@Override

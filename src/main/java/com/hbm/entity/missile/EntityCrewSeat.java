@@ -2,6 +2,7 @@ package com.hbm.entity.missile;
 
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
+import java.util.List;
 import java.util.UUID;
 
 import net.minecraft.entity.Entity;
@@ -55,6 +56,9 @@ public class EntityCrewSeat extends Entity {
 	private boolean restored;
 	private int missingOwnerTicks;
 
+	private static long clientTickStamp;
+	private long lastTickStamp;
+
 	public EntityCrewSeat(World world) {
 		super(world);
 		this.setSize(0.5F, 0.1F);
@@ -100,12 +104,31 @@ public class EntityCrewSeat extends Entity {
 		this.dataWatcher.updateObject(DW_SLOT, Integer.valueOf(slot));
 	}
 
+	public int getSlot() {
+		return this.dataWatcher.getWatchableObjectInt(DW_SLOT);
+	}
+
 	private double[] getOffset(Entity owner) {
-		int slot = this.dataWatcher.getWatchableObjectInt(DW_SLOT);
+		int slot = getSlot();
 
 		if(slot >= 0 && owner instanceof SlotOwner) return ((SlotOwner) owner).getSeatOffset(slot);
 
 		return new double[] { this.dataWatcher.getWatchableObjectFloat(DW_OFFSET_X), this.dataWatcher.getWatchableObjectFloat(DW_OFFSET_Y), this.dataWatcher.getWatchableObjectFloat(DW_OFFSET_Z) };
+	}
+
+	/** Places all of an owner's seats around it; works on both sides. */
+	@SuppressWarnings("unchecked")
+	public static void placeSeatsOf(Entity owner) {
+		List<EntityCrewSeat> seats = owner.worldObj.getEntitiesWithinAABB(EntityCrewSeat.class, owner.boundingBox.expand(8D, 8D, 8D));
+
+		for(EntityCrewSeat seat : seats) {
+			if(seat.isDead || seat.getOwner() != owner) continue;
+			double[] offset = seat.getOffset(owner);
+			seat.setPosition(owner.posX + offset[0], owner.posY + offset[1], owner.posZ + offset[2]);
+
+			// only move the rider once its own tick has run this round, otherwise its lastTickPos becomes this tick's pos and the camera stops interpolating
+			if(seat.riddenByEntity != null && seat.hasTickedThisTick()) seat.updateRiderPosition();
+		}
 	}
 
 	public void setLocked(boolean locked) {
@@ -135,6 +158,22 @@ public class EntityCrewSeat extends Entity {
 	/** True once the seat is old enough for a rider to be mounted on it. */
 	public boolean isReady() {
 		return !this.isDead && this.ticksExisted >= MOUNT_DELAY;
+	}
+
+	/** Advances the client-only tick stamp once per client tick, so client ticks can be compared like the server's world time. */
+	@SideOnly(Side.CLIENT)
+	public static void advanceClientTickStamp() {
+		clientTickStamp++;
+	}
+
+	/** The stamp of the current tick round, on either side. */
+	private static long tickStamp(World world) {
+		return world.isRemote ? clientTickStamp : world.getTotalWorldTime();
+	}
+
+	/** True when this seat already ticked in the current round, so its rider did too. */
+	public boolean hasTickedThisTick() {
+		return this.lastTickStamp == tickStamp(this.worldObj);
 	}
 
 	/**
@@ -229,6 +268,8 @@ public class EntityCrewSeat extends Entity {
 
 	@Override
 	public void onUpdate() {
+		this.lastTickStamp = tickStamp(this.worldObj);
+
 		Entity owner = this.getOwner();
 
 		if(owner != null) {

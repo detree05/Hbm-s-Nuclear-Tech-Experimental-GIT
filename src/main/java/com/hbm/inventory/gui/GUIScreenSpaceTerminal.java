@@ -1,8 +1,10 @@
 package com.hbm.inventory.gui;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 import org.lwjgl.input.Keyboard;
@@ -56,7 +58,7 @@ public class GUIScreenSpaceTerminal extends GuiScreen {
 	private CelestialBody star;
 	private CelestialBody target;
 	private final List<CelestialBody> flybys = new ArrayList<CelestialBody>();
-	private final List<CelestialBody> bodies = new ArrayList<CelestialBody>();
+	private final List<Row> rows = new ArrayList<Row>();
 	private final List<Integer> bodyDepth = new ArrayList<Integer>();
 
 	private RoutePlanner.ScanResult scan;
@@ -66,7 +68,14 @@ public class GUIScreenSpaceTerminal extends GuiScreen {
 	private final List<RenderSpaceTerminal.ActiveFlight> activeFlights = new ArrayList<RenderSpaceTerminal.ActiveFlight>();
 	private NBTTagList lastFlights;
 
+	private final List<TerminalTarget> targets = new ArrayList<TerminalTarget>();
+	private final List<StationMarker> mapStations = new ArrayList<StationMarker>();
+	private NBTTagList lastTargets;
+	private TerminalTarget selectedStation;
+
 	private int listScroll;
+	private int rowCount;
+	private int bodyListBottom;
 
 	private int leftX;
 	private int leftW;
@@ -156,6 +165,44 @@ public class GUIScreenSpaceTerminal extends GuiScreen {
 		}
 	}
 
+	private void refreshTargets() {
+		NBTTagList list = terminal.targets;
+		if(list == lastTargets) return;
+		lastTargets = list;
+
+		TerminalTarget previous = selectedStation;
+
+		targets.clear();
+
+		for(int i = 0; i < list.tagCount(); i++) {
+			NBTTagCompound tag = list.getCompoundTagAt(i);
+
+			TerminalTarget target = new TerminalTarget();
+			target.station = tag.getBoolean("station");
+			target.x = tag.getInteger("x");
+			target.z = tag.getInteger("z");
+			target.name = tag.getString("name");
+			target.bodyId = tag.getString("body");
+			target.occupied = tag.getBoolean("occupied");
+			target.type = tag.getString("type");
+			target.item = tag.hasKey("item") ? ItemStack.loadItemStackFromNBT(tag.getCompoundTag("item")) : null;
+			targets.add(target);
+		}
+
+		selectedStation = null;
+		if(previous != null) {
+			for(int i = 0; i < targets.size(); i++) {
+				TerminalTarget target = targets.get(i);
+				if(target.station && target.x == previous.x && target.z == previous.z) {
+					selectedStation = target;
+					break;
+				}
+			}
+		}
+
+		buildBodyList();
+	}
+
 	private void computeLayout() {
 		leftW = MathHelper.clamp_int((int)Math.round(width * 0.20D), 90, 154);
 		rightW = MathHelper.clamp_int((int)Math.round(width * 0.24D), 110, 190);
@@ -184,6 +231,7 @@ public class GUIScreenSpaceTerminal extends GuiScreen {
 
 		listTop = top + 32;
 		listBottom = top + leftH - 6;
+		bodyListBottom = listBottom;
 
 		int innerW = rightW - 20;
 		int twoW = (innerW - 10) / 2;
@@ -194,7 +242,7 @@ public class GUIScreenSpaceTerminal extends GuiScreen {
 	}
 
 	private void buildBodyList() {
-		bodies.clear();
+		rows.clear();
 		bodyDepth.clear();
 		if(star == null) return;
 
@@ -209,9 +257,23 @@ public class GUIScreenSpaceTerminal extends GuiScreen {
 			included.add(body);
 		}
 
+		Map<String, List<TerminalTarget>> targetsByBody = new HashMap<String, List<TerminalTarget>>();
+		for(int i = 0; i < targets.size(); i++) {
+			TerminalTarget target = targets.get(i);
+			if(target.bodyId == null || target.bodyId.isEmpty()) continue;
+
+			List<TerminalTarget> list = targetsByBody.get(target.bodyId);
+			if(list == null) {
+				list = new ArrayList<TerminalTarget>();
+				targetsByBody.put(target.bodyId, list);
+			}
+			list.add(target);
+		}
+
 		if(start != null && !included.contains(start)) {
-			bodies.add(start);
+			rows.add(new Row(start, null));
 			bodyDepth.add(0);
+			addTargets(start, 0, targetsByBody);
 		}
 
 		// Moons whose parent is not on the disk are shown at the top level, never under the hidden parent.
@@ -219,16 +281,29 @@ public class GUIScreenSpaceTerminal extends GuiScreen {
 			if(!included.contains(body)) continue;
 			if(included.contains(body.parent)) continue;
 
-			addTree(body, 0, included);
+			addTree(body, 0, included, targetsByBody);
 		}
 	}
 
-	private void addTree(CelestialBody body, int depth, Set<CelestialBody> included) {
-		bodies.add(body);
+	private void addTree(CelestialBody body, int depth, Set<CelestialBody> included, Map<String, List<TerminalTarget>> targetsByBody) {
+		rows.add(new Row(body, null));
 		bodyDepth.add(depth);
 
 		for(CelestialBody child : body.satellites) {
-			if(included.contains(child)) addTree(child, depth + 1, included);
+			if(included.contains(child)) addTree(child, depth + 1, included, targetsByBody);
+		}
+
+		// Stations and satellites go after the body's own moons subtree, one level deeper than the body.
+		addTargets(body, depth, targetsByBody);
+	}
+
+	private void addTargets(CelestialBody body, int depth, Map<String, List<TerminalTarget>> targetsByBody) {
+		List<TerminalTarget> list = targetsByBody.get(body.id);
+		if(list == null) return;
+
+		for(int i = 0; i < list.size(); i++) {
+			rows.add(new Row(null, list.get(i)));
+			bodyDepth.add(depth + 1);
 		}
 	}
 
@@ -284,6 +359,7 @@ public class GUIScreenSpaceTerminal extends GuiScreen {
 		drawRect(0, 0, width, height, 0xD005080C);
 
 		refreshActiveFlights();
+		refreshTargets();
 
 		drawMap(partialTicks);
 
@@ -300,7 +376,10 @@ public class GUIScreenSpaceTerminal extends GuiScreen {
 
 	private Set<String> visibleBodies() {
 		Set<String> visible = new HashSet<String>();
-		for(int i = 0; i < bodies.size(); i++) visible.add(bodies.get(i).id);
+		for(int i = 0; i < rows.size(); i++) {
+			CelestialBody body = rows.get(i).body;
+			if(body != null) visible.add(body.id);
+		}
 		if(star != null) visible.add(star.id);
 		return visible;
 	}
@@ -313,10 +392,17 @@ public class GUIScreenSpaceTerminal extends GuiScreen {
 	}
 
 	private void drawMapHover(int mouseX, int mouseY) {
-		CelestialBody body = bodyAtMap(mouseX, mouseY);
-		if(body == null) return;
+		TerminalTarget station = stationAtMap(mouseX, mouseY);
+		String name;
 
-		String name = bodyName(body);
+		if(station != null) {
+			name = stationName(station);
+		} else {
+			CelestialBody body = bodyAtMap(mouseX, mouseY);
+			if(body == null) return;
+			name = bodyName(body);
+		}
+
 		int textX = mouseX + 10;
 		int textY = mouseY - 10;
 		if(textX + fontRendererObj.getStringWidth(name) > width) textX = mouseX - 10 - fontRendererObj.getStringWidth(name);
@@ -353,15 +439,117 @@ public class GUIScreenSpaceTerminal extends GuiScreen {
 		GL11.glPushMatrix();
 		GL11.glTranslatef((float)(mapCenterX() + panX), (float)(mapCenterY() + panY), 100F);
 		RenderSpaceTerminal.renderSystemMap(star, visible, nowTick, route, encounterTicks, activeFlights, mapScale());
+		updateMapStations(visible);
+		drawStationOrbits();
+		drawStationIcons();
 		drawFlightIcons();
 		GL11.glPopMatrix();
 
 		GL11.glDisable(GL11.GL_SCISSOR_TEST);
 	}
 
+	private void updateMapStations(Set<String> visible) {
+		mapStations.clear();
+
+		for(int i = 0; i < targets.size(); i++) {
+			TerminalTarget target = targets.get(i);
+			if(!target.station || target.bodyId == null || target.bodyId.isEmpty()) continue;
+			if(!visible.contains(target.bodyId)) continue;
+
+			CelestialBody body = CelestialRegistry.byId(target.bodyId);
+			if(body == null) continue;
+
+			RenderSpaceTerminal.StationMapPos position = RenderSpaceTerminal.stationMapPosition(star, body, nowTick, mapScale(), target.x, target.z);
+			if(position == null) continue;
+
+			mapStations.add(new StationMarker(target, position));
+		}
+	}
+
+	private void drawStationOrbits() {
+		if(mapStations.isEmpty()) return;
+
+		GL11.glPushAttrib(GL11.GL_ENABLE_BIT | GL11.GL_LINE_BIT | GL11.GL_CURRENT_BIT);
+		GL11.glDisable(GL11.GL_TEXTURE_2D);
+		GL11.glDisable(GL11.GL_DEPTH_TEST);
+		GL11.glDisable(GL11.GL_ALPHA_TEST);
+		GL11.glEnable(GL11.GL_BLEND);
+		GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
+		GL11.glLineWidth(1F);
+
+		Set<String> drawnBodies = new HashSet<String>();
+
+		for(int i = 0; i < mapStations.size(); i++) {
+			StationMarker marker = mapStations.get(i);
+			if(!drawnBodies.add(marker.target.bodyId)) continue;
+
+			GL11.glColor4f(0.55F, 0.85F, 1F, 0.35F);
+			GL11.glBegin(GL11.GL_LINE_LOOP);
+			for(int step = 0; step < 48; step++) {
+				double angle = 2D * Math.PI * step / 48D;
+				GL11.glVertex2d(
+						marker.position.centerX + Math.cos(angle) * marker.position.orbitRadius,
+						marker.position.centerZ + Math.sin(angle) * marker.position.orbitRadius);
+			}
+			GL11.glEnd();
+		}
+
+		GL11.glPopAttrib();
+	}
+
+	private double flightIconSize() {
+		return Math.min(16D, 6D * zoom);
+	}
+
+	/** Stations are drawn at half the flying rocket icon size. */
+	private double stationIconSize() {
+		return flightIconSize() / 2D;
+	}
+
+	private void drawStationIcons() {
+		if(mapStations.isEmpty()) return;
+
+		float iconScale = (float)stationIconSize() / 10F;
+		ItemStack stationIcon = new ItemStack(ModItems.orbital_station_module);
+
+		for(int i = 0; i < mapStations.size(); i++) {
+			RenderSpaceTerminal.StationMapPos position = mapStations.get(i).position;
+
+			GL11.glPushMatrix();
+			GL11.glTranslated(position.x, position.y, 0D);
+			GL11.glScalef(iconScale, iconScale, 1F);
+			drawItemIcon(stationIcon, -5, -5);
+			GL11.glPopMatrix();
+		}
+	}
+
+	private TerminalTarget stationAtMap(int mouseX, int mouseY) {
+		if(star == null || !insideMap(mouseX, mouseY)) return null;
+
+		double mapX = mouseX - (mapCenterX() + panX);
+		double mapY = mouseY - (mapCenterY() + panY);
+		double radius = Math.max(stationIconSize() / 2D, 4D);
+
+		TerminalTarget best = null;
+		double bestDistSq = radius * radius;
+
+		for(int i = 0; i < mapStations.size(); i++) {
+			StationMarker marker = mapStations.get(i);
+			double dx = marker.position.x - mapX;
+			double dy = marker.position.y - mapY;
+			double distSq = dx * dx + dy * dy;
+			if(distSq <= bestDistSq) {
+				bestDistSq = distSq;
+				best = marker.target;
+			}
+		}
+
+		return best;
+	}
+
 	private void drawFlightIcons() {
 		// 6 px at the initial zoom, growing with the map like the bodies do, up to the full 16 px icon
-		float iconScale = (float)Math.min(16D, 6D * zoom) / 10F;
+		float iconScale = (float)flightIconSize() / 10F;
 
 		for(int i = 0; i < activeFlights.size(); i++) {
 			RenderSpaceTerminal.ActiveFlight flight = activeFlights.get(i);
@@ -394,21 +582,21 @@ public class GUIScreenSpaceTerminal extends GuiScreen {
 		drawRect(x + w - 1, y, x + w, y + h, 0xFF2E6B8A);
 	}
 
-	private int rowCount() {
-		return Math.max(1, (listBottom - listTop) / 12);
-	}
-
 	private void drawLeftPanel(int mouseX, int mouseY) {
-		int rows = rowCount();
-		int maxScroll = Math.max(0, bodies.size() - rows);
+		rowCount = Math.max(1, (listBottom - listTop) / 12);
+		bodyListBottom = listTop + rowCount * 12;
+
+		int maxScroll = Math.max(0, rows.size() - rowCount);
 		if(listScroll > maxScroll) listScroll = maxScroll;
 		if(listScroll < 0) listScroll = 0;
 
-		for(int i = 0; i < rows; i++) {
+		for(int i = 0; i < rowCount; i++) {
 			int index = listScroll + i;
-			if(index >= bodies.size()) break;
+			if(index >= rows.size()) break;
 
-			CelestialBody body = bodies.get(index);
+			CelestialBody body = rows.get(index).body;
+			if(body == null) continue;
+
 			int y = listTop + i * 12;
 			if(body == target) {
 				drawRect(leftX + 4, y, leftX + leftW - 4, y + 12, 0x30000000 | 0x8CFF9E);
@@ -421,16 +609,20 @@ public class GUIScreenSpaceTerminal extends GuiScreen {
 
 		// Icons go down first, with the depth test off: the textures would otherwise clip the text drawn after them.
 		GL11.glDisable(GL11.GL_DEPTH_TEST);
-		for(int i = 0; i < rows; i++) {
+		for(int i = 0; i < rowCount; i++) {
 			int index = listScroll + i;
-			if(index >= bodies.size()) break;
+			if(index >= rows.size()) break;
 
-			CelestialBody body = bodies.get(index);
+			Row row = rows.get(index);
 			int depth = bodyDepth.get(index);
 			int y = listTop + i * 12;
 			int iconX = leftX + 8 + depth * 8;
 
-			CelestialBodyIconRenderer.drawBodyIcon(body, iconX, y + 2, 8);
+			if(row.body != null) {
+				CelestialBodyIconRenderer.drawBodyIcon(row.body, iconX, y + 2, 8);
+			} else {
+				drawItemIcon(targetIcon(row.target), iconX, y + 1);
+			}
 		}
 		GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
 
@@ -439,40 +631,71 @@ public class GUIScreenSpaceTerminal extends GuiScreen {
 		String startName = start != null ? bodyName(start) : "?";
 		fontRendererObj.drawString(I18nUtil.resolveKey("gui.space_terminal.start", startName), leftX + 8, top + 19, 0x5C8095);
 
-		for(int i = 0; i < rows; i++) {
+		for(int i = 0; i < rowCount; i++) {
 			int index = listScroll + i;
-			if(index >= bodies.size()) break;
+			if(index >= rows.size()) break;
 
-			CelestialBody body = bodies.get(index);
+			Row row = rows.get(index);
 			int depth = bodyDepth.get(index);
 			int y = listTop + i * 12;
 			int rowX = leftX + 8 + depth * 8;
-			boolean isTarget = body == target;
-			int flyby = flybys.indexOf(body);
-
-			int textX = rowX + 8 + 2;
-			String name = fontRendererObj.trimStringToWidth(bodyName(body), Math.max(0, leftX + leftW - 4 - textX));
-
+			int textX = rowX + 8 + 2 + (row.body == null ? 3 : 0);
 			boolean hovered = mouseX >= leftX + 4 && mouseX < leftX + leftW - 4 && mouseY >= y && mouseY < y + 12;
-			int color = isTarget ? 0x8CFF9E : flyby >= 0 ? 0xFFD86A : hovered ? 0x9FD8FF : 0x5C8095;
-			fontRendererObj.drawString(name, textX, y + 2, color);
+
+			String label;
+			int color;
+			if(row.body != null) {
+				boolean isTarget = row.body == target;
+				int flyby = flybys.indexOf(row.body);
+				label = bodyName(row.body);
+				color = isTarget ? 0x8CFF9E : flyby >= 0 ? 0xFFD86A : hovered ? 0x9FD8FF : 0x5C8095;
+			} else {
+				TerminalTarget entry = row.target;
+				if(entry.station) {
+					label = entry.occupied
+						? I18nUtil.resolveKey("gui.space_terminal.target_row_occupied", stationName(entry))
+						: stationName(entry);
+					color = entry == selectedStation ? 0x8CFF9E : hovered ? 0x9FD8FF : 0x5C8095;
+				} else {
+					label = satelliteName(entry);
+					color = 0x40525C;
+				}
+			}
+
+			label = fontRendererObj.trimStringToWidth(label, Math.max(0, leftX + leftW - 4 - textX));
+			fontRendererObj.drawString(label, textX, y + 2, color);
 		}
 
-		if(bodies.isEmpty()) {
+		if(rows.isEmpty()) {
 			fontRendererObj.drawString(I18nUtil.resolveKey("gui.space_terminal.no_disk"), leftX + 8, listTop + 2, 0x5C8095);
 		}
+	}
+
+	private String stationName(TerminalTarget target) {
+		if(target.name != null && !target.name.isEmpty()) return target.name;
+		return I18nUtil.resolveKey("gui.space_terminal.station_name", target.x, target.z);
+	}
+
+	private static String satelliteName(TerminalTarget target) {
+		if(target.item != null) return target.item.getDisplayName();
+		return target.type;
+	}
+
+	private static ItemStack targetIcon(TerminalTarget target) {
+		if(!target.station && target.item != null) return target.item;
+		return new ItemStack(ModItems.orbital_station_module);
 	}
 
 	private void drawTreeLines() {
 		int lineColor = 0x5C8095 | 0xFF000000;
 
-		for(int index = 0; index < bodies.size(); index++) {
+		for(int index = 0; index < rows.size(); index++) {
 			int depth = bodyDepth.get(index);
 			int childIndex = index + 1;
-			if(childIndex >= bodies.size() || bodyDepth.get(childIndex) != depth + 1) continue;
+			if(childIndex >= rows.size() || bodyDepth.get(childIndex) != depth + 1) continue;
 
 			int lastChild = childIndex;
-			for(int j = childIndex; j < bodies.size(); j++) {
+			for(int j = childIndex; j < rows.size(); j++) {
 				int childDepth = bodyDepth.get(j);
 				if(childDepth <= depth) break;
 				if(childDepth == depth + 1) lastChild = j;
@@ -482,15 +705,15 @@ public class GUIScreenSpaceTerminal extends GuiScreen {
 			int parentY = listTop + (index - listScroll) * 12;
 			int startY = Math.max(parentY + 12, listTop);
 			int lastChildY = listTop + (lastChild - listScroll) * 12;
-			int endY = Math.min(lastChildY + 12 / 2 + 1, listBottom);
+			int endY = Math.min(lastChildY + 12 / 2 + 1, bodyListBottom);
 			if(endY <= startY) continue;
 
 			drawRect(lineX, startY, lineX + 1, endY, lineColor);
 		}
 
-		for(int i = 0; i < rowCount(); i++) {
+		for(int i = 0; i < rowCount; i++) {
 			int index = listScroll + i;
-			if(index >= bodies.size()) break;
+			if(index >= rows.size()) break;
 
 			int depth = bodyDepth.get(index);
 			if(depth <= 0) continue;
@@ -509,7 +732,8 @@ public class GUIScreenSpaceTerminal extends GuiScreen {
 
 		y += drawWrapped(I18nUtil.resolveKey("gui.space_terminal.title"), x, y, innerW, 0x9FD8FF, limitY) + 3;
 
-		y += drawWrapped(I18nUtil.resolveKey("gui.space_terminal.target", target != null ? bodyName(target) : "?"), x, y, innerW, 0x8CFF9E, limitY);
+		String routeTargetName = selectedStation != null ? stationName(selectedStation) : target != null ? bodyName(target) : "?";
+		y += drawWrapped(I18nUtil.resolveKey("gui.space_terminal.target", routeTargetName), x, y, innerW, 0x8CFF9E, limitY);
 
 		String flybyText = I18nUtil.resolveKey("gui.space_terminal.none");
 		if(!flybys.isEmpty()) {
@@ -736,7 +960,12 @@ public class GUIScreenSpaceTerminal extends GuiScreen {
 				return;
 			}
 			if(button == 0 && clickStrip(mouseX, mouseY)) return;
-			if(clickBody(mouseX, mouseY, button)) return;
+			if(clickRow(mouseX, mouseY, button)) return;
+			TerminalTarget mapStation = stationAtMap(mouseX, mouseY);
+			if(mapStation != null) {
+				if(button == 0) selectStation(mapStation);
+				return;
+			}
 			CelestialBody mapBody = bodyAtMap(mouseX, mouseY);
 			if(mapBody != null && applyBodyClick(mapBody, button)) return;
 			if(button == 0 && insideMap(mouseX, mouseY)) {
@@ -778,13 +1007,35 @@ public class GUIScreenSpaceTerminal extends GuiScreen {
 		}
 	}
 
-	private boolean clickBody(int mouseX, int mouseY, int button) {
-		if(mouseX < leftX + 4 || mouseX >= leftX + leftW - 4 || mouseY < listTop || mouseY >= listBottom) return false;
+	private boolean clickRow(int mouseX, int mouseY, int button) {
+		if(mouseX < leftX + 4 || mouseX >= leftX + leftW - 4 || mouseY < listTop || mouseY >= bodyListBottom) return false;
 
 		int index = listScroll + (mouseY - listTop) / 12;
-		if(index < 0 || index >= bodies.size()) return false;
+		if(index < 0 || index >= rows.size()) return false;
 
-		return applyBodyClick(bodies.get(index), button);
+		Row row = rows.get(index);
+		if(row.body != null) return applyBodyClick(row.body, button);
+
+		TerminalTarget entry = row.target;
+		if(button != 0 || !entry.station) return true;
+
+		selectStation(entry);
+		return true;
+	}
+
+	private void selectStation(TerminalTarget station) {
+		CelestialBody body = CelestialRegistry.byId(station.bodyId);
+		if(body == null) return;
+
+		selectedStation = station;
+		setTarget(body);
+	}
+
+	private void setTarget(CelestialBody body) {
+		target = body;
+		flybys.remove(body);
+		if(target == start) flybys.clear();
+		recomputeScan();
 	}
 
 	private boolean applyBodyClick(CelestialBody body, int button) {
@@ -807,10 +1058,8 @@ public class GUIScreenSpaceTerminal extends GuiScreen {
 			return true;
 		}
 
-		target = body;
-		flybys.remove(body);
-		if(target == start) flybys.clear();
-		recomputeScan();
+		selectedStation = null;
+		setTarget(body);
 		return true;
 	}
 
@@ -856,7 +1105,7 @@ public class GUIScreenSpaceTerminal extends GuiScreen {
 			return;
 		}
 
-		if(mouseX >= leftX && mouseX < leftX + leftW && mouseY >= listTop && mouseY < listBottom) {
+		if(mouseX >= leftX && mouseX < leftX + leftW && mouseY >= listTop && mouseY < bodyListBottom) {
 			listScroll += scroll > 0 ? -1 : 1;
 			if(listScroll < 0) listScroll = 0;
 		}
@@ -937,6 +1186,11 @@ public class GUIScreenSpaceTerminal extends GuiScreen {
 		data.setTag("flybys", list);
 		data.setLong("depart", departForWrite());
 
+		if(selectedStation != null) {
+			data.setInteger("stationX", selectedStation.x);
+			data.setInteger("stationZ", selectedStation.z);
+		}
+
 		send(data);
 	}
 
@@ -967,5 +1221,36 @@ public class GUIScreenSpaceTerminal extends GuiScreen {
 	@Override
 	public boolean doesGuiPauseGame() {
 		return false;
+	}
+
+	private static class StationMarker {
+		final TerminalTarget target;
+		final RenderSpaceTerminal.StationMapPos position;
+
+		StationMarker(TerminalTarget target, RenderSpaceTerminal.StationMapPos position) {
+			this.target = target;
+			this.position = position;
+		}
+	}
+
+	private static class TerminalTarget {
+		boolean station;
+		int x;
+		int z;
+		String name = "";
+		String bodyId = "";
+		boolean occupied;
+		String type = "";
+		ItemStack item;
+	}
+
+	private static class Row {
+		final CelestialBody body;
+		final TerminalTarget target;
+
+		Row(CelestialBody body, TerminalTarget target) {
+			this.body = body;
+			this.target = target;
+		}
 	}
 }

@@ -73,6 +73,8 @@ public class OrbitalStationSavedData extends WorldSavedData {
 			String name = stationTag.getString("name");
 			float gravityMultiplier = stationTag.hasKey("gravity") ? stationTag.getFloat("gravity") : 1;
 			int freq = stationTag.getInteger("freq");
+			boolean dockOccupied = stationTag.getBoolean("dockOccupied");
+			boolean moduleDocked = stationTag.getBoolean("moduleDocked");
 
 			ChunkCoordIntPair pos = new ChunkCoordIntPair(x, z);
 			OrbitalStation station = new OrbitalStation(orbiting, x, z);
@@ -84,6 +86,8 @@ public class OrbitalStationSavedData extends WorldSavedData {
 			station.name = name;
 			station.gravityMultiplier = gravityMultiplier;
 			station.freq = freq;
+			station.dockOccupied = dockOccupied;
+			station.moduleDocked = moduleDocked;
 
 			stations.put(pos, station);
 		}
@@ -115,6 +119,8 @@ public class OrbitalStationSavedData extends WorldSavedData {
 			stationTag.setString("name", station.name);
 			stationTag.setFloat("gravity", station.gravityMultiplier);
 			stationTag.setInteger("freq", station.freq);
+			stationTag.setBoolean("dockOccupied", station.dockOccupied);
+			stationTag.setBoolean("moduleDocked", station.moduleDocked);
 
 			stationList.appendTag(stationTag);
 		}
@@ -134,6 +140,11 @@ public class OrbitalStationSavedData extends WorldSavedData {
 		// yeah they aren't exactly chunks but this is a nice little hashable that already exists
 		ChunkCoordIntPair pos = new ChunkCoordIntPair(MathHelper.floor_float((float)x / OrbitalStation.STATION_SIZE), MathHelper.floor_float((float)z / OrbitalStation.STATION_SIZE));
 		return stations.get(pos);
+	}
+
+	/** Looks a station up by its grid coordinates ({@link OrbitalStation#dX}, {@link OrbitalStation#dZ}). */
+	public OrbitalStation getStationAt(int dX, int dZ) {
+		return stations.get(new ChunkCoordIntPair(dX, dZ));
 	}
 
 	public ChunkCoordIntPair findFreeSpace() {

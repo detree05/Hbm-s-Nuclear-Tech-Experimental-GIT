@@ -6,6 +6,8 @@ import com.hbm.dim.CelestialBody;
 import com.hbm.dim.CelestialRegistry;
 import com.hbm.dim.CelestialState;
 import com.hbm.dim.OrbitalMechanics;
+import com.hbm.dim.orbit.OrbitalStation;
+import com.hbm.dim.orbit.OrbitalStationSavedData;
 import com.hbm.dim.trait.CBT_Atmosphere;
 import com.hbm.items.ISatChip;
 import com.hbm.items.ModItems;
@@ -38,6 +40,8 @@ public final class RouteLaunch {
 	private static final String ERROR_FREQUENCY = "route.error.frequency";
 	public static final String ERROR_NO_SURFACE = "route.error.no_surface";
 	public static final String ERROR_STATION_ORBIT = "route.error.station_orbit";
+	private static final String ERROR_STATION_MISSING = "route.error.station_missing";
+	private static final String ERROR_STATION_OCCUPIED = "route.error.station_occupied";
 
 	private RouteLaunch() { }
 
@@ -104,8 +108,18 @@ public final class RouteLaunch {
 		if(error != null) return error;
 
 		CelestialBody target = ItemRoutePlate.getTarget(plate);
+		boolean stationTarget = ItemRoutePlate.hasStation(plate);
 
-		if(target.gasGiant || target.blackHole || target.asteroid || target.dimensionId == CelestialBody.NO_DIMENSION || ItemRoutePlate.isSameBody(plate)) {
+		if(stationTarget) {
+			OrbitalStationSavedData data = OrbitalStationSavedData.get();
+			OrbitalStation station = data == null ? null : data.getStationAt(ItemRoutePlate.getStationX(plate), ItemRoutePlate.getStationZ(plate));
+
+			if(station == null || !station.orbits(target)) {
+				return ERROR_STATION_MISSING;
+			}
+
+			if(station.dockOccupied) return ERROR_STATION_OCCUPIED;
+		} else if(target.gasGiant || target.blackHole || target.asteroid || target.dimensionId == CelestialBody.NO_DIMENSION || ItemRoutePlate.isSameBody(plate)) {
 			return ERROR_NO_SURFACE;
 		}
 
@@ -153,6 +167,9 @@ public final class RouteLaunch {
 	private static double crewDeltaV(ItemStack plate) {
 		CelestialBody target = ItemRoutePlate.getTarget(plate);
 		double deltaV = ItemRoutePlate.getDeltaV(plate);
+
+		// a station docking only flies the route, there is no descent to budget for
+		if(ItemRoutePlate.hasStation(plate)) return deltaV;
 
 		return target == null ? deltaV : deltaV + RouteMath.landingDeltaV(target, getTargetPressure(target));
 	}

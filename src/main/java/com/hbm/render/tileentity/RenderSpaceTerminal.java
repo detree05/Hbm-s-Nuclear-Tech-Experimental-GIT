@@ -240,6 +240,34 @@ public class RenderSpaceTerminal extends TileEntitySpecialRenderer implements II
 		return result.body;
 	}
 
+	/**
+	 * Position of a station on the system map, as a point on the same parking orbit
+	 * the route line uses. Coordinates match
+	 * {@link #renderSystemMap}: map pixels, origin at the map centre, before the
+	 * caller's pan translation.
+	 */
+	public static StationMapPos stationMapPosition(CelestialBody star, CelestialBody body, double ticks, double scale, int stationX, int stationZ) {
+		if(star == null || star.satellites.isEmpty() || body == null) return null;
+
+		Holo holo = getHoloRoot(star);
+		Node node = findNode(holo.root, body);
+		if(node == null) return null;
+
+		AstroPosition scratch = new AstroPosition();
+		computePositions(holo.root, null, ticks, holo.v, scratch);
+
+		double radius = parkingRadius(node, scale, holo.innerPeriapsis);
+
+		double angle = ticks * 0.0015D + stationX * 1.7D + stationZ * 2.3D;
+		double centerX = node.x * scale;
+		double centerZ = node.z * scale;
+
+		return new StationMapPos(
+				centerX + Math.cos(angle) * radius,
+				centerZ + Math.sin(angle) * radius,
+				centerX, centerZ, radius);
+	}
+
 	private static void pickBodyAtNode(Node node, double scale, Set<String> visibleBodies, double mapX, double mapY, PickResult result, double innerPeriapsis) {
 		if(visibleBodies.contains(node.body.id)) {
 			double size = mapIconSize(node, scale, innerPeriapsis);
@@ -1259,6 +1287,22 @@ public class RenderSpaceTerminal extends TileEntitySpecialRenderer implements II
 			this.v = v;
 			this.holoY = holoY;
 			this.innerPeriapsis = innerPeriapsis;
+		}
+	}
+
+	public static class StationMapPos {
+		public final double x;
+		public final double y;
+		public final double centerX;
+		public final double centerZ;
+		public final double orbitRadius;
+
+		public StationMapPos(double x, double y, double centerX, double centerZ, double orbitRadius) {
+			this.x = x;
+			this.y = y;
+			this.centerX = centerX;
+			this.centerZ = centerZ;
+			this.orbitRadius = orbitRadius;
 		}
 	}
 

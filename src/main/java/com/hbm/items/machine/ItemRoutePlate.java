@@ -29,6 +29,8 @@ public class ItemRoutePlate extends Item {
 	private static final String KEY_DELTA_V = "deltaV";
 	private static final String KEY_FLIGHT = "flight";
 	private static final String KEY_TERMINAL = "terminal";
+	private static final String KEY_STATION_X = "stationX";
+	private static final String KEY_STATION_Z = "stationZ";
 
 	private static final long EXPIRY_TOLERANCE_TICKS = 12_000L;
 
@@ -91,6 +93,27 @@ public class ItemRoutePlate extends Item {
 
 	public static void erase(ItemStack stack) {
 		if(stack != null) stack.setTagCompound(null);
+	}
+
+	public static void setStation(ItemStack stack, int x, int z) {
+		if(stack == null || !stack.hasTagCompound()) return;
+		NBTTagCompound tag = stack.getTagCompound();
+		tag.setInteger(KEY_STATION_X, x);
+		tag.setInteger(KEY_STATION_Z, z);
+	}
+
+	public static boolean hasStation(ItemStack stack) {
+		if(!isWritten(stack)) return false;
+		NBTTagCompound tag = stack.getTagCompound();
+		return tag.hasKey(KEY_STATION_X) && tag.hasKey(KEY_STATION_Z);
+	}
+
+	public static int getStationX(ItemStack stack) {
+		return stack.getTagCompound().getInteger(KEY_STATION_X);
+	}
+
+	public static int getStationZ(ItemStack stack) {
+		return stack.getTagCompound().getInteger(KEY_STATION_Z);
 	}
 
 	private static String getFromId(ItemStack stack) {
@@ -159,6 +182,10 @@ public class ItemRoutePlate extends Item {
 		}
 
 		list.add(I18nUtil.resolveKey("desc.route_plate.route", bodyName(getFromId(stack)), bodyName(getTargetId(stack))));
+
+		if(hasStation(stack)) {
+			list.add(I18nUtil.resolveKey("desc.route_plate.station", getStationX(stack), getStationZ(stack)));
+		}
 
 		List<String> flybyIds = getFlybyIds(stack);
 		if(!flybyIds.isEmpty()) {
