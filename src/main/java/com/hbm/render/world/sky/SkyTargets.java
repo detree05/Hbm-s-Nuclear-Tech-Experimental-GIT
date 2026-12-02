@@ -11,6 +11,7 @@ import com.hbm.dim.OrbitalMechanics.AstroMetric;
 import com.hbm.dim.SkyFrameState;
 import com.hbm.dim.SolarSystem;
 import com.hbm.dim.WorldProviderCelestial;
+import com.hbm.dim.orbit.OrbitalStationSavedData;
 import com.hbm.dim.trait.CBT_Atmosphere;
 import com.hbm.saveddata.SatelliteSavedData;
 import com.hbm.saveddata.satellites.SatelliteOrbit;
@@ -51,6 +52,10 @@ public final class SkyTargets {
 
 	public static String satelliteSlotId(int slot) {
 		return "sat:slot:" + slot;
+	}
+
+	public static String stationId(long key) {
+		return "station:" + key;
 	}
 
 	/** Clears the visibility reported by the sky renderers for the previous frame. */
@@ -144,6 +149,10 @@ public final class SkyTargets {
 				SatelliteOrbit orbit = SatelliteSavedData.createSlotOrbit(slot);
 
 				addTarget(targets, satelliteSlotId(slot), orbitDirection(orbit, worldTicks, 0, body));
+			}
+
+			for(long key : OrbitalStationSavedData.clientStations) {
+				addTarget(targets, stationId(key), orbitDirection(SatelliteOrbit.STATION_ORBIT, worldTicks, OrbitalStationSavedData.stationPhaseKey(key), body));
 			}
 		}
 

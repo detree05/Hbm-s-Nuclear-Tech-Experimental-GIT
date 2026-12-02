@@ -1,7 +1,8 @@
 package com.hbm.dim.orbit;
 
+import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.Map.Entry;
+import java.util.List;
 import java.util.Random;
 
 import com.hbm.config.SpaceConfig;
@@ -25,6 +26,7 @@ public class OrbitalStationSavedData extends WorldSavedData {
 
 	private final Random rand = new Random();
 	private final HashMap<ChunkCoordIntPair, OrbitalStation> stations = new HashMap<ChunkCoordIntPair, OrbitalStation>();
+	public static volatile List<Long> clientStations = new ArrayList<Long>();
 
 	public OrbitalStationSavedData() {
 		super(DATA_NAME);
@@ -117,6 +119,11 @@ public class OrbitalStationSavedData extends WorldSavedData {
 			stationList.appendTag(stationTag);
 		}
 		nbt.setTag("stations", stationList);
+	}
+
+	/** Stable client phase key for a station, derived from its dX/dZ identity key. */
+	public static int stationPhaseKey(long key) {
+		return (int) (key ^ (key >>> 32));
 	}
 
 	public HashMap<ChunkCoordIntPair, OrbitalStation> getStations() {

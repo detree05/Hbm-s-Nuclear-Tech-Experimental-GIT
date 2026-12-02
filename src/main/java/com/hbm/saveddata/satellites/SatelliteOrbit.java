@@ -22,6 +22,14 @@ public class SatelliteOrbit {
 	public static final float DEFAULT_PHASE_OFFSET = 0F;
 	public static final double FREQUENCY_ANGLE_STEP = 137.508D;
 
+	/** Shared client-side render orbit for orbital stations. */
+	public static final SatelliteOrbit STATION_ORBIT = new SatelliteOrbit();
+
+	static {
+		STATION_ORBIT.color = 0xFFFFFF;
+		STATION_ORBIT.inclination = 67F;
+	}
+
 	public float inclination = DEFAULT_INCLINATION;
 	public float orbitSpeed = DEFAULT_ORBIT_SPEED;
 	public float phaseOffset = DEFAULT_PHASE_OFFSET;

@@ -6,8 +6,11 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
+import com.hbm.dim.CelestialBody;
 import com.hbm.dim.CelestialRegistry;
 import com.hbm.dim.OrbitalMechanics;
+import com.hbm.dim.orbit.OrbitalStation;
+import com.hbm.dim.orbit.OrbitalStationSavedData;
 import com.hbm.dim.state.SolarSystemSavedData;
 import com.hbm.handler.CelestialNukeShockHandler;
 import com.hbm.handler.ImpactWorldHandler;
@@ -113,6 +116,20 @@ public class PermaSyncHandler {
 				buf.writeShort(counts.dataRelayCount);
 				buf.writeShort(counts.kerboNetCount);
 			}
+
+			OrbitalStationSavedData stationData = OrbitalStationSavedData.get();
+			List<OrbitalStation> stations = new ArrayList<OrbitalStation>();
+			if(stationData != null) {
+				CelestialBody body = CelestialRegistry.getBody(world);
+				for(OrbitalStation station : stationData.getStations().values()) {
+					if(station.orbits(body)) stations.add(station);
+				}
+			}
+			buf.writeInt(stations.size());
+			for(OrbitalStation station : stations) {
+				buf.writeInt(station.dX);
+				buf.writeInt(station.dZ);
+			}
 		} else {
 			buf.writeBoolean(false);
 		}
@@ -176,6 +193,15 @@ public class PermaSyncHandler {
 				drawnCounts.put(dimension, new SatelliteConstellationIndex.ConstellationCounts(drawnDataRelay, drawnKerboNet));
 			}
 			SatelliteConstellationIndex.setClientDrawn(drawnCounts);
+
+			int stationCount = buf.readInt();
+			List<Long> stations = new ArrayList<Long>(stationCount);
+			for(int i = 0; i < stationCount; i++) {
+				int dX = buf.readInt();
+				int dZ = buf.readInt();
+				stations.add(((long) dX << 32) ^ (dZ & 0xFFFFFFFFL));
+			}
+			OrbitalStationSavedData.clientStations = stations;
 		}
 		/// SATELLITES ///
 	}

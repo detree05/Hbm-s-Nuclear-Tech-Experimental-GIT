@@ -4,6 +4,7 @@ import java.util.Map;
 
 import org.lwjgl.opengl.GL11;
 
+import com.hbm.dim.orbit.OrbitalStationSavedData;
 import com.hbm.items.ISatChip;
 import com.hbm.items.ModItems;
 import com.hbm.items.special.ItemSatellite;
@@ -60,6 +61,7 @@ public class SatelliteSkyRenderer {
 				renderSatellite(mc, solarAngle, orbit, orbitAngle, blinkAlpha, visibility, icon, SkyTargets.satelliteId(entry.getKey()));
 			}
 
+			renderStations(mc, solarAngle, visibility, worldTicks);
 			renderConstellationSlots(mc, solarAngle, visibility, worldTicks);
 			renderHeldSatellitePreview(mc, solarAngle, visibility, worldTicks);
 		}
@@ -91,6 +93,17 @@ public class SatelliteSkyRenderer {
 		renderOrbitLine(solarAngle, orbit, blinkAlpha * visibility);
 		float orbitAngle = orbit.getAngle(worldTicks, ISatChip.getFreqS(held));
 		renderSatellite(mc, solarAngle, orbit, orbitAngle, blinkAlpha, visibility, held, null);
+	}
+
+	private static void renderStations(Minecraft mc, float solarAngle, float visibility, double worldTicks) {
+		SatelliteOrbit orbit = SatelliteOrbit.STATION_ORBIT;
+		ItemStack icon = new ItemStack(ModItems.orbital_station_module);
+
+		for(long key : OrbitalStationSavedData.clientStations) {
+			float blinkAlpha = orbit.getBlinkAlpha(worldTicks);
+			float orbitAngle = orbit.getAngle(worldTicks, OrbitalStationSavedData.stationPhaseKey(key));
+			renderSatellite(mc, solarAngle, orbit, orbitAngle, blinkAlpha, visibility, icon, SkyTargets.stationId(key));
+		}
 	}
 
 	private static void renderConstellationSlots(Minecraft mc, float solarAngle, float visibility, double worldTicks) {
