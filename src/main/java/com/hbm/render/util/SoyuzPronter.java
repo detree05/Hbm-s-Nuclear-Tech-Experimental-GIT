@@ -208,7 +208,7 @@ public class SoyuzPronter {
 	/** The Apollo command module, origin at its base. */
 	public static void prontApolloCommandModule() {
 
-		GL11.glTranslated(0D, -46.69D, 0D);
+		GL11.glTranslated(0D, -47.44D, 0D);
 		prontApollo("CM");
 	}
 

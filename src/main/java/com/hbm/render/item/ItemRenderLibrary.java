@@ -423,8 +423,8 @@ public class ItemRenderLibrary {
 
 		renderers.put(Item.getItemFromBlock(ModBlocks.apollo_command_module), new ItemRenderBase() {
 			public void renderInventory() {
-				GL11.glTranslated(0, -2.3, 0);
-				GL11.glScaled(6.5, 6.5, 6.5);
+				GL11.glTranslated(0, -2.4, 0);
+				GL11.glScaled(4.85, 4.85, 4.85);
 			}
 			public void renderCommon() {
 				SoyuzPronter.prontApolloCommandModule();

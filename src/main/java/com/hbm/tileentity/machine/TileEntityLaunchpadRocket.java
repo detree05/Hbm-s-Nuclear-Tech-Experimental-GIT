@@ -432,7 +432,7 @@ public class TileEntityLaunchpadRocket extends TileEntityMachineBase implements 
 					for(int i = 0; i <= INDEX_STRUT5; i++) {
 						int duration = 60 + worldObj.rand.nextInt(21); // 3-4 seconds
 						if(hasApolloLoaded()) {
-							setTarget(i, 1F - new float[]{0.625F, 1.5625F, 2.3125F, 2.3125F, 0.9375F}[i] / strutExtension(i), duration);
+							setTarget(i, 1F - new float[]{0.953125F, 1.5625F, 2.3125F, 2.3125F, 0.9375F}[i] / strutExtension(i), duration);
 						} else {
 							setTarget(i, true, duration);
 						}
@@ -635,7 +635,7 @@ public class TileEntityLaunchpadRocket extends TileEntityMachineBase implements 
 			Vec3 rocket = getRocketPos();
 			
 			this.hatch = new EntityApolloHatch(worldObj, this);
-			this.hatch.setPosition(rocket.xCoord, rocket.yCoord + 46.69D - 0.3D, rocket.zCoord);
+			this.hatch.setPosition(rocket.xCoord, rocket.yCoord + 47.44D - 0.3D, rocket.zCoord);
 			worldObj.spawnEntityInWorld(this.hatch);
 		}
 		
@@ -800,11 +800,6 @@ public class TileEntityLaunchpadRocket extends TileEntityMachineBase implements 
 		}
 	}
 	
-	/** Top of the lowered gangway deck at pad-local v. */
-	public static float gangwayDeckY(float v) {
-		return 51.625F - (1.5F - v) * (float) Math.tan(Math.toRadians(6.1F));
-	}
-
 	public float getInterpPos(int index, float interp) {
 		return prevPositions[index] + (positions[index] - prevPositions[index]) * interp;
 	}

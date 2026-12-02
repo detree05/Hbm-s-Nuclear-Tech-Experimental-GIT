@@ -78,10 +78,10 @@ public class RenderLaunchpadRocket extends TileEntitySpecialRenderer implements 
 		ResourceManager.launchpad_rocket_bridge.renderPart("Platform");
 		ResourceManager.launchpad_rocket_bridge.renderPart("Supports");
 		GL11.glPushMatrix();
-		//hinge at the walkway deck edge (model z = pad v + 4), upright when raised, sloping down to the hatch when lowered, must match the launchpad bridge model
+		//hinge at the walkway deck edge (model z = pad v + 4), upright when raised; lowered it lies level with the walkway deck, reaching the CM door sill, must match the launchpad bridge model
 		double hingeZ = 1.5F + 4D;
 		GL11.glTranslated(0, 51.625F, hingeZ);
-		GL11.glRotated(90D - (90D + 6.1F) * gangway, 1, 0, 0);
+		GL11.glRotated(90D * (1D - gangway), 1, 0, 0);
 		GL11.glTranslated(0, -51.625F, -hingeZ);
 		ResourceManager.launchpad_rocket_bridge.renderPart("Gangway");
 		GL11.glPopMatrix();

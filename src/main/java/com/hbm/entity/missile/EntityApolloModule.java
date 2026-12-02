@@ -73,7 +73,7 @@ public class EntityApolloModule extends Entity implements EntityCrewSeat.SlotOwn
 	public enum Part {
 		S1(0, 0D, 0.5D, 10D, 0.4D, "S1Engines", "S1"),
 		S2_INTERSTAGE(0, 25D, 0.4D, 21.28125D, 0.4D, "S2Interstage"),
-		LES(-1, LES_JETTISON, 1D, 48D, 0.7D, "LES"),
+		LES(-1, LES_JETTISON, 1D, 49.875D, 0.7D, "LES"),
 		S2(1, 0D, 0.4D, 27D, 0.4D, "S2", "S2Engines"),
 		S3(2, 0D, 0.4D, 37D, 0.4D, "S3", "S3Engines"),
 		SLA(2, 10D, 0.4D, 42.75D, 0.4D, "SLA");
@@ -157,7 +157,7 @@ public class EntityApolloModule extends Entity implements EntityCrewSeat.SlotOwn
 		super(world);
 		this.ignoreFrustumCheck = true;
 		this.isImmuneToFire = true;
-		this.setSize(2.0F, 1.6F);
+		this.setSize(2.5F, 2.1F);
 	}
 
 	@Override
@@ -181,7 +181,7 @@ public class EntityApolloModule extends Entity implements EntityCrewSeat.SlotOwn
 
 	/** World-frame offset of a seat from the entity origin, for a stack turned by the pad rotation (degrees, GL convention). */
 	public static double[] seatOffset(int index, float rotation) {
-		double[] seat = new double[][] { {-0.55, 46.9, 0}, {0, 46.9, 0}, {0.55, 46.9, 0} }[index];
+		double[] seat = new double[][] { {-0.55, 47.65, 0}, {0, 47.65, 0}, {0.55, 47.65, 0} }[index];
 
 		return yaw(seat[0], seat[1], seat[2], rotation);
 	}
@@ -266,7 +266,7 @@ public class EntityApolloModule extends Entity implements EntityCrewSeat.SlotOwn
 		return Math.max(0D, OrbitalMechanics.getCelestialTicks(worldObj, partialTicks) - getLaunchTick());
 	}
 
-	public static double engineY(int stage) { return new double[] { 0D, 21.0D, 32.25D }[stage]; }
+	public static double engineY(int stage) { return new double[] { 0D, 20.9375D, 32.1875D }[stage]; }
 	/** x/z of the engines of a stage in the stack's frame: five on the first stage, five on the second, one on the third. */
 	public static double[][] engines(int stage) {
 		if(stage == 0) return new double[][] { {0, 0}, {1.41, 1.41}, {1.41, -1.41}, {-1.41, 1.41}, {-1.41, -1.41} };

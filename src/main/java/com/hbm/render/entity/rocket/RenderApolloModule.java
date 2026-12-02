@@ -132,7 +132,7 @@ public class RenderApolloModule extends RenderSoyuzCapsule {
 		GL11.glPopMatrix();
 
 		if(module.getPhase() == Phase.CHUTE) {
-			GL11.glTranslated(0D, -0.92D, 0D);
+			GL11.glTranslated(0D, 0.0625D, 0D);
 			GL11.glShadeModel(GL11.GL_SMOOTH);
 			bindTexture(ResourceManager.soyuz_chute_tex);
 			ResourceManager.soyuz_lander.renderPart("Chute");

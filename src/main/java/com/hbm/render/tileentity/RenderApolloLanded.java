@@ -25,8 +25,8 @@ public class RenderApolloLanded extends TileEntitySpecialRenderer {
 		if(((TileEntityApolloLanded) te).isLunar()) {
 			SoyuzPronter.prontApolloLander();
 		} else {
-			// the command module rests tilted on its heat shield
-			GL11.glTranslatef(0.0F, 0.21F, 0.0F); // the rolled shield bottoms out at -0.26
+			// on a body the module rests tilted on its heat shield
+			GL11.glTranslatef(0.0F, 0.36F, 0.0F); // the rolled shield bottoms out at -0.41
 			GL11.glRotatef(15, 0, 0, 1);
 			SoyuzPronter.prontApolloCommandModule();
 		}

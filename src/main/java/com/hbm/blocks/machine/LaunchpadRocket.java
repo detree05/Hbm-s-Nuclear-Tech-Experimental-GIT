@@ -288,23 +288,20 @@ public class LaunchpadRocket extends BlockDummyable {
 			{-5.0F, -4.75F, 4F, 54F, 4.0F, 4.25F},			// lift guide posts
 			{-5.0F, -4.75F, 4F, 54F, 5.75F, 6.0F},
 			{-3.25F, -3.0F, 4F, 54F, 4.0F, 4.25F},
-			{-3.25F, -3.0F, 4F, 54F, 5.75F, 6.0F}
+			{-3.25F, -3.0F, 4F, 54F, 5.75F, 6.0F},
+			{-6.25F, -1.75F, 53.875F, 54.125F, 2.75F, 7.25F},	// roof plate above the walkway (winch room floor)
+			{-4.6875F, -3.25F, 54.125F, 54.75F, 5.0625F, 5.4375F}	// lift winch on the roof
 		}) {
 			addClippedBox(boxes, box[0], box[1], box[2], box[3], box[4], box[5], cx, cy, cz, coreX, coreY, coreZ, dir, rot, clipTop);
 		}
 
 		if(gangway >= 1F) {
-			float endV = -3.15625F;
-			for(float v1 = 1.5F; v1 > endV + 0.001F; v1 -= 0.5F) {
-				float v0 = Math.max(v1 - 0.5F, endV);
-				float top = TileEntityLaunchpadRocket.gangwayDeckY((v0 + v1) * 0.5F);
-				for(float[] strip : new float[][] {
-					{-4.4375F, -3.5625F, -0.125F, 0F},
-					{-4.4375F, -4.375F, 0F, 1.5F},
-					{-3.625F, -3.5625F, 0F, 1.5F}
-				}) {
-					addClippedBox(boxes, strip[0], strip[1], top + strip[2], top + strip[3], v0, v1, cx, cy, cz, coreX, coreY, coreZ, dir, rot, clipTop);
-				}
+			for(float[] strip : new float[][] {
+				{-4.4375F, -3.5625F, 51.5F, 51.625F},
+				{-4.4375F, -4.375F, 51.625F, 53.125F},
+				{-3.625F, -3.5625F, 51.625F, 53.125F}
+			}) {
+				addClippedBox(boxes, strip[0], strip[1], strip[2], strip[3], -2.75F, 1.5F, cx, cy, cz, coreX, coreY, coreZ, dir, rot, clipTop);
 			}
 		} else {
 			addClippedBox(boxes, -4.4375F, -3.5625F, 51.625F, 53.125F, 1.375F, 1.5F,
