@@ -29,7 +29,6 @@ import com.hbm.handler.ArmorModHandler;
 import com.hbm.handler.HTTPHandler;
 import com.hbm.handler.HazmatRegistry;
 import com.hbm.handler.HbmKeybinds;
-import com.hbm.handler.ImpactWorldHandler;
 import com.hbm.hazard.HazardSystem;
 import com.hbm.interfaces.IHoldableWeapon;
 import com.hbm.interfaces.IItemHUD;
@@ -68,7 +67,6 @@ import com.hbm.render.util.RenderOverhead;
 import com.hbm.render.util.RenderScreenOverlay;
 import com.hbm.render.util.SoyuzPronter;
 import com.hbm.render.world.RenderNTMSkyboxChainloader;
-import com.hbm.render.world.RenderNTMSkyboxImpact;
 import com.hbm.sound.AudioDynamic;
 import com.hbm.sound.AudioWrapper;
 import com.hbm.sound.MovingSoundChopper;
@@ -137,7 +135,6 @@ import net.minecraft.potion.Potion;
 import net.minecraft.potion.PotionEffect;
 import net.minecraft.util.*;
 import net.minecraft.world.World;
-import net.minecraft.world.WorldProviderSurface;
 import net.minecraftforge.client.GuiIngameForge;
 import net.minecraftforge.client.IItemRenderer;
 import net.minecraftforge.client.IRenderHandler;
@@ -362,12 +359,6 @@ public class ModEventHandlerClient {
 
 				GL11.glColor4f(1F, 1F, 1F, 1F);
 			}
-
-			/*List<String> text = new ArrayList();
-			text.add("IMPACT: " + ImpactWorldHandler.getImpactForClient(world));
-			text.add("DUST: " + ImpactWorldHandler.getDustForClient(world));
-			text.add("FIRE: " + ImpactWorldHandler.getFireForClient(world));
-			ILookOverlay.printGeneric(event, "DEBUG", 0xffff00, 0x4040000, text);*/
 
 			/*if(mop != null && mop.typeOfHit == mop.typeOfHit.BLOCK) {
 				ScaledResolution resolution = event.resolution;
@@ -1452,40 +1443,9 @@ public class ModEventHandlerClient {
 			World world = mc.theWorld;
 			if(world == null) return;
 
-			boolean celestialSky = world.provider instanceof WorldProviderCelestial
-				&& CelestialRegistry.getBody(world) != null;
-
-			if(celestialSky) {
+			if(!(world.provider instanceof WorldProviderCelestial
+				&& CelestialRegistry.getBody(world) != null)) {
 				IRenderHandler sky = world.provider.getSkyRenderer();
-
-				if(ImpactWorldHandler.getDustForClient(world) > 0 || ImpactWorldHandler.getFireForClient(world) > 0) {
-
-					// Dust and fire hide the celestial sky entirely, so take over while they last
-					if(!(sky instanceof RenderNTMSkyboxImpact)) {
-						world.provider.setSkyRenderer(new RenderNTMSkyboxImpact());
-					}
-
-				} else if(sky instanceof RenderNTMSkyboxImpact) {
-
-					// Dust and fire are gone, hand the sky back to the provider's cached celestial renderer
-					world.provider.setSkyRenderer(null);
-				}
-
-			} else {
-
-				IRenderHandler sky = world.provider.getSkyRenderer();
-
-				if(world.provider instanceof WorldProviderSurface) {
-
-					if(ImpactWorldHandler.getDustForClient(world) > 0 || ImpactWorldHandler.getFireForClient(world) > 0) {
-
-						//using a chainloader isn't necessary since none of the sky effects should render anyway
-						if(!(sky instanceof RenderNTMSkyboxImpact)) {
-							world.provider.setSkyRenderer(new RenderNTMSkyboxImpact());
-							return;
-						}
-					}
-				}
 
 				if(world.provider.dimensionId == 0) {
 

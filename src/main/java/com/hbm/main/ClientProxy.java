@@ -48,7 +48,6 @@ import com.hbm.entity.train.*;
 import com.hbm.handler.CasingEjector;
 import com.hbm.handler.HbmKeybinds;
 import com.hbm.handler.HbmKeybinds.EnumKeybind;
-import com.hbm.handler.ImpactWorldHandler;
 import com.hbm.handler.imc.IMCHandlerNHNEI;
 import com.hbm.items.ModItems;
 import com.hbm.items.weapon.sedna.factory.GunFactoryClient;
@@ -658,7 +657,6 @@ public class ClientProxy extends ServerProxy {
 		RenderingRegistry.registerEntityRenderingHandler(EntityFallingNuke.class, new RenderFallingNuke());
 		RenderingRegistry.registerEntityRenderingHandler(EntitySatellitePod.class, new RenderDropship());
 		RenderingRegistry.registerEntityRenderingHandler(EntityBobmazon.class, new RenderMinerRocket());
-		RenderingRegistry.registerEntityRenderingHandler(EntityTom.class, new RenderTom());
 		RenderingRegistry.registerEntityRenderingHandler(EntityChopperMine.class, new RenderChopperMine());
 		RenderingRegistry.registerEntityRenderingHandler(EntityRubble.class, new RenderRubble());
 		RenderingRegistry.registerEntityRenderingHandler(EntityShrapnel.class, new RenderShrapnel());
@@ -722,7 +720,6 @@ public class ClientProxy extends ServerProxy {
 		RenderingRegistry.registerEntityRenderingHandler(EntityCloudFleija.class, new RenderCloudFleija());
 		RenderingRegistry.registerEntityRenderingHandler(EntityCloudFleijaRainbow.class, new RenderCloudRainbow());
 		RenderingRegistry.registerEntityRenderingHandler(EntityCloudSolinium.class, new RenderCloudSolinium());
-		RenderingRegistry.registerEntityRenderingHandler(EntityCloudTom.class, new RenderCloudTom());
 		RenderingRegistry.registerEntityRenderingHandler(EntityFalloutRain.class, new RenderFallout());
 		RenderingRegistry.registerEntityRenderingHandler(EntityBlackHole.class, new RenderBlackHole());
 		RenderingRegistry.registerEntityRenderingHandler(EntityVortex.class, new RenderBlackHole());
@@ -2086,21 +2083,6 @@ public class ClientProxy extends ServerProxy {
 			sta.stackSize = stack.stackSize;
 		}
 		return list;
-	}
-
-	@Override
-	public float getImpactDust(World world) {
-		return ImpactWorldHandler.getDustForClient(world);
-	}
-
-	@Override
-	public float getImpactFire(World world) {
-		return ImpactWorldHandler.getFireForClient(world);
-	}
-
-	@Override
-	public boolean getImpact(World world) {
-		return ImpactWorldHandler.getImpactForClient(world);
 	}
 
 	@Override

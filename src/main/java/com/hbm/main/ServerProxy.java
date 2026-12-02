@@ -1,7 +1,6 @@
 package com.hbm.main;
 
 import com.hbm.handler.HbmKeybinds.EnumKeybind;
-import com.hbm.saveddata.TomSaveData;
 import com.hbm.sound.AudioWrapper;
 import com.hbm.util.i18n.I18nServer;
 import com.hbm.util.i18n.ITranslate;
@@ -10,7 +9,6 @@ import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
-import net.minecraft.world.World;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -88,18 +86,6 @@ public class ServerProxy {
 		List<ItemStack> list = new ArrayList();
 		list.add(stack);
 		return list;
-	}
-
-	public float getImpactDust(World world) {
-		return TomSaveData.forWorld(world).dust;
-	}
-
-	public float getImpactFire(World world) {
-		return TomSaveData.forWorld(world).fire;
-	}
-
-	public boolean getImpact(World world) {
-		return TomSaveData.forWorld(world).impact;
 	}
 
 	public void playSoundClient(double x, double y, double z, String sound, float volume, float pitch) { }

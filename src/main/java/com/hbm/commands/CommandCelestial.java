@@ -15,7 +15,6 @@ import com.hbm.dim.route.RouteLaunch;
 import com.hbm.dim.route.RoutePlanner;
 import com.hbm.dim.route.RouteResult;
 import com.hbm.dim.trait.CBT_Atmosphere;
-import com.hbm.dim.trait.CBT_Impact;
 import com.hbm.dim.trait.CBT_Temperature;
 import com.hbm.dim.trait.CelestialBodyTrait;
 import com.hbm.dim.trait.CelestialTraitRegistry;
@@ -46,7 +45,7 @@ public class CommandCelestial extends CommandBase {
 
 	@Override
 	public String getCommandUsage(ICommandSender sender) {
-		return "/ntmcelestial list | get <body> | tp <body> | atm <body> set|add <fluid> <atm> | atm <body> clear | temp <body> [set <celsius>|clear] | impact <body> [time] | reset <body> | route <target> [flyby...]";
+		return "/ntmcelestial list | get <body> | tp <body> | atm <body> set|add <fluid> <atm> | atm <body> clear | temp <body> [set <celsius>|clear] | reset <body> | route <target> [flyby...]";
 	}
 
 	@Override
@@ -81,8 +80,6 @@ public class CommandCelestial extends CommandBase {
 			atmosphere(sender, world, args);
 		} else if(args[0].equals("temp")) {
 			temperature(sender, world, args);
-		} else if(args[0].equals("impact")) {
-			impact(sender, world, args);
 		} else if(args[0].equals("reset")) {
 			if(args.length < 2) {
 				usage(sender);
@@ -254,20 +251,6 @@ public class CommandCelestial extends CommandBase {
 		}
 	}
 
-	private void impact(ICommandSender sender, World world, String[] args) {
-		if(args.length < 2) {
-			usage(sender);
-			return;
-		}
-
-		CelestialBody body = body(sender, args[1]);
-		if(body == null) return;
-
-		long time = args.length >= 3 ? parseTime(args[2]) : world.getTotalWorldTime();
-		CelestialState.setTrait(world, body, new CBT_Impact(time));
-		message(sender, "Set the impact time of " + body.id + " to " + time, EnumChatFormatting.GREEN);
-	}
-
 	private void reset(ICommandSender sender, World world, String bodyId) {
 		CelestialBody body = body(sender, bodyId);
 		if(body == null) return;
@@ -337,10 +320,6 @@ public class CommandCelestial extends CommandBase {
 			return builder.substring(0, builder.length() - 1);
 		}
 
-		if(trait instanceof CBT_Impact) {
-			return "impact: " + ((CBT_Impact) trait).time;
-		}
-
 		if(trait instanceof CBT_Temperature) {
 			return "temperature: " + ((CBT_Temperature) trait).degrees + " C";
 		}
@@ -375,14 +354,6 @@ public class CommandCelestial extends CommandBase {
 	private static float parseTemperature(String value) {
 		try {
 			return Float.parseFloat(value);
-		} catch(NumberFormatException ex) {
-			throw new CommandException("commands.generic.num.invalid", value);
-		}
-	}
-
-	private static long parseTime(String value) {
-		try {
-			return Long.parseLong(value);
 		} catch(NumberFormatException ex) {
 			throw new CommandException("commands.generic.num.invalid", value);
 		}
@@ -429,7 +400,7 @@ public class CommandCelestial extends CommandBase {
 	@Override
 	public List addTabCompletionOptions(ICommandSender sender, String[] args) {
 		if(args.length == 1) {
-			return getListOfStringsMatchingLastWord(args, "list", "get", "tp", "atm", "temp", "impact", "reset", "route");
+			return getListOfStringsMatchingLastWord(args, "list", "get", "tp", "atm", "temp", "reset", "route");
 		}
 
 		if(args[0].equals("route") && args.length >= 2) {
@@ -463,7 +434,7 @@ public class CommandCelestial extends CommandBase {
 			return Collections.emptyList();
 		}
 
-		if((args[0].equals("get") || args[0].equals("impact") || args[0].equals("reset")) && args.length == 2) {
+		if((args[0].equals("get") || args[0].equals("reset")) && args.length == 2) {
 			return getListOfStringsFromIterableMatchingLastWord(args, bodyIds());
 		}
 

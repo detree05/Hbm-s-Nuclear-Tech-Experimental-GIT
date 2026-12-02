@@ -14,7 +14,6 @@ uniform float atmosphereTime;
 uniform float eveFlashStrength;
 uniform float visibility;
 uniform float patternOffset;
-uniform float impactTime;
 uniform int nukeShockCount;
 uniform float nukeShockTime[4];
 uniform float nukeShockCenterX[4];
@@ -25,8 +24,6 @@ uniform int lightningMode;
 
 const float PIXEL_GRID = 16.0;
 const int MAX_NUKE_SHOCKS = 4;
-const vec2 IMPACT_CENTER = vec2(0.25, 0.7);
-const float IMPACT_RECOVERY_TIME_SCALE = 1.5;
 const float NUKE_RECOVERY_TIME_SCALE = 1.5;
 #define PI 3.1415926538
 
@@ -57,35 +54,6 @@ float fbm(vec2 p) {
 	}
 
 	return value;
-}
-
-vec4 getImpactField(vec2 localUV, float time) {
-	if (time < 0.0) {
-		return vec4(0.0);
-	}
-
-	vec2 delta = localUV - IMPACT_CENTER;
-	float distanceFromImpact = length(delta);
-	vec2 direction = distanceFromImpact > 0.0001 ? delta / distanceFromImpact : vec2(0.0, 1.0);
-
-	float shockRadius = time * 0.00175;
-	float shockProgress = clamp(time / 480.0, 0.0, 1.0);
-	float shockWidth = mix(0.11, 0.045, shockProgress);
-	float shockFade = 1.0 - smoothstep(80.0, 760.0, time);
-	float outerBand = smoothstep(max(shockRadius - shockWidth, 0.0), shockRadius, distanceFromImpact);
-	float innerBand = 1.0 - smoothstep(shockRadius, shockRadius + shockWidth, distanceFromImpact);
-	float shockBand = outerBand * innerBand * shockFade;
-
-	float wakeFade = 1.0 - smoothstep(60.0 * IMPACT_RECOVERY_TIME_SCALE, 700.0 * IMPACT_RECOVERY_TIME_SCALE, time);
-	float wakeInner = max(shockRadius - shockWidth * 1.8 - 0.035, 0.0);
-	float wakeOuter = shockRadius + shockWidth * 0.35;
-	float wakeMask = (1.0 - smoothstep(wakeInner, wakeOuter, distanceFromImpact)) * wakeFade;
-
-	float coreFade = 1.0 - smoothstep(120.0 * IMPACT_RECOVERY_TIME_SCALE, 760.0 * IMPACT_RECOVERY_TIME_SCALE, time);
-	float coreRadius = mix(0.22, 0.1, shockProgress);
-	float coreMask = (1.0 - smoothstep(coreRadius, coreRadius + 0.08, distanceFromImpact)) * coreFade;
-
-	return vec4(direction, shockBand, max(wakeMask, coreMask));
 }
 
 vec4 getNukeShockField(vec2 localUV, float time, vec2 center, float strength) {
@@ -141,9 +109,6 @@ void main() {
 	vec2 movingUV = localUV + vec2(offset, 0.0);
 	vec2 wrappedUV = fract(movingUV);
 	vec2 patternUV = localUV + vec2(patternOffset, 0.0);
-	vec2 impactPixelCoord = floor(patternUV * PIXEL_GRID);
-	vec2 impactPixelUV = (impactPixelCoord + 0.5) / PIXEL_GRID;
-	vec4 impactField = getImpactField(impactPixelUV, impactTime);
 
 	float alphaMask = 1.0;
 	if (useBodyAlphaMask != 0) {
@@ -166,7 +131,6 @@ void main() {
 	float nightVisibility = getNightVisibility(movingUV);
 	float cloudMotionScale = mix(1.0, 1.5, step(0.999, density));
 	float motionTime = atmosphereTime * cloudMotionScale;
-	float impactSuppression = clamp(max(impactField.w, impactField.z * mix(0.55, 0.95, density)), 0.0, 1.0);
 	float nukeClearStrength = 0.0;
 	vec2 nukePixelCoord = floor(localUV * PIXEL_GRID);
 	vec2 nukePixelUV = (nukePixelCoord + 0.5) / PIXEL_GRID;
@@ -177,8 +141,7 @@ void main() {
 			nukeClearStrength = max(nukeClearStrength, clamp(max(nukeField.w, nukeField.z * mix(0.55, 0.95, density)), 0.0, 1.0));
 		}
 	}
-	float nukeSuppression = max(impactSuppression, nukeClearStrength);
-	if (nukeSuppression >= 0.999) {
+	if (nukeClearStrength >= 0.999) {
 		gl_FragColor = vec4(0.0);
 		return;
 	}
@@ -243,7 +206,7 @@ void main() {
 		float lightningMask = smoothstep(0.42, 0.82, cloudPresence) * smoothstep(0.7, 0.92, lightningPatch + cloudPattern * 0.4);
 		lightningAlpha += flashPulse * lightningMask * nightVisibility * (0.72 + lightningStrength * 0.28 + neutralBoost * 0.38) * denseAtmosphereVisibility;
 	}
-	lightningAlpha *= 1.0 - nukeSuppression;
+	lightningAlpha *= 1.0 - nukeClearStrength;
 
 	gl_FragColor = vec4(vec3(1.0), clamp(lightningAlpha * alphaMask * maskCoverage, 0.0, 1.0) * visibility);
 }

@@ -15,7 +15,6 @@ uniform float cloudStormDarkness;
 uniform float atmosphereAlpha;
 uniform float atmosphereTime;
 uniform float patternOffset;
-uniform float impactTime;
 uniform int nukeShockCount;
 uniform float nukeShockTime[4];
 uniform float nukeShockCenterX[4];
@@ -25,8 +24,6 @@ uniform int atmosphereStyle;
 
 const float PIXEL_GRID = 16.0;
 const int MAX_NUKE_SHOCKS = 4;
-const vec2 IMPACT_CENTER = vec2(0.25, 0.7);
-const float IMPACT_RECOVERY_TIME_SCALE = 1.5;
 const float NUKE_RECOVERY_TIME_SCALE = 1.5;
 const float STORM_SPEED = 1.0 / 300.0; // atmosphereTime is seconds: 1.0 UV per 300 s (~5 min) at |laneWind| = 1.0
 
@@ -65,35 +62,6 @@ float laneWind(float lane, float seed) {
 	return direction * magnitude;
 }
 
-vec4 getImpactField(vec2 localUV, float time) {
-	if (time < 0.0) {
-		return vec4(0.0);
-	}
-
-	vec2 delta = localUV - IMPACT_CENTER;
-	float distanceFromImpact = length(delta);
-	vec2 direction = distanceFromImpact > 0.0001 ? delta / distanceFromImpact : vec2(0.0, 1.0);
-
-	float shockRadius = time * 0.00175;
-	float shockProgress = clamp(time / 480.0, 0.0, 1.0);
-	float shockWidth = mix(0.11, 0.045, shockProgress);
-	float shockFade = 1.0 - smoothstep(80.0, 760.0, time);
-	float outerBand = smoothstep(max(shockRadius - shockWidth, 0.0), shockRadius, distanceFromImpact);
-	float innerBand = 1.0 - smoothstep(shockRadius, shockRadius + shockWidth, distanceFromImpact);
-	float shockBand = outerBand * innerBand * shockFade;
-
-	float wakeFade = 1.0 - smoothstep(60.0 * IMPACT_RECOVERY_TIME_SCALE, 700.0 * IMPACT_RECOVERY_TIME_SCALE, time);
-	float wakeInner = max(shockRadius - shockWidth * 1.8 - 0.035, 0.0);
-	float wakeOuter = shockRadius + shockWidth * 0.35;
-	float wakeMask = (1.0 - smoothstep(wakeInner, wakeOuter, distanceFromImpact)) * wakeFade;
-
-	float coreFade = 1.0 - smoothstep(120.0 * IMPACT_RECOVERY_TIME_SCALE, 760.0 * IMPACT_RECOVERY_TIME_SCALE, time);
-	float coreRadius = mix(0.22, 0.1, shockProgress);
-	float coreMask = (1.0 - smoothstep(coreRadius, coreRadius + 0.08, distanceFromImpact)) * coreFade;
-
-	return vec4(direction, shockBand, max(wakeMask, coreMask));
-}
-
 vec4 getNukeShockField(vec2 localUV, float time, vec2 center, float strength) {
 	if (time < 0.0 || strength <= 0.001) {
 		return vec4(0.0);
@@ -128,9 +96,6 @@ void main() {
 	vec2 movingUV = localUV + vec2(offset, 0);
 	vec2 wrappedUV = fract(movingUV);
 	vec2 patternUV = localUV + vec2(patternOffset, 0.0);
-	vec2 impactPixelCoord = floor(patternUV * PIXEL_GRID);
-	vec2 impactPixelUV = (impactPixelCoord + 0.5) / PIXEL_GRID;
-	vec4 impactField = getImpactField(impactPixelUV, impactTime);
 
 	float alphaMask = 1.0;
 	if (useBodyAlphaMask != 0) {
@@ -148,7 +113,6 @@ void main() {
 	float stormDarkness = clamp(cloudStormDarkness, 0.0, 1.0);
 	float cloudMotionScale = mix(1.0, 1.5, step(0.999, density));
 	float motionTime = atmosphereTime * cloudMotionScale;
-	float impactClearStrength = clamp(max(impactField.w, impactField.z * mix(0.55, 0.95, density)), 0.0, 1.0);
 	float nukeClearStrength = 0.0;
 	vec2 nukePixelCoord = floor(localUV * PIXEL_GRID);
 	vec2 nukePixelUV = (nukePixelCoord + 0.5) / PIXEL_GRID;
@@ -159,8 +123,7 @@ void main() {
 			nukeClearStrength = max(nukeClearStrength, clamp(max(nukeField.w, nukeField.z * mix(0.55, 0.95, density)), 0.0, 1.0));
 		}
 	}
-	float suppressionStrength = max(impactClearStrength, nukeClearStrength);
-	if (suppressionStrength >= 0.999) {
+	if (nukeClearStrength >= 0.999) {
 		gl_FragColor = vec4(0.0);
 		return;
 	}
@@ -194,7 +157,6 @@ void main() {
 		float hazeSheet = fbm(uv * 4.0 + vec2(-motionTime * 0.012, motionTime * 0.01));
 		float turbulence = noise(uv * 10.0 + vec2(motionTime * 0.018, -motionTime * 0.014));
 		float hazeMix = smoothstep(0.28, 0.88, mix(hazeField, hazeSheet, 0.4));
-		hazeMix *= 1.0 - impactClearStrength;
 
 		vec3 deepHaze = baseColor * mix(0.68, 0.55, density);
 		vec3 brightHaze = min(baseColor * (1.08 + density * 0.18) + vec3(0.06), vec3(1.0));
@@ -217,10 +179,6 @@ void main() {
 		float jet = 0.5 + 0.5 * sin((texelCoord.y + largeSwirl * 1.35) * 1.05 + motionTime * 0.45);
 		float jetMask = smoothstep(mix(0.8, 0.65, cloudCover), mix(0.96, 0.92, cloudCover), jet)
 			* smoothstep(mix(0.5, 0.38, cloudCover), mix(0.84, 0.76, cloudCover), wisps);
-		float impactClear = 1.0 - impactClearStrength;
-		cloudMask *= impactClear;
-		cloudCoverage *= impactClear;
-		jetMask *= impactClear;
 		float turbulence = noise((texelCoord + vec2(motionTime * 0.16, -motionTime * 0.12)) / 2.75);
 		float cloudPresence = max(max(cloudMask, cloudCoverage * (0.58 + cloudCover * 0.18)), jetMask * (0.46 + cloudCover * 0.18));
 		float neutralClouds = 1.0 - smoothstep(0.02, 0.18, tintStrength);
@@ -250,7 +208,7 @@ void main() {
 		overlayAlpha = atmosphereAlpha * alphaBoost;
 	}
 
-	overlayAlpha *= 1.0 - suppressionStrength;
+	overlayAlpha *= 1.0 - nukeClearStrength;
 	float finalAlpha = clamp(overlayAlpha * alphaMask, 0.0, 1.0);
 
 	gl_FragColor = vec4(layeredColor, finalAlpha);

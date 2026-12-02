@@ -42,7 +42,7 @@ public class PermaSyncPacket implements IMessage {
 			try {
 
 				EntityPlayer player = Minecraft.getMinecraft().thePlayer;
-				if(player != null) PermaSyncHandler.readPacket(m.out, player.worldObj, player);
+				if(player != null) PermaSyncHandler.readPacket(m.out);
 
 			} catch(Exception x) { } finally {
 				m.out.release();

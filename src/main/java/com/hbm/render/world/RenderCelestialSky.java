@@ -15,7 +15,6 @@ import com.hbm.dim.SolarSystem;
 import com.hbm.dim.WorldProviderCelestial;
 import com.hbm.dim.OrbitalMechanics.AstroMetric;
 import com.hbm.dim.trait.CBT_Atmosphere;
-import com.hbm.dim.trait.CBT_Impact;
 import com.hbm.dim.trait.CBT_Lights;
 import com.hbm.dim.trait.CBT_Weather;
 import com.hbm.handler.CelestialNukeShockHandler;
@@ -61,9 +60,6 @@ public class RenderCelestialSky extends IRenderHandler {
 
 	public static final ResourceLocation RING_TEXTURE = new ResourceLocation(RefStrings.MODID, "textures/misc/space/rings.png");
 	private static final FloatBuffer MODELVIEW_BUFFER = BufferUtils.createFloatBuffer(16);
-	private static final ResourceLocation IMPACT_TEXTURE = new ResourceLocation(RefStrings.MODID, "textures/misc/space/impact.png");
-	private static final ResourceLocation SHOCKWAVE_TEXTURE = new ResourceLocation(RefStrings.MODID, "textures/particle/shockwave.png");
-	private static final ResourceLocation SHOCK_FLARE_TEXTURE = new ResourceLocation(RefStrings.MODID, "textures/particle/flare.png");
 
 	private static final ResourceLocation[] CITYLIGHTS = new ResourceLocation[] {
 		new ResourceLocation(RefStrings.MODID, "textures/misc/space/citylights_0.png"),
@@ -456,7 +452,6 @@ public class RenderCelestialSky extends IRenderHandler {
 
 					// A body's traits are fetched once and reused by every pass for this body
 					CBT_Atmosphere atmosphere = CelestialState.getTrait(world, body, CBT_Atmosphere.class);
-					CBT_Impact impact = CelestialState.getTrait(world, body, CBT_Impact.class);
 					CBT_Lights light = CelestialState.getTrait(world, body, CBT_Lights.class);
 					CBT_Weather weather = CelestialState.getTrait(world, body, CBT_Weather.class);
 					List<ShockStatus> nukeShocks = CelestialNukeShockHandler.getClientShocks(body);
@@ -476,26 +471,21 @@ public class RenderCelestialSky extends IRenderHandler {
 					mc.renderEngine.bindTexture(body.texture);
 					drawPlanetQuad(tessellator, drawSize, uvOffset);
 
-					double impactTime = impact != null ? (totalWorldTicks - impact.time) : 0.0D;
-
 					float stormDarkness = AtmosphereRenderUtil.getCloudStormDarkness(weather, totalWorldTicks);
-					renderAtmosphereSurface(tessellator, body, atmosphere, uvOffset, patternOffset, drawSize, atmosphereTime, impact != null ? (float) impactTime : -1.0F, stormDarkness, nukeShocks, totalWorldTicks);
+					renderAtmosphereSurface(tessellator, body, atmosphere, uvOffset, patternOffset, drawSize, atmosphereTime, stormDarkness, nukeShocks, totalWorldTicks);
 					renderCrescentShadow(tessellator, phase, lightDirection[0], lightDirection[1], uvOffset, drawSize);
 
 					// Additive city lights must fade with the daytime sky like the disk does
 					float lightsVisibility = (float) (visibility * diskVisibility * resolve);
-					int lightIntensity = light != null && impactTime < 40 ? MathHelper.clamp_int(light.getIntensity(), 0, CITYLIGHTS.length - 1) : 0;
-					int activeBlackouts = Math.min((int) (impactTime / 8), 5);
+					int lightIntensity = light != null ? MathHelper.clamp_int(light.getIntensity(), 0, CITYLIGHTS.length - 1) : 0;
 
-					renderAtmosphereEmissive(tessellator, mc, body, atmosphere, phase, lightDirection[0], lightDirection[1], uvOffset, patternOffset, drawSize, atmosphereTime, impact != null ? (float) impactTime : -1.0F, lightIntensity, activeBlackouts, nukeShocks, totalWorldTicks, lightsVisibility);
-					renderNightLights(tessellator, mc, body, atmosphere, phase, lightDirection[0], lightDirection[1], uvOffset, patternOffset, drawSize, atmosphereTime, impact != null ? (float) impactTime : -1.0F, lightIntensity, activeBlackouts, nukeShocks, totalWorldTicks, lightsVisibility);
+					renderAtmosphereEmissive(tessellator, mc, body, atmosphere, phase, lightDirection[0], lightDirection[1], uvOffset, patternOffset, drawSize, atmosphereTime, lightIntensity, nukeShocks, totalWorldTicks, lightsVisibility);
+					renderNightLights(tessellator, mc, body, atmosphere, phase, lightDirection[0], lightDirection[1], uvOffset, patternOffset, drawSize, atmosphereTime, lightIntensity, nukeShocks, totalWorldTicks, lightsVisibility);
 
 					float lightningStrength = AtmosphereRenderUtil.getCloudLightningStrength(body, atmosphere, weather, totalWorldTicks);
-					renderLightning(tessellator, mc, body, atmosphere, phase, lightDirection[0], lightDirection[1], uvOffset, patternOffset, drawSize, atmosphereTime, impact != null ? (float) impactTime : -1.0F, lightningStrength, nukeShocks, totalWorldTicks, lightsVisibility);
+					renderLightning(tessellator, mc, body, atmosphere, phase, lightDirection[0], lightDirection[1], uvOffset, patternOffset, drawSize, atmosphereTime, lightningStrength, nukeShocks, totalWorldTicks, lightsVisibility);
 
 					OpenGlHelper.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ONE, GL11.GL_ZERO);
-
-					if(impact != null) renderImpact(tessellator, mc, drawSize, impactTime);
 
 					// Blend the body with the sky/atmosphere on top; RGB from the tint, alpha masked by the body texture
 					GL11.glColor4d(planetTint.xCoord, planetTint.yCoord, planetTint.zCoord, 1.0D - bodyVisibility);
@@ -774,7 +764,7 @@ public class RenderCelestialSky extends IRenderHandler {
 		GL11.glPopMatrix();
 	}
 
-	private void renderAtmosphereSurface(Tessellator tessellator, CelestialBody body, CBT_Atmosphere atmosphere, double uvOffset, double patternOffset, double size, float atmosphereTime, float impactTime, float stormDarkness, List<ShockStatus> nukeShocks, double shockTime) {
+	private void renderAtmosphereSurface(Tessellator tessellator, CelestialBody body, CBT_Atmosphere atmosphere, double uvOffset, double patternOffset, double size, float atmosphereTime, float stormDarkness, List<ShockStatus> nukeShocks, double shockTime) {
 		if(!ATMOSPHERE_SHADER.isLoaded()) return;
 		if(AtmosphereRenderUtil.getAtmosphereSurfaceAlpha(body, atmosphere) <= 0.001F) return;
 
@@ -783,7 +773,7 @@ public class RenderCelestialSky extends IRenderHandler {
 		GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
 
 		ATMOSPHERE_SHADER.use();
-		AtmosphereRenderUtil.applyAtmosphereUniforms(ATMOSPHERE_SHADER, body, atmosphere, (float) uvOffset, (float) patternOffset, atmosphereTime, impactTime, stormDarkness);
+		AtmosphereRenderUtil.applyAtmosphereUniforms(ATMOSPHERE_SHADER, body, atmosphere, (float) uvOffset, (float) patternOffset, atmosphereTime, stormDarkness);
 		AtmosphereRenderUtil.applyNukeShockUniforms(ATMOSPHERE_SHADER, nukeShocks, shockTime);
 		drawPlanetQuad(tessellator, size);
 		ATMOSPHERE_SHADER.stop();
@@ -802,7 +792,7 @@ public class RenderCelestialSky extends IRenderHandler {
 		CRESCENT_SHADER.stop();
 	}
 
-	private void renderAtmosphereEmissive(Tessellator tessellator, Minecraft mc, CelestialBody body, CBT_Atmosphere atmosphere, float phase, float lightX, float lightY, double uvOffset, double patternOffset, double size, float atmosphereTime, float impactTime, int lightIntensity, int activeBlackouts, List<ShockStatus> nukeShocks, double shockTime, float visibility) {
+	private void renderAtmosphereEmissive(Tessellator tessellator, Minecraft mc, CelestialBody body, CBT_Atmosphere atmosphere, float phase, float lightX, float lightY, double uvOffset, double patternOffset, double size, float atmosphereTime, int lightIntensity, List<ShockStatus> nukeShocks, double shockTime, float visibility) {
 		if(!ATMOSPHERE_EMISSIVE_SHADER.isLoaded()) return;
 
 		float atmosphereDensity = AtmosphereRenderUtil.getAtmosphereDensity(body, atmosphere);
@@ -822,13 +812,11 @@ public class RenderCelestialSky extends IRenderHandler {
 		ATMOSPHERE_EMISSIVE_SHADER.setUniform1f("patternOffset", (float) patternOffset);
 		ATMOSPHERE_EMISSIVE_SHADER.setUniform1f("atmosphereTime", atmosphereTime);
 		ATMOSPHERE_EMISSIVE_SHADER.setUniform1i("atmosphereStyle", atmosphereStyle);
-		ATMOSPHERE_EMISSIVE_SHADER.setUniform1f("impactTime", impactTime);
 		ATMOSPHERE_EMISSIVE_SHADER.setUniform1f("visibility", visibility);
 		AtmosphereRenderUtil.applyNukeShockUniforms(ATMOSPHERE_EMISSIVE_SHADER, nukeShocks, shockTime);
 		ATMOSPHERE_EMISSIVE_SHADER.setUniform1i("bodyTex", 2);
 		ATMOSPHERE_EMISSIVE_SHADER.setUniform1i("lights", 0);
 		ATMOSPHERE_EMISSIVE_SHADER.setUniform1i("cityMask", 1);
-		ATMOSPHERE_EMISSIVE_SHADER.setUniform1i("blackouts", activeBlackouts);
 		ATMOSPHERE_EMISSIVE_SHADER.setUniform1i("useBodyAlphaMask", 1);
 
 		mc.renderEngine.bindTexture(CITYLIGHTS[lightIntensity]);
@@ -842,7 +830,7 @@ public class RenderCelestialSky extends IRenderHandler {
 		ATMOSPHERE_EMISSIVE_SHADER.stop();
 	}
 
-	private void renderNightLights(Tessellator tessellator, Minecraft mc, CelestialBody body, CBT_Atmosphere atmosphere, float phase, float lightX, float lightY, double uvOffset, double patternOffset, double size, float atmosphereTime, float impactTime, int lightIntensity, int activeBlackouts, List<ShockStatus> nukeShocks, double shockTime, float visibility) {
+	private void renderNightLights(Tessellator tessellator, Minecraft mc, CelestialBody body, CBT_Atmosphere atmosphere, float phase, float lightX, float lightY, double uvOffset, double patternOffset, double size, float atmosphereTime, int lightIntensity, List<ShockStatus> nukeShocks, double shockTime, float visibility) {
 		if(!NIGHT_LIGHTS_SHADER.isLoaded()) return;
 		if(lightIntensity <= 0) return;
 
@@ -861,13 +849,11 @@ public class RenderCelestialSky extends IRenderHandler {
 		NIGHT_LIGHTS_SHADER.setUniform1f("patternOffset", (float) patternOffset);
 		NIGHT_LIGHTS_SHADER.setUniform1f("atmosphereTime", atmosphereTime);
 		NIGHT_LIGHTS_SHADER.setUniform1i("atmosphereStyle", atmosphereStyle);
-		NIGHT_LIGHTS_SHADER.setUniform1f("impactTime", impactTime);
 		NIGHT_LIGHTS_SHADER.setUniform1f("visibility", visibility);
 		AtmosphereRenderUtil.applyNukeShockUniforms(NIGHT_LIGHTS_SHADER, nukeShocks, shockTime);
 		NIGHT_LIGHTS_SHADER.setUniform1i("bodyTex", 2);
 		NIGHT_LIGHTS_SHADER.setUniform1i("lights", 0);
 		NIGHT_LIGHTS_SHADER.setUniform1i("cityMask", 1);
-		NIGHT_LIGHTS_SHADER.setUniform1i("blackouts", activeBlackouts);
 		NIGHT_LIGHTS_SHADER.setUniform1i("useBodyAlphaMask", 1);
 
 		mc.renderEngine.bindTexture(CITYLIGHTS[lightIntensity]);
@@ -882,7 +868,7 @@ public class RenderCelestialSky extends IRenderHandler {
 	}
 
 	// Lightning flashing in the clouds of a body with a storm, only over land like the city lights
-	private void renderLightning(Tessellator tessellator, Minecraft mc, CelestialBody body, CBT_Atmosphere atmosphere, float phase, float lightX, float lightY, double uvOffset, double patternOffset, double size, float atmosphereTime, float impactTime, float lightningStrength, List<ShockStatus> nukeShocks, double shockTime, float visibility) {
+	private void renderLightning(Tessellator tessellator, Minecraft mc, CelestialBody body, CBT_Atmosphere atmosphere, float phase, float lightX, float lightY, double uvOffset, double patternOffset, double size, float atmosphereTime, float lightningStrength, List<ShockStatus> nukeShocks, double shockTime, float visibility) {
 		if(!LIGHTNING_SHADER.isLoaded()) return;
 		if(lightningStrength <= 0.001F || visibility <= 0.001F) return;
 
@@ -910,7 +896,6 @@ public class RenderCelestialSky extends IRenderHandler {
 		LIGHTNING_SHADER.setUniform1f(AtmosphereRenderUtil.UNIFORM_EVE_FLASH_STRENGTH, AtmosphereRenderUtil.getEveFlashStrength(body, atmosphereTime));
 		LIGHTNING_SHADER.setUniform1i("atmosphereStyle", atmosphereStyle);
 		LIGHTNING_SHADER.setUniform1i(AtmosphereRenderUtil.UNIFORM_LIGHTNING_MODE, AtmosphereRenderUtil.getLightningMode(body));
-		LIGHTNING_SHADER.setUniform1f("impactTime", impactTime);
 		LIGHTNING_SHADER.setUniform1f("visibility", visibility);
 		AtmosphereRenderUtil.applyNukeShockUniforms(LIGHTNING_SHADER, nukeShocks, shockTime);
 
@@ -921,40 +906,6 @@ public class RenderCelestialSky extends IRenderHandler {
 
 		drawPlanetQuad(tessellator, size);
 		LIGHTNING_SHADER.stop();
-	}
-
-	private void renderImpact(Tessellator tessellator, Minecraft mc, double size, double impactTime) {
-		double lavaAlpha = Math.min(impactTime * 0.1D, 1.0D);
-		double impactSize = (impactTime * 0.1D) * size * 0.035D;
-		double impactAlpha = 1.0D - Math.min(1.0D, impactTime * 0.0015D);
-		double flareSize = size * 1.5D;
-		double flareAlpha = 1.0D - Math.min(1.0D, impactTime * 0.002D);
-
-		if(lavaAlpha > 0) {
-			GL11.glColor4d(1.0D, 1.0D, 1.0D, lavaAlpha);
-			mc.renderEngine.bindTexture(IMPACT_TEXTURE);
-			drawPlanetQuad(tessellator, size);
-		}
-
-		GL11.glPushMatrix();
-		{
-			GL11.glTranslated(-size * 0.5D, 0.0D, size * 0.4D);
-
-			// Impact shockwave, grows and fades out
-			if(impactAlpha > 0) {
-				GL11.glColor4d(1.0D, 1.0D, 1.0D, impactAlpha);
-				mc.renderEngine.bindTexture(SHOCKWAVE_TEXTURE);
-				drawPlanetQuad(tessellator, impactSize);
-			}
-
-			// Impact flare, keeps its size and fades out
-			if(flareAlpha > 0) {
-				GL11.glColor4d(1.0D, 1.0D, 1.0D, flareAlpha);
-				mc.renderEngine.bindTexture(SHOCK_FLARE_TEXTURE);
-				drawPlanetQuad(tessellator, flareSize);
-			}
-		}
-		GL11.glPopMatrix();
 	}
 
 	private void renderNukeShockOverlay(Tessellator tessellator, double size, float phase, float lightX, float lightY, List<ShockStatus> nukeShocks, double shockTime) {

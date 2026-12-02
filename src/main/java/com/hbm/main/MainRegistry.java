@@ -192,9 +192,6 @@ public class MainRegistry {
 	public static Achievement achInferno;
 	public static Achievement achRedRoom;
 	public static Achievement bobHidden;
-	public static Achievement horizonsStart;
-	public static Achievement horizonsEnd;
-	public static Achievement horizonsBonus;
 	public static Achievement bossCreeper;
 	public static Achievement bossMeltdown;
 	public static Achievement bossMaskman;
@@ -418,10 +415,6 @@ public class MainRegistry {
 
 		bobHidden = new Achievement("achievement.hidden", "hidden", 15, -4, DictFrame.fromOne(ModItems.achievement_icon, EnumAchievementType.QUESTIONMARK), null).initIndependentStat().registerStat();
 
-		horizonsStart = new Achievement("achievement.horizonsStart", "horizonsStart", -5, 4, ModItems.sat_gerald, null).initIndependentStat().registerStat();
-		horizonsEnd = new Achievement("achievement.horizonsEnd", "horizonsEnd", -3, 4, ModItems.sat_gerald, horizonsStart).initIndependentStat().registerStat();
-		horizonsBonus = new Achievement("achievement.horizonsBonus", "horizonsBonus", -1, 4, ModItems.sat_gerald, horizonsEnd).initIndependentStat().registerStat().setSpecial();
-
 		bossCreeper = new Achievement("achievement.bossCreeper", "bossCreeper", -7, 1, ModItems.coin_creeper, null).initIndependentStat().registerStat();
 		bossMeltdown = new Achievement("achievement.bossMeltdown", "bossMeltdown", -8, 3, ModItems.coin_radiation, bossCreeper).initIndependentStat().registerStat();
 		bossMaskman = new Achievement("achievement.bossMaskman", "bossMaskman", -8, -1, ModItems.coin_maskman, bossCreeper).initIndependentStat().registerStat();
@@ -482,9 +475,6 @@ public class MainRegistry {
 			achStratum,
 			achOmega12,
 			bobHidden,
-			horizonsStart,
-			horizonsEnd,
-			horizonsBonus,
 			achRadPoison,
 			achRadDeath,
 			achNo9,
@@ -641,8 +631,8 @@ public class MainRegistry {
 		CommandClientDbg.register();
 		CommandWikiRender.register();
 
-		// The WorldEvent.Load registration in ModEventHandlerImpact comes too late for the first overworld of a session,
-		// since MinecraftServer.loadAllWorlds builds the dim-0 WorldServer before posting that event.
+		// MinecraftServer.loadAllWorlds builds the dim-0 WorldServer during startup, so the overworld provider
+		// has to be registered before then.
 		DimensionManager.unregisterProviderType(0);
 		DimensionManager.registerProviderType(0, WorldProviderNTM.class, true);
 
@@ -659,11 +649,6 @@ public class MainRegistry {
 		MinecraftForge.EVENT_BUS.register(commonHandler);
 		MinecraftForge.TERRAIN_GEN_BUS.register(commonHandler);
 		MinecraftForge.ORE_GEN_BUS.register(commonHandler);
-
-		ModEventHandlerImpact impactHandler = new ModEventHandlerImpact();
-		FMLCommonHandler.instance().bus().register(impactHandler);
-		MinecraftForge.EVENT_BUS.register(impactHandler);
-		MinecraftForge.TERRAIN_GEN_BUS.register(impactHandler);
 
 		PacketDispatcher.registerPackets();
 

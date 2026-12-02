@@ -108,8 +108,6 @@ public class EntityMappings {
 		addEntity(EntityBobmazon.class, "entity_bobmazon_delivery", 1000);
 		addEntity(EntityMissileCustom.class, "entity_custom_missile", 1000);
 		addEntity(EntityBalefire.class, "entity_balefire", 1000);
-		addEntity(EntityTom.class, "entity_tom_the_moonstone", 1000);
-		addEntity(EntityTomBlast.class, "entity_tom_bust", 1000);
 		addEntity(EntityBuilding.class, "entity_falling_building", 1000);
 		addEntity(EntityRocketSoyuz.class, "entity_soyuz", 1000);
 		addEntity(EntityRocketApollo.class, "entity_apollo", 1000);
@@ -122,7 +120,6 @@ public class EntityMappings {
 		addEntity(EntityMovingPackage.class, "entity_c_package", 1000);
 		addEntity(EntityDeliveryDrone.class, "entity_delivery_drone", 250, false);
 		addEntity(EntityRequestDrone.class, "entity_request_drone", 250, false);
-		addEntity(EntityCloudTom.class, "entity_moonstone_blast", 1000);
 		addEntity(EntityFireworks.class, "entity_firework_ball", 1000);
 		addEntity(EntityWastePearl.class, "entity_waste_pearl", 1000);
 		addEntity(EntityBOTPrimeHead.class, "entity_balls_o_tron",  1000);

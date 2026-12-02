@@ -12,7 +12,6 @@ import com.hbm.itempool.ItemPool;
 import com.hbm.itempool.ItemPoolsSingle;
 import com.hbm.items.ModItems;
 import com.hbm.main.MainRegistry;
-import com.hbm.saveddata.TomSaveData;
 import com.hbm.tileentity.bomb.TileEntityLandmine;
 import com.hbm.tileentity.deco.TileEntityLanternBehemoth;
 import com.hbm.tileentity.machine.storage.TileEntitySafe;
@@ -70,26 +69,23 @@ public class HbmWorldGen implements IWorldGenerator {
 
 		BiomeGenBase biome = world.getWorldChunkManager().getBiomeGenAt(i, j);
 
-		if(!TomSaveData.forWorld(world).impact) {
-
-			if(biome instanceof BiomeGenForest && rand.nextInt(16) == 0) {
-				DungeonToolbox.generateFlowers(world, rand, i, j, ModBlocks.plant_flower, EnumFlowerType.FOXGLOVE.ordinal());
-			}
-			if(biome == BiomeGenBase.roofedForest && rand.nextInt(8) == 0) {
-				DungeonToolbox.generateFlowers(world, rand, i, j, ModBlocks.plant_flower, EnumFlowerType.NIGHTSHADE.ordinal());
-			}
-			if(biome instanceof BiomeGenJungle && rand.nextInt(8) == 0) {
-				DungeonToolbox.generateFlowers(world, rand, i, j, ModBlocks.plant_flower, EnumFlowerType.TOBACCO.ordinal());
-			}
-			if(rand.nextInt(64) == 0) {
-				DungeonToolbox.generateFlowers(world, rand, i, j, ModBlocks.plant_flower, EnumFlowerType.WEED.ordinal());
-			}
-			if(biome instanceof BiomeGenRiver && rand.nextInt(4) == 0) {
-				DungeonToolbox.generateFlowers(world, rand, i, j, ModBlocks.reeds, 0);
-			}
-			if(biome instanceof BiomeGenBeach && rand.nextInt(8) == 0) {
-				DungeonToolbox.generateFlowers(world, rand, i, j, ModBlocks.reeds, 0);
-			}
+		if(biome instanceof BiomeGenForest && rand.nextInt(16) == 0) {
+			DungeonToolbox.generateFlowers(world, rand, i, j, ModBlocks.plant_flower, EnumFlowerType.FOXGLOVE.ordinal());
+		}
+		if(biome == BiomeGenBase.roofedForest && rand.nextInt(8) == 0) {
+			DungeonToolbox.generateFlowers(world, rand, i, j, ModBlocks.plant_flower, EnumFlowerType.NIGHTSHADE.ordinal());
+		}
+		if(biome instanceof BiomeGenJungle && rand.nextInt(8) == 0) {
+			DungeonToolbox.generateFlowers(world, rand, i, j, ModBlocks.plant_flower, EnumFlowerType.TOBACCO.ordinal());
+		}
+		if(rand.nextInt(64) == 0) {
+			DungeonToolbox.generateFlowers(world, rand, i, j, ModBlocks.plant_flower, EnumFlowerType.WEED.ordinal());
+		}
+		if(biome instanceof BiomeGenRiver && rand.nextInt(4) == 0) {
+			DungeonToolbox.generateFlowers(world, rand, i, j, ModBlocks.reeds, 0);
+		}
+		if(biome instanceof BiomeGenBeach && rand.nextInt(8) == 0) {
+			DungeonToolbox.generateFlowers(world, rand, i, j, ModBlocks.reeds, 0);
 		}
 
 		if(WorldConfig.gasbubbleSpawn > 0 && rand.nextInt(WorldConfig.gasbubbleSpawn) == 0)

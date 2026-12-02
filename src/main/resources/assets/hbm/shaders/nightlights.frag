@@ -6,7 +6,6 @@ uniform float offset;
 uniform float atmosphereDensity;
 uniform float atmosphereTime;
 uniform float patternOffset;
-uniform float impactTime;
 uniform float visibility;
 uniform int nukeShockCount;
 uniform float nukeShockTime[4];
@@ -18,21 +17,16 @@ uniform int atmosphereStyle;
 uniform sampler2D bodyTex;
 uniform sampler2D lights;
 uniform sampler2D cityMask;
-uniform int blackouts;
 uniform int useBodyAlphaMask;
 
 #define PI 3.1415926538
 const float PIXEL_GRID = 16.0;
 const int MAX_NUKE_SHOCKS = 4;
-const vec2 IMPACT_CENTER = vec2(0.25, 0.7);
-const float IMPACT_RECOVERY_TIME_SCALE = 1.5;
 const float NUKE_RECOVERY_TIME_SCALE = 1.5;
 
 vec2 quantize(vec2 inp, vec2 period) {
 	return floor(inp / period) * period;
 }
-
-float hash(float x){ return fract(cos(x * 124.123) * 412.0); }
 
 float hash2(vec2 p) {
 	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
@@ -61,35 +55,6 @@ float fbm(vec2 p) {
 	}
 
 	return value;
-}
-
-vec4 getImpactField(vec2 localUV, float time) {
-	if (time < 0.0) {
-		return vec4(0.0);
-	}
-
-	vec2 delta = localUV - IMPACT_CENTER;
-	float distanceFromImpact = length(delta);
-	vec2 direction = distanceFromImpact > 0.0001 ? delta / distanceFromImpact : vec2(0.0, 1.0);
-
-	float shockRadius = time * 0.00175;
-	float shockProgress = clamp(time / 480.0, 0.0, 1.0);
-	float shockWidth = mix(0.11, 0.045, shockProgress);
-	float shockFade = 1.0 - smoothstep(80.0, 760.0, time);
-	float outerBand = smoothstep(max(shockRadius - shockWidth, 0.0), shockRadius, distanceFromImpact);
-	float innerBand = 1.0 - smoothstep(shockRadius, shockRadius + shockWidth, distanceFromImpact);
-	float shockBand = outerBand * innerBand * shockFade;
-
-	float wakeFade = 1.0 - smoothstep(60.0 * IMPACT_RECOVERY_TIME_SCALE, 700.0 * IMPACT_RECOVERY_TIME_SCALE, time);
-	float wakeInner = max(shockRadius - shockWidth * 1.8 - 0.035, 0.0);
-	float wakeOuter = shockRadius + shockWidth * 0.35;
-	float wakeMask = (1.0 - smoothstep(wakeInner, wakeOuter, distanceFromImpact)) * wakeFade;
-
-	float coreFade = 1.0 - smoothstep(120.0 * IMPACT_RECOVERY_TIME_SCALE, 760.0 * IMPACT_RECOVERY_TIME_SCALE, time);
-	float coreRadius = mix(0.22, 0.1, shockProgress);
-	float coreMask = (1.0 - smoothstep(coreRadius, coreRadius + 0.08, distanceFromImpact)) * coreFade;
-
-	return vec4(direction, shockBand, max(wakeMask, coreMask));
 }
 
 vec4 getNukeShockField(vec2 localUV, float time, vec2 center, float strength) {
@@ -126,9 +91,6 @@ void main() {
 	vec2 movingUV = localUV + vec2(offset, 0);
 	vec2 wrappedUV = fract(movingUV);
 	vec2 patternUV = localUV + vec2(patternOffset, 0.0);
-	vec2 impactPixelCoord = floor(patternUV * PIXEL_GRID);
-	vec2 impactPixelUV = (impactPixelCoord + 0.5) / PIXEL_GRID;
-	vec4 impactField = getImpactField(impactPixelUV, impactTime);
 
 	float alphaMask = 1.0;
 	if (useBodyAlphaMask != 0) {
@@ -174,7 +136,6 @@ void main() {
 	float cloudOcclusion = 0.0;
 	float cloudMotionScale = mix(1.0, 1.5, step(0.999, atmosphereDensity));
 	float motionTime = atmosphereTime * cloudMotionScale;
-	float impactSuppression = clamp(max(impactField.w, impactField.z * mix(0.55, 0.95, atmosphereDensity)), 0.0, 1.0);
 	float nukeClearStrength = 0.0;
 	vec2 nukePixelCoord = floor(localUV * PIXEL_GRID);
 	vec2 nukePixelUV = (nukePixelCoord + 0.5) / PIXEL_GRID;
@@ -185,8 +146,7 @@ void main() {
 			nukeClearStrength = max(nukeClearStrength, clamp(max(nukeField.w, nukeField.z * mix(0.55, 0.95, atmosphereDensity)), 0.0, 1.0));
 		}
 	}
-	float nukeSuppression = max(impactSuppression, nukeClearStrength);
-	if (nukeSuppression >= 0.999) {
+	if (nukeClearStrength >= 0.999) {
 		gl_FragColor = vec4(0.0);
 		return;
 	}
@@ -219,21 +179,12 @@ void main() {
 		float cloudPresence = max(max(cloudMask, cloudCoverage * (0.58 + cloudCover * 0.18)), jetMask * (0.46 + cloudCover * 0.18));
 		cloudOcclusion = cloudPresence * (0.58 + atmosphereDensity * 0.22);
 	}
-	cloudOcclusion *= 1.0 - nukeSuppression;
+	cloudOcclusion *= 1.0 - nukeClearStrength;
 
 	float directTransmission = clamp(1.0 - cloudOcclusion * (0.72 + atmosphereDensity * 0.18), 0.08, 1.0);
 	float directVisibility = 1.0 - smoothstep(0.24, 0.95, atmosphereDensity);
 
-	gl_FragColor = vec4(lightColor, nightFactor * atmosphereTransmission * directTransmission * directVisibility * (1.0 - nukeSuppression) * alphaMask);
-
-	for (int i = 0; i < blackouts; i++) {
-		float bx = hash(i * 100.0 + 1.0);
-		float by = hash(i * 100.0 + 2.0);
-
-		if (gl_TexCoord[0].x > bx - 0.15 && gl_TexCoord[0].x < bx + 0.15 && gl_TexCoord[0].y > by - 0.15 && gl_TexCoord[0].y < by + 0.15) {
-			gl_FragColor = vec4(0.0);
-		}
-	}
+	gl_FragColor = vec4(lightColor, nightFactor * atmosphereTransmission * directTransmission * directVisibility * (1.0 - nukeClearStrength) * alphaMask);
 
 	gl_FragColor.a *= visibility;
 }

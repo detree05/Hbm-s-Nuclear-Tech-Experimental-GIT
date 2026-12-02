@@ -22,8 +22,7 @@ import net.minecraftforge.client.event.EntityViewRenderEvent.FogDensity;
 /**
  * Base world provider for celestial bodies.
  *
- * <p>Holds the client-side sky logic and the trait-driven weather cycle. Impact dust and fire are layered on by
- * {@link com.hbm.world.WorldProviderNTM}. Worlds with no registered body fall back to the
+ * <p>Holds the client-side sky logic and the trait-driven weather cycle. Worlds with no registered body fall back to the
  * vanilla overworld sky.</p>
  */
 public abstract class WorldProviderCelestial extends WorldProviderSurface {
@@ -445,8 +444,7 @@ public abstract class WorldProviderCelestial extends WorldProviderSurface {
 	public IRenderHandler getSkyRenderer() {
 		if(!isCelestialSky()) return super.getSkyRenderer();
 
-		// A renderer installed through setSkyRenderer (e.g. the Tom impact dust/fire takeover)
-		// temporarily takes priority over the cached celestial renderer
+		// A renderer installed through setSkyRenderer takes priority over the cached celestial renderer
 		IRenderHandler installed = super.getSkyRenderer();
 		if(installed != null) return installed;
 

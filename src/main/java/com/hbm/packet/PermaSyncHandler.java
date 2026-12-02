@@ -13,14 +13,12 @@ import com.hbm.dim.orbit.OrbitalStation;
 import com.hbm.dim.orbit.OrbitalStationSavedData;
 import com.hbm.dim.state.SolarSystemSavedData;
 import com.hbm.handler.CelestialNukeShockHandler;
-import com.hbm.handler.ImpactWorldHandler;
 import com.hbm.handler.pollution.PollutionHandler;
 import com.hbm.handler.pollution.PollutionHandler.PollutionData;
 import com.hbm.handler.pollution.PollutionHandler.PollutionType;
 import com.hbm.potion.HbmPotion;
 import com.hbm.saveddata.SatelliteConstellationIndex;
 import com.hbm.saveddata.SatelliteSavedData;
-import com.hbm.saveddata.TomSaveData;
 import com.hbm.saveddata.satellites.SatelliteBase;
 import com.hbm.saveddata.satellites.SatelliteConstellation;
 import com.hbm.saveddata.satellites.SatelliteOrbit;
@@ -44,13 +42,6 @@ public class PermaSyncHandler {
 
 	public static void writePacket(ByteBuf buf, World world, EntityPlayerMP player) {
 		
-		/// TOM IMPACT DATA ///
-		TomSaveData data = TomSaveData.forWorld(world);
-		buf.writeFloat(data.fire);
-		buf.writeFloat(data.dust);
-		buf.writeBoolean(data.impact);
-		/// TOM IMPACT DATA ///
-
 		/// SHITTY MEMES ///
 		List<Integer> ids = new ArrayList();
 		for(Object o : world.playerEntities) {
@@ -136,14 +127,7 @@ public class PermaSyncHandler {
 		/// SATELLITES ///
 	}
 	
-	public static void readPacket(ByteBuf buf, World world, EntityPlayer player) {
-
-		/// TOM IMPACT DATA ///
-		ImpactWorldHandler.lastSyncWorld = player.worldObj;
-		ImpactWorldHandler.fire = buf.readFloat();
-		ImpactWorldHandler.dust = buf.readFloat();
-		ImpactWorldHandler.impact = buf.readBoolean();
-		/// TOM IMPACT DATA ///
+	public static void readPacket(ByteBuf buf) {
 
 		/// SHITTY MEMES ///
 		boykissers.clear();

@@ -16,7 +16,6 @@ import com.hbm.inventory.fluid.trait.FluidTrait;
 import com.hbm.inventory.fluid.trait.FluidTrait.FluidReleaseType;
 import com.hbm.inventory.gui.GUIBarrel;
 import com.hbm.items.ModItems;
-import com.hbm.saveddata.TomSaveData;
 import com.hbm.tileentity.IFluidCopiable;
 import com.hbm.tileentity.IGUIProvider;
 import com.hbm.tileentity.IPersistentNBT;
@@ -38,7 +37,6 @@ import net.minecraft.inventory.Container;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.MathHelper;
-import net.minecraft.world.EnumSkyBlock;
 import net.minecraft.world.World;
 import net.minecraftforge.common.util.ForgeDirection;
 
@@ -192,15 +190,6 @@ public class TileEntityBarrel extends TileEntityMachineBase implements SimpleCom
 			TileEntityBarrel barrel = (TileEntityBarrel) worldObj.getTileEntity(xCoord, yCoord, zCoord);
 			barrel.tank.setTankType(tank.getTankType());
 			barrel.tank.setFill(tank.getFill());
-		}
-
-		//For when Tom's firestorm hits a barrel full of water
-		if(tank.getTankType() == Fluids.WATER && TomSaveData.forWorld(worldObj).fire > 1e-5) {
-			int light = this.worldObj.getSavedLightValue(EnumSkyBlock.Sky, this.xCoord, this.yCoord, this.zCoord);
-
-			if(light > 7) {
-				worldObj.newExplosion(null, xCoord + 0.5, yCoord + 0.5, zCoord + 0.5, 5, true, true);
-			}
 		}
 	}
 

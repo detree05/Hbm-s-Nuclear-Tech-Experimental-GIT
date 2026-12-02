@@ -102,12 +102,6 @@ public class ItemWandD extends Item {
 			TimeAnalyzer.endCount();
 			TimeAnalyzer.dump();*/
 
-			/*TomSaveData data = TomSaveData.forWorld(world);
-			data.impact = true;
-			data.fire = 0F;
-			data.dust = 0F;
-			data.markDirty();*/
-
 			/*for(int i = -5; i <= 5; i++) {
 				for(int j = -5; j <= 5; j++) {
 					WorldUtil.setBiome(world, pos.blockX + i, pos.blockZ + j, BiomeGenCraterBase.craterBiome);
@@ -115,13 +109,6 @@ public class ItemWandD extends Item {
 			}
 
 			WorldUtil.syncBiomeChange(world, pos.blockX, pos.blockZ);*/
-
-			/*EntityTomBlast tom = new EntityTomBlast(world);
-			tom.posX = pos.blockX;
-			tom.posY = pos.blockY;
-			tom.posZ = pos.blockZ;
-			tom.destructionRange = 600;
-			world.spawnEntityInWorld(tom);*/
 
 			/*List<EntityNukeTorex> del = world.getEntitiesWithinAABB(EntityNukeTorex.class, AxisAlignedBB.getBoundingBox(pos.blockX, pos.blockY + 1, pos.blockZ, pos.blockX, pos.blockY + 1, pos.blockZ).expand(50, 50, 50));
 

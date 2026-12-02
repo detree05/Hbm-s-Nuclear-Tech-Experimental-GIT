@@ -41,9 +41,6 @@ public class CelestialTraitRegistry {
 		register(0, "atmosphere", CBT_Atmosphere.class, new Supplier<CBT_Atmosphere>() {
 			@Override public CBT_Atmosphere get() { return new CBT_Atmosphere(); }
 		});
-		register(1, "impact", CBT_Impact.class, new Supplier<CBT_Impact>() {
-			@Override public CBT_Impact get() { return new CBT_Impact(); }
-		});
 		register(2, "temperature", CBT_Temperature.class, new Supplier<CBT_Temperature>() {
 			@Override public CBT_Temperature get() { return new CBT_Temperature(); }
 		});

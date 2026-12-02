@@ -2,14 +2,11 @@ package com.hbm.blocks.generic;
 
 import java.util.Random;
 
-import com.hbm.saveddata.TomSaveData;
-
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockGrass;
 import net.minecraft.block.material.Material;
 import net.minecraft.init.Blocks;
 import net.minecraft.item.Item;
-import net.minecraft.world.EnumSkyBlock;
 import net.minecraft.world.World;
 
 /*   
@@ -31,11 +28,6 @@ public class BlockDirt extends Block {
 		super(mat);
 	}
 
-	public BlockDirt(Material mat, boolean tick) {
-		super(mat);
-		this.setTickRandomly(tick);
-	}
-
 	@Override
 	public Item getItemDropped(int i, Random rand, int j) {
 		return Item.getItemFromBlock(Blocks.dirt);
@@ -52,19 +44,6 @@ public class BlockDirt extends Block {
 						world.setBlock(x, y, z, Blocks.dirt);
 					}
 				}
-			}
-		}
-	}
-
-	@Override
-	public void updateTick(World world, int x, int y, int z, Random rand) {
-		
-		if(!world.isRemote) {
-			TomSaveData data = TomSaveData.forWorld(world);
-			
-			int light = Math.max(world.getSavedLightValue(EnumSkyBlock.Block, x, y + 1, z), (int) (world.getBlockLightValue(x, y + 1, z) * (1 - data.dust)));
-			if(light >= 9 && data.fire == 0) {
-				world.setBlock(x, y, z, Blocks.grass);
 			}
 		}
 	}

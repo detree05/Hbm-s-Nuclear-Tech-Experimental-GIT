@@ -72,7 +72,6 @@ public final class AtmosphereRenderUtil {
 	public static final String UNIFORM_ATMOSPHERE_ALPHA = "atmosphereAlpha";
 	public static final String UNIFORM_ATMOSPHERE_TIME = "atmosphereTime";
 	public static final String UNIFORM_ATMOSPHERE_STYLE = "atmosphereStyle";
-	public static final String UNIFORM_IMPACT_TIME = "impactTime";
 
 	// lightning.frag uniforms (shares phase/offset/bodyTex/cityMask/atmosphere uniforms with the others)
 	public static final String UNIFORM_CLOUD_LIGHTNING_STRENGTH = "cloudLightningStrength";
@@ -366,7 +365,7 @@ public final class AtmosphereRenderUtil {
 	}
 
 	/** Applies every non-texture uniform used by {@code atmosphere.frag}. */
-	public static void applyAtmosphereUniforms(Shader shader, CelestialBody body, CBT_Atmosphere atmosphere, float offset, float patternOffset, float atmosphereTime, float impactTime, float cloudStormDarkness) {
+	public static void applyAtmosphereUniforms(Shader shader, CelestialBody body, CBT_Atmosphere atmosphere, float offset, float patternOffset, float atmosphereTime, float cloudStormDarkness) {
 		if(shader == null) {
 			return;
 		}
@@ -389,7 +388,6 @@ public final class AtmosphereRenderUtil {
 		shader.setUniform1f(UNIFORM_ATMOSPHERE_ALPHA, getAtmosphereSurfaceAlpha(body, atmosphere));
 		shader.setUniform1f(UNIFORM_ATMOSPHERE_TIME, atmosphereTime);
 		shader.setUniform1i(UNIFORM_ATMOSPHERE_STYLE, getAtmosphereStyle(body, atmosphere));
-		shader.setUniform1f(UNIFORM_IMPACT_TIME, impactTime);
 	}
 
 	/** Applies every non-texture uniform used by {@code crescent.frag}, including the lit-limb direction. */
