@@ -138,6 +138,20 @@ public final class TransitFlight {
 		double vy = (later.observer.y - before.observer.y) - (keep * (fromLater.y - fromBefore.y) + now.blend * (toLater.y - toBefore.y));
 		double vz = (later.observer.z - before.observer.z) - (keep * (fromLater.z - fromBefore.z) + now.blend * (toLater.z - toBefore.z));
 
+		return skyDirection(vx, vy, vz);
+	}
+
+	/** Unit vector pointing away from the leg's start body, in the frame the orbit sky is drawn in (see {@link #heading}). */
+	public double[] outward(double ticks) {
+		pointAt(ticks, now);
+		OrbitalMechanics.calculateBodyPosition(now.from, ticks, fromBody);
+		OrbitalMechanics.calculateBodyPosition(now.to, ticks, toBody);
+
+		return skyDirection(now.observer.x - fromBody.x, now.observer.y - fromBody.y, now.observer.z - fromBody.z);
+	}
+
+	/** Sky-frame unit vector of an orbit-plane direction, with the reference body held fixed in view. */
+	private double[] skyDirection(double vx, double vy, double vz) {
 		// the sky is rolled so that the reference stays put, a body ahead sits by the difference of their in-plane directions
 		double roll = 180D + MathHelper.wrapAngleTo180_double(Math.toDegrees(referenceAngle(now, fromBody, toBody) - Math.atan2(vy, vx)));
 		double elevation = Math.toDegrees(Math.atan2(-vz, Math.hypot(vx, vy)));

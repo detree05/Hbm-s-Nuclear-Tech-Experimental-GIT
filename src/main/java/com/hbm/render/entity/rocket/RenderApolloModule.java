@@ -9,6 +9,7 @@ import org.lwjgl.opengl.GL11;
 import com.hbm.entity.missile.EntityApolloModule;
 import com.hbm.entity.missile.EntityApolloModule.Part;
 import com.hbm.entity.missile.EntityApolloModule.Phase;
+import com.hbm.items.weapon.sedna.factory.LegoClient;
 import com.hbm.main.ResourceManager;
 import com.hbm.render.util.SoyuzPronter;
 
@@ -40,7 +41,6 @@ public class RenderApolloModule extends RenderSoyuzCapsule {
 	private void renderLanderFlare(EntityApolloModule module, double x, double y, double z, float partialTicks) {
 		GL11.glPushMatrix();
 		GL11.glTranslated(x, y, z);
-		GL11.glRotatef(module.getStackRotation(), 0F, 1F, 0F);
 		GL11.glTranslated(0D, 0.88D, 0D);
 		RenderSoyuz.renderFlares(module, partialTicks, 1.5D, new double[][] { {0, 0} });
 		GL11.glPopMatrix();
@@ -55,8 +55,9 @@ public class RenderApolloModule extends RenderSoyuzCapsule {
 		double elapsed = module.getTransitElapsed(partialTicks);
 
 		// the stack flies nose first: it starts upright and tips over onto its heading
+		double[] nose = module.getNose(elapsed);
 		GL11.glPushMatrix();
-		pointAlong(module.getNose(elapsed));
+		pointAlong(nose, 1D);
 		GL11.glRotatef(module.getStackRotation(), 0F, 1F, 0F);
 
 		List<String> attached = new ArrayList<String>();
@@ -72,8 +73,7 @@ public class RenderApolloModule extends RenderSoyuzCapsule {
 		int burning = EntityApolloModule.burningStage(elapsed, scale);
 
 		if(burning >= 0) {
-			GL11.glTranslated(0D, EntityApolloModule.engineY(burning), 0D);
-			RenderSoyuz.renderFlares(module, partialTicks, burning == 0 ? 2D : 1.5D, EntityApolloModule.engines(burning));
+			renderTransitFlares(module, partialTicks, burning, nose, burning == 0 ? 2D : 1.5D);
 		}
 
 		GL11.glPopMatrix();
@@ -85,7 +85,7 @@ public class RenderApolloModule extends RenderSoyuzCapsule {
 			if(sinceSeparation < 0D || gap > DRIFT_LIMIT) continue;
 
 			GL11.glPushMatrix();
-			pointAlong(module.getSeparationNose(part));
+			pointAlong(module.getSeparationNose(part), 1D);
 			GL11.glRotatef(module.getStackRotation(), 0F, 1F, 0F);
 			renderDrifting(sinceSeparation, gap, part);
 			GL11.glPopMatrix();
@@ -94,11 +94,27 @@ public class RenderApolloModule extends RenderSoyuzCapsule {
 		GL11.glPopMatrix();
 	}
 
-	/** Turns the upright stack onto the nose by the shortest rotation. */
-	private static void pointAlong(double[] nose) {
+	/**
+	 * Draws a camera-facing flare at each engine of the burning stage. The stack's local rotation is undone around
+	 * the engine so the billboard faces the camera, while the flare still sits at the engine's world position.
+	 */
+	private void renderTransitFlares(EntityApolloModule module, float partialTicks, int burning, double[] nose, double scale) {
+		for(double[] engine : EntityApolloModule.engines(burning)) {
+			GL11.glPushMatrix();
+			GL11.glTranslated(engine[0], EntityApolloModule.engineY(burning), engine[1]);
+			GL11.glRotatef(-module.getStackRotation(), 0F, 1F, 0F);
+			pointAlong(nose, -1D);
+			GL11.glScaled(scale, scale, scale);
+			LegoClient.renderFlare(module, partialTicks, 1F, 0.75F, 0.5F);
+			GL11.glPopMatrix();
+		}
+	}
+
+	/** Turns the upright stack onto the nose by the shortest rotation; a negative sign undoes it. */
+	private static void pointAlong(double[] nose, double sign) {
 		double angle = Math.toDegrees(Math.acos(MathHelper.clamp_double(nose[1], -1D, 1D)));
 
-		if(angle > 1.0E-4D) GL11.glRotated(angle, nose[2], 0D, -nose[0]);
+		if(angle > 1.0E-4D) GL11.glRotated(angle * sign, nose[2], 0D, -nose[0]);
 	}
 
 	private void renderDrifting(double sinceSeparation, double gap, Part part) {

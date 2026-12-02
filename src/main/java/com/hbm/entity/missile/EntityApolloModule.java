@@ -325,7 +325,7 @@ public class EntityApolloModule extends Entity implements EntityCrewSeat.SlotOwn
 
 	/**
 	 * Unit vector the transit stack points along, in world space, at this time since lift-off (shared, do not modify).
-	 * It starts upright, as the stack climbed, and tips over onto the flight heading while the first two stages burn.
+	 * It starts pointing away from the launch planet and tips over onto the flight heading while the first two stages burn.
 	 */
 	public double[] getNose(double elapsed) {
 		if(elapsed != noseElapsed) {
@@ -349,12 +349,13 @@ public class EntityApolloModule extends Entity implements EntityCrewSeat.SlotOwn
 		TransitFlight flight = getFlight();
 		if(!flight.isValid()) return UP;
 
+		double[] outward = flight.outward(getLaunchTick() + elapsed);
 		double[] heading = flight.heading(getLaunchTick() + elapsed);
 		double turn = Library.smoothstep(elapsed, 0D, burnEnd(1, getTimelineScale()));
 
-		double x = heading[0] * turn;
-		double y = UP[1] * (1D - turn) + heading[1] * turn;
-		double z = heading[2] * turn;
+		double x = outward[0] * (1D - turn) + heading[0] * turn;
+		double y = outward[1] * (1D - turn) + heading[1] * turn;
+		double z = outward[2] * (1D - turn) + heading[2] * turn;
 		double length = Math.sqrt(x * x + y * y + z * z);
 
 		return new double[] { x / length, y / length, z / length };
