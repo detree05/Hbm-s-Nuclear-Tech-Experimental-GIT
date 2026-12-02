@@ -8,6 +8,7 @@ import com.hbm.dim.CelestialRegistry;
 import com.hbm.dim.SolarSystem;
 import com.hbm.dim.orbit.OrbitalStation;
 import com.hbm.dim.orbit.OrbitalStation.StationState;
+import com.hbm.dim.orbit.OrbitalStationSavedData;
 import com.hbm.interfaces.IControlReceiver;
 import com.hbm.inventory.container.ContainerOrbitalStationComputer;
 import com.hbm.inventory.gui.GUIOrbitalStationComputer;
@@ -154,6 +155,9 @@ public class TileEntityOrbitalStationComputer extends TileEntityMachineBase impl
 				}
 			}
 		}
+
+		OrbitalStationSavedData savedData = OrbitalStationSavedData.get();
+		if(savedData != null) savedData.markDirty();
 	}
 
 	AxisAlignedBB bb = null;
