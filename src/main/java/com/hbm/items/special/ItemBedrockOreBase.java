@@ -1,9 +1,12 @@
 package com.hbm.items.special;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Random;
 
-import com.hbm.items.special.ItemBedrockOreNew.BedrockOreType;
+import com.hbm.dim.CelestialRegistry;
+import com.hbm.items.ModItems;
 import com.hbm.items.tool.ItemOreDensityScanner;
 import com.hbm.main.MainRegistry;
 
@@ -17,6 +20,7 @@ import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.EnumChatFormatting;
 import net.minecraft.util.MathHelper;
 import net.minecraft.util.StatCollector;
+import net.minecraft.world.World;
 import net.minecraft.world.gen.NoiseGeneratorPerlin;
 
 public class ItemBedrockOreBase extends Item {
@@ -24,50 +28,80 @@ public class ItemBedrockOreBase extends Item {
 	@Override
 	@SideOnly(Side.CLIENT)
 	public void getSubItems(Item item, CreativeTabs tab, List list) {
-		ItemStack ore = new ItemStack(item);
 		EntityPlayer player = MainRegistry.proxy.me();
-		if(player != null) setOreAmount(ore, (int) Math.floor(player.posX), (int) Math.floor(player.posZ), 1D);
-		list.add(ore);
+		int x = player != null ? (int) Math.floor(player.posX) : 0;
+		int z = player != null ? (int) Math.floor(player.posZ) : 0;
+
+		for(String bodyId : CelestialBedrockOre.getBodyIds()) {
+			ItemStack ore = new ItemStack(ModItems.bedrock_ore_base);
+			setOreAmount(bodyId, ore, x, z, 1D);
+			list.add(ore);
+		}
 	}
 
-	public static double getOreAmount(ItemStack stack, BedrockOreType type) {
-		if(!stack.hasTagCompound()) return 0;
+	public static ItemStack make(String bodyId) {
+		ItemStack stack = new ItemStack(ModItems.bedrock_ore_base);
+		stack.stackTagCompound = new NBTTagCompound();
+		stack.getTagCompound().setString("body", bodyId);
+		return stack;
+	}
+
+	public static String getBodyId(ItemStack stack) {
+		return stack.hasTagCompound() ? stack.getTagCompound().getString("body") : "";
+	}
+
+	public static double getOreAmount(ItemStack stack, CelestialBedrockOreType type) {
 		NBTTagCompound data = stack.getTagCompound();
 		return data.getDouble(type.suffix);
 	}
 	
-	public static void setOreAmount(ItemStack stack, int x, int z, double mult) {
+	public static void setOreAmount(World world, ItemStack stack, int x, int z, double mult) {
+		setOreAmount(CelestialRegistry.getBodyId(world), stack, x, z, mult);
+	}
+
+	private static void setOreAmount(String bodyId, ItemStack stack, int x, int z, double mult) {
+		if(bodyId.isEmpty()) return;
 		if(!stack.hasTagCompound()) stack.stackTagCompound = new NBTTagCompound();
 		NBTTagCompound data = stack.getTagCompound();
+		data.setString("body", bodyId);
 
-		for(BedrockOreType type : BedrockOreType.values()) {
+		for(CelestialBedrockOreType type : CelestialBedrockOre.get(bodyId)) {
 			data.setDouble(type.suffix, getOreLevel(x, z, type) * mult);
 		}
 	}
 	
 	@Override
 	public void addInformation(ItemStack stack, EntityPlayer player, List list, boolean bool) {
-		
-		for(BedrockOreType type : BedrockOreType.values()) {
-			double amount = this.getOreAmount(stack, type);
+		String bodyId = getBodyId(stack);
+
+		List<CelestialBedrockOreType> types = CelestialBedrockOre.get(bodyId);
+		if(types.isEmpty()) return;
+
+		list.add(EnumChatFormatting.GOLD + StatCollector.translateToLocalFormatted("item.bedrock_ore_base.mined_on", StatCollector.translateToLocal("body." + bodyId)));
+
+		for(CelestialBedrockOreType type : types) {
+			double amount = getOreAmount(stack, type);
 			String typeName = StatCollector.translateToLocalFormatted("item.bedrock_ore.type." + type.suffix + ".name");
 			list.add(typeName + ": " + ((int) (amount * 100)) / 100D + " (" + ItemOreDensityScanner.getColor(amount) + StatCollector.translateToLocalFormatted(ItemOreDensityScanner.translateDensity(amount)) + EnumChatFormatting.GRAY + ")");
 		}
 	}
 
-	private static NoiseGeneratorPerlin[] ores = new NoiseGeneratorPerlin[BedrockOreType.values().length];
-	private static NoiseGeneratorPerlin level;
+	private static NoiseGeneratorPerlin[] ores = new NoiseGeneratorPerlin[CelestialBedrockOre.getAllTypes().size()];
+	private static Map<String, NoiseGeneratorPerlin> levels = new HashMap<String, NoiseGeneratorPerlin>();
 	
-	public static double getOreLevel(int x, int z, BedrockOreType type) {
-		
-		if(level == null) level = new NoiseGeneratorPerlin(new Random(2114043), 4);
-		if(ores[type.ordinal()] == null) ores[type.ordinal()] = new NoiseGeneratorPerlin(new Random(2082127 + type.ordinal()), 4);
+	public static double getOreLevel(int x, int z, CelestialBedrockOreType type) {
+		NoiseGeneratorPerlin level = levels.get(type.bodyId);
+		if(level == null) {
+			level = new NoiseGeneratorPerlin(new Random(2114043 + type.bodyId.hashCode()), 4);
+			levels.put(type.bodyId, level);
+		}
+		if(ores[type.index] == null) ores[type.index] = new NoiseGeneratorPerlin(new Random(2082127 + type.index), 4);
 		
 		double scale = 0.01D;
 
 		x = ((x >> 4) << 4) + 8;
 		z = ((z >> 4) << 4) + 8;
 		
-		return MathHelper.clamp_double(Math.abs(level.func_151601_a(x * scale, z * scale) * ores[type.ordinal()].func_151601_a(x * scale, z * scale)) * 0.05, 0, 2);
+		return MathHelper.clamp_double(Math.abs(level.func_151601_a(x * scale, z * scale) * ores[type.index].func_151601_a(x * scale, z * scale)) * 0.05, 0, 2);
 	}
 }

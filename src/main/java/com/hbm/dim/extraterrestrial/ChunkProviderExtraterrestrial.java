@@ -20,6 +20,7 @@ import com.hbm.dim.mapgen.MapgenRavineButBased;
 import com.hbm.dim.noise.OpenSimplexNoise;
 import com.hbm.dim.noise.SimplexCellularNoise;
 import com.hbm.dim.noise.SimplexOctave;
+import com.hbm.world.feature.BedrockOre;
 import com.hbm.world.gen.terrain.MapGenBedrockOil;
 import com.hbm.world.gen.terrain.MapGenBubble;
 
@@ -310,6 +311,7 @@ public class ChunkProviderExtraterrestrial extends ChunkProviderCelestial {
 	@Override
 	public void populate(IChunkProvider provider, int x, int z) {
 		super.populate(provider, x, z);
+		BedrockOre.generateAuto(worldObj, rand, x * 16, z * 16);
 		hollowsDecorator.decorate(worldObj, rand, x, z);
 		// Vanilla's first light pass gives up near unloaded neighbours; retry it later instead of every tick.
 		DeferredChunkLight.afterPopulate(worldObj, x, z);

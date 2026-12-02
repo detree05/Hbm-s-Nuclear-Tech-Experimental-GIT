@@ -33,7 +33,6 @@ public class TileEntityMachineStrandCaster extends TileEntityFoundryCastingBase 
 
 	public FluidTank water;
 	public FluidTank steam;
-	private long lastProgressTick = 0;
 
 	public String getName() {
 		return "container.machineStrandCaster";
@@ -78,8 +77,8 @@ public class TileEntityMachineStrandCaster extends TileEntityFoundryCastingBase 
 
 			int moldsToCast = maxProcessable();
 		
-			// Makes it flush the buffers after 10 seconds of inactivity, or when they're full
-			if (moldsToCast > 0 && (moldsToCast >= 9 || worldObj.getWorldTime() >= lastProgressTick + 200)) {
+			// Cast as soon as there is enough material for at least one mold
+			if (moldsToCast > 0) {
 
 				ItemMold.Mold mold = this.getInstalledMold();
 				
@@ -109,8 +108,6 @@ public class TileEntityMachineStrandCaster extends TileEntityFoundryCastingBase 
 
 				water.setFill(water.getFill() - getWaterRequired() * moldsToCast);
 				steam.setFill(steam.getFill() + getWaterRequired() * moldsToCast);
-
-				lastProgressTick = worldObj.getWorldTime();
 			}
 
 			networkPackNT(150);
@@ -230,8 +227,6 @@ public class TileEntityMachineStrandCaster extends TileEntityFoundryCastingBase 
 
 		stack.amount -= required;
 
-		lastProgressTick = world.getWorldTime();
-
 		return stack;
 	}
 
@@ -278,7 +273,6 @@ public class TileEntityMachineStrandCaster extends TileEntityFoundryCastingBase 
 		super.writeToNBT(nbt);
 		water.writeToNBT(nbt, "w");
 		steam.writeToNBT(nbt, "s");
-		nbt.setLong("t", lastProgressTick);
 	}
 
 	@Override
@@ -286,7 +280,6 @@ public class TileEntityMachineStrandCaster extends TileEntityFoundryCastingBase 
 		super.readFromNBT(nbt);
 		water.readFromNBT(nbt, "w");
 		steam.readFromNBT(nbt, "s");
-		lastProgressTick = nbt.getLong("t");
 	}
 
 	@Override

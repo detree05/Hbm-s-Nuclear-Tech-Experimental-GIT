@@ -6,11 +6,12 @@ import java.util.List;
 
 import com.hbm.blocks.ModBlocks;
 import com.hbm.inventory.fluid.Fluids;
-import com.hbm.items.ModItems;
 import com.hbm.items.machine.ItemFluidIcon;
+import com.hbm.items.special.CelestialBedrockOre;
+import com.hbm.items.special.CelestialBedrockOreType;
+import com.hbm.items.special.ItemBedrockOreBase;
 import com.hbm.items.special.ItemBedrockOreNew;
 import com.hbm.items.special.ItemBedrockOreNew.BedrockOreGrade;
-import com.hbm.items.special.ItemBedrockOreNew.BedrockOreType;
 
 import net.minecraft.item.ItemStack;
 
@@ -27,10 +28,12 @@ public class OreSlopperHandler extends NEIUniversalHandler {
 	
 	public static HashMap getRecipes() {
 		HashMap<Object, Object> recipes = new HashMap<Object, Object>();
-		List<ItemStack> outputs = new ArrayList();
-		for(BedrockOreType type : BedrockOreType.values()) outputs.add(ItemBedrockOreNew.make(BedrockOreGrade.BASE, type));
-		outputs.add(ItemFluidIcon.make(Fluids.SLOP, 1000));
-		recipes.put(new ItemStack[] {ItemFluidIcon.make(Fluids.WATER, 1000), new ItemStack(ModItems.bedrock_ore_base)}, outputs.toArray(new ItemStack[0]));
+		for(String bodyId : CelestialBedrockOre.getBodyIds()) {
+			List<ItemStack> outputs = new ArrayList();
+			for(CelestialBedrockOreType type : CelestialBedrockOre.get(bodyId)) outputs.add(ItemBedrockOreNew.make(BedrockOreGrade.BASE, type));
+			outputs.add(ItemFluidIcon.make(Fluids.SLOP, 1000));
+			recipes.put(new ItemStack[] {ItemFluidIcon.make(Fluids.WATER, 1000), ItemBedrockOreBase.make(bodyId)}, outputs.toArray(new ItemStack[0]));
+		}
 		
 		return recipes;
 	}

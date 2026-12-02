@@ -2678,7 +2678,6 @@ public class ModBlocks {
 		GameRegistry.registerBlock(lamp_demon, lamp_demon.getUnlocalizedName());
 		GameRegistry.registerBlock(lantern, lantern.getUnlocalizedName());
 		GameRegistry.registerBlock(lantern_behemoth, lantern_behemoth.getUnlocalizedName());
-		GameRegistry.registerBlock(observatory, observatory.getUnlocalizedName());
 		GameRegistry.registerBlock(spotlight_incandescent, spotlight_incandescent.getUnlocalizedName());
 		GameRegistry.registerBlock(spotlight_incandescent_off, spotlight_incandescent_off.getUnlocalizedName());
 		GameRegistry.registerBlock(spotlight_fluoro, spotlight_fluoro.getUnlocalizedName());
@@ -3347,6 +3346,7 @@ public class ModBlocks {
 		GameRegistry.registerBlock(machine_wideband_dish, machine_wideband_dish.getUnlocalizedName());
 		GameRegistry.registerBlock(machine_dish_controller, machine_dish_controller.getUnlocalizedName());
 		GameRegistry.registerBlock(machine_hubble_terminal, machine_hubble_terminal.getUnlocalizedName());
+		GameRegistry.registerBlock(observatory, observatory.getUnlocalizedName());
 		register(machine_fluidtank);
 		register(machine_bigasstank);
 		register(machine_orbus);

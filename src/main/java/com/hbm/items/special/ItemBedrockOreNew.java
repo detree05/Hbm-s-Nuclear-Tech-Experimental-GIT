@@ -1,10 +1,11 @@
 package com.hbm.items.special;
 
-import static com.hbm.inventory.material.Mats.*;
 import static com.hbm.items.special.ItemBedrockOreNew.ProcessingTrait.*;
 
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 
 import com.hbm.items.ModItems;
 import com.hbm.util.EnumUtil;
@@ -27,12 +28,13 @@ import net.minecraft.creativetab.CreativeTabs;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
+import net.minecraft.util.EnumChatFormatting;
 import net.minecraft.util.IIcon;
 import net.minecraft.util.StatCollector;
 
 public class ItemBedrockOreNew extends Item {
 
-	public IIcon[] icons = new IIcon[BedrockOreType.values().length * BedrockOreGrade.values().length];
+	public IIcon[] icons = new IIcon[CelestialBedrockOre.getAllTypes().size() * BedrockOreGrade.values().length];
 	public IIcon[] overlays = new IIcon[ProcessingTrait.values().length];
 
 	public ItemBedrockOreNew() {
@@ -47,13 +49,14 @@ public class ItemBedrockOreNew extends Item {
 
 		if(reg instanceof TextureMap) {
 			TextureMap map = (TextureMap) reg;
+			int typeCount = CelestialBedrockOre.getAllTypes().size();
 
 			for(int i = 0; i < BedrockOreGrade.values().length; i++) { BedrockOreGrade grade = BedrockOreGrade.values()[i];
-				for(int j = 0; j < BedrockOreType.values().length; j++) { BedrockOreType type = BedrockOreType.values()[j];
-					String placeholderName = RefStrings.MODID + ":bedrock_ore_" + grade.prefix + "_" + type.suffix + "-" + (i * BedrockOreType.values().length + j);
+				for(CelestialBedrockOreType type : CelestialBedrockOre.getAllTypes()) {
+					String placeholderName = RefStrings.MODID + ":bedrock_ore_" + grade.prefix + "_" + type.suffix + "-" + (i * typeCount + type.index);
 					TextureAtlasSpriteMutatable mutableIcon = new TextureAtlasSpriteMutatable(placeholderName, new RGBMutatorInterpolatedComponentRemap(0xFFFFFF, 0x505050, type.light, type.dark));
 					map.setTextureEntry(placeholderName, mutableIcon);
-					this.icons[i * BedrockOreType.values().length + j] = mutableIcon;
+					this.icons[i * typeCount + type.index] = mutableIcon;
 				}
 			}
 		}
@@ -68,7 +71,7 @@ public class ItemBedrockOreNew extends Item {
 	@SideOnly(Side.CLIENT)
 	public void getSubItems(Item item, CreativeTabs tab, List list) {
 
-		for(int j = 0; j < BedrockOreType.values().length; j++) { BedrockOreType type = BedrockOreType.values()[j];
+		for(CelestialBedrockOreType type : CelestialBedrockOre.getAllTypes()) {
 			for(int i = 0; i < BedrockOreGrade.values().length; i++) { BedrockOreGrade grade = BedrockOreGrade.values()[i];
 				list.add(this.make(grade, type));
 			}
@@ -95,15 +98,17 @@ public class ItemBedrockOreNew extends Item {
 	@Override
 	@SideOnly(Side.CLIENT)
 	public IIcon getIconFromDamage(int meta) {
-		int icon = this.getGrade(meta).ordinal() * BedrockOreType.values().length + this.getType(meta).ordinal();
+		int icon = this.getGrade(meta).ordinal() * CelestialBedrockOre.getAllTypes().size() + this.getType(meta).index;
 		return icons[Math.abs(icon % icons.length)];
 	}
 
 	@Override
 	public String getItemStackDisplayName(ItemStack stack) {
 		int meta = stack.getItemDamage();
-		String type = StatCollector.translateToLocalFormatted(this.getUnlocalizedNameInefficiently(stack) + ".type." + this.getType(meta).suffix + ".name");
-		return StatCollector.translateToLocalFormatted(this.getUnlocalizedNameInefficiently(stack) + ".grade." + this.getGrade(meta).name().toLowerCase(Locale.US) + ".name", type);
+		CelestialBedrockOreType type = this.getType(meta);
+		String typeName = StatCollector.translateToLocalFormatted(this.getUnlocalizedNameInefficiently(stack) + ".type." + type.suffix + ".name");
+		String bodyName = StatCollector.translateToLocal("body." + type.bodyId);
+		return StatCollector.translateToLocalFormatted(this.getUnlocalizedNameInefficiently(stack) + ".grade." + this.getGrade(meta).name().toLowerCase(Locale.US) + ".name", typeName) + " (" + bodyName + ")";
 	}
 
 	@Override
@@ -112,6 +117,23 @@ public class ItemBedrockOreNew extends Item {
 		for(ProcessingTrait trait : this.getGrade(stack.getItemDamage()).traits) {
 			list.add(I18nUtil.resolveKey(this.getUnlocalizedNameInefficiently(stack) + ".trait." + trait.name().toLowerCase(Locale.US)));
 		}
+
+		if(this.getGrade(stack.getItemDamage()) == BedrockOreGrade.BASE) {
+			CelestialBedrockOreType type = this.getType(stack.getItemDamage());
+			list.add(EnumChatFormatting.DARK_GRAY + I18nUtil.resolveKey("item.bedrock_ore.outputs"));
+			list.add(EnumChatFormatting.DARK_GRAY + I18nUtil.resolveKey("item.bedrock_ore.outputs.main") + ": " + EnumChatFormatting.GRAY + getOutputs(type.primary1, type.primary2));
+			list.add(EnumChatFormatting.DARK_GRAY + I18nUtil.resolveKey("item.bedrock_ore.outputs.sulfuric") + ": " + EnumChatFormatting.GRAY + getOutputs(type.byproductAcid1, type.byproductAcid2, type.byproductAcid3));
+			list.add(EnumChatFormatting.DARK_GRAY + I18nUtil.resolveKey("item.bedrock_ore.outputs.solvent") + ": " + EnumChatFormatting.GRAY + getOutputs(type.byproductSolvent1, type.byproductSolvent2, type.byproductSolvent3));
+			list.add(EnumChatFormatting.DARK_GRAY + I18nUtil.resolveKey("item.bedrock_ore.outputs.hps") + ": " + EnumChatFormatting.GRAY + getOutputs(type.byproductRad1, type.byproductRad2, type.byproductRad3));
+		}
+	}
+
+	private static String getOutputs(BedrockOreOutput... outputs) {
+		Set<String> names = new LinkedHashSet<String>();
+		for(BedrockOreOutput output : outputs) {
+			names.add(I18nUtil.resolveKey(output.mat.getUnlocalizedName()));
+		}
+		return String.join(", ", names);
 	}
 
 	public static class BedrockOreOutput {
@@ -125,35 +147,6 @@ public class ItemBedrockOreNew extends Item {
 
 	public static BedrockOreOutput o(NTMMaterial mat, int amount) {
 		return new BedrockOreOutput(mat, amount);
-	}
-
-	public static enum BedrockOreType {
-		//												primary									sulfuric															solvent																		radsolvent
-		LIGHT_METAL(	0xFFFFFF, 0x353535, "light",	o(MAT_IRON, 9),		o(MAT_COPPER, 9),	o(MAT_ILMENITE, 6),	o(MAT_BAUXITE, 9),		o(MAT_CRYOLITE, 3),		o(MAT_CHLOROCALCITE, 5),	o(MAT_LITHIUM, 5),		o(MAT_SODIUM, 3),		o(MAT_CHLOROCALCITE, 6),	o(MAT_LITHIUM, 6),		o(MAT_SODIUM, 6)),
-		HEAVY_METAL(	0x868686, 0x000000, "heavy",	o(MAT_TUNGSTEN, 9),	o(MAT_LEAD, 9),		o(MAT_GOLD, 2),		o(MAT_GOLD, 2),			o(MAT_BERYLLIUM, 3),	o(MAT_TUNGSTEN, 9),			o(MAT_LEAD, 9),			o(MAT_GOLD, 5),			o(MAT_BISMUTH, 2),			o(MAT_TANTALIUM, 2),	o(MAT_GOLD, 6)),
-		RARE_EARTH(		0xE6E6B6, 0x1C1C00, "rare",		o(MAT_COBALT, 5),	o(MAT_RAREEARTH, 5),o(MAT_BORON, 5),	o(MAT_LANTHANIUM, 3),	o(MAT_NIOBIUM, 4),		o(MAT_NEODYMIUM, 3),		o(MAT_STRONTIUM, 3),	o(MAT_ZIRCONIUM, 3),	o(MAT_NIOBIUM, 5),			o(MAT_NEODYMIUM, 5),	o(MAT_STRONTIUM, 3)),
-		ACTINIDE(		0xC1C7BD, 0x2B3227, "actinide",	o(MAT_URANIUM, 4),	o(MAT_THORIUM, 4),	o(MAT_RADIUM, 2),	o(MAT_RADIUM, 2),		o(MAT_POLONIUM, 2),		o(MAT_RADIUM, 2),			o(MAT_RADIUM, 2),		o(MAT_POLONIUM, 2),		o(MAT_TECHNETIUM, 1),		o(MAT_TECHNETIUM, 1),	o(MAT_U238, 1)),
-		NON_METAL(		0xAFAFAF, 0x0F0F0F, "nonmetal",	o(MAT_COAL, 9),		o(MAT_SULFUR, 9),	o(MAT_LIGNITE, 9),	o(MAT_KNO, 6),			o(MAT_FLUORITE, 6),		o(MAT_PHOSPHORUS, 5),		o(MAT_FLUORITE, 6),		o(MAT_SULFUR, 6),		o(MAT_CHLOROCALCITE, 6),	o(MAT_SILICON, 2),		o(MAT_SILICON, 2)),
-		CRYSTALLINE(	0xE2FFFA, 0x1E8A77, "crystal",	o(MAT_REDSTONE, 9),	o(MAT_CINNABAR, 4),	o(MAT_SODALITE, 9),	o(MAT_ASBESTOS, 6),		o(MAT_DIAMOND, 3),		o(MAT_CINNABAR, 3),			o(MAT_ASBESTOS, 5),		o(MAT_EMERALD, 3),		o(MAT_BORAX, 3),			o(MAT_MOLYSITE, 3),		o(MAT_SODALITE, 9));
-		//sediment
-
-		public int light;
-		public int dark;
-		public String suffix;
-		public BedrockOreOutput primary1, primary2;
-		public BedrockOreOutput byproductAcid1, byproductAcid2, byproductAcid3;
-		public BedrockOreOutput byproductSolvent1, byproductSolvent2, byproductSolvent3;
-		public BedrockOreOutput byproductRad1, byproductRad2, byproductRad3;
-
-		private BedrockOreType(int light, int dark, String suffix, BedrockOreOutput p1, BedrockOreOutput p2, BedrockOreOutput bA1, BedrockOreOutput bA2, BedrockOreOutput bA3, BedrockOreOutput bS1, BedrockOreOutput bS2, BedrockOreOutput bS3, BedrockOreOutput bR1, BedrockOreOutput bR2, BedrockOreOutput bR3) {
-			this.light = light;
-			this.dark = dark;
-			this.suffix = suffix;
-			this.primary1 = p1; this.primary2 = p2;
-			this.byproductAcid1 = bA1; this.byproductAcid2 = bA2; this.byproductAcid3 = bA3;
-			this.byproductSolvent1 = bS1; this.byproductSolvent2 = bS2; this.byproductSolvent3 = bS3;
-			this.byproductRad1 = bR1; this.byproductRad2 = bR2; this.byproductRad3 = bR3;
-		}
 	}
 
 	public static MaterialStack toFluid(BedrockOreOutput o, double amount) {
@@ -232,19 +225,19 @@ public class ItemBedrockOreNew extends Item {
 		}
 	}
 
-	public static ItemStack make(BedrockOreGrade grade, BedrockOreType type) {
+	public static ItemStack make(BedrockOreGrade grade, CelestialBedrockOreType type) {
 		return make(grade, type, 1);
 	}
 
-	public static ItemStack make(BedrockOreGrade grade, BedrockOreType type, int amount) {
-		return new ItemStack(ModItems.bedrock_ore, amount, grade.ordinal() << 4 | type.ordinal());
+	public static ItemStack make(BedrockOreGrade grade, CelestialBedrockOreType type, int amount) {
+		return new ItemStack(ModItems.bedrock_ore, amount, grade.ordinal() << 8 | type.index);
 	}
 
 	public BedrockOreGrade getGrade(int meta) {
-		return EnumUtil.grabEnumSafely(BedrockOreGrade.class, meta >> 4);
+		return EnumUtil.grabEnumSafely(BedrockOreGrade.class, meta >> 8);
 	}
 
-	public BedrockOreType getType(int meta) {
-		return EnumUtil.grabEnumSafely(BedrockOreType.class, meta & 15);
+	public CelestialBedrockOreType getType(int meta) {
+		return CelestialBedrockOre.getByIndex(meta & 255);
 	}
 }

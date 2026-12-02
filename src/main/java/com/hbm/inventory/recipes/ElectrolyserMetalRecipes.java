@@ -20,10 +20,11 @@ import com.hbm.items.ItemEnums;
 import com.hbm.items.ModItems;
 import com.hbm.items.machine.ItemFluidIcon;
 import com.hbm.items.machine.ItemScraps;
+import com.hbm.items.special.CelestialBedrockOre;
+import com.hbm.items.special.CelestialBedrockOreType;
 import com.hbm.items.special.ItemBedrockOreNew;
 import com.hbm.items.special.ItemBedrockOreNew.BedrockOreGrade;
 import com.hbm.items.special.ItemBedrockOreNew.BedrockOreOutput;
-import com.hbm.items.special.ItemBedrockOreNew.BedrockOreType;
 import com.hbm.util.ItemStackUtil;
 
 import com.hbm.util.Tuple.*;
@@ -135,7 +136,7 @@ public class ElectrolyserMetalRecipes extends SerializableRecipe {
 				new ItemStack(ModItems.powder_copper, 4),
 				new ItemStack(ModItems.powder_lithium_tiny, 3)));
 
-		for(BedrockOreType type : BedrockOreType.values()) {
+		for(CelestialBedrockOreType type : CelestialBedrockOre.getAllTypes()) {
 			ArrayList<Pair<Object, Integer>> productsF = new ArrayList<>();
 			productsF.add(new Pair(type.primary1, 8));
 			productsF.add(new Pair(type.primary2, 4));

@@ -19,6 +19,7 @@ import com.hbm.dim.orbit.OrbitalStation;
 import com.hbm.dim.orbit.OrbitTeleporter;
 import com.hbm.dim.orbit.WorldProviderOrbit;
 import com.hbm.dim.state.SolarSystemSavedData;
+import com.hbm.dim.trait.CBT_Atmosphere;
 import com.hbm.dim.trait.CBT_Lights;
 import com.hbm.dim.trait.CBT_Temperature;
 import com.hbm.dim.trait.CBT_Weather;
@@ -40,6 +41,7 @@ import com.hbm.handler.ArmorModHandler;
 import com.hbm.handler.BobmazonOfferFactory;
 import com.hbm.handler.BossSpawnHandler;
 import com.hbm.handler.EntityEffectHandler;
+import com.hbm.handler.atmosphere.ChunkAtmosphereManager;
 import com.hbm.hazard.HazardSystem;
 import com.hbm.interfaces.IBomb;
 import com.hbm.interfaces.Spaghetti;
@@ -83,6 +85,7 @@ import com.hbm.util.ArmorRegistry.HazardClass;
 import com.hbm.world.generator.TimedGenerator;
 
 import cpw.mods.fml.common.FMLCommonHandler;
+import cpw.mods.fml.common.eventhandler.Event;
 import cpw.mods.fml.common.eventhandler.EventPriority;
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 import cpw.mods.fml.common.gameevent.PlayerEvent;
@@ -127,6 +130,7 @@ import net.minecraft.potion.PotionEffect;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.tileentity.TileEntitySign;
 import net.minecraft.util.*;
+import net.minecraft.util.MovingObjectPosition.MovingObjectType;
 import net.minecraft.world.World;
 import net.minecraftforge.common.util.FakePlayer;
 import net.minecraftforge.common.util.ForgeDirection;
@@ -142,6 +146,7 @@ import net.minecraftforge.event.entity.living.LivingEvent.LivingUpdateEvent;
 import net.minecraftforge.event.entity.player.AnvilRepairEvent;
 import net.minecraftforge.event.entity.player.AttackEntityEvent;
 import net.minecraftforge.event.entity.player.EntityItemPickupEvent;
+import net.minecraftforge.event.entity.player.FillBucketEvent;
 import net.minecraftforge.event.entity.player.PlayerFlyableFallEvent;
 import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 import net.minecraftforge.event.entity.player.PlayerInteractEvent.Action;
@@ -1398,9 +1403,30 @@ public class ModEventHandler {
 		}
 	}
 
+	@SubscribeEvent
+	public void onBucketFill(FillBucketEvent event) {
+		if(event.world.isRemote) return;
+		if(event.target == null || event.target.typeOfHit != MovingObjectType.BLOCK) return;
+		if(!(event.world.provider instanceof WorldProviderCelestial) && !(event.world.provider instanceof WorldProviderOrbit)) return;
+		if(event.current == null || event.current.getItem() != Items.water_bucket) return;
+
+		ForgeDirection dir = ForgeDirection.getOrientation(event.target.sideHit);
+		int tx = event.target.blockX + dir.offsetX;
+		int ty = event.target.blockY + dir.offsetY;
+		int tz = event.target.blockZ + dir.offsetZ;
+
+		CBT_Atmosphere atmosphere = ChunkAtmosphereManager.proxy.getAtmosphere(event.world, tx, ty, tz);
+		if(ChunkAtmosphereManager.proxy.hasLiquidPressure(atmosphere)) return;
+
+		event.setResult(Event.Result.ALLOW);
+		event.result = new ItemStack(Items.bucket);
+		event.world.playSoundEffect(tx + 0.5, ty + 0.5, tz + 0.5, "random.fizz", 0.5F, 2.6F + (event.world.rand.nextFloat() - event.world.rand.nextFloat()) * 0.8F);
+	}
+
 	@SubscribeEvent(priority = EventPriority.LOWEST)
 	public void onBlockPlace(PlaceEvent event) {
 		if(event.world.isRemote) return;
+		if(event.world.getBlock(event.x, event.y, event.z) != event.block) return;
 		if(!CBT_Lights.isCountedLight(event.world, event.block, event.y)) return;
 
 		CelestialBody body = CelestialRegistry.getBody(event.world);

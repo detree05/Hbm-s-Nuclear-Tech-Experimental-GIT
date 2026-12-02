@@ -480,6 +480,8 @@ public class ChunkAtmosphereHandler {
 
 	public void receiveBlockPlaced(BlockEvent.PlaceEvent event) {
 		if(event.world.isRemote) return;
+		if(runEffectsOnBlock(event.world, event.block, event.x, event.y, event.z)) return;
+		if(event.block instanceof net.minecraft.block.IGrowable) trackPlant(event.world, event.x, event.y, event.z);
 		onBlockPlaced(event.world, new ThreeInts(event.x, event.y, event.z));
 	}
 

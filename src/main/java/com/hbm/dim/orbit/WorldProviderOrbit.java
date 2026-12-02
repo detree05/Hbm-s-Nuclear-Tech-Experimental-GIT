@@ -57,8 +57,6 @@ public class WorldProviderOrbit extends WorldProvider {
 
 	@Override
 	public void updateWeather() {
-		isHellWorld = !worldObj.isRemote;
-
 		worldObj.prevRainingStrength = 0.0F;
 		worldObj.rainingStrength = 0.0F;
 		worldObj.prevThunderingStrength = 0.0F;

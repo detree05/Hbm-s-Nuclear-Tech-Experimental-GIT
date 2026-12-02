@@ -4,6 +4,7 @@ import com.hbm.dim.trait.CBT_Atmosphere;
 import com.hbm.dim.trait.CBT_Atmosphere.FluidEntry;
 import com.hbm.dim.trait.CBT_Liquid;
 import com.hbm.dim.trait.CBT_Weather;
+import com.hbm.inventory.FluidStack;
 import com.hbm.inventory.fluid.Fluids;
 import com.hbm.render.world.RenderCelestialSky;
 import com.hbm.util.AstronomyUtil;
@@ -39,6 +40,11 @@ public abstract class WorldProviderCelestial extends WorldProviderSurface {
 	/** Whether the celestial sky replaces the vanilla one in this world. */
 	protected boolean isCelestialSky() {
 		return CelestialRegistry.getBody(worldObj) != null;
+	}
+
+	// What fluid is required to extract new bedrock ores
+	public FluidStack getBedrockAcid() {
+		return null;
 	}
 
 	/**

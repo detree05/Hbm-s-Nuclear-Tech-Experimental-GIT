@@ -1,8 +1,12 @@
 package com.hbm.items.tool;
 
+import java.util.List;
+
+import com.hbm.dim.CelestialRegistry;
 import com.hbm.inventory.FluidStack;
+import com.hbm.items.special.CelestialBedrockOre;
+import com.hbm.items.special.CelestialBedrockOreType;
 import com.hbm.items.special.ItemBedrockOreBase;
-import com.hbm.items.special.ItemBedrockOreNew.BedrockOreType;
 import com.hbm.packet.PacketDispatcher;
 import com.hbm.packet.toclient.PlayerInformPacket;
 import com.hbm.util.ChatBuilder;
@@ -23,23 +27,26 @@ public class ItemOreDensityScanner extends Item {
 		if(!(entity instanceof EntityPlayerMP) || world.getTotalWorldTime() % 5 != 0) return;
 		
 		EntityPlayerMP player = (EntityPlayerMP) entity;
-		
+		String bodyId = CelestialRegistry.getBodyId(world);
+		List<CelestialBedrockOreType> types = CelestialBedrockOre.get(bodyId);
+		if(types.isEmpty()) return;
+
 		double totalLevel = 0D;
 		
-		for(BedrockOreType type : BedrockOreType.values()) {
+		for(CelestialBedrockOreType type : types) {
 			double level = ItemBedrockOreBase.getOreLevel((int) Math.floor(player.posX), (int) Math.floor(player.posZ), type);
 			PacketDispatcher.wrapper.sendTo(new PlayerInformPacket(
 					ChatBuilder.startTranslation("item.bedrock_ore.type." + type.suffix + ".name")
 					.next(": " + ((int) (level * 100) / 100D) + " (")
 					.nextTranslation(translateDensity(level)).color(getColor(level))
 					.next(")").color(EnumChatFormatting.RESET).flush(),
-			777 + type.ordinal(), 4000), player);
+			777 + type.index, 4000), player);
 			totalLevel += level;
 		}
-		totalLevel /= BedrockOreType.values().length;
+		totalLevel /= types.size();
 		
 		int tier = BedrockOre.getTier(totalLevel);
-		FluidStack boreFluid = BedrockOre.getBoreFluid(totalLevel);
+		FluidStack boreFluid = BedrockOre.getBoreFluid(world, totalLevel);
 		
 		ChatBuilder builder = ChatBuilder.start("Tier " + tier).color(EnumChatFormatting.YELLOW);
 		if(boreFluid != null) {
@@ -47,7 +54,7 @@ public class ItemOreDensityScanner extends Item {
 			.nextTranslation(boreFluid.type.getUnlocalizedName());
 		}
 		
-		PacketDispatcher.wrapper.sendTo(new PlayerInformPacket(builder.flush(), 777 + BedrockOreType.values().length, 4000), player);
+		PacketDispatcher.wrapper.sendTo(new PlayerInformPacket(builder.flush(), 777 + CelestialBedrockOre.getAllTypes().size(), 4000), player);
 	}
 	
 	public static String translateDensity(double density) {

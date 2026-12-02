@@ -2,15 +2,19 @@ package com.hbm.world.feature;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Random;
 
 import com.hbm.blocks.ModBlocks;
 import com.hbm.blocks.generic.BlockBedrockOreTE.TileEntityBedrockOre;
 import com.hbm.config.WorldConfig;
+import com.hbm.dim.CelestialRegistry;
+import com.hbm.dim.WorldProviderCelestial;
 import com.hbm.inventory.FluidStack;
 import com.hbm.inventory.fluid.Fluids;
 import com.hbm.items.ModItems;
+import com.hbm.items.special.CelestialBedrockOre;
+import com.hbm.items.special.CelestialBedrockOreType;
 import com.hbm.items.special.ItemBedrockOreBase;
-import com.hbm.items.special.ItemBedrockOreNew.BedrockOreType;
 import com.hbm.util.WeightedRandomGeneric;
 
 import net.minecraft.block.Block;
@@ -38,25 +42,47 @@ public class BedrockOre {
 		generate(world, x, z, stack, acid, color, tier, ModBlocks.stone_depth);
 	}
 
-	public static void generateAuto(World world, int x, int z) {
+	public static void generateAuto(World world, Random rand, int chunkMinX, int chunkMinZ) {
+		if(rand.nextInt(10) == 0) {
+			int x = chunkMinX + rand.nextInt(2) + 8;
+			int z = chunkMinZ + rand.nextInt(2) + 8;
+			generateAuto(world, x, z);
+		}
+	}
+
+	private static void generateAuto(World world, int x, int z) {
+		List<CelestialBedrockOreType> types = CelestialBedrockOre.get(CelestialRegistry.getBodyId(world));
+		if(types.isEmpty()) return;
+
 		double totalLevel = 0;
-		for(BedrockOreType type : BedrockOreType.values()) {
+		for(CelestialBedrockOreType type : types) {
 			totalLevel += ItemBedrockOreBase.getOreLevel(x, z, type);
 		}
 		
-		totalLevel /= BedrockOreType.values().length;
-		FluidStack acid = getBoreFluid(totalLevel);
+		totalLevel /= types.size();
+		FluidStack acid = getBoreFluid(world, totalLevel);
 		int tier = getTier(totalLevel);
+
+		ItemStack stack = new ItemStack(ModItems.bedrock_ore_base);
+		ItemBedrockOreBase.setOreAmount(world, stack, x, z, 1D);
 		
-		generate(world, x, z, new ItemStack(ModItems.bedrock_ore_base), acid, 0xD78A16, tier, ModBlocks.stone_depth);
+		generate(world, x, z, stack, acid, 0xD78A16, tier, ModBlocks.stone_depth);
 	}
 
-	public static final FluidStack BORE_TIER_1 = null;
-	public static final FluidStack BORE_TIER_2 = new FluidStack(Fluids.WATER, 1_000);
-	public static final FluidStack BORE_TIER_3 = new FluidStack(Fluids.SULFURIC_ACID, 1_000);
-	public static final FluidStack BORE_TIER_4 = new FluidStack(Fluids.SOLVENT, 2_000);
+	private static final FluidStack BORE_TIER_1 = null;
+	private static final FluidStack BORE_TIER_2 = new FluidStack(Fluids.WATER, 1_000);
+	private static final FluidStack BORE_TIER_3 = new FluidStack(Fluids.SULFURIC_ACID, 1_000);
+	private static final FluidStack BORE_TIER_4 = new FluidStack(Fluids.SOLVENT, 2_000);
 
-	public static FluidStack getBoreFluid(double density) {
+	public static FluidStack getBoreFluid(World world, double density) {
+		if(world.provider instanceof WorldProviderCelestial) {
+			FluidStack acid = ((WorldProviderCelestial) world.provider).getBedrockAcid();
+			if(acid != null) return acid;
+		}
+		return getBoreFluid(density);
+	}
+
+	private static FluidStack getBoreFluid(double density) {
 		if(density > 1.5) return BORE_TIER_4;
 		if(density > 1) return BORE_TIER_3;
 		if(density > 0.75) return BORE_TIER_2;

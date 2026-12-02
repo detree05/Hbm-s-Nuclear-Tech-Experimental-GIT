@@ -147,11 +147,7 @@ public class HbmWorldGen implements IWorldGenerator {
 				DungeonToolbox.generateOre(world, rand, i, j, 3, 16, 55, 10, ModBlocks.dirt, Blocks.dirt);
 			}
 
-			if(rand.nextInt(10) == 0) {
-				int randPosX = i + rand.nextInt(2) + 8;
-				int randPosZ = j + rand.nextInt(2) + 8;
-				BedrockOre.generateAuto(world, randPosX, randPosZ);
-			}
+			BedrockOre.generateAuto(world, rand, i, j);
 
 			if(GeneralConfig.enable528ColtanSpawn) {
 				DungeonToolbox.generateOre(world, rand, i, j, GeneralConfig.coltanRate, 4, 15, 40, ModBlocks.ore_coltan);
