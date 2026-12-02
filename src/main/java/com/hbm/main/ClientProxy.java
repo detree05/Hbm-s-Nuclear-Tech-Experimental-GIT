@@ -79,6 +79,7 @@ import com.hbm.render.util.RenderInfoSystem;
 import com.hbm.render.util.RenderInfoSystem.InfoEntry;
 import com.hbm.render.util.RenderOverhead;
 import com.hbm.render.util.RenderOverhead.Marker;
+import com.hbm.render.world.MunFootprints;
 import com.hbm.render.world.RenderSkyEffects;
 import com.hbm.sound.AudioWrapper;
 import com.hbm.sound.AudioWrapperClient;
@@ -170,6 +171,7 @@ public class ClientProxy extends ServerProxy {
 		registerClientEventHandler(new EventHandlerParticleEngine());
 		registerClientEventHandler(new BlockTags());
 		registerClientEventHandler(RenderSkyEffects.RENDER_INSTANCE);
+		registerClientEventHandler(MunFootprints.INSTANCE);
 		registerClientEventHandler(theInfoSystem);
 		registerClientEventHandler(LoopedSoundManager.getInstance());
 
