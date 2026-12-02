@@ -133,6 +133,7 @@ public class EntityApolloModule extends Entity implements EntityCrewSeat.SlotOwn
 	private static final int DW_ARRIVAL_TICK = 13;
 	private static final int DW_ROTATION = 14;
 	private static final int DW_LANDER = 15;
+	private static final int DW_SERVER_Y = 16;
 
 	private final EntityCrewSeat[] seats = new EntityCrewSeat[MAX_CREW];
 	private final ApolloCrew crew = new ApolloCrew();
@@ -155,6 +156,9 @@ public class EntityApolloModule extends Entity implements EntityCrewSeat.SlotOwn
 	private int stationX;
 	private int stationZ;
 
+	@SideOnly(Side.CLIENT)
+	private boolean hasSyncPos;
+
 	public EntityApolloModule(World world) {
 		super(world);
 		this.ignoreFrustumCheck = true;
@@ -170,6 +174,7 @@ public class EntityApolloModule extends Entity implements EntityCrewSeat.SlotOwn
 		this.dataWatcher.addObject(DW_ARRIVAL_TICK, "0");
 		this.dataWatcher.addObject(DW_ROTATION, Float.valueOf(0F));
 		this.dataWatcher.addObject(DW_LANDER, Integer.valueOf(0));
+		this.dataWatcher.addObject(DW_SERVER_Y, Float.valueOf(0F));
 	}
 
 	/** A vector of the stack's frame turned by the pad rotation (degrees, GL convention). */
@@ -395,6 +400,7 @@ public class EntityApolloModule extends Entity implements EntityCrewSeat.SlotOwn
 		}
 
 		EntityCrewSeat.placeSeatsOf(this);
+		this.dataWatcher.updateObject(DW_SERVER_Y, Float.valueOf((float) this.posY));
 	}
 
 	private void updateSeats() {
@@ -824,7 +830,21 @@ public class EntityApolloModule extends Entity implements EntityCrewSeat.SlotOwn
 		Phase phase = getPhase();
 
 		// the server's position updates are sparse, fall on in between
-		if(phase == Phase.DESCENT || phase == Phase.CHUTE || phase == Phase.BURN) setPosition(posX, posY + motionY, posZ);
+		if(phase == Phase.DESCENT || phase == Phase.CHUTE || phase == Phase.BURN) {
+			double nextY = posY + motionY;
+
+			if(this.hasSyncPos) {
+				double serverY = this.dataWatcher.getWatchableObjectFloat(DW_SERVER_Y);
+				nextY += (serverY + motionY - nextY) * 0.2D;
+			}
+
+			int x = MathHelper.floor_double(posX);
+			int z = MathHelper.floor_double(posZ);
+			double groundY = worldObj.getTopSolidOrLiquidBlock(x, z);
+			if(nextY < groundY) nextY = groundY;
+
+			setPosition(posX, nextY, posZ);
+		}
 
 		double elapsed = getTransitElapsed(0F);
 		int stage = phase == Phase.TRANSIT ? burningStage(elapsed, getTimelineScale()) : -1;
@@ -872,11 +892,25 @@ public class EntityApolloModule extends Entity implements EntityCrewSeat.SlotOwn
 		return distance < 500000;
 	}
 
-	/** Vanilla pushes the entity up out of colliding blocks on every position packet. */
+	/**
+	 * Vanilla pushes the entity up out of colliding blocks on every position packet, and its relative Y drifts
+	 * by 1/32 per packet. During the descent the packet only supplies X/Z; the client keeps its own Y and pulls
+	 * from DW_SERVER_Y instead. A landed module takes the exact server Y directly.
+	 */
 	@Override
 	@SideOnly(Side.CLIENT)
 	public void setPositionAndRotation2(double x, double y, double z, float yaw, float pitch, int increments) {
-		this.setPosition(x, y, z);
+		Phase phase = getPhase();
+		this.hasSyncPos = true;
+
+		if(phase == Phase.DESCENT || phase == Phase.CHUTE || phase == Phase.BURN) {
+			this.setPosition(x, this.posY, z);
+		} else if(phase == Phase.LANDED) {
+			this.setPosition(x, this.dataWatcher.getWatchableObjectFloat(DW_SERVER_Y), z);
+		} else {
+			this.setPosition(x, y, z);
+		}
+
 		this.setRotation(yaw, pitch);
 	}
 
@@ -982,5 +1016,7 @@ public class EntityApolloModule extends Entity implements EntityCrewSeat.SlotOwn
 		}
 
 		this.crew.readFromNBT(nbt, "crew");
+
+		this.dataWatcher.updateObject(DW_SERVER_Y, Float.valueOf((float) this.posY));
 	}
 }
