@@ -1027,7 +1027,8 @@ public class AssemblyMachineRecipes extends GenericRecipes<GenericRecipe> {
 						new ComparableStack(ModItems.circuit, 8, EnumCircuitType.AEROSPACE),
 						new ComparableStack(ModItems.circuit, 2, EnumCircuitType.CONTROLLER_ADVANCED),
 						new ComparableStack(ModItems.part_generic, 48, EnumPartType.LDE),
-						new ComparableStack(ModItems.drive, 8, EnumDriveType.FLASH_FLIGHTSIM)));
+						new ComparableStack(ModItems.drive, 8, EnumDriveType.FLASH_FLIGHTSIM),
+						new ComparableStack(ModItems.drop_pod, 1)));
 		this.register(new GenericRecipe("ass.lander").setup(2_400, 25_000).outputItems(new ItemStack(ModItems.missile_soyuz_lander, 1))
 				.inputItems(new OreDictStack(AL.shell(), 4),
 						new OreDictStack(RUBBER.ingot(), 16),

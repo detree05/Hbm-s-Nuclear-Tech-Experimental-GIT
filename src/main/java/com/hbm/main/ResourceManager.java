@@ -1302,7 +1302,6 @@ public class ResourceManager {
 	public static final IModelCustom soyuz_lander = new HFRWavefrontObject(new ResourceLocation(RefStrings.MODID, "models/soyuz_lander.obj")).asVBO();
 	public static final IModelCustom soyuz_module = new HFRWavefrontObject(new ResourceLocation(RefStrings.MODID, "models/soyuz_module.obj")).asVBO();
 	public static final IModelCustom apollo = new HFRWavefrontObject(new ResourceLocation(RefStrings.MODID, "models/apollo.obj")).asVBO();
-	public static final IModelCustom apollo_lm = new HFRWavefrontObject(new ResourceLocation(RefStrings.MODID, "models/apollo_lm.obj")).asVBO();
 	public static final IModelCustom soyuz_launcher_legs = new HFRWavefrontObject(new ResourceLocation(RefStrings.MODID, "models/launch_table/soyuz_launcher_legs.obj")).noSmooth().asVBO();
 	public static final IModelCustom soyuz_launcher_table = new HFRWavefrontObject(new ResourceLocation(RefStrings.MODID, "models/launch_table/soyuz_launcher_table.obj")).noSmooth().asVBO();
 	public static final IModelCustom soyuz_launcher_tower_base = new HFRWavefrontObject(new ResourceLocation(RefStrings.MODID, "models/launch_table/soyuz_launcher_tower_base.obj")).noSmooth().asVBO();
@@ -1491,7 +1490,6 @@ public class ResourceManager {
 	public static final ResourceLocation soyuz_authentic_boosterside = new ResourceLocation(RefStrings.MODID, "textures/models/soyuz_authentic/boosterside.png");
 	public static final ResourceLocation soyuz_memento = new ResourceLocation(RefStrings.MODID, "textures/items/polaroid_memento.png");
 	public static final ResourceLocation apollo_tex = new ResourceLocation(RefStrings.MODID, "textures/models/apollo.png");
-	public static final ResourceLocation apollo_lm_tex = new ResourceLocation(RefStrings.MODID, "textures/models/apollo_lm.png");
 
 	public static final ResourceLocation soyuz_lander_tex = new ResourceLocation(RefStrings.MODID, "textures/models/soyuz_capsule/soyuz_lander.png");
 	public static final ResourceLocation soyuz_lander_rust_tex = new ResourceLocation(RefStrings.MODID, "textures/models/soyuz_capsule/soyuz_lander_rust.png");

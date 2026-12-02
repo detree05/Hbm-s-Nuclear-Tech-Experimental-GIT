@@ -33,7 +33,7 @@ public class RenderSoyuz extends Render {
 		GL11.glPopMatrix();
 	}
 	
-	protected static void renderFlares(Entity entity, float partialTicks, double scale, double[][] flares) {
+	private static void renderFlares(Entity entity, float partialTicks, double scale, double[][] flares) {
 		for(double[] flare : flares) {
 			GL11.glPushMatrix();
 			GL11.glTranslated(flare[0], 0, flare[1]);

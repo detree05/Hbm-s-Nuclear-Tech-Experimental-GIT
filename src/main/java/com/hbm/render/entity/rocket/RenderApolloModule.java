@@ -8,42 +8,24 @@ import org.lwjgl.opengl.GL11;
 
 import com.hbm.entity.missile.EntityApolloModule;
 import com.hbm.entity.missile.EntityApolloModule.Part;
-import com.hbm.entity.missile.EntityApolloModule.Phase;
 import com.hbm.items.weapon.sedna.factory.LegoClient;
 import com.hbm.main.ResourceManager;
 import com.hbm.render.util.SoyuzPronter;
 
+import net.minecraft.client.renderer.entity.Render;
 import net.minecraft.entity.Entity;
 import net.minecraft.util.MathHelper;
+import net.minecraft.util.ResourceLocation;
 
-/**
- * Draws the Apollo module: the whole Saturn V shedding its stages in transit, the command module alone under
- * its parachute during the descent.
- */
-public class RenderApolloModule extends RenderSoyuzCapsule {
+/** Draws the whole Saturn V shedding its stages in transit. */
+public class RenderApolloModule extends Render {
 
 	/** A separated part is gone once it has fallen this far behind the stack. */
 	private static final double DRIFT_LIMIT = 150D;
 
 	@Override
 	public void doRender(Entity entity, double x, double y, double z, float yaw, float partialTicks) {
-		EntityApolloModule module = (EntityApolloModule) entity;
-
-		if(module.getPhase() == Phase.TRANSIT) {
-			renderTransit(module, x, y, z, partialTicks);
-		} else {
-			super.doRender(entity, x, y, z, yaw, partialTicks);
-
-			if(module.isLander() && module.getPhase() == Phase.BURN) renderLanderFlare(module, x, y, z, partialTicks);
-		}
-	}
-
-	private void renderLanderFlare(EntityApolloModule module, double x, double y, double z, float partialTicks) {
-		GL11.glPushMatrix();
-		GL11.glTranslated(x, y, z);
-		GL11.glTranslated(0D, 0.88D, 0D);
-		RenderSoyuz.renderFlares(module, partialTicks, 1.5D, new double[][] { {0, 0} });
-		GL11.glPopMatrix();
+		renderTransit((EntityApolloModule) entity, x, y, z, partialTicks);
 	}
 
 	private void renderTransit(EntityApolloModule module, double x, double y, double z, float partialTicks) {
@@ -126,32 +108,7 @@ public class RenderApolloModule extends RenderSoyuzCapsule {
 	}
 
 	@Override
-	protected boolean swings(Entity entity) {
-		return ((EntityApolloModule) entity).getPhase() == Phase.CHUTE;
-	}
-
-	@Override
-	protected void renderBody(Entity entity) {
-		EntityApolloModule module = (EntityApolloModule) entity;
-
-		if(module.isLander()) {
-			GL11.glPushMatrix();
-			GL11.glRotatef(module.getStackRotation(), 0F, 1F, 0F);
-			SoyuzPronter.prontApolloLander();
-			GL11.glPopMatrix();
-			return;
-		}
-
-		GL11.glPushMatrix();
-		GL11.glRotatef(module.getStackRotation(), 0F, 1F, 0F);
-		SoyuzPronter.prontApolloCommandModule();
-		GL11.glPopMatrix();
-
-		if(module.getPhase() == Phase.CHUTE) {
-			GL11.glTranslated(0D, 0.0625D, 0D);
-			GL11.glShadeModel(GL11.GL_SMOOTH);
-			bindTexture(ResourceManager.soyuz_chute_tex);
-			ResourceManager.soyuz_lander.renderPart("Chute");
-		}
+	protected ResourceLocation getEntityTexture(Entity entity) {
+		return ResourceManager.apollo_tex;
 	}
 }

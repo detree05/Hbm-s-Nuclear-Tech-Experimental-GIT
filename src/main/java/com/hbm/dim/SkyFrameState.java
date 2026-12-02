@@ -248,10 +248,7 @@ public final class SkyFrameState {
 		Entity owner = ((EntityCrewSeat) riding).getOwner();
 		if(!(owner instanceof EntityApolloModule)) return null;
 
-		EntityApolloModule module = (EntityApolloModule) owner;
-		if(module.getPhase() != EntityApolloModule.Phase.TRANSIT) return null;
-
-		return module;
+		return (EntityApolloModule) owner;
 	}
 
 	/**

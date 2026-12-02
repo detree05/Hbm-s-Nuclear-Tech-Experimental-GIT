@@ -5,7 +5,6 @@ import java.util.UUID;
 import com.hbm.dim.route.RouteLaunch;
 import com.hbm.items.ModItems;
 import com.hbm.items.machine.ItemRoutePlate;
-import com.hbm.tileentity.machine.storage.TileEntityApolloLanded;
 
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
@@ -24,7 +23,7 @@ public class EntityRocketApollo extends EntityRocketBase implements EntityCrewSe
 	private double[] groundExit;
 
 	public EntityRocketApollo(World world) {
-		super(world, TileEntityApolloLanded.SLOTS);
+		super(world, EntityApolloModule.PAYLOAD_SLOTS);
 		this.setSize(5.0F, 50.0F);
 	}
 

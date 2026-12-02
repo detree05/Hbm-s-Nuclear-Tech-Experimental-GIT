@@ -4,64 +4,38 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
-import com.hbm.blocks.machine.ApolloLanded;
 import com.hbm.config.SpaceConfig;
 import com.hbm.dim.CelestialBody;
-import com.hbm.dim.CelestialRegistry;
-import com.hbm.dim.CelestialState;
 import com.hbm.dim.OrbitalMechanics;
 import com.hbm.dim.orbit.OrbitTeleporter;
 import com.hbm.dim.orbit.OrbitalStation;
 import com.hbm.dim.orbit.OrbitalStationSavedData;
 import com.hbm.dim.route.RouteLaunch;
-import com.hbm.dim.route.RouteMath;
 import com.hbm.dim.route.TransitFlight;
-import com.hbm.dim.trait.CBT_Atmosphere;
-import com.hbm.explosion.vanillant.ExplosionVNT;
 import com.hbm.items.machine.ItemRoutePlate;
 import com.hbm.lib.Library;
 import com.hbm.main.MainRegistry;
 import com.hbm.saveddata.CrewRescueSavedData;
 import com.hbm.sound.AudioWrapper;
-import com.hbm.tileentity.machine.storage.TileEntityApolloLanded;
-import com.hbm.util.ParticleUtil;
 
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
-import net.minecraft.block.Block;
-import net.minecraft.block.material.Material;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
-import net.minecraft.util.AxisAlignedBB;
 import net.minecraft.util.DamageSource;
 import net.minecraft.util.MathHelper;
 import net.minecraft.world.World;
 import net.minecraft.world.WorldServer;
-import net.minecraftforge.common.util.ForgeDirection;
 
 /**
- * The Apollo stack after it left the atmosphere, in two lives. In TRANSIT the whole Saturn V hangs in a
- * temporary station slot of the orbit dimension and sheds its stages (the origin is the base of the first
- * stage, like the rocket's). On arrival it becomes the command module alone in the target dimension (origin =
- * base of the module) and falls on the autopilot: bare, then under its parachute, until it touches down.
- * Once the crew has left it, it turns into a capsule block holding the cargo.
- *
- * Where the air is too thin for a parachute the crew rides the lunar module instead: it falls freely and then
- * brakes on its descent engine, and the landed block uses the lander metadata. Boarding, transit and cargo stay
- * as they are.
+ * The Apollo stack after it left the atmosphere. In TRANSIT the whole Saturn V hangs in a temporary station slot
+ * of the orbit dimension and sheds its stages (the origin is the base of the first stage, like the rocket's).
+ * On arrival the crew changes into a drop pod for the surface descent, and the stack is removed.
  */
 public class EntityApolloModule extends Entity implements EntityCrewSeat.SlotOwner, EntityCrewSeat.CrewVehicle {
-
-	public enum Phase {
-		TRANSIT,
-		DESCENT,
-		CHUTE,
-		BURN,
-		LANDED
-	}
 
 	/**
 	 * The parts of the stack that are let go on the way. A part separates {@code delay} ticks after the cutoff of
@@ -99,8 +73,7 @@ public class EntityApolloModule extends Entity implements EntityCrewSeat.SlotOwn
 	}
 
 	public static final int MAX_CREW = 3;
-	/** Facing of the landed module's block for each quarter turn of the stack rotation. */
-	private static final ForgeDirection[] LANDED_FACING = { ForgeDirection.SOUTH, ForgeDirection.EAST, ForgeDirection.NORTH, ForgeDirection.WEST };
+	public static final int PAYLOAD_SLOTS = 18;
 
 	/** Celestial ticks (at full flight length) at which stage 1, 2, 3 ignite and cut off; a stage separates at its cutoff. */
 	private static final double[] BURN_START = { 0D, 55D, 185D };
@@ -113,51 +86,27 @@ public class EntityApolloModule extends Entity implements EntityCrewSeat.SlotOwn
 	/** The stages are done after this many ticks; shorter flights compress the timeline to fit. */
 	private static final double STAGING_TICKS = 300D;
 
-	/** Further rings and sidesteps tried when the first exit spot is blocked. */
-	private static final int EXIT_RINGS = 3;
-	private static final int[] EXIT_SIDESTEPS = { 0, 1, -1, 2, -2 };
-
-	private static final double ARRIVAL_SPEED = 3D;
-	private static final double CHUTE_ALTITUDE = 320D;
-	private static final double CHUTE_HEIGHT = 250D;
-	private static final double SAFE_TOUCHDOWN_SPEED = 0.6D;
-	/** Ground is probed below this height on a lander: high enough for the free fall to brake at the weakest descent engine. */
-	private static final double PROBE_ALTITUDE = 512D;
-	/** Weakest descent engine acceleration, in blocks/tick^2; stronger gravity gets three times its pull. */
-	private static final double MIN_BURN_ACCELERATION = 0.04D;
-	/** Hovering descent speed once the engine has cancelled the fall, in blocks/tick. */
-	private static final double BURN_TOUCHDOWN_SPEED = 0.1D;
-	private static final int DW_PHASE = 10;
 	private static final int DW_ROUTE = 11;
 	private static final int DW_LAUNCH_TICK = 12;
 	private static final int DW_ARRIVAL_TICK = 13;
 	private static final int DW_ROTATION = 14;
-	private static final int DW_LANDER = 15;
-	private static final int DW_SERVER_Y = 16;
 
 	private final EntityCrewSeat[] seats = new EntityCrewSeat[MAX_CREW];
 	private final ApolloCrew crew = new ApolloCrew();
-	private ItemStack[] payload = new ItemStack[TileEntityApolloLanded.SLOTS];
+	private ItemStack[] payload = new ItemStack[PAYLOAD_SLOTS];
 	private TransitFlight flight;
 	private String flightRoute;
 	private double noseElapsed = Double.NaN;
 	private double[] nose = UP;
 	private final double[][] separationNoses = new double[Part.values().length][];
 
-	private Phase phase = Phase.TRANSIT;
 	private String route = "";
 	private long arrivalTick;
-	private double speed;
-	private boolean descentStarted;
-	private int descentHoldTicks;
 	private AudioWrapper burnSound;
 
 	private boolean stationTarget;
 	private int stationX;
 	private int stationZ;
-
-	@SideOnly(Side.CLIENT)
-	private boolean hasSyncPos;
 
 	public EntityApolloModule(World world) {
 		super(world);
@@ -168,13 +117,10 @@ public class EntityApolloModule extends Entity implements EntityCrewSeat.SlotOwn
 
 	@Override
 	protected void entityInit() {
-		this.dataWatcher.addObject(DW_PHASE, Integer.valueOf(Phase.TRANSIT.ordinal()));
 		this.dataWatcher.addObject(DW_ROUTE, "");
 		this.dataWatcher.addObject(DW_LAUNCH_TICK, "0");
 		this.dataWatcher.addObject(DW_ARRIVAL_TICK, "0");
 		this.dataWatcher.addObject(DW_ROTATION, Float.valueOf(0F));
-		this.dataWatcher.addObject(DW_LANDER, Integer.valueOf(0));
-		this.dataWatcher.addObject(DW_SERVER_Y, Float.valueOf(0F));
 	}
 
 	/** A vector of the stack's frame turned by the pad rotation (degrees, GL convention). */
@@ -198,33 +144,10 @@ public class EntityApolloModule extends Entity implements EntityCrewSeat.SlotOwn
 		return TransitFlight.turnFromUp(seatOffset(index, rotation), nose);
 	}
 
-	/** Offset of a seat slot from the module, asked by the seat every tick on both sides: in transit it follows the stack's nose. */
+	/** Offset of a seat slot from the module, asked by the seat every tick on both sides: it follows the stack's nose. */
 	@Override
 	public double[] getSeatOffset(int slot) {
-		if(getPhase() == Phase.TRANSIT) return transitSeatOffset(slot, getStackRotation(), getNose(getTransitElapsed(0F)));
-
-		// Seated players are not drawn, so on the small descent vehicles all seats sit on the axis and the third-person camera (which orbits the player) stays centred on the capsule/lander instead of being 0.55 blocks off to the side.
-		return new double[] { 0D, isLander() ? 3.3D : 0.21D, 0D };
-	}
-
-	public Phase getPhase() {
-		int ordinal = this.dataWatcher.getWatchableObjectInt(DW_PHASE);
-		Phase[] values = Phase.values();
-		return ordinal < 0 || ordinal >= values.length ? Phase.TRANSIT : values[ordinal];
-	}
-
-	private void setPhase(Phase phase) {
-		this.phase = phase;
-		this.dataWatcher.updateObject(DW_PHASE, Integer.valueOf(phase.ordinal()));
-	}
-
-	/** Whether this module is the lunar module for an airless landing instead of the command module. */
-	public boolean isLander() {
-		return this.dataWatcher.getWatchableObjectInt(DW_LANDER) != 0;
-	}
-
-	private void setLander(boolean lander) {
-		this.dataWatcher.updateObject(DW_LANDER, Integer.valueOf(lander ? 1 : 0));
+		return transitSeatOffset(slot, getStackRotation(), getNose(getTransitElapsed(0F)));
 	}
 
 	public String getRouteString() {
@@ -383,37 +306,24 @@ public class EntityApolloModule extends Entity implements EntityCrewSeat.SlotOwn
 		}
 
 		updateSeats();
-		updateCrewMounting();
+		crew.mount(worldObj, seats, posX, posY, posZ);
 
-		// keep the login spot of offline members on the vehicle, it moves through orbit and down to the ground
-		if(phase != Phase.LANDED && this.ticksExisted % 10 == 0) {
+		// keep the login spot of offline members on the vehicle, it moves through orbit
+		if(this.ticksExisted % 10 == 0) {
 			double[] offset = getSeatOffset(0);
 			crew.rememberOffline(worldObj.provider.dimensionId, posX + offset[0], posY + offset[1], posZ + offset[2]);
 		}
 
-		if(phase == Phase.TRANSIT) {
-			if(RouteLaunch.nowTick(worldObj) >= arrivalTick) arrive();
-		} else if(phase == Phase.DESCENT || phase == Phase.CHUTE || phase == Phase.BURN) {
-			updateDescent();
-		} else {
-			updateLanded();
-		}
+		if(RouteLaunch.nowTick(worldObj) >= arrivalTick) arrive();
 
 		EntityCrewSeat.placeSeatsOf(this);
-		this.dataWatcher.updateObject(DW_SERVER_Y, Float.valueOf((float) this.posY));
 	}
 
 	private void updateSeats() {
-		boolean locked = phase != Phase.LANDED;
-		double[] exit = locked ? null : findExit();
-
 		for(int i = 0; i < seats.length; i++) {
 			EntityCrewSeat seat = seats[i];
 
 			if(seat == null || seat.isDead) {
-				// a landed module does not bring back a seat the crew left
-				if(seat != null && !locked) continue;
-
 				seat = new EntityCrewSeat(worldObj);
 				seats[i] = seat;
 				seat.setOwner(this);
@@ -421,22 +331,14 @@ public class EntityApolloModule extends Entity implements EntityCrewSeat.SlotOwn
 				worldObj.spawnEntityInWorld(seat);
 			}
 
-			seat.setLocked(locked);
-			if(!locked) seat.setExit(exit[0], exit[1], exit[2]);
+			seat.setLocked(true);
 		}
 	}
 
-	private void updateCrewMounting() {
-		if(phase == Phase.LANDED) return;
-
-		crew.mount(worldObj, seats, posX, posY, posZ);
-	}
-
 	/**
-	 * Spawns the command module in the target body's world and moves the online crew along. When the route's
-	 * destination has no world (a body that was removed or could not be loaded) the flight ends at Kerbin, so
-	 * the crew is never stranded in orbit or at (0, 0, 0). Offline members get a login spot where the module
-	 * comes down instead of at the old transit position.
+	 * Sends the crew down in a drop pod. When the route's destination has no world (a body that was removed or
+	 * could not be loaded) the pod falls on Kerbin instead, so the crew is never stranded in orbit or at (0, 0, 0).
+	 * Offline members get a login spot where the pod comes down instead of at the old transit position.
 	 */
 	private void arrive() {
 		if(stationTarget) {
@@ -452,48 +354,8 @@ public class EntityApolloModule extends Entity implements EntityCrewSeat.SlotOwn
 			clearStationReservation();
 		}
 
-		CelestialBody target = getTargetBody();
-		WorldServer targetWorld = getArrivalWorld(target);
-
-		if(targetWorld == null) {
-			target = CelestialRegistry.kerbin();
-			targetWorld = getArrivalWorld(target);
-		}
-
-		if(targetWorld == null) {
-			setDead();
-			return;
-		}
-
-		double r = SpaceConfig.crewLandingRadius * Math.sqrt(rand.nextDouble());
-		double angle = rand.nextDouble() * Math.PI * 2;
-		double x = Math.cos(angle) * r + 0.5D;
-		double z = Math.sin(angle) * r + 0.5D;
-
-		EntityApolloModule next = new EntityApolloModule(targetWorld);
-		next.setPosition(x, 600D, z);
-		next.setRoute(route);
-		next.setStackRotation(getStackRotation());
-		next.payload = this.payload.clone();
-		next.crew.addAll(crew);
-		next.speed = ARRIVAL_SPEED;
-		next.setLander(getAtmospherePressure(target) < RouteMath.MIN_CHUTE_PRESSURE);
-		next.setPhase(Phase.DESCENT);
-
-		// spawnEntityInWorld silently drops a non-player entity in an unloaded chunk
-		targetWorld.getChunkProvider().loadChunk(MathHelper.floor_double(x) >> 4, MathHelper.floor_double(z) >> 4);
-		targetWorld.spawnEntityInWorld(next);
-
-		// members who are offline now come back at the landing site, not in the old orbit slot
-		crew.rememberOffline(target.dimensionId, x, 600D, z);
-
-		List<EntityPlayerMP> online = crew.online(worldObj);
 		releaseSeats();
-
-		for(EntityPlayerMP player : online) {
-			OrbitTeleporter.teleport(player, target.dimensionId, x, 600D, z, false);
-		}
-
+		EntityDropPod.landFromTransit(getTargetBody(), this.payload, this.crew);
 		setDead();
 	}
 
@@ -531,193 +393,6 @@ public class EntityApolloModule extends Entity implements EntityCrewSeat.SlotOwn
 		}
 
 		stationTarget = false;
-	}
-
-	/** The world of an arrival body, initialising it when needed, or null when it has no dimension or cannot be loaded. */
-	private static WorldServer getArrivalWorld(CelestialBody body) {
-		if(body == null || body.dimensionId == CelestialBody.NO_DIMENSION) return null;
-		return EntityDropPod.getWorld(body.dimensionId);
-	}
-
-	private void updateDescent() {
-		if(!descentStarted) {
-			// let the crew arrive first; a crew member who never comes (offline) is waited for only briefly
-			if(!allOnlineCrewSeated() && descentHoldTicks < 100) {
-				descentHoldTicks++;
-				return;
-			}
-
-			descentStarted = true;
-		}
-
-		CelestialBody body = CelestialRegistry.getBody(worldObj);
-		double gravity = body != null ? RouteMath.gravityPerTick(body) : 0D;
-		double pressure = getAtmospherePressure(body);
-
-		double groundY = Double.NaN;
-		double height = Double.MAX_VALUE;
-
-		if(posY < (isLander() ? PROBE_ALTITUDE : 260D)) {
-			groundY = worldObj.getTopSolidOrLiquidBlock(MathHelper.floor_double(posX), MathHelper.floor_double(posZ));
-			height = posY - groundY;
-		}
-
-		if(isLander()) {
-			double acceleration = Math.max(MIN_BURN_ACCELERATION, gravity * 3D);
-
-			if(phase == Phase.DESCENT && !Double.isNaN(groundY)) {
-				// brake once the remaining fall is exactly what the descent engine can cancel
-				double burnHeight = speed * speed / (2D * (acceleration - gravity)) + 1.5D;
-				if(height <= burnHeight) setPhase(Phase.BURN);
-			}
-
-			if(phase == Phase.BURN) {
-				speed = Math.max(speed + gravity - acceleration, BURN_TOUCHDOWN_SPEED);
-			} else {
-				speed = RouteMath.descentSpeed(speed, gravity, 0D, false);
-			}
-		} else {
-			if(phase == Phase.DESCENT && pressure >= RouteMath.MIN_CHUTE_PRESSURE && (posY < CHUTE_ALTITUDE || height < CHUTE_HEIGHT)) {
-				setPhase(Phase.CHUTE);
-			}
-
-			speed = RouteMath.descentSpeed(speed, gravity, pressure, phase == Phase.CHUTE);
-		}
-
-		this.motionY = -speed;
-
-		double nextY = posY - speed;
-
-		if(!Double.isNaN(groundY) && nextY <= groundY) {
-			land((int) groundY);
-		} else if(nextY <= 0D) {
-			land(0);
-		} else {
-			setPosition(posX, nextY, posZ);
-		}
-	}
-
-	private boolean allOnlineCrewSeated() {
-		List<EntityPlayerMP> online = crew.online(worldObj);
-
-		// a crew member who has not arrived in this world yet (queued teleport) must not be left behind
-		if(online.size() != crew.size()) return false;
-
-		for(EntityPlayerMP player : online) {
-			if(!ApolloCrew.isRiding(player, seats)) return false;
-		}
-
-		return true;
-	}
-
-	private double getAtmospherePressure(CelestialBody body) {
-		if(body == null) return 0D;
-
-		CBT_Atmosphere atmosphere = CelestialState.getTrait(worldObj, body, CBT_Atmosphere.class);
-		return atmosphere != null ? atmosphere.getPressure() : 0D;
-	}
-
-	private void land(int groundY) {
-		double touchdownSpeed = this.speed;
-		setPosition(posX, groundY, posZ);
-		this.motionY = 0D;
-		this.speed = 0D;
-		setPhase(Phase.LANDED);
-
-		int x = MathHelper.floor_double(posX);
-		int z = MathHelper.floor_double(posZ);
-		Block below = worldObj.getBlock(x, groundY - 1, z);
-
-		if(below.getMaterial() == Material.lava) {
-			new ExplosionVNT(worldObj, posX, posY + 1D, posZ, 4F).makeStandard().explode();
-			dropPayload();
-			setDead();
-			return;
-		}
-
-		if(touchdownSpeed > SAFE_TOUCHDOWN_SPEED) {
-			float damage = Math.max(1F, (float) ((touchdownSpeed - SAFE_TOUCHDOWN_SPEED) * 10D));
-
-			for(EntityPlayerMP player : crew.online(worldObj)) {
-				if(player.isEntityAlive()) player.attackEntityFrom(DamageSource.fall, damage);
-			}
-		}
-	}
-
-	private void dropPayload() {
-		for(ItemStack stack : payload) {
-			if(stack != null) entityDropItem(stack, 0F);
-		}
-	}
-
-	/** Once nobody sits in the module any more it becomes the landed module block with the cargo. */
-	private void updateLanded() {
-		for(EntityCrewSeat seat : seats) {
-			if(seat != null && !seat.isDead && seat.riddenByEntity != null) return;
-		}
-
-		int x = MathHelper.floor_double(posX);
-		int y = MathHelper.floor_double(posY);
-		int z = MathHelper.floor_double(posZ);
-
-		releaseSeats();
-		ApolloLanded.land(worldObj, x, y, z, isLander(), getLandedFacing());
-
-		if(worldObj.getTileEntity(x, y, z) instanceof TileEntityApolloLanded) {
-			TileEntityApolloLanded landed = (TileEntityApolloLanded) worldObj.getTileEntity(x, y, z);
-
-			for(int i = 0; i < payload.length; i++) {
-				landed.setInventorySlotContents(i, payload[i]);
-			}
-		}
-
-		setDead();
-	}
-
-	/** The facing the landed block gets: the stack rotation snapped to quarter turns, which is also the way its hatch and ladder face. */
-	private ForgeDirection getLandedFacing() {
-		return LANDED_FACING[MathHelper.floor_double(getStackRotation() / 90D + 0.5D) & 3];
-	}
-
-	/**
-	 * Where a crew member leaving the landed vehicle is put: on the ground in front of its hatch (the lunar
-	 * module's ladder side, outside the hull the block will get), the first free spot of a few rings and sidesteps.
-	 */
-	private double[] findExit() {
-		ForgeDirection facing = getLandedFacing();
-		double centerX = MathHelper.floor_double(posX) + 0.5D;
-		double centerZ = MathHelper.floor_double(posZ) + 0.5D;
-		double distance = isLander() ? 3.3D : 2.5D;
-
-		for(int ring = 0; ring < EXIT_RINGS; ring++) {
-			for(int side : EXIT_SIDESTEPS) {
-				double x = centerX + facing.offsetX * (distance + ring) - facing.offsetZ * side;
-				double z = centerZ + facing.offsetZ * (distance + ring) + facing.offsetX * side;
-				double y = standingHeight(x, z);
-
-				if(!Double.isNaN(y)) return new double[] { x, y, z };
-			}
-		}
-
-		// nothing free around the hatch: the plain spot in front, on the ground
-		double x = centerX + facing.offsetX * distance;
-		double z = centerZ + facing.offsetZ * distance;
-
-		return new double[] { x, worldObj.getTopSolidOrLiquidBlock(MathHelper.floor_double(x), MathHelper.floor_double(z)), z };
-	}
-
-	/** Height a player can stand at on this column near the module (the ground, no liquid, room for 0.6 x 1.8), or NaN. */
-	private double standingHeight(double x, double z) {
-		int blockX = MathHelper.floor_double(x);
-		int blockZ = MathHelper.floor_double(z);
-		int top = worldObj.getTopSolidOrLiquidBlock(blockX, blockZ);
-
-		if(top < posY - 3D || top > posY + 2D) return Double.NaN;
-		if(worldObj.getBlock(blockX, top, blockZ).getMaterial().isLiquid() || worldObj.getBlock(blockX, top - 1, blockZ).getMaterial().isLiquid()) return Double.NaN;
-
-		AxisAlignedBB box = AxisAlignedBB.getBoundingBox(x - 0.3D, top, z - 0.3D, x + 0.3D, top + 1.8D, z + 0.3D);
-
-		return worldObj.func_147461_a(box).isEmpty() ? top : Double.NaN;
 	}
 
 	@Override
@@ -827,35 +502,11 @@ public class EntityApolloModule extends Entity implements EntityCrewSeat.SlotOwn
 
 	@SideOnly(Side.CLIENT)
 	private void updateClient() {
-		Phase phase = getPhase();
-
-		// the server's position updates are sparse, fall on in between
-		if(phase == Phase.DESCENT || phase == Phase.CHUTE || phase == Phase.BURN) {
-			double nextY = posY + motionY;
-
-			if(this.hasSyncPos) {
-				double serverY = this.dataWatcher.getWatchableObjectFloat(DW_SERVER_Y);
-				nextY += (serverY + motionY - nextY) * 0.2D;
-			}
-
-			int x = MathHelper.floor_double(posX);
-			int z = MathHelper.floor_double(posZ);
-			double groundY = worldObj.getTopSolidOrLiquidBlock(x, z);
-			if(nextY < groundY) nextY = groundY;
-
-			setPosition(posX, nextY, posZ);
-		}
-
 		double elapsed = getTransitElapsed(0F);
-		int stage = phase == Phase.TRANSIT ? burningStage(elapsed, getTimelineScale()) : -1;
-		boolean landerBurn = phase == Phase.BURN && isLander();
+		int stage = burningStage(elapsed, getTimelineScale());
 
-		if(stage >= 0 || landerBurn) {
-			if(stage >= 0) {
-				spawnPlumes(stage, getNose(elapsed));
-			} else {
-				ParticleUtil.spawnGasFlame(worldObj, posX, posY + 0.88D, posZ, 0D, -1D, 0D);
-			}
+		if(stage >= 0) {
+			spawnPlumes(stage, getNose(elapsed));
 
 			if(burnSound == null || !burnSound.isPlaying()) {
 				burnSound = MainRegistry.proxy.getLoopedSound("hbm:entity.rocketFlyLight", (float) posX, (float) posY, (float) posZ, 1.0F, 250.0F, 1.0F, 5);
@@ -892,28 +543,6 @@ public class EntityApolloModule extends Entity implements EntityCrewSeat.SlotOwn
 		return distance < 500000;
 	}
 
-	/**
-	 * Vanilla pushes the entity up out of colliding blocks on every position packet, and its relative Y drifts
-	 * by 1/32 per packet. During the descent the packet only supplies X/Z; the client keeps its own Y and pulls
-	 * from DW_SERVER_Y instead. A landed module takes the exact server Y directly.
-	 */
-	@Override
-	@SideOnly(Side.CLIENT)
-	public void setPositionAndRotation2(double x, double y, double z, float yaw, float pitch, int increments) {
-		Phase phase = getPhase();
-		this.hasSyncPos = true;
-
-		if(phase == Phase.DESCENT || phase == Phase.CHUTE || phase == Phase.BURN) {
-			this.setPosition(x, this.posY, z);
-		} else if(phase == Phase.LANDED) {
-			this.setPosition(x, this.dataWatcher.getWatchableObjectFloat(DW_SERVER_Y), z);
-		} else {
-			this.setPosition(x, y, z);
-		}
-
-		this.setRotation(yaw, pitch);
-	}
-
 	@Override
 	public boolean attackEntityFrom(DamageSource source, float amount) {
 		if(!crew.isEmpty()) return false;
@@ -935,16 +564,9 @@ public class EntityApolloModule extends Entity implements EntityCrewSeat.SlotOwn
 		if(worldObj.isRemote) {
 			stopClientAudio();
 		} else if(!this.isDead) {
-			if(phase == Phase.TRANSIT) {
-				// a flight that ends before arrival never docks, so its reserved port becomes free again
-				clearStationReservation();
-				if(worldObj.provider.dimensionId == SpaceConfig.orbitDimension) freeTransitSlot();
-			} else {
-				// the vehicle is gone (landed and emptied, or burnt up): offline crew log in at its exit, not in mid-air
-				double[] exit = findExit();
-				crew.rememberOffline(worldObj.provider.dimensionId, exit[0], exit[1], exit[2]);
-			}
-
+			// a flight that ends before arrival never docks, so its reserved port becomes free again
+			clearStationReservation();
+			if(worldObj.provider.dimensionId == SpaceConfig.orbitDimension) freeTransitSlot();
 			releaseSeats();
 		}
 
@@ -965,14 +587,9 @@ public class EntityApolloModule extends Entity implements EntityCrewSeat.SlotOwn
 
 	@Override
 	protected void writeEntityToNBT(NBTTagCompound nbt) {
-		nbt.setInteger("phase", phase.ordinal());
-		nbt.setBoolean("lander", isLander());
 		nbt.setString("route", route);
 		nbt.setLong("launchTick", getLaunchTick());
 		nbt.setLong("arrivalTick", getArrivalTick());
-		nbt.setDouble("speed", speed);
-		nbt.setBoolean("descentStarted", descentStarted);
-		nbt.setInteger("descentHoldTicks", descentHoldTicks);
 		nbt.setFloat("rotation", getStackRotation());
 		nbt.setBoolean("stationTarget", stationTarget);
 		nbt.setInteger("stationX", stationX);
@@ -994,20 +611,15 @@ public class EntityApolloModule extends Entity implements EntityCrewSeat.SlotOwn
 
 	@Override
 	public void readEntityFromNBT(NBTTagCompound nbt) {
-		setPhase(Phase.values()[MathHelper.clamp_int(nbt.getInteger("phase"), 0, Phase.values().length - 1)]);
-		setLander(nbt.getBoolean("lander"));
 		setRoute(nbt.getString("route"));
 		setTicks(nbt.getLong("launchTick"), nbt.getLong("arrivalTick"));
 		setStackRotation(nbt.getFloat("rotation"));
 
-		this.speed = nbt.getDouble("speed");
-		this.descentStarted = nbt.getBoolean("descentStarted");
-		this.descentHoldTicks = nbt.getInteger("descentHoldTicks");
 		this.stationTarget = nbt.getBoolean("stationTarget");
 		this.stationX = nbt.getInteger("stationX");
 		this.stationZ = nbt.getInteger("stationZ");
 
-		this.payload = new ItemStack[TileEntityApolloLanded.SLOTS];
+		this.payload = new ItemStack[PAYLOAD_SLOTS];
 		NBTTagList items = nbt.getTagList("items", 10);
 		for(int i = 0; i < items.tagCount(); i++) {
 			NBTTagCompound item = items.getCompoundTagAt(i);
@@ -1016,7 +628,5 @@ public class EntityApolloModule extends Entity implements EntityCrewSeat.SlotOwn
 		}
 
 		this.crew.readFromNBT(nbt, "crew");
-
-		this.dataWatcher.updateObject(DW_SERVER_Y, Float.valueOf((float) this.posY));
 	}
 }

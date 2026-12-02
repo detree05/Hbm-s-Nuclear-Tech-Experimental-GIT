@@ -1,6 +1,7 @@
 package com.hbm.entity.missile;
 
 import java.util.List;
+import java.util.Random;
 import java.util.UUID;
 
 import com.hbm.config.SpaceConfig;
@@ -13,7 +14,6 @@ import com.hbm.explosion.ExplosionLarge;
 import com.hbm.items.ModItems;
 import com.hbm.main.MainRegistry;
 import com.hbm.sound.AudioWrapper;
-import com.hbm.tileentity.machine.storage.TileEntityApolloLanded;
 import com.hbm.util.ParticleUtil;
 
 import cpw.mods.fml.relauncher.Side;
@@ -80,7 +80,7 @@ public class EntityDropPod extends Entity implements EntityCrewSeat.SlotOwner, E
 	private static final int DW_SERVER_Y = 15;
 
 	private int stateTimer;
-	private ItemStack[] payload = new ItemStack[TileEntityApolloLanded.SLOTS];
+	private ItemStack[] payload = new ItemStack[EntityApolloModule.PAYLOAD_SLOTS];
 	private int destX;
 	private int destZ;
 	private int destDim;
@@ -156,7 +156,7 @@ public class EntityDropPod extends Entity implements EntityCrewSeat.SlotOwner, E
 
 	public ItemStack[] takePayload() {
 		ItemStack[] taken = this.payload;
-		this.payload = new ItemStack[TileEntityApolloLanded.SLOTS];
+		this.payload = new ItemStack[EntityApolloModule.PAYLOAD_SLOTS];
 		return taken;
 	}
 
@@ -166,7 +166,7 @@ public class EntityDropPod extends Entity implements EntityCrewSeat.SlotOwner, E
 	}
 
 	public void setPayload(ItemStack[] cargo) {
-		this.payload = new ItemStack[TileEntityApolloLanded.SLOTS];
+		this.payload = new ItemStack[EntityApolloModule.PAYLOAD_SLOTS];
 		System.arraycopy(cargo, 0, this.payload, 0, Math.min(cargo.length, this.payload.length));
 	}
 
@@ -378,7 +378,7 @@ public class EntityDropPod extends Entity implements EntityCrewSeat.SlotOwner, E
 		CelestialBody orbited = getOrbitedBody();
 		if(orbited != null) this.destDim = orbited.dimensionId;
 
-		int[] point = randomLandingPoint();
+		int[] point = randomLandingPoint(this.rand);
 		this.destX = point[0];
 		this.destZ = point[1];
 
@@ -523,23 +523,46 @@ public class EntityDropPod extends Entity implements EntityCrewSeat.SlotOwner, E
 			return;
 		}
 
+		releaseSeats();
+		spawnLanding(targetWorld, body, x, z, this.payload, this.crew, this.getBrakes());
+	}
+
+	/** Sends a transit crew down to a random point on the target body, or on Kerbin when the body has no world. */
+	public static void landFromTransit(CelestialBody target, ItemStack[] payload, ApolloCrew crew) {
+		if(target == null || target.dimensionId == CelestialBody.NO_DIMENSION) target = CelestialRegistry.kerbin();
+
+		WorldServer targetWorld = getWorld(target.dimensionId);
+
+		if(targetWorld == null) {
+			target = CelestialRegistry.kerbin();
+			targetWorld = getWorld(target.dimensionId);
+		}
+
+		if(targetWorld == null) return;
+
+		int[] point = randomLandingPoint(targetWorld.rand);
+		spawnLanding(targetWorld, target, point[0], point[1], payload, crew, false);
+	}
+
+	/** Spawns the pod that carries the payload and crew down to the given landing point. */
+	private static void spawnLanding(WorldServer targetWorld, CelestialBody body, int x, int z, ItemStack[] payload, ApolloCrew crew, boolean brakes) {
 		double spawnX = x + 0.5D;
 		double spawnZ = z + 0.5D;
 
 		EntityDropPod next = new EntityDropPod(targetWorld);
-		next.setPayload(this.payload);
-		next.crew.addAll(this.crew);
+		next.setPayload(payload);
+		next.crew.addAll(crew);
 		next.setPosition(spawnX, LANDING_START_Y, spawnZ);
 		next.destX = x;
 		next.destZ = z;
 		next.destDim = body.dimensionId;
-		next.setBrakes(this.getBrakes());
+		next.setBrakes(brakes);
 		next.setState(State.LANDING);
 
 		targetWorld.getChunkProvider().loadChunk(MathHelper.floor_double(spawnX) >> 4, MathHelper.floor_double(spawnZ) >> 4);
 		targetWorld.spawnEntityInWorld(next);
 
-		moveCrewTo(body.dimensionId, spawnX, LANDING_START_Y, spawnZ);
+		moveCrew(crew, body.dimensionId, spawnX, LANDING_START_Y, spawnZ);
 	}
 
 	/* ------------------------------------------------------------------ */
@@ -570,7 +593,7 @@ public class EntityDropPod extends Entity implements EntityCrewSeat.SlotOwner, E
 		pod.crew.addAll(crew);
 
 		spawnDocking(pod, target, orbitWorld);
-		moveCrew(crew, orbitWorld, orbitWorld.provider.dimensionId, pod.posX, pod.posY, pod.posZ);
+		moveCrew(crew, orbitWorld.provider.dimensionId, pod.posX, pod.posY, pod.posZ);
 	}
 
 	private void updateDocking() {
@@ -579,7 +602,7 @@ public class EntityDropPod extends Entity implements EntityCrewSeat.SlotOwner, E
 		if(target == null) {
 			// the port is gone: drop the pod at a random landing point around the orbited body
 			CelestialBody body = getOrbitedBody();
-			int[] point = randomLandingPoint();
+			int[] point = randomLandingPoint(this.rand);
 			beginSurfaceDescent(point[0], point[1], body != null ? body.dimensionId : 0);
 			setDead();
 			return;
@@ -617,7 +640,8 @@ public class EntityDropPod extends Entity implements EntityCrewSeat.SlotOwner, E
 		double standY = dock[1] + 3D;
 		double standZ = dock[2] + 0.5D;
 
-		moveCrewTo(worldObj.provider.dimensionId, standX, standY, standZ);
+		releaseSeats();
+		moveCrew(this.crew, worldObj.provider.dimensionId, standX, standY, standZ);
 		setState(State.DOCKED);
 	}
 
@@ -628,9 +652,9 @@ public class EntityDropPod extends Entity implements EntityCrewSeat.SlotOwner, E
 		markStationsDirty();
 	}
 
-	private int[] randomLandingPoint() {
-		double r = SpaceConfig.crewLandingRadius * Math.sqrt(this.rand.nextDouble());
-		double angle = this.rand.nextDouble() * Math.PI * 2D;
+	private static int[] randomLandingPoint(Random rand) {
+		double r = SpaceConfig.crewLandingRadius * Math.sqrt(rand.nextDouble());
+		double angle = rand.nextDouble() * Math.PI * 2D;
 		return new int[] { (int) (Math.cos(angle) * r), (int) (Math.sin(angle) * r) };
 	}
 
@@ -659,7 +683,7 @@ public class EntityDropPod extends Entity implements EntityCrewSeat.SlotOwner, E
 			if(stack != null) entityDropItem(stack, 0.5F);
 		}
 
-		this.payload = new ItemStack[TileEntityApolloLanded.SLOTS];
+		this.payload = new ItemStack[EntityApolloModule.PAYLOAD_SLOTS];
 		setDead();
 		return true;
 	}
@@ -799,17 +823,12 @@ public class EntityDropPod extends Entity implements EntityCrewSeat.SlotOwner, E
 		}
 	}
 
-	/** Hands the online crew over to the copied pod and remembers a login spot for the offline members. */
-	private void moveCrewTo(int dim, double x, double y, double z) {
-		releaseSeats();
-		moveCrew(this.crew, worldObj, dim, x, y, z);
-	}
-
-	private static void moveCrew(ApolloCrew crew, World world, int dim, double x, double y, double z) {
+	private static void moveCrew(ApolloCrew crew, int dim, double x, double y, double z) {
 		crew.rememberOffline(dim, x, y, z);
 
-		for(EntityPlayerMP player : crew.online(world)) {
-			movePlayer(player, dim, x, y, z);
+		for(int i = 0; i < crew.size(); i++) {
+			EntityPlayerMP player = ApolloCrew.findOnline(crew.get(i));
+			if(player != null) movePlayer(player, dim, x, y, z);
 		}
 
 		crew.clear();
@@ -916,7 +935,7 @@ public class EntityDropPod extends Entity implements EntityCrewSeat.SlotOwner, E
 		this.flightDockY = nbt.hasKey("flightDockY") ? nbt.getDouble("flightDockY") : Double.NaN;
 		setBrakes(nbt.getBoolean("brakes"));
 
-		this.payload = new ItemStack[TileEntityApolloLanded.SLOTS];
+		this.payload = new ItemStack[EntityApolloModule.PAYLOAD_SLOTS];
 		NBTTagList items = nbt.getTagList("items", 10);
 		for(int i = 0; i < items.tagCount(); i++) {
 			NBTTagCompound item = items.getCompoundTagAt(i);

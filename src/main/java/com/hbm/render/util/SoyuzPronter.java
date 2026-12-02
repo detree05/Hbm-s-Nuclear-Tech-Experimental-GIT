@@ -195,23 +195,6 @@ public class SoyuzPronter {
 		GL11.glPopMatrix();
 	}
 
-	/** The Apollo lunar module (descent stage, descent engine, legs and ascent stage), origin at the base of the descent stage. */
-	public static void prontApolloLander() {
-
-		TextureManager tex = Minecraft.getMinecraft().getTextureManager();
-
-		tex.bindTexture(ResourceManager.apollo_lm_tex);
-		// the Probes group are the odd sticks under the legs, never draw them
-		ResourceManager.apollo_lm.renderOnly("Descent", "DescentEngine", "Legs", "Ascent");
-	}
-
-	/** The Apollo command module, origin at its base. */
-	public static void prontApolloCommandModule() {
-
-		GL11.glTranslated(0D, -47.44D, 0D);
-		prontApollo("CM");
-	}
-
 	public static void prontCapsule() {
 
 		GL11.glPushMatrix();

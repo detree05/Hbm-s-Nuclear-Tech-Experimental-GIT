@@ -16,7 +16,6 @@ import com.hbm.dim.CelestialState;
 import com.hbm.dim.WorldProviderCelestial;
 import com.hbm.dim.trait.CBT_Liquid;
 import com.hbm.entity.missile.EntityApolloHatch;
-import com.hbm.entity.missile.EntityApolloModule;
 import com.hbm.entity.missile.EntityCrewSeat;
 import com.hbm.entity.missile.EntityDropPod;
 import com.hbm.extprop.HbmLivingProps;
@@ -141,12 +140,6 @@ public class ModEventHandlerRenderer {
 		Entity owner = seat.getOwner();
 		if(owner instanceof EntityDropPod) {
 			return 6F;
-		}
-		if(owner instanceof EntityApolloModule) {
-			EntityApolloModule module = (EntityApolloModule) owner;
-			if(module.getPhase() != EntityApolloModule.Phase.TRANSIT) {
-				return module.isLander() ? 16F : 8F;
-			}
 		}
 		return 55F;
 	}

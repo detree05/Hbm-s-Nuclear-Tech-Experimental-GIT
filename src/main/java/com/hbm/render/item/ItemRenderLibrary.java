@@ -12,7 +12,6 @@ import com.hbm.items.weapon.ItemAmmoHIMARS.HIMARSRocket;
 import com.hbm.main.ResourceManager;
 import com.hbm.render.tileentity.RenderBobble;
 import com.hbm.render.tileentity.RenderDemonLamp;
-import com.hbm.render.util.SoyuzPronter;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.item.Item;
@@ -419,29 +418,6 @@ public class ItemRenderLibrary {
 	            GL11.glShadeModel(GL11.GL_SMOOTH);
 	        	bindTexture(ResourceManager.soyuz_lander_tex); ResourceManager.soyuz_lander.renderPart("Capsule");
 	            GL11.glShadeModel(GL11.GL_FLAT);
-			}});
-
-		renderers.put(Item.getItemFromBlock(ModBlocks.apollo_command_module), new ItemRenderBase() {
-			public void renderInventory() {
-				GL11.glTranslated(0, -2.4, 0);
-				GL11.glScaled(4.85, 4.85, 4.85);
-			}
-			public void renderCommon() {
-				SoyuzPronter.prontApolloCommandModule();
-			}});
-
-		renderers.put(Item.getItemFromBlock(ModBlocks.apollo_lunar_module), new ItemRenderBase() {
-			public void renderInventory() {
-				GL11.glTranslated(0, -2, 0);
-				GL11.glScaled(1.75, 1.75, 1.75);
-			}
-			public void renderNonInv() {
-				GL11.glScaled(0.4, 0.4, 0.4);
-			}
-			public void renderCommon() {
-				GL11.glShadeModel(GL11.GL_SMOOTH);
-				SoyuzPronter.prontApolloLander();
-				GL11.glShadeModel(GL11.GL_FLAT);
 			}});
 
 		renderers.put(Item.getItemFromBlock(ModBlocks.machine_radar), new ItemRenderBase() {
