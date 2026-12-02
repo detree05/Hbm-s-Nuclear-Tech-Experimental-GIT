@@ -40,6 +40,8 @@ public class OrbitalStation {
 
 	public boolean hasStation = false;
 
+	public int freq = 0; // satellite ID, 0 = none
+
 	// the coordinates of the station within the dimension
 	public int dX;
 	public int dZ;
@@ -289,6 +291,11 @@ public class OrbitalStation {
 		return getStationFromPosition(x * STATION_SIZE, z * STATION_SIZE);
 	}
 
+	/** Whether this launched station orbits the given body. */
+	public boolean orbits(CelestialBody body) {
+		return hasStation && orbiting != null && body != null && orbiting.id.equals(body.id);
+	}
+
 	public void serialize(ByteBuf buf) {
 		buf.writeInt(CelestialRegistry.netIdOf(orbiting));
 		buf.writeInt(CelestialRegistry.netIdOf(target));
@@ -297,6 +304,7 @@ public class OrbitalStation {
 		buf.writeInt(maxStateTimer);
 		buf.writeBoolean(hasEngines);
 		buf.writeFloat(gravityMultiplier);
+		buf.writeInt(freq);
 
 		BufferUtil.writeString(buf, name);
 
@@ -316,6 +324,7 @@ public class OrbitalStation {
 		station.maxStateTimer = buf.readInt();
 		station.hasEngines = buf.readBoolean();
 		station.gravityMultiplier = buf.readFloat();
+		station.freq = buf.readInt();
 
 		station.name = BufferUtil.readString(buf);
 
@@ -361,6 +370,23 @@ public class OrbitalStation {
 		if(gravity < 0.2) return 0;
 		return gravity;
 	}
+
+	/** Creates a launched station around a body. Server-side only. */
+	public static OrbitalStation create(CelestialBody body, String name, int freq) {
+		OrbitalStationSavedData data = OrbitalStationSavedData.get();
+		if(data == null) return null;
+
+		OrbitalStation station = data.addStation(body);
+		station.orbiting = station.target = body;
+		station.setState(StationState.ORBIT, 0);
+		station.hasStation = true;
+		station.name = name;
+		station.freq = freq;
+		data.markDirty();
+
+		return station;
+	}
+
 	// Mark the station as travelable
 	public static void addStation(int x, int z, CelestialBody body) {
 		OrbitalStationSavedData data = OrbitalStationSavedData.get();

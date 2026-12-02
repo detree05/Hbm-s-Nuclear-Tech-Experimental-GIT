@@ -1,6 +1,9 @@
 package com.hbm.commands;
 
+import com.hbm.config.SpaceConfig;
+import com.hbm.dim.CelestialBody;
 import com.hbm.dim.CelestialRegistry;
+import com.hbm.dim.orbit.OrbitalStation;
 import com.hbm.items.ISatChip;
 import com.hbm.items.ModItems;
 import com.hbm.saveddata.SatelliteSavedData;
@@ -9,6 +12,7 @@ import com.hbm.saveddata.satellites.XSatelliteRegistry;
 import net.minecraft.command.CommandBase;
 import net.minecraft.command.ICommandSender;
 import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.item.ItemStack;
 import net.minecraft.util.ChatComponentTranslation;
 import net.minecraft.util.ChatComponentText;
 import net.minecraft.util.ChatStyle;
@@ -53,13 +57,27 @@ public class CommandSatellites extends CommandBase {
 		switch(args[0]) {
 		case "orbit":
 			EntityPlayer player = getCommandSenderAsPlayer(sender);
-			if(player.getHeldItem() != null && player.getHeldItem().getItem() instanceof ISatChip && player.getHeldItem().getItem() != ModItems.sat_chip) {
+			ItemStack held = player.getHeldItem();
+			if(held != null && held.getItem() instanceof ISatChip && held.getItem() != ModItems.sat_chip) {
+				if(held.getItem() == ModItems.orbital_station_module) {
+					CelestialBody body = CelestialRegistry.getBody(player.worldObj);
+					if(body == null || body.parent == null || SpaceConfig.inOrbit(player.worldObj)) {
+						sender.addChatMessage(new ChatComponentTranslation("commands.satellite.cannot_orbit").setChatStyle(new ChatStyle().setColor(EnumChatFormatting.RED)));
+						break;
+					}
+					OrbitalStation.create(body, held.hasDisplayName() ? held.getDisplayName() : "", ISatChip.getFreqS(held));
+					held.stackSize -= 1;
+					ChatComponentTranslation message = new ChatComponentTranslation("commands.satellite.station_created", new ChatComponentTranslation("body." + body.id));
+					message.getChatStyle().setColor(EnumChatFormatting.GREEN);
+					sender.addChatMessage(message);
+					break;
+				}
 				if(!CelestialRegistry.canHoldSatellites(player.worldObj)) {
 					sender.addChatMessage(new ChatComponentTranslation("commands.satellite.cannot_orbit").setChatStyle(new ChatStyle().setColor(EnumChatFormatting.RED)));
 					break;
 				}
-				XSatelliteRegistry.orbit(player.worldObj, player.getHeldItem(), ISatChip.getFreqS(player.getHeldItem()), player.posX, player.posY, player.posZ);
-				player.getHeldItem().stackSize -= 1;
+				XSatelliteRegistry.orbit(player.worldObj, held, ISatChip.getFreqS(held), player.posX, player.posY, player.posZ);
+				held.stackSize -= 1;
 				sender.addChatMessage(new ChatComponentTranslation("commands.satellite.satellite_orbited").setChatStyle(new ChatStyle().setColor(EnumChatFormatting.GREEN)));
 			} else {
 				sender.addChatMessage(new ChatComponentTranslation("commands.satellite.not_a_satellite").setChatStyle(new ChatStyle().setColor(EnumChatFormatting.RED)));

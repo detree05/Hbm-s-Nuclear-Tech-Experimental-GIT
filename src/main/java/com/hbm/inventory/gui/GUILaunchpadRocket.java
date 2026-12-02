@@ -3,6 +3,7 @@ package com.hbm.inventory.gui;
 import org.lwjgl.opengl.GL11;
 
 import com.hbm.dim.CelestialRegistry;
+import com.hbm.dim.route.RouteLaunch;
 import com.hbm.inventory.container.ContainerLaunchpadRocket;
 import com.hbm.lib.RefStrings;
 import com.hbm.packet.PacketDispatcher;
@@ -92,7 +93,7 @@ public class GUILaunchpadRocket extends GuiInfoContainer {
 			String text = secs + ":" + cents;
 			this.fontRendererObj.drawString(text, 105 - this.fontRendererObj.getStringWidth(text) / 2, 124, 0xff0000);
 			
-		} else if(!launcher.loadedApollo && launcher.mode != TileEntityLaunchpadRocket.MODE_CARGO && launcher.hasSatelliteLoaded() && !CelestialRegistry.canHoldSatellites(launcher.getWorldObj())) {
+		} else if(!launcher.loadedApollo && launcher.mode != TileEntityLaunchpadRocket.MODE_CARGO && launcher.hasPayload() && !CelestialRegistry.canHoldSatellites(launcher.getWorldObj())) {
 			drawConstrainedLabel(I18nUtil.resolveKey("commands.satellite.cannot_orbit"), 105, 128, 0xff0000, 1F, 46F);
 		} else if(launcher.rocketStatus == RocketStatus.ABSENT) {
 			drawConstrainedLabel(I18nUtil.resolveKey("desc.gui.soyuz.idle"), 105, 128, 0xff0000, 1F, 46F);
@@ -101,7 +102,9 @@ public class GUILaunchpadRocket extends GuiInfoContainer {
 		} else if(launcher.rocketStatus == RocketStatus.FUELING) {
 			drawConstrainedLabel(I18nUtil.resolveKey("desc.gui.soyuz.fueling"), 105, 128, 0xffff00, 1F, 46F);
 		} else if(launcher.rocketStatus == RocketStatus.READY) {
-			if(launcher.loadedApollo && launcher.crewSeated == 0) {
+			if(RouteLaunch.ERROR_STATION_ORBIT.equals(launcher.routeError) || RouteLaunch.ERROR_LUNAR_MINER.equals(launcher.routeError) || RouteLaunch.ERROR_NO_SURFACE.equals(launcher.routeError) || RouteLaunch.ERROR_PLATE.equals(launcher.routeError)) {
+				drawConstrainedLabel("ERR DST", 105, 128, 0xff0000, 1F, 46F);
+			} else if(launcher.loadedApollo && launcher.crewSeated == 0) {
 				drawConstrainedLabel(I18nUtil.resolveKey("desc.gui.soyuz.no_crew"), 105, 128, 0xff0000, 1F, 46F);
 			} else if(launcher.routeError != null) {
 				drawConstrainedLabel(I18nUtil.resolveKey("desc.gui.soyuz.idle"), 105, 128, 0xff0000, 1F, 46F);
@@ -136,13 +139,14 @@ public class GUILaunchpadRocket extends GuiInfoContainer {
 		
 		int l = launcher.orbital();
 		if(l > 0) drawTexturedModalRect(guiLeft + 96, guiTop + 21, 212 + (l - 1) * 18, 52, 18, 18);
+		if(launcher.hasStationModule()) drawTexturedModalRect(guiLeft + 96, guiTop + 21, 230, 52, 18, 18);
 		
 		if(launcher.loadedType == -1)
 			drawTexturedModalRect(guiLeft + 96, guiTop + 98, 212, 52, 18, 18);
 		else
 			drawTexturedModalRect(guiLeft + 96, guiTop + 98, 230, 52, 18, 18);
 		
-		if(selectMode && launcher.mode == TileEntityLaunchpadRocket.MODE_SATELLITE) {
+		if(selectMode && launcher.mode == TileEntityLaunchpadRocket.MODE_SATELLITE && !launcher.hasStationModule()) {
 			for(int i = 0; i < TileEntityLaunchpadRocket.SATELLITE_SLOTS.length; i++) {
 				int slot = TileEntityLaunchpadRocket.SATELLITE_SLOTS[i];
 				int slotX = i % 2 == 0 ? 86 : 108;

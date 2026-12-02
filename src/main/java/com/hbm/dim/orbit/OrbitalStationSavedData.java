@@ -70,6 +70,7 @@ public class OrbitalStationSavedData extends WorldSavedData {
 			boolean hasStation = stationTag.getBoolean("hasStation");
 			String name = stationTag.getString("name");
 			float gravityMultiplier = stationTag.hasKey("gravity") ? stationTag.getFloat("gravity") : 1;
+			int freq = stationTag.getInteger("freq");
 
 			ChunkCoordIntPair pos = new ChunkCoordIntPair(x, z);
 			OrbitalStation station = new OrbitalStation(orbiting, x, z);
@@ -80,6 +81,7 @@ public class OrbitalStationSavedData extends WorldSavedData {
 			station.hasStation = hasStation;
 			station.name = name;
 			station.gravityMultiplier = gravityMultiplier;
+			station.freq = freq;
 
 			stations.put(pos, station);
 		}
@@ -110,6 +112,7 @@ public class OrbitalStationSavedData extends WorldSavedData {
 			stationTag.setBoolean("hasStation", station.hasStation);
 			stationTag.setString("name", station.name);
 			stationTag.setFloat("gravity", station.gravityMultiplier);
+			stationTag.setInteger("freq", station.freq);
 
 			stationList.appendTag(stationTag);
 		}

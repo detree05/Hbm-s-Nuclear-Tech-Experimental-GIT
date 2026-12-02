@@ -4,10 +4,12 @@ import java.util.ArrayList;
 import java.util.List;
 
 import com.hbm.dim.CelestialRegistry;
+import com.hbm.dim.orbit.OrbitalStation;
 import com.hbm.dim.route.RouteLaunch;
 import com.hbm.explosion.ExplosionLarge;
 import com.hbm.items.ISatChip;
 import com.hbm.items.ModItems;
+import com.hbm.items.machine.ItemRoutePlate;
 import com.hbm.main.MainRegistry;
 
 import net.minecraft.entity.Entity;
@@ -79,6 +81,11 @@ public class EntityRocketSoyuz extends EntityRocketBase {
 					ExplosionLarge.spawnTracers(worldObj, posX, posY, posZ, 25);
 					for(Object p : worldObj.playerEntities)
 						((EntityPlayer)p).triggerAchievement(MainRegistry.achSpace);
+				}
+
+				if(load.getItem() == ModItems.orbital_station_module) {
+					OrbitalStation.create(ItemRoutePlate.getTarget(routePlate), load.hasDisplayName() ? load.getDisplayName() : "", ISatChip.getFreqS(load));
+					continue;
 				}
 				
 				if(load.getItem() instanceof ISatChip && CelestialRegistry.canHoldSatellites(worldObj)) {

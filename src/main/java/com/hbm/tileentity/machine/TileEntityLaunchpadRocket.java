@@ -179,7 +179,7 @@ public class TileEntityLaunchpadRocket extends TileEntityMachineBase implements 
 			if(hasApolloLoaded()) {
 				this.routeError = RouteLaunch.checkCrew(worldObj, slots[27], MAX_CREW_DELTA_V);
 			} else {
-				this.routeError = mode != MODE_SATELLITE || !hasSatelliteLoaded() ? null : RouteLaunch.check(worldObj, slots[27], getLoadedSatellites(), MAX_ROUTE_DELTA_V);
+				this.routeError = mode != MODE_SATELLITE || !hasPayload() ? null : RouteLaunch.check(worldObj, slots[27], getLoadedSatellites(), MAX_ROUTE_DELTA_V);
 			}
 			
 			this.power = Library.chargeTEFromItems(slots, 8, power, maxPower);
@@ -663,9 +663,16 @@ public class TileEntityLaunchpadRocket extends TileEntityMachineBase implements 
 		for(int slot : SATELLITE_SLOTS) if(slots[slot] != null) return true;
 		return false;
 	}
+	public boolean hasStationModule() {
+		return slots[3] != null && slots[3].getItem() == ModItems.orbital_station_module;
+	}
+	public boolean hasPayload() {
+		return hasSatelliteLoaded() || hasStationModule();
+	}
 	public ItemStack[] getLoadedSatellites() {
-		ItemStack[] loaded = new ItemStack[SATELLITE_SLOTS.length];
+		ItemStack[] loaded = new ItemStack[SATELLITE_SLOTS.length + 1];
 		for(int i = 0; i < SATELLITE_SLOTS.length; i++) loaded[i] = slots[SATELLITE_SLOTS[i]];
+		loaded[SATELLITE_SLOTS.length] = hasStationModule() ? slots[3] : null;
 		return loaded;
 	}
 	private boolean isSatelliteSlot(int slot) {
@@ -839,7 +846,7 @@ public class TileEntityLaunchpadRocket extends TileEntityMachineBase implements 
 		} else {
 			
 			if(this.orbital() == 1) return false;
-			if(!hasSatelliteLoaded()) return false;
+			if(!hasPayload()) return false;
 			if(!CelestialRegistry.canHoldSatellites(worldObj)) return false;
 			if(this.routeError != null) return false;
 
@@ -888,9 +895,12 @@ public class TileEntityLaunchpadRocket extends TileEntityMachineBase implements 
 				}
 			}
 
+			boolean stationModule = hasStationModule();
+			if(stationModule) satellites.add(slots[3]);
+
 			soyuz.setPayload(satellites);
 			soyuz.setRoutePlate(slots[27]);
-			if(useOrbiter) slots[3] = null;
+			if(useOrbiter || stationModule) slots[3] = null;
 			slots[27] = null;
 		}
 		
@@ -956,8 +966,15 @@ public class TileEntityLaunchpadRocket extends TileEntityMachineBase implements 
 	public boolean isItemValidForSlot(int slot, ItemStack stack) {
 		if(slot == 0) return stack.getItem() == ModItems.missile_soyuz || stack.getItem() == ModItems.missile_apollo;
 		if(slot == 1) return stack.getItem() instanceof IDesignatorItem;
-		if(isSatelliteSlot(slot)) return stack.getItem() instanceof ISatChip && mode == MODE_SATELLITE && !hasApolloLoaded();
-		if(slot == 3) return stack.getItem() == ModItems.missile_soyuz_lander && mode != MODE_CARGO && !hasApolloLoaded();
+		if(isSatelliteSlot(slot)) {
+			if(mode != MODE_SATELLITE || hasApolloLoaded() || hasStationModule()) return false;
+			return stack.getItem() instanceof ISatChip && stack.getItem() != ModItems.orbital_station_module;
+		}
+		if(slot == 3) {
+			if(mode == MODE_CARGO || hasApolloLoaded()) return false;
+			if(stack.getItem() == ModItems.missile_soyuz_lander) return true;
+			return stack.getItem() == ModItems.orbital_station_module && !hasSatelliteLoaded();
+		}
 		if(slot == 4) return this.isFluidContainer(stack, tanks[0]);
 		if(slot == 5) return false;
 		if(slot == 6) return this.isFluidContainer(stack, tanks[1]);

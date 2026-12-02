@@ -93,12 +93,8 @@ public class CommandStations extends CommandBase {
 
 			String name = joinArgs(args, nameStart);
 
-			OrbitalStation station = data.addStation(body);
-			station.orbiting = station.target = body;
-			station.setState(OrbitalStation.StationState.ORBIT, 0);
-			station.hasStation = true;
-			station.name = name;
-			data.markDirty();
+			OrbitalStation station = OrbitalStation.create(body, name, 0);
+			if(station == null) return;
 
 			ChatComponentTranslation message = new ChatComponentTranslation("commands.station.created", new ChatComponentTranslation("body." + body.id), getStationId(station));
 			message.getChatStyle().setColor(EnumChatFormatting.GREEN);

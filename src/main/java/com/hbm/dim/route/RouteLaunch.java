@@ -8,6 +8,7 @@ import com.hbm.dim.CelestialState;
 import com.hbm.dim.OrbitalMechanics;
 import com.hbm.dim.trait.CBT_Atmosphere;
 import com.hbm.items.ISatChip;
+import com.hbm.items.ModItems;
 import com.hbm.items.machine.ItemRoutePlate;
 import com.hbm.saveddata.RouteTransitSavedData;
 import com.hbm.saveddata.SatelliteSavedData;
@@ -27,15 +28,16 @@ import net.minecraftforge.common.DimensionManager;
  */
 public final class RouteLaunch {
 
-	private static final String ERROR_PLATE = "route.error.plate";
+	public static final String ERROR_PLATE = "route.error.plate";
 	private static final String ERROR_PLATE_START = "route.error.plate_start";
 	private static final String ERROR_PLATE_EXPIRED = "route.error.plate_expired";
 	private static final String ERROR_PLATE_WAITING = "route.error.plate_waiting";
 	private static final String ERROR_DELTA_V = "route.error.delta_v";
 	private static final String ERROR_WORLD_BELOW = "route.error.world_below";
-	private static final String ERROR_LUNAR_MINER = "route.error.lunar_miner";
+	public static final String ERROR_LUNAR_MINER = "route.error.lunar_miner";
 	private static final String ERROR_FREQUENCY = "route.error.frequency";
-	private static final String ERROR_NO_SURFACE = "route.error.no_surface";
+	public static final String ERROR_NO_SURFACE = "route.error.no_surface";
+	public static final String ERROR_STATION_ORBIT = "route.error.station_orbit";
 
 	private RouteLaunch() { }
 
@@ -65,6 +67,12 @@ public final class RouteLaunch {
 
 		for(ItemStack satellite : satellites) {
 			if(satellite == null) continue;
+
+			// an orbital station module can only be deployed into Kerbin or Mun orbit, from any departure body
+			if(satellite.getItem() == ModItems.orbital_station_module) {
+				if(!"kerbin".equals(target.id) && !"mun".equals(target.id)) return ERROR_STATION_ORBIT;
+				continue;
+			}
 
 			SatelliteBase sat = XSatelliteRegistry.createFromItem(satellite);
 

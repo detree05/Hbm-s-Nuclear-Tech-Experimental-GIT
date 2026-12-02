@@ -1198,6 +1198,16 @@ public class AssemblyMachineRecipes extends GenericRecipes<GenericRecipe> {
 						new ComparableStack(ModItems.circuit, 1, EnumCircuitType.AEROSPACE),
 						new ComparableStack(ModItems.circuit, 1, EnumCircuitType.CONTROLLER)));
 
+		this.register(new GenericRecipe("ass.orbitalstationmodule").setup(1_200, 25_000).outputItems(new ItemStack(ModItems.orbital_station_module, 1))
+				.inputItems(new OreDictStack(STEEL.plateWelded(), 16),
+						new OreDictStack(AL.plateCast(), 16),
+						new ComparableStack(ModItems.motor, 6),
+						new ComparableStack(ModItems.thruster_medium, 4),
+						new ComparableStack(ModItems.circuit, 1, EnumCircuitType.CONTROLLER_ADVANCED),
+						new ComparableStack(ModItems.circuit, 4, EnumCircuitType.AEROSPACE),
+						new ComparableStack(ModItems.part_generic, 8, EnumPartType.LDE),
+						new ComparableStack(ModItems.drive, 16, EnumDriveType.FLASH_FLIGHTSIM)));
+
 		this.register(new GenericRecipe("ass.satlink").setup(100, 1_000).outputItems(new ItemStack(ModBlocks.machine_satlink))
 				.inputItems(new ComparableStack(ModBlocks.steel_scaffold, 16),
 						new OreDictStack(AL.plate(), 16),
