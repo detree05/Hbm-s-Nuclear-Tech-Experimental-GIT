@@ -199,7 +199,7 @@ public class CentrifugeRecipes extends SerializableRecipe {
 				new ItemStack(ModItems.powder_copper, 1),
 				new ItemStack(Blocks.gravel, 1) });
 
-		recipes.put(new ComparableStack(ModItems.powder_tektite), new ItemStack[] {
+		recipes.put(new OreDictStack(DIRTY_OSMIRIDIUM.dust()), new ItemStack[] {
 				new ItemStack(ModItems.powder_meteorite_tiny, 1),
 				new ItemStack(ModItems.powder_paleogenite_tiny, 1),
 				new ItemStack(ModItems.powder_meteorite_tiny, 1),
