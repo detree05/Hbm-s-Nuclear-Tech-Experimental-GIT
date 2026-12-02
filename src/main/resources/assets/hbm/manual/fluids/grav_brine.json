@@ -1,0 +1,13 @@
+{
+    "name": "Grav Brine",
+    "icon": ["hbm:item.fluid_icon", 1, 168],
+    "trigger": [["hbm:item.fluid_icon", 1, 168]],
+    "title": {
+        "en_US": "Grav Brine",
+        "ru_RU": "Рассол Грава"
+    },
+    "content": {
+        "en_US": "Grav brine is drawn from the ocean of Grav by groundwater pumps placed on its surface. It is the drilling fluid required to extract bedrock ore on Grav.",
+        "ru_RU": "Рассол Грава добывается из океана Грава насосами грунтовых вод, установленными на его поверхности. Это буровая жидкость, необходимая для добычи руды в бедроке на Граве."
+    }
+}
