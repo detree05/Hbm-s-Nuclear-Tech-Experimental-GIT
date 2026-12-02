@@ -1,10 +1,14 @@
 package com.hbm.inventory.container;
 
 import com.hbm.inventory.SlotNonRetarded;
+import com.hbm.items.machine.ItemRoutePlate;
+import com.hbm.util.InventoryUtil;
 
+import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.InventoryPlayer;
 import net.minecraft.inventory.IInventory;
 import net.minecraft.inventory.Slot;
+import net.minecraft.item.ItemStack;
 
 public class ContainerLaunchpadRocket extends ContainerBase {
 	
@@ -54,5 +58,30 @@ public class ContainerLaunchpadRocket extends ContainerBase {
 		for(int i = 0; i < 9; i++) {
 			this.addSlotToContainer(new Slot(invPlayer, i, 26 + i * 18, 220));
 		}
+	}
+
+	@Override
+	public ItemStack transferStackInSlot(EntityPlayer player, int index) {
+		Slot slot = (Slot) this.inventorySlots.get(index);
+
+		// shift-clicked route plates from the player inventory go into the dedicated route plate slot first
+		if(slot != null && slot.getHasStack() && index >= this.tile.getSizeInventory()
+				&& slot.getStack().getItem() instanceof ItemRoutePlate) {
+			ItemStack slotStack = slot.getStack();
+			ItemStack slotOriginal = slotStack.copy();
+
+			if(InventoryUtil.mergeItemStack(this.inventorySlots, slotStack, 27, 28, false)) {
+				if(slotStack.stackSize == 0) {
+					slot.putStack(null);
+				} else {
+					slot.onSlotChanged();
+				}
+
+				slot.onPickupFromSlot(player, slotStack);
+				return slotOriginal;
+			}
+		}
+
+		return super.transferStackInSlot(player, index);
 	}
 }
