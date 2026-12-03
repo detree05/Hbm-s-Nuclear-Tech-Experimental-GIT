@@ -171,7 +171,15 @@ public class ElectrolyserMetalRecipes extends SerializableRecipe {
 				}
 			}
 
-			if(product.getKey() instanceof BedrockOreOutput) solidProducts.add(ItemBedrockOreNew.extract((BedrockOreOutput) product.getKey(), product.getValue()));
+			if(product.getKey() instanceof BedrockOreOutput) {
+				BedrockOreOutput o = (BedrockOreOutput) product.getKey();
+				int count = (int) Math.ceil(o.amount * product.getValue());
+				while(count > 0) {
+					int stack = Math.min(count, 64);
+					solidProducts.add(new ItemStack(ModItems.bedrock_ore_fragment, stack, o.mat.id));
+					count -= stack;
+				}
+			}
 			if(product.getKey() instanceof ItemStack) solidProducts.add(((ItemStack) product.getKey()).copy());
 		}
 		if(moltenProducts.size() == 0) moltenProducts.add(new MaterialStack(Mats.MAT_SLAG, MaterialShapes.INGOT.q(2)));
