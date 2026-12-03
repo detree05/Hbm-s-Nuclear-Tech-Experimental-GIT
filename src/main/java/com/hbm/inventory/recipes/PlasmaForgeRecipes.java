@@ -215,7 +215,7 @@ public class PlasmaForgeRecipes extends GenericRecipes<PlasmaForgeRecipe> {
 		this.register((PlasmaForgeRecipe) new PlasmaForgeRecipe("plsm.icfpress").setInputEnergy(1_000_000).setup(800, 10_000_000).outputItems(new ItemStack(ModBlocks.machine_icf_press, 1))
 				.inputItems(new OreDictStack(GOLD.plateCast(), 8), new ComparableStack(ModItems.motor, 4), new ComparableStack(ModItems.circuit, 1, EnumCircuitType.BISMOID))
 				.setPools528(PlasmaForgeRecipes.POOL_PREFIX_528 + "chlorophyte"));
-		this.register((PlasmaForgeRecipe) new PlasmaForgeRecipe("plsm.ftlcoil").setInputEnergy(1_000_000).setup(800, 10_000_000).outputItems(new ItemStack(ModBlocks.ftl_component, 1, 2))
+		this.register((PlasmaForgeRecipe) new PlasmaForgeRecipe("plsm.ftlcoil").setInputEnergy(1_000_000).setup(800, 10_000_000).outputItems(new ItemStack(ModBlocks.ftl_component, 4, 2))
 				.inputItems(new ComparableStack(ModItems.coil_magnetized_tungsten, 16), new OreDictStack(BSCCO.wireDense(), 16), new OreDictStack(ANY_PLASTIC.ingot(), 32), new ComparableStack(ModItems.circuit, 2, EnumCircuitType.AEROSPACE), new ComparableStack(ModItems.circuit, 8, EnumCircuitType.CRYSTAL), new OreDictStack(POLYIMIDE.ingot(), 16))
 				.inputItemsEx(new ComparableStack(ModItems.coil_magnetized_tungsten, 32), new OreDictStack(BSCCO.wireDense(), 64), new ComparableStack(ModItems.item_expensive, 4, EnumExpensiveType.PLASTIC), new ComparableStack(ModItems.circuit, 4, EnumCircuitType.AEROSPACE), new ComparableStack(ModItems.circuit, 16, EnumCircuitType.CRYSTAL), new OreDictStack(POLYIMIDE.ingot(), 32)));
 		this.register((PlasmaForgeRecipe) new PlasmaForgeRecipe("plsm.ftlemitter").setInputEnergy(1_000_000).setup(800, 10_000_000).outputItems(new ItemStack(ModBlocks.ftl_component, 1, 4))
