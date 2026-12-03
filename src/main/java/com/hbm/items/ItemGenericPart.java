@@ -17,7 +17,8 @@ public class ItemGenericPart extends ItemEnumMulti {
 		LDE("low_density_element"),
 		HDE("heavy_duty_element"),
 		GLASS_POLARIZED("glass_polarized"),
-		ALCLAD("plate_alclad_generic");
+		ALCLAD("plate_alclad_generic"),
+		LASER_ARRAY("laser_focusing_array");
 		
 		private String texName;
 		
@@ -31,7 +32,7 @@ public class ItemGenericPart extends ItemEnumMulti {
 					// pistons
 					PISTON_PNEUMATIC, PISTON_HYDRAULIC, PISTON_ELECTRIC,
 					// rocketry
-					LDE, HDE, ALCLAD,
+					LDE, HDE, ALCLAD, LASER_ARRAY,
 					// other
 					GLASS_POLARIZED,
 			};

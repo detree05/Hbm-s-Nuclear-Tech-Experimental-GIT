@@ -1,0 +1,13 @@
+{
+	"name": "Gerald The Construction Android",
+	"icon": ["hbm:item.sat_gerald"],
+	"trigger": [["hbm:item.sat_gerald"]],
+	"title": {
+		"en_US": "Gerald The Construction Android",
+		"ru_RU": "Строительный андроид Геральд"
+	},
+	"content": {
+		"en_US": "Gerald is a single-use construction android. A [[route board|Route Board]] takes it to Neidon or Sarnus in the Kerbol system, or to The Hub or The All in the Kerr system; it stops at the Lagrange point between the star and that body and builds a permanent laser there in 4 hours on its chip's frequency. Only one laser can be built per body per frequency. An FTL warp thruster jumping out of Kerbol needs the Neidon and Sarnus lasers and a ground laser station on the Mun, and jumping out of Kerr needs The Hub and The All lasers and a ground laser station on Grav.<br><br>{{Template:SatOverview}}",
+		"ru_RU": "Геральд — одноразовый строительный андроид. [[Плата маршрута|Route Board]] доставляет его к Нейдону или Сарнусу в системе Кербола или к Хабу или Всему единому в системе Керра; он останавливается в точке Лагранжа между звездой и этим телом и за 4 часа строит там постоянный лазер на частоте своего чипа. У каждого тела на одну частоту можно построить только один лазер. FTL-варп-двигателю для прыжка из Кербола нужны лазеры Нейдона и Сарнуса и наземная лазерная станция на Муне, а для прыжка из Керра — лазеры Хаба и Всего единого и наземная лазерная станция на Граве.<br><br>{{Template:SatOverview}}"
+	}
+}

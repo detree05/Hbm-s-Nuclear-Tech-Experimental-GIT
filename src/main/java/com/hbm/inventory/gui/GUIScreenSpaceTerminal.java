@@ -22,6 +22,7 @@ import com.hbm.dim.trait.CBT_Temperature;
 import com.hbm.items.ModItems;
 import com.hbm.items.machine.ItemRoutePlate;
 import com.hbm.items.machine.PlanetaryData;
+import com.hbm.lib.RefStrings;
 import com.hbm.packet.PacketDispatcher;
 import com.hbm.packet.toserver.NBTControlPacket;
 import com.hbm.render.tileentity.RenderSpaceTerminal;
@@ -41,12 +42,15 @@ import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
 import net.minecraft.nbt.NBTTagString;
 import net.minecraft.util.MathHelper;
+import net.minecraft.util.ResourceLocation;
 
 @SideOnly(Side.CLIENT)
 public class GUIScreenSpaceTerminal extends GuiScreen {
 
 	private static final int SCAN_SAMPLES = 128;
 	private static final int SCAN_SAMPLES_FLYBYS = 80;
+
+	private static final ResourceLocation LAGRANGE_LASER_ICON = new ResourceLocation(RefStrings.MODID, "textures/items/satellite.lagrange_laser.png");
 
 	private static final double ZOOM_MIN = 1D;
 	private static final double ZOOM_MAX = 64D;
@@ -179,6 +183,8 @@ public class GUIScreenSpaceTerminal extends GuiScreen {
 
 			TerminalTarget target = new TerminalTarget();
 			target.station = tag.getBoolean("station");
+			target.lagrange = tag.getBoolean("lagrange");
+			target.percent = tag.getInteger("percent");
 			target.x = tag.getInteger("x");
 			target.z = tag.getInteger("z");
 			target.name = tag.getString("name");
@@ -453,7 +459,8 @@ public class GUIScreenSpaceTerminal extends GuiScreen {
 
 		for(int i = 0; i < targets.size(); i++) {
 			TerminalTarget target = targets.get(i);
-			if(!target.station || target.bodyId == null || target.bodyId.isEmpty()) continue;
+			if(!target.station && !target.lagrange) continue;
+			if(target.bodyId == null || target.bodyId.isEmpty()) continue;
 			if(!visible.contains(target.bodyId)) continue;
 
 			CelestialBody body = CelestialRegistry.byId(target.bodyId);
@@ -513,12 +520,17 @@ public class GUIScreenSpaceTerminal extends GuiScreen {
 		ItemStack stationIcon = new ItemStack(ModItems.orbital_station_module);
 
 		for(int i = 0; i < mapStations.size(); i++) {
-			RenderSpaceTerminal.StationMapPos position = mapStations.get(i).position;
+			StationMarker marker = mapStations.get(i);
+			RenderSpaceTerminal.StationMapPos position = marker.position;
 
 			GL11.glPushMatrix();
 			GL11.glTranslated(position.x, position.y, 0D);
 			GL11.glScalef(iconScale, iconScale, 1F);
-			drawItemIcon(stationIcon, -5, -5);
+			if(marker.target.lagrange) {
+				drawTargetIcon(marker.target, -5, -5);
+			} else {
+				drawItemIcon(stationIcon, -5, -5);
+			}
 			GL11.glPopMatrix();
 		}
 	}
@@ -535,6 +547,7 @@ public class GUIScreenSpaceTerminal extends GuiScreen {
 
 		for(int i = 0; i < mapStations.size(); i++) {
 			StationMarker marker = mapStations.get(i);
+			if(!marker.target.station) continue;
 			double dx = marker.position.x - mapX;
 			double dy = marker.position.y - mapY;
 			double distSq = dx * dx + dy * dy;
@@ -621,7 +634,7 @@ public class GUIScreenSpaceTerminal extends GuiScreen {
 			if(row.body != null) {
 				CelestialBodyIconRenderer.drawBodyIcon(row.body, iconX, y + 2, 8);
 			} else {
-				drawItemIcon(targetIcon(row.target), iconX, y + 1);
+				drawTargetIcon(row.target, iconX, y + 1);
 			}
 		}
 		GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
@@ -677,13 +690,13 @@ public class GUIScreenSpaceTerminal extends GuiScreen {
 	}
 
 	private static String satelliteName(TerminalTarget target) {
+		if(target.lagrange) {
+			return target.percent >= 100
+				? I18nUtil.resolveKey("gui.space_terminal.lagrange_laser")
+				: I18nUtil.resolveKey("gui.space_terminal.gerald_building", target.percent);
+		}
 		if(target.item != null) return target.item.getDisplayName();
 		return target.type;
-	}
-
-	private static ItemStack targetIcon(TerminalTarget target) {
-		if(!target.station && target.item != null) return target.item;
-		return new ItemStack(ModItems.orbital_station_module);
 	}
 
 	private void drawTreeLines() {
@@ -874,6 +887,28 @@ public class GUIScreenSpaceTerminal extends GuiScreen {
 
 		drawItemIcon(icon, x, y - 1);
 		return drawWrapped(text, x + 12, y, textW, can ? 0x8CFF9E : 0x7A4040, limitY);
+	}
+
+	private void drawTargetIcon(TerminalTarget target, int x, int y) {
+		if(target.lagrange && target.percent >= 100) {
+			GL11.glPushMatrix();
+			GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
+			GL11.glEnable(GL11.GL_BLEND);
+			GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
+			mc.getTextureManager().bindTexture(LAGRANGE_LASER_ICON);
+			GL11.glTranslatef(x, y, 0.0F);
+			GL11.glScalef(0.625F, 0.625F, 1.0F);
+			func_146110_a(0, 0, 0, 0, 16, 16, 16, 16);
+			GL11.glPopMatrix();
+			GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
+			return;
+		}
+
+		ItemStack icon;
+		if(target.lagrange) icon = new ItemStack(ModItems.sat_gerald);
+		else if(!target.station && target.item != null) icon = target.item;
+		else icon = new ItemStack(ModItems.orbital_station_module);
+		drawItemIcon(icon, x, y);
 	}
 
 	private void drawItemIcon(ItemStack stack, int x, int y) {
@@ -1235,6 +1270,8 @@ public class GUIScreenSpaceTerminal extends GuiScreen {
 
 	private static class TerminalTarget {
 		boolean station;
+		boolean lagrange;
+		int percent;
 		int x;
 		int z;
 		String name = "";

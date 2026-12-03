@@ -16,6 +16,7 @@ import com.hbm.interfaces.IControlReceiver;
 import com.hbm.inventory.gui.GUIScreenSpaceTerminal;
 import com.hbm.items.machine.ItemRoutePlate;
 import com.hbm.items.machine.PlanetaryData;
+import com.hbm.saveddata.LagrangeLaserSavedData;
 import com.hbm.saveddata.RouteTransitSavedData;
 import com.hbm.saveddata.SatelliteSavedData;
 import com.hbm.saveddata.satellites.SatelliteBase;
@@ -125,6 +126,18 @@ public class TileEntitySpaceTerminal extends TileEntity implements IControlRecei
 					list.appendTag(tag);
 				}
 			}
+		}
+
+		LagrangeLaserSavedData laserData = LagrangeLaserSavedData.get();
+		for(LagrangeLaserSavedData.Laser laser : laserData.lasers()) {
+			if(laser.frequency != satId) continue;
+
+			NBTTagCompound tag = new NBTTagCompound();
+			tag.setBoolean("station", false);
+			tag.setBoolean("lagrange", true);
+			tag.setString("body", laser.point);
+			tag.setInteger("percent", (int)Math.floor(laserData.getProgress(laser.frequency, laser.point) * 100D));
+			list.appendTag(tag);
 		}
 
 		return list;

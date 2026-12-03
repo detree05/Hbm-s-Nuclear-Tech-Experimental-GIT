@@ -31,7 +31,6 @@ public class XSatelliteRegistry {
 		idToClass.put(5, SatelliteRelay.class);
 		idToClass.put(6, SatelliteMiner.class);
 		idToClass.put(7, SatelliteLunarMiner.class);
-		idToClass.put(8, SatelliteHorizons.class);
 		idToClass.put(9, SatellitePrecisionLaser.class);
 		idToClass.put(10, SatelliteDetector.class);
 		idToClass.put(11, SatelliteRayScan.class);
@@ -50,7 +49,6 @@ public class XSatelliteRegistry {
 		registerColor(SatelliteRelay.class,						0xFF2626);
 		registerColor(SatelliteMiner.class,						0x758FAD);
 		registerColor(SatelliteLunarMiner.class,				0x6B8AD1);
-		registerColor(SatelliteHorizons.class,					0x00FF00);
 		registerColor(SatellitePrecisionLaser.class,			0x38FFA9);
 		registerColor(SatelliteDetector.class,					0x1A334D);
 		registerColor(SatelliteRayScan.class,					0x1A334D);
@@ -67,7 +65,6 @@ public class XSatelliteRegistry {
 		registerSatellite(SatelliteRelay.class,				new ComparableStack(ModItems.satellite, 1, EnumSatType.RELAY));
 		registerSatellite(SatelliteMiner.class,				new ComparableStack(ModItems.satellite, 1, EnumSatType.MINER_ASTRO));
 		registerSatellite(SatelliteLunarMiner.class,		new ComparableStack(ModItems.satellite, 1, EnumSatType.MINER_LUNAR));
-		registerSatellite(SatelliteHorizons.class,			ModItems.sat_gerald);
 		registerSatellite(SatellitePrecisionLaser.class,	new ComparableStack(ModItems.satellite, 1, EnumSatType.PRECISION_LASER));
 		registerSatellite(SatelliteDetector.class,			new ComparableStack(ModItems.satellite, 1, EnumSatType.DETECTOR));
 		registerSatellite(SatelliteRayScan.class,			new ComparableStack(ModItems.satellite, 1, EnumSatType.RAY_SCAN));

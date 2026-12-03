@@ -6,6 +6,7 @@ import com.hbm.dim.CelestialRegistry;
 import com.hbm.dim.orbit.OrbitalStation;
 import com.hbm.items.ISatChip;
 import com.hbm.items.ModItems;
+import com.hbm.saveddata.LagrangeLaserSavedData;
 import com.hbm.saveddata.SatelliteSavedData;
 import com.hbm.saveddata.satellites.SatelliteConstellation;
 import com.hbm.saveddata.satellites.XSatelliteRegistry;
@@ -58,7 +59,7 @@ public class CommandSatellites extends CommandBase {
 		case "orbit":
 			EntityPlayer player = getCommandSenderAsPlayer(sender);
 			ItemStack held = player.getHeldItem();
-			if(held != null && held.getItem() instanceof ISatChip && held.getItem() != ModItems.sat_chip) {
+			if(held != null && held.getItem() instanceof ISatChip && held.getItem() != ModItems.sat_chip && held.getItem() != ModItems.sat_gerald) {
 				if(held.getItem() == ModItems.orbital_station_module) {
 					CelestialBody body = CelestialRegistry.getBody(player.worldObj);
 					if(body == null || body.parent == null || SpaceConfig.inOrbit(player.worldObj)) {
@@ -96,7 +97,8 @@ public class CommandSatellites extends CommandBase {
 			break;
 		case "list":
 			data = SatelliteSavedData.getData(sender.getEntityWorld());
-			if(data.sats.isEmpty()) {
+			LagrangeLaserSavedData lasers = LagrangeLaserSavedData.get();
+			if(data.sats.isEmpty() && lasers.lasers().isEmpty()) {
 				ChatComponentTranslation message = new ChatComponentTranslation("commands.satellite.no_active_satellites");
 				message.getChatStyle().setColor(EnumChatFormatting.RED);
 				sender.addChatMessage(message);
@@ -116,6 +118,17 @@ public class CommandSatellites extends CommandBase {
 					message.getChatStyle().setColor(EnumChatFormatting.GREEN);
 					sender.addChatMessage(message);
 				});
+
+				for(LagrangeLaserSavedData.Laser laser : lasers.lasers()) {
+					String state = lasers.isReady(laser.frequency, laser.point) ? "ready" : Math.round(lasers.getProgress(laser.frequency, laser.point) * 100) + "%";
+
+					// the body name is a lang key, translated on the client
+					ChatComponentText message = new ChatComponentText(laser.frequency + " - Lagrange laser at ");
+					message.appendSibling(new ChatComponentTranslation("body." + laser.point));
+					message.appendText(": " + state);
+					message.getChatStyle().setColor(EnumChatFormatting.GREEN);
+					sender.addChatMessage(message);
+				}
 			}
 			break;
 		default:

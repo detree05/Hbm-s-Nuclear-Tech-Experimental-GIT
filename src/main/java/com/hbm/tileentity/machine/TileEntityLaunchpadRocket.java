@@ -959,7 +959,7 @@ public class TileEntityLaunchpadRocket extends TileEntityMachineBase implements 
 	}
 	
 	public static boolean needsOrbiter(ItemStack stack) {
-		return stack != null && (stack.getItem() == ModItems.sat_gerald || stack.getItemDamage() == EnumSatType.MINER_LUNAR.ordinal());
+		return stack != null && stack.getItemDamage() == EnumSatType.MINER_LUNAR.ordinal();
 	}
 
 	@Override

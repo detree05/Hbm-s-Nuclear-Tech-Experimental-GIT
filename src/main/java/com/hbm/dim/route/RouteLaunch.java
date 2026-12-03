@@ -12,6 +12,7 @@ import com.hbm.dim.trait.CBT_Atmosphere;
 import com.hbm.items.ISatChip;
 import com.hbm.items.ModItems;
 import com.hbm.items.machine.ItemRoutePlate;
+import com.hbm.saveddata.LagrangeLaserSavedData;
 import com.hbm.saveddata.RouteTransitSavedData;
 import com.hbm.saveddata.SatelliteSavedData;
 import com.hbm.saveddata.satellites.SatelliteBase;
@@ -37,6 +38,8 @@ public final class RouteLaunch {
 	private static final String ERROR_DELTA_V = "route.error.delta_v";
 	private static final String ERROR_WORLD_BELOW = "route.error.world_below";
 	public static final String ERROR_LUNAR_MINER = "route.error.lunar_miner";
+	private static final String ERROR_GERALD_TARGET = "route.error.gerald_target";
+	private static final String ERROR_LAGRANGE_TAKEN = "route.error.lagrange_taken";
 	private static final String ERROR_FREQUENCY = "route.error.frequency";
 	public static final String ERROR_NO_SURFACE = "route.error.no_surface";
 	public static final String ERROR_STATION_ORBIT = "route.error.station_orbit";
@@ -75,6 +78,13 @@ public final class RouteLaunch {
 			// an orbital station module can only be deployed into Kerbin or Mun orbit, from any departure body
 			if(satellite.getItem() == ModItems.orbital_station_module) {
 				if(!"kerbin".equals(target.id) && !"mun".equals(target.id)) return ERROR_STATION_ORBIT;
+				continue;
+			}
+
+			// Gerald builds a Lagrange laser at a valid point instead of orbiting
+			if(satellite.getItem() == ModItems.sat_gerald) {
+				if(!LagrangeLaserSavedData.isPoint(target.id)) return ERROR_GERALD_TARGET;
+				if(LagrangeLaserSavedData.get().has(ISatChip.getFreqS(satellite), target.id)) return ERROR_LAGRANGE_TAKEN;
 				continue;
 			}
 
@@ -206,6 +216,11 @@ public final class RouteLaunch {
 
 	/** Puts an arrived satellite into the target body's world, or into the launch world when the body has no dimension. */
 	public static void arrive(World launchWorld, ItemStack satellite, CelestialBody target, double x, double y, double z) {
+		if(satellite.getItem() == ModItems.sat_gerald) {
+			LagrangeLaserSavedData.get().startBuild(ISatChip.getFreqS(satellite), target.id);
+			return;
+		}
+
 		World orbitWorld = destinationWorld(launchWorld, target);
 		if(orbitWorld == null) return;
 

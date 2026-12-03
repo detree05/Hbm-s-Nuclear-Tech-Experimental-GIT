@@ -58,8 +58,11 @@ public class PlasmaForgeRecipes extends GenericRecipes<PlasmaForgeRecipe> {
 		// Components
 		this.register((PlasmaForgeRecipe) new PlasmaForgeRecipe("plsm.hde").setInputEnergy(10_000_000).setup(600, 25_000_000L)
 				.outputItems(DictFrame.fromOne(ModItems.part_generic, EnumPartType.HDE))
-				.inputItems(new OreDictStack(ANY_BISMOIDBRONZE.plateCast(), 2), new OreDictStack(CMB.plateWelded(), 1), new ComparableStack(ModItems.ingot_cft))
+				.inputItems(new OreDictStack(ANY_BISMOIDBRONZE.plateCast(), 2), new OreDictStack(CMB.plateWelded(), 1), new ComparableStack(ModItems.ingot_cft), new OreDictStack(POLYIMIDE.ingot(), 1))
 				.inputFluids(new FluidStack(Fluids.STELLAR_FLUX, 4_000)));
+		this.register((PlasmaForgeRecipe) new PlasmaForgeRecipe("plsm.laserarray").setInputEnergy(10_000_000).setup(600, 25_000_000L)
+				.outputItems(DictFrame.fromOne(ModItems.part_generic, EnumPartType.LASER_ARRAY))
+				.inputItems(new ComparableStack(ModItems.laser_crystal_cmb, 1), new ComparableStack(ModItems.part_generic, 4, EnumPartType.GLASS_POLARIZED), new OreDictStack(SBD.plateCast(), 2), new ComparableStack(ModItems.circuit, 1, EnumCircuitType.CRYSTAL)));
 		this.register((PlasmaForgeRecipe) new PlasmaForgeRecipe("plsm.bhole").setInputEnergy(10_000_000).setup(1_200, 10_000_000L)
 				.outputItems(DictFrame.fromOne(ModItems.singularity, EnumSingularityType.BHOLE))
 				.inputItems(new ComparableStack(ModItems.singularity, 1, EnumSingularityType.STANDARD))
@@ -269,19 +272,17 @@ public class PlasmaForgeRecipes extends GenericRecipes<PlasmaForgeRecipe> {
 						new OreDictStack(SBD.plateCast(), 64),
 						new OreDictStack(BSCCO.wireDense(), 64),
 						new OreDictStack(BSCCO.wireDense(), 64),
-						new ComparableStack(ModBlocks.det_nuke, 64),
+						new ComparableStack(ModItems.part_generic, 64, EnumPartType.LASER_ARRAY),
 						new ComparableStack(ModItems.part_generic, 64, EnumPartType.HDE),
 						new ComparableStack(ModItems.part_generic, 64, EnumPartType.HDE),
 						new ComparableStack(ModItems.part_generic, 64, EnumPartType.HDE),
 						new ComparableStack(ModItems.part_generic, 64, EnumPartType.HDE),
 						new ComparableStack(ModItems.circuit, 64, EnumCircuitType.CONTROLLER_QUANTUM),
 						new ComparableStack(ModItems.circuit, 12, EnumCircuitType.CRYSTAL),
-						new ComparableStack(ModItems.drive, 16, EnumDriveType.DISK_ORBITDATA_PROCESSED),
-						new OreDictStack(POLYIMIDE.ingot(), 64))
+						new ComparableStack(ModItems.drive, 16, EnumDriveType.DISK_ORBITDATA_PROCESSED))
 				.inputItemsEx(new OreDictStack(SBD.plateCast(), 64),
-						new OreDictStack(POLYIMIDE.ingot(), 64),
 						new OreDictStack(BSCCO.wireDense(), 64),
-						new ComparableStack(ModBlocks.det_nuke, 64),
+						new ComparableStack(ModItems.part_generic, 64, EnumPartType.LASER_ARRAY),
 						new ComparableStack(ModItems.item_expensive, 64, EnumExpensiveType.CMB_TUBES),
 						new ComparableStack(ModItems.item_expensive, 64, EnumExpensiveType.CMB_TUBES),
 						new ComparableStack(ModItems.part_generic, 64, EnumPartType.HDE),
