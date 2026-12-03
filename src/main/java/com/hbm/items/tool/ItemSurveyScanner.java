@@ -31,6 +31,7 @@ public class ItemSurveyScanner extends Item {
 			boolean hasOil = false;
 			boolean hasColtan = false;
 			boolean hasBedrockOil = false;
+			boolean hasBedrockRegollate = false;
 			boolean hasDepth = false;
 			boolean hasSchist = false;
 			boolean hasAussie = false;
@@ -58,6 +59,19 @@ public class ItemSurveyScanner extends Item {
 							data.setInteger("expires", 15_000);
 							data.setDouble("dist", 300D);
 							data.setString("label", "Bedrock Oil");
+							PacketThreading.createSendToThreadedPacket(new AuxParticlePacketNT(data, x + a * 5, i, z + b * 5), (EntityPlayerMP) player);
+							
+							break;
+						}
+						else if(block == ModBlocks.ore_bedrock_regolith_distillate) {
+							hasBedrockRegollate = true;
+							
+							NBTTagCompound data = new NBTTagCompound();
+							data.setString("type", "marker");
+							data.setInteger("color", 0x5a4630);
+							data.setInteger("expires", 15_000);
+							data.setDouble("dist", 300D);
+							data.setString("label", "Bedrock Regollate");
 							PacketThreading.createSendToThreadedPacket(new AuxParticlePacketNT(data, x + a * 5, i, z + b * 5), (EntityPlayerMP) player);
 							
 							break;
@@ -90,6 +104,7 @@ public class ItemSurveyScanner extends Item {
 
 			if(hasOil) player.addChatComponentMessage(new ChatComponentText("Found OIL!").setChatStyle(new ChatStyle().setColor(EnumChatFormatting.BLACK)));
 			if(hasBedrockOil) player.addChatComponentMessage(new ChatComponentText("Found BEDROCK OIL!").setChatStyle(new ChatStyle().setColor(EnumChatFormatting.BLACK)));
+			if(hasBedrockRegollate) player.addChatComponentMessage(new ChatComponentText("Found BEDROCK REGOLLATE!").setChatStyle(new ChatStyle().setColor(EnumChatFormatting.BLACK)));
 			if(hasColtan) player.addChatComponentMessage(new ChatComponentText("Found COLTAN!").setChatStyle(new ChatStyle().setColor(EnumChatFormatting.GOLD)));
 			if(hasDepth) player.addChatComponentMessage(new ChatComponentText("Found DEPTH ROCK!").setChatStyle(new ChatStyle().setColor(EnumChatFormatting.GRAY)));
 			if(hasSchist) player.addChatComponentMessage(new ChatComponentText("Found SCHIST!").setChatStyle(new ChatStyle().setColor(EnumChatFormatting.DARK_AQUA)));

@@ -28,7 +28,7 @@ public class WorldProviderMoon extends WorldProviderCelestial {
 
 	@Override
 	public FluidStack getBedrockAcid() {
-		return new FluidStack(Fluids.BITUMEN_DISTILLATE_LIGHT, 1_000);
+		return new FluidStack(Fluids.METHANOL, 1_000);
 	}
 
 	@Override

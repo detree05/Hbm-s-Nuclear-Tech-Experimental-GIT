@@ -1,7 +1,7 @@
 {
     "name": "Grav Brine",
-    "icon": ["hbm:item.fluid_icon", 1, 168],
-    "trigger": [["hbm:item.fluid_icon", 1, 168]],
+    "icon": ["hbm:item.fluid_icon", 1, 169],
+    "trigger": [["hbm:item.fluid_icon", 1, 169]],
     "title": {
         "en_US": "Grav Brine",
         "ru_RU": "Рассол Грава"

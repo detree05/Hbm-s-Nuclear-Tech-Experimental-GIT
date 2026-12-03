@@ -1,0 +1,13 @@
+{
+    "name": "Crude Regolith Distillate",
+    "icon": ["hbm:item.fluid_icon", 1, 164],
+    "trigger": [["hbm:item.fluid_icon", 1, 164]],
+    "title": {
+        "en_US": "Crude Regolith Distillate",
+        "ru_RU": "Сырой реголитовый дистиллят"
+    },
+    "content": {
+        "en_US": "Crude regolith distillate is found only on the Mun, in the bedrock deep beneath giant basins, sealed under a cap of depth rock that has to be blasted open. Dark stains of bituminous regolith on the basin floor, and the survey scanner, show where a deposit lies. A [[Thermal Well|Thermal Well]] pumps it together with methane, and a [[vacuum refinery|Vacuum Refinery]] splits it into polycyclic aromatic hydrocarbons, ethane, methane and sour gas.",
+        "ru_RU": "Сырой реголитовый дистиллят встречается только на Муне — в бедроке глубоко под гигантскими бассейнами, под слоем глубинной породы, который приходится взрывать. Тёмные пятна битуминозного реголита на дне бассейнов и глубинный сканер показывают, где залегает пласт. Его откачивает [[Термоскважина|Thermal Well]] вместе с метаном, а [[вакуумный нефтеперерабатывающий завод|Vacuum Refinery]] разделяет его на полициклические ароматические углеводороды, этан, метан и кислый газ."
+    }
+}

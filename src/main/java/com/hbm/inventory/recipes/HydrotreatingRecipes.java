@@ -70,6 +70,12 @@ public class HydrotreatingRecipes extends SerializableRecipe {
 			new FluidStack(Fluids.SPENTSTEAM, 50),
 			new FluidStack(Fluids.PETROLEUM, 25)
 		));
+		
+		recipes.put(Fluids.PAH, new Triplet(
+			new FluidStack(Fluids.HYDROGEN, 10, 1),
+			new FluidStack(Fluids.AROMATICS, 80),
+			new FluidStack(Fluids.SOURGAS, 15)
+		));
 	}
 	
 	public static Triplet<FluidStack, FluidStack, FluidStack> getOutput(FluidType type) {

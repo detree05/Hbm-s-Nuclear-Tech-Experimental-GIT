@@ -39,6 +39,12 @@ public class VacuumRefineryRecipes extends SerializableRecipe {
 				new FluidStack(Fluids.LIGHTOIL_VACUUM,	vac_frac_light),
 				new FluidStack(Fluids.REFORMGAS,		vac_frac_sour)
 				));
+		recipes.put(Fluids.REGOLITH_DISTILLATE, new VacuumRefineryRecipe(
+				new FluidStack(Fluids.PAH,				40),
+				new FluidStack(Fluids.ETHANE,			25),
+				new FluidStack(Fluids.METHANE,			15),
+				new FluidStack(Fluids.SOURGAS,			20)
+				));
 	}
 	
 	public static VacuumRefineryRecipe getVacuum(FluidType oil) {

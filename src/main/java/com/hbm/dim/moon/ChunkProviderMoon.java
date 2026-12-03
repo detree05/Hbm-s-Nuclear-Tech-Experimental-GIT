@@ -163,6 +163,7 @@ public class ChunkProviderMoon extends ChunkProviderCelestial {
 		BlockMetaBuffer buffer = super.getChunkPrimer(x, z);
 		caves.func_151539_a(this, worldObj, x, z, buffer.blocks);
 		meteorites.generate(x, z, buffer.blocks, columnHeights, chunkCraters);
+		MoonRegolithDistillate.generate(x, z, buffer.blocks, columnHeights, chunkGiants);
 		return buffer;
 	}
 

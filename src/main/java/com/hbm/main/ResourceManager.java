@@ -83,6 +83,7 @@ public class ResourceManager {
 	public static final IModelCustom compressor = new HFRWavefrontObject(new ResourceLocation(RefStrings.MODID, "models/machines/compressor.obj")).asVBO();
 	public static final IModelCustom compressor_compact = new HFRWavefrontObject(new ResourceLocation(RefStrings.MODID, "models/machines/compressor_compact.obj")).asVBO();
 	public static final IModelCustom thermal_regulator = new HFRWavefrontObject(new ResourceLocation(RefStrings.MODID, "models/machines/thermal_regulator.obj")).asVBO();
+	public static final IModelCustom thermal_well = new HFRWavefrontObject(new ResourceLocation(RefStrings.MODID, "models/machines/thermal_well.obj")).asVBO();
 	public static final IModelCustom coker = new HFRWavefrontObject(new ResourceLocation(RefStrings.MODID, "models/machines/coker.obj")).asVBO();
 	public static final IModelCustom pyrooven = new HFRWavefrontObject(new ResourceLocation(RefStrings.MODID, "models/machines/pyrooven.obj")).asVBO();
 
@@ -556,6 +557,7 @@ public class ResourceManager {
 	public static final ResourceLocation compressor_tex = new ResourceLocation(RefStrings.MODID, "textures/models/machines/compressor.png");
 	public static final ResourceLocation compressor_compact_tex = new ResourceLocation(RefStrings.MODID, "textures/models/machines/compressor_compact.png");
 	public static final ResourceLocation thermal_regulator_tex = new ResourceLocation(RefStrings.MODID, "textures/models/machines/thermal_regulator.png");
+	public static final ResourceLocation thermal_well_tex = new ResourceLocation(RefStrings.MODID, "textures/models/machines/thermal_well.png");
 	public static final ResourceLocation coker_tex = new ResourceLocation(RefStrings.MODID, "textures/models/machines/coker.png");
 	public static final ResourceLocation pyrooven_tex = new ResourceLocation(RefStrings.MODID, "textures/models/machines/pyrooven.png");
 

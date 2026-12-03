@@ -64,9 +64,13 @@ public class ChemicalPlantRecipes extends GenericRecipes<GenericRecipe> {
 				.inputFluids(new FluidStack(Fluids.AIR, 8_000), new FluidStack(Fluids.OXYGEN, 250))
 				.outputFluids(new FluidStack(Fluids.XENON, 50)).setPools(GenericRecipes.POOL_PREFIX_ALT + ".xenonoxy"));
 		
-		this.register(new GenericRecipe("chem.helium3").setupNamed(25, 2_000).setIcon(ModItems.gas_full, Fluids.HELIUM3.getID())
-				.inputItems(new ComparableStack(ModBlocks.moon_turf, 1))
-				.outputFluids(new FluidStack(Fluids.HELIUM3, 500)));
+		this.register(new GenericRecipe("chem.methanol").setupNamed(100, 5_000).setIcon(ModItems.canister_full, Fluids.METHANOL.getID())
+				.inputFluids(new FluidStack(Fluids.SYNGAS, 1_000), new FluidStack(Fluids.HYDROGEN, 500))
+				.outputFluids(new FluidStack(Fluids.METHANOL, 1_000)));
+		
+		this.register(new GenericRecipe("chem.polyimide").setup(100, 5_000)
+				.inputFluids(new FluidStack(Fluids.PAH, 500), new FluidStack(Fluids.METHANOL, 250))
+				.outputItems(new ItemStack(ModItems.ingot_polyimide, 1)));
 		
 		this.register(new GenericRecipe("chem.co2").setup(60, 100)
 				.inputFluids(new FluidStack(Fluids.GAS, 1_000))
@@ -90,6 +94,10 @@ public class ChemicalPlantRecipes extends GenericRecipes<GenericRecipe> {
 		this.register(new GenericRecipe("chem.ethanol").setupNamed(50, 100).setIcon(ModItems.canister_full, Fluids.ETHANOL.getID())
 				.inputItems(new ComparableStack(Items.sugar, 10))
 				.outputFluids(new FluidStack(Fluids.ETHANOL, 1000)));
+		
+		this.register(new GenericRecipe("chem.ethaneethanol").setupNamed(100, 5_000).setIcon(ModItems.canister_full, Fluids.ETHANOL.getID())
+				.inputFluids(new FluidStack(Fluids.ETHANE, 1_000), new FluidStack(Fluids.WATER, 1_000))
+				.outputFluids(new FluidStack(Fluids.ETHANOL, 1_000), new FluidStack(Fluids.HYDROGEN, 1_000)));
 		
 		this.register(new GenericRecipe("chem.biogas").setupNamed(60, 100).setIcon(ModItems.gas_full, Fluids.BIOGAS.getID())
 				.inputItems(new ComparableStack(ModItems.biomass, 16))

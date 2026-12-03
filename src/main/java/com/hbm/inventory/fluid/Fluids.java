@@ -201,10 +201,11 @@ public class Fluids {
 	public static FluidType KRYPTON;
 	public static FluidType POTASSIUMPERMANGANATE;
 	public static FluidType PHOTORESIST;
-	public static FluidType REGOLITH_BITUMEN;
-	public static FluidType REGOLITH_GAS;
-	public static FluidType BITUMEN_DISTILLATE_LIGHT;
-	public static FluidType BITUMEN_TAR;
+	public static FluidType REGOLITH_DISTILLATE;
+	public static FluidType METHANE;
+	public static FluidType ETHANE;
+	public static FluidType PAH;
+	public static FluidType METHANOL;
 	public static FluidType GRAV_BRINE;
 
 	/* Legacy names for compatibility purposes */
@@ -434,10 +435,11 @@ public class Fluids {
 		KRYPTON =				new FluidType("KRYPTON",			0x9AC6E6, 0, 0, 0, EnumSymbol.CROYGENIC).addContainers(new CD_Gastank(0x9AC6E6, 0x303030)).addTraits(GASEOUS);
 		POTASSIUMPERMANGANATE =	new FluidType("POTASSIUMPERMANGANATE",	0x560046, 4, 0, 0, EnumSymbol.ACID).addTraits(LIQUID, new FT_Corrosive(15), new FT_Poison(true, 1));
 		PHOTORESIST =			new FluidType("PHOTORESIST",		0xE8C870, 2, 3, 0, EnumSymbol.NONE).addTraits(new FT_Flammable(10_000), LIQUID);
-		REGOLITH_BITUMEN =		new FluidType("REGOLITH_BITUMEN",	0x2E2722, 2, 0, 0, EnumSymbol.NONE).addContainers(new CD_Canister(0x6B5C4A)).addTraits(LIQUID, VISCOUS, P_OIL);
-		REGOLITH_GAS =			new FluidType("REGOLITH_GAS",		0xB8C4CC, 0, 1, 0, EnumSymbol.NONE).addContainers(new CD_Gastank(0xB8C4CC, 0xFFFFFF)).addTraits(new FT_Flammable(5_000), GASEOUS);
-		BITUMEN_DISTILLATE_LIGHT = new FluidType("BITUMEN_DISTILLATE_LIGHT", 0xC98A2E, 2, 1, 0, EnumSymbol.NONE).addContainers(new CD_Canister(0xD9A441)).addTraits(new FT_Flammable(125_000), LIQUID, P_FUEL);
-		BITUMEN_TAR =			new FluidType("BITUMEN_TAR",			0x0D0C0B, 2, 0, 0, EnumSymbol.NONE).addContainers(new CD_Canister(0x33302E)).addTraits(LIQUID, VISCOUS, P_OIL);
+		REGOLITH_DISTILLATE =	new FluidType("REGOLITH_DISTILLATE",	0x2E2722, 2, 0, 0, EnumSymbol.NONE).addContainers(new CD_Canister(0x6B5C4A)).addTraits(LIQUID, VISCOUS, P_OIL);
+		METHANE =				new FluidType("METHANE",			0xD8E6EE, 1, 4, 1, EnumSymbol.NONE).addContainers(new CD_Gastank(0xD8E6EE, 0xFFE97F)).addTraits(new FT_Flammable(10_000), GASEOUS, P_GAS);
+		ETHANE =				new FluidType("ETHANE",				0x9FC2D4, 1, 4, 1, EnumSymbol.NONE).addContainers(new CD_Gastank(0x9FC2D4, 0xFFE97F)).addTraits(new FT_Flammable(20_000), GASEOUS, P_GAS);
+		PAH =					new FluidType("PAH",				0x2F5A58, 3, 1, 0, EnumSymbol.NONE).addContainers(new CD_Canister(0x4E827C)).addTraits(LIQUID, VISCOUS, P_OIL);
+		METHANOL =				new FluidType("METHANOL",			0xE6F2F5, 3, 3, 0, EnumSymbol.NONE).addContainers(new CD_Canister(0xD8EEF2)).addTraits(new FT_Flammable(60_000), new FT_Combustible(FuelGrade.MEDIUM, 150_000), LIQUID, P_FUEL);
 		GRAV_BRINE =			new FluidType("GRAV_BRINE",			0x40674B, 0, 0, 0, EnumSymbol.NONE).addContainers(new CD_Canister(0x6E8F78)).addTraits(LIQUID);
 		
 		// ^ ^ ^ ^ ^ ^ ^ ^
@@ -634,10 +636,11 @@ public class Fluids {
 		metaOrder.add(PHEROMONE);
 		metaOrder.add(PHEROMONE_M);
 		metaOrder.add(PHOTORESIST);
-		metaOrder.add(REGOLITH_BITUMEN);
-		metaOrder.add(REGOLITH_GAS);
-		metaOrder.add(BITUMEN_DISTILLATE_LIGHT);
-		metaOrder.add(BITUMEN_TAR);
+		metaOrder.add(REGOLITH_DISTILLATE);
+		metaOrder.add(METHANE);
+		metaOrder.add(ETHANE);
+		metaOrder.add(PAH);
+		metaOrder.add(METHANOL);
 		metaOrder.add(GRAV_BRINE);
 
 		//ANY INTERNAL RENAMING MUST BE REFLECTED HERE - DON'T FORGET TO CHANGE: LANG FILES + TYPE'S STRING ID + NAME OF TANK/GUI TEXTURE FILES!

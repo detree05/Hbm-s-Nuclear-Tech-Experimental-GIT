@@ -67,6 +67,11 @@ public class ReformingRecipes extends SerializableRecipe {
 				new FluidStack(Fluids.REFORMGAS, 35),
 				new FluidStack(Fluids.HYDROGEN, 15)
 				));
+		recipes.put(Fluids.METHANE, new Triplet(
+				new FluidStack(Fluids.SYNGAS, 60),
+				new FluidStack(Fluids.HELIUM3, 25),
+				new FluidStack(Fluids.HYDROGEN, 15)
+				));
 	}
 	
 	public static Triplet<FluidStack, FluidStack, FluidStack> getOutput(FluidType type) {

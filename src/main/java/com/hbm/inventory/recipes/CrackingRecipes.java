@@ -52,6 +52,7 @@ public class CrackingRecipes extends SerializableRecipe {
 		cracking.put(Fluids.HEATINGOIL_VACUUM,	new Pair(new FluidStack(Fluids.HEATINGOIL,		80),				new FluidStack(Fluids.REFORMGAS,	20)));
 		cracking.put(Fluids.REFORMATE,			new Pair(new FluidStack(Fluids.UNSATURATEDS,	40),				new FluidStack(Fluids.REFORMGAS,	60)));
 		cracking.put(Fluids.BIOGAS,				new Pair(new FluidStack(Fluids.PETROLEUM,		20),				new FluidStack(Fluids.AROMATICS,	20)));
+		cracking.put(Fluids.ETHANE,				new Pair(new FluidStack(Fluids.UNSATURATEDS,	60),				new FluidStack(Fluids.HYDROGEN,		40)));
 	}
 	
 	public static Pair<FluidStack, FluidStack> getCracking(FluidType oil) {

@@ -1,0 +1,13 @@
+{
+	"name": "Thermal Well",
+	"icon": ["hbm:tile.machine_thermal_well", 1, 0],
+	"trigger": [["hbm:tile.machine_thermal_well"]],
+	"title": {
+		"en_US": "Thermal Well",
+		"ru_RU": "Термоскважина"
+	},
+	"content": {
+		"en_US": "The thermal well drills down to a crude regolith distillate deposit and pumps crude regolith distillate and methane while it has power and a hot fluid; the cooled fluid comes back out. Even when idle it keeps cooling hot coolant, so it can sit on a reactor loop like a heat exchanger; surplus heat is vented. It cannot drill through depth rock.",
+		"ru_RU": "Термоскважина бурит породу вниз до пласта сырого реголитового дистиллята и откачивает сырой реголитовый дистиллят и метан, пока получает энергию и горячую жидкость; остывшая жидкость выходит обратно. Даже без работы она постоянно охлаждает горячий хладагент, поэтому её можно подключить к контуру реактора как теплообменник; избыток тепла сбрасывается. Сквозь глубинную породу она бурить не может."
+	}
+}
