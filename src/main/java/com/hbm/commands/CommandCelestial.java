@@ -11,7 +11,6 @@ import com.hbm.dim.CelestialRegistry;
 import com.hbm.dim.CelestialState;
 import com.hbm.dim.OrbitalMechanics;
 import com.hbm.dim.orbit.OrbitTeleporter;
-import com.hbm.dim.route.RouteLaunch;
 import com.hbm.dim.route.RoutePlanner;
 import com.hbm.dim.route.RouteResult;
 import com.hbm.dim.trait.CBT_Atmosphere;
@@ -281,11 +280,10 @@ public class CommandCelestial extends CommandBase {
 			flybys.add(flyby);
 		}
 
-		long nowTick = RouteLaunch.nowTick(world);
-		RouteResult now = RoutePlanner.plan(from, target, flybys, nowTick);
+		RouteResult result = RoutePlanner.plan(from, target, flybys);
 
-		if(!now.valid) {
-			message(sender, new ChatComponentTranslation(now.errorKey), EnumChatFormatting.RED);
+		if(!result.valid) {
+			message(sender, new ChatComponentTranslation(result.errorKey), EnumChatFormatting.RED);
 			return;
 		}
 
@@ -295,17 +293,7 @@ public class CommandCelestial extends CommandBase {
 		route.add(target.id);
 
 		message(sender, String.join(" -> ", route), EnumChatFormatting.YELLOW);
-		message(sender, "now: " + Math.round(now.deltaV) + " m/s, " + ItemRoutePlate.formatFlight(now.compressedFlightTicks), EnumChatFormatting.GREEN);
-
-		RoutePlanner.ScanResult scan = RoutePlanner.scan(from, target, flybys, nowTick, 200);
-		int cheapest = scan.cheapestIndex();
-		if(cheapest < 0) {
-			message(sender, new ChatComponentTranslation(RouteResult.ERROR_NO_SOLUTION), EnumChatFormatting.RED);
-			return;
-		}
-
-		long hours = Math.round((scan.departures[cheapest] - nowTick) / (double)RoutePlanner.TICKS_PER_REAL_HOUR);
-		message(sender, "cheapest: " + hours + " h from now, " + Math.round(scan.getDeltaV(cheapest)) + " m/s", EnumChatFormatting.GREEN);
+		message(sender, Math.round(result.deltaV) + " m/s, " + ItemRoutePlate.formatFlight(result.compressedFlightTicks), EnumChatFormatting.GREEN);
 	}
 
 	private static String describe(CelestialBodyTrait trait) {

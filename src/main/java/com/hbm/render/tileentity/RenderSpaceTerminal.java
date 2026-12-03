@@ -26,7 +26,6 @@ import com.hbm.lib.RefStrings;
 import com.hbm.main.ResourceManager;
 import com.hbm.render.item.ItemRenderBase;
 import com.hbm.render.util.CelestialBodyIconRenderer;
-import com.hbm.render.util.HardDriveRenderer;
 import com.hbm.render.world.RenderCelestialSky;
 import com.hbm.tileentity.machine.TileEntitySpaceTerminal;
 
@@ -88,38 +87,6 @@ public class RenderSpaceTerminal extends TileEntitySpecialRenderer implements II
 		GL11.glEnable(GL11.GL_LIGHTING);
 
 		TileEntitySpaceTerminal te = (TileEntitySpaceTerminal) tile;
-		if(te.plate != null) {
-			bindTexture(ResourceManager.space_terminal_plate_tex);
-			GL11.glDisable(GL11.GL_CULL_FACE);
-
-			double topY = 0.80D + 0.24D * Math.cos(Math.toRadians(12D));
-			double topZ = 2.47D - 0.24D * Math.sin(Math.toRadians(12D));
-
-			Tessellator tess = Tessellator.instance;
-			tess.startDrawingQuads();
-			tess.setColorRGBA_F(1F, 1F, 1F, 1F);
-
-			tess.setNormal(0F, 0F, 1F);
-			tess.addVertexWithUV(0.97D, 0.80D, 2.47D, 0D, 0.75D);
-			tess.addVertexWithUV(1.28D, 0.80D, 2.47D, 1D, 0.75D);
-			tess.addVertexWithUV(1.28D, topY, topZ, 1D, 0D);
-			tess.addVertexWithUV(0.97D, topY, topZ, 0D, 0D);
-
-			tess.draw();
-
-			GL11.glEnable(GL11.GL_CULL_FACE);
-		}
-
-		if(te.disk != null) {
-			bindTexture(ResourceManager.space_terminal_disk_tex);
-			GL11.glPushMatrix();
-			GL11.glTranslated(-1.125D, 0.64D, 2.47D);
-			GL11.glDisable(GL11.GL_CULL_FACE);
-			HardDriveRenderer.render(0.22D, 0.32D, 0.05D);
-			GL11.glEnable(GL11.GL_CULL_FACE);
-			GL11.glPopMatrix();
-		}
-
 		renderHologram(te, interp);
 
 		GL11.glShadeModel(GL11.GL_FLAT);

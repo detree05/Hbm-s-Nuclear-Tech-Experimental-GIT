@@ -851,8 +851,6 @@ public class ResourceManager {
 
 	//Space Terminal
 	public static final ResourceLocation space_terminal_tex = new ResourceLocation(RefStrings.MODID, "textures/models/machines/space_terminal.png");
-	public static final ResourceLocation space_terminal_plate_tex = new ResourceLocation(RefStrings.MODID, "textures/models/machines/space_terminal_plate.png");
-	public static final ResourceLocation space_terminal_disk_tex = new ResourceLocation(RefStrings.MODID, "textures/models/machines/space_terminal_disk.png");
 
 	//Wideband Dish
 	public static final ResourceLocation wideband_dish_tex = new ResourceLocation(RefStrings.MODID, "textures/models/machines/wideband_dish.png");

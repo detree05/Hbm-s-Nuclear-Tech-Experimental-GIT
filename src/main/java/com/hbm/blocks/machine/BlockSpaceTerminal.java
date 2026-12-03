@@ -1,8 +1,6 @@
 package com.hbm.blocks.machine;
 
 import com.hbm.blocks.BlockDummyable;
-import com.hbm.items.machine.ItemRoutePlate;
-import com.hbm.items.machine.PlanetaryData;
 import com.hbm.main.MainRegistry;
 import com.hbm.tileentity.machine.TileEntitySpaceTerminal;
 
@@ -41,27 +39,7 @@ public class BlockSpaceTerminal extends BlockDummyable {
 		TileEntity tile = world.getTileEntity(pos[0], pos[1], pos[2]);
 		if(!(tile instanceof TileEntitySpaceTerminal)) return false;
 
-		TileEntitySpaceTerminal te = (TileEntitySpaceTerminal) tile;
-		ItemStack held = player.getHeldItem();
-
-		if(held != null) {
-			if(held.getItem() instanceof ItemRoutePlate) {
-				if(!world.isRemote) te.insertPlate(player);
-				return true;
-			}
-			if(PlanetaryData.isDisk(held)) {
-				if(!world.isRemote) te.insert(player);
-				return true;
-			}
-			return false;
-		}
-
-		if(player.isSneaking()) {
-			if(!world.isRemote) te.extract(player);
-			return true;
-		}
-
-		if(world.isRemote) FMLNetworkHandler.openGui(player, MainRegistry.instance, 0, world, pos[0], pos[1], pos[2]);
+		if(!world.isRemote) FMLNetworkHandler.openGui(player, MainRegistry.instance, 0, world, pos[0], pos[1], pos[2]);
 		return true;
 	}
 

@@ -6,7 +6,6 @@ import java.util.Locale;
 
 import com.hbm.dim.CelestialBody;
 import com.hbm.dim.CelestialRegistry;
-import com.hbm.dim.route.RouteLaunch;
 import com.hbm.dim.route.RouteResult;
 import com.hbm.util.i18n.I18nUtil;
 
@@ -25,14 +24,11 @@ public class ItemRoutePlate extends Item {
 	private static final String KEY_FROM = "from";
 	private static final String KEY_TARGET = "target";
 	private static final String KEY_FLYBYS = "flybys";
-	private static final String KEY_DEPART = "depart";
 	private static final String KEY_DELTA_V = "deltaV";
 	private static final String KEY_FLIGHT = "flight";
 	private static final String KEY_TERMINAL = "terminal";
 	private static final String KEY_STATION_X = "stationX";
 	private static final String KEY_STATION_Z = "stationZ";
-
-	private static final long EXPIRY_TOLERANCE_TICKS = 12_000L;
 
 	public ItemRoutePlate() {
 		this.setMaxStackSize(1);
@@ -44,7 +40,7 @@ public class ItemRoutePlate extends Item {
 		return tag.hasKey(KEY_FROM) && tag.hasKey(KEY_TARGET);
 	}
 
-	public static void write(ItemStack stack, CelestialBody from, CelestialBody target, List<CelestialBody> flybys, long departTick, RouteResult result, int dim, int x, int y, int z) {
+	public static void write(ItemStack stack, CelestialBody from, CelestialBody target, List<CelestialBody> flybys, RouteResult result, int dim, int x, int y, int z) {
 		NBTTagCompound tag = new NBTTagCompound();
 		tag.setString(KEY_FROM, from.id);
 		tag.setString(KEY_TARGET, target.id);
@@ -55,7 +51,6 @@ public class ItemRoutePlate extends Item {
 		}
 		tag.setTag(KEY_FLYBYS, list);
 
-		tag.setLong(KEY_DEPART, departTick);
 		tag.setInteger(KEY_DELTA_V, (int)Math.round(result.deltaV));
 		tag.setLong(KEY_FLIGHT, result.compressedFlightTicks);
 
@@ -89,10 +84,6 @@ public class ItemRoutePlate extends Item {
 			if(body != null) bodies.add(body);
 		}
 		return bodies;
-	}
-
-	public static void erase(ItemStack stack) {
-		if(stack != null) stack.setTagCompound(null);
 	}
 
 	public static void setStation(ItemStack stack, int x, int z) {
@@ -147,11 +138,6 @@ public class ItemRoutePlate extends Item {
 		return ids;
 	}
 
-	public static long getDepartTick(ItemStack stack) {
-		if(!isWritten(stack)) return 0L;
-		return stack.getTagCompound().getLong(KEY_DEPART);
-	}
-
 	public static int getDeltaV(ItemStack stack) {
 		if(!isWritten(stack)) return 0;
 		return stack.getTagCompound().getInteger(KEY_DELTA_V);
@@ -166,11 +152,6 @@ public class ItemRoutePlate extends Item {
 		if(!isWritten(stack)) return false;
 		NBTTagCompound tag = stack.getTagCompound();
 		return tag.getString(KEY_FROM).equals(tag.getString(KEY_TARGET));
-	}
-
-	public static boolean isExpired(ItemStack stack, long nowTick) {
-		if(!isWritten(stack)) return false;
-		return nowTick > getDepartTick(stack) + EXPIRY_TOLERANCE_TICKS;
 	}
 
 	@Override
@@ -194,15 +175,6 @@ public class ItemRoutePlate extends Item {
 
 		list.add(I18nUtil.resolveKey("desc.route_plate.delta_v", getDeltaV(stack)));
 		list.add(I18nUtil.resolveKey("desc.route_plate.flight", formatFlight(getFlightTicks(stack))));
-
-		if(!isSameBody(stack)) {
-			long nowTick = RouteLaunch.nowTick(player != null ? player.worldObj : null);
-			if(isExpired(stack, nowTick)) {
-				list.add(EnumChatFormatting.RED + I18nUtil.resolveKey("desc.route_plate.expired"));
-			} else {
-				list.add(I18nUtil.resolveKey("desc.route_plate.departure", formatFromNow(getDepartTick(stack) - nowTick)));
-			}
-		}
 	}
 
 	@SideOnly(Side.CLIENT)
@@ -215,11 +187,6 @@ public class ItemRoutePlate extends Item {
 	public static String formatFlight(long ticks) {
 		long seconds = Math.max(0L, ticks) / 20L;
 		return String.format(Locale.US, "%02d:%02d", seconds / 60L, seconds % 60L);
-	}
-
-	public static String formatFromNow(long ticks) {
-		long minutes = Math.max(0L, ticks) / 1200L;
-		return String.format(Locale.US, "%02d:%02d", minutes / 60L, minutes % 60L);
 	}
 
 	@SideOnly(Side.CLIENT)

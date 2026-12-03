@@ -33,8 +33,6 @@ public final class RouteLaunch {
 
 	public static final String ERROR_PLATE = "route.error.plate";
 	private static final String ERROR_PLATE_START = "route.error.plate_start";
-	private static final String ERROR_PLATE_EXPIRED = "route.error.plate_expired";
-	private static final String ERROR_PLATE_WAITING = "route.error.plate_waiting";
 	private static final String ERROR_DELTA_V = "route.error.delta_v";
 	private static final String ERROR_WORLD_BELOW = "route.error.world_below";
 	public static final String ERROR_LUNAR_MINER = "route.error.lunar_miner";
@@ -138,23 +136,16 @@ public final class RouteLaunch {
 		return null;
 	}
 
-	/** Validates the plate itself and its departure window. @return {@code null} when usable, otherwise a lang key. */
+	/** Validates the plate itself. @return {@code null} when usable, otherwise a lang key. */
 	private static String checkPlate(World padWorld, ItemStack plate) {
 		if(plate == null || !(plate.getItem() instanceof ItemRoutePlate) || !ItemRoutePlate.isWritten(plate)) {
 			return ERROR_PLATE;
 		}
 
-		long nowTick = nowTick(padWorld);
-
 		CelestialBody padBody = CelestialRegistry.getBody(padWorld);
 		CelestialBody from = ItemRoutePlate.getFrom(plate);
 		if(padBody == null || from == null || !from.id.equals(padBody.id)) {
 			return ERROR_PLATE_START;
-		}
-
-		if(!ItemRoutePlate.isSameBody(plate)) {
-			if(ItemRoutePlate.isExpired(plate, nowTick)) return ERROR_PLATE_EXPIRED;
-			if(nowTick < ItemRoutePlate.getDepartTick(plate)) return ERROR_PLATE_WAITING;
 		}
 
 		if(ItemRoutePlate.getTarget(plate) == null) return ERROR_PLATE;
@@ -208,8 +199,7 @@ public final class RouteLaunch {
 
 		long flight = ItemRoutePlate.getFlightTicks(plate);
 
-		// a pad may launch up to the plate's tolerance after the departure moment
-		long launchTick = Math.max(nowTick(launchWorld), ItemRoutePlate.getDepartTick(plate));
+		long launchTick = nowTick(launchWorld);
 		long arrivalTick = launchTick + flight;
 		RouteTransitSavedData.get().addFlight(satellites, rocket, plate, launchTick, launchWorld.provider.dimensionId, target.id, arrivalTick, x, y, z);
 	}

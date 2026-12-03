@@ -7,6 +7,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
+import codechicken.nei.VisiblityData;
+
 import org.lwjgl.input.Keyboard;
 import org.lwjgl.input.Mouse;
 import org.lwjgl.opengl.GL11;
@@ -19,6 +21,7 @@ import com.hbm.dim.route.RouteLaunch;
 import com.hbm.dim.route.RoutePlanner;
 import com.hbm.dim.route.RouteResult;
 import com.hbm.dim.trait.CBT_Temperature;
+import com.hbm.inventory.container.ContainerSpaceTerminal;
 import com.hbm.items.ModItems;
 import com.hbm.items.machine.ItemRoutePlate;
 import com.hbm.items.machine.PlanetaryData;
@@ -32,11 +35,15 @@ import com.hbm.tileentity.machine.TileEntityLaunchpadRocket;
 import com.hbm.tileentity.machine.TileEntitySpaceTerminal;
 import com.hbm.util.i18n.I18nUtil;
 
+import cpw.mods.fml.common.Loader;
+import cpw.mods.fml.common.Optional;
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
-import net.minecraft.client.gui.GuiScreen;
 import net.minecraft.client.gui.ScaledResolution;
+import net.minecraft.client.gui.inventory.GuiContainer;
 import net.minecraft.client.renderer.RenderHelper;
+import net.minecraft.entity.player.InventoryPlayer;
+import net.minecraft.inventory.Slot;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
@@ -45,12 +52,12 @@ import net.minecraft.util.MathHelper;
 import net.minecraft.util.ResourceLocation;
 
 @SideOnly(Side.CLIENT)
-public class GUIScreenSpaceTerminal extends GuiScreen {
-
-	private static final int SCAN_SAMPLES = 128;
-	private static final int SCAN_SAMPLES_FLYBYS = 80;
+public class GUIScreenSpaceTerminal extends GuiInfoContainer {
 
 	private static final ResourceLocation LAGRANGE_LASER_ICON = new ResourceLocation(RefStrings.MODID, "textures/items/satellite.lagrange_laser.png");
+	private static final ResourceLocation SLOT_ICONS = new ResourceLocation(RefStrings.MODID, "textures/gui/machine/gui_space_terminal_slots.png");
+
+	private static final boolean NEI_LOADED = Loader.isModLoaded("NotEnoughItems");
 
 	private static final double ZOOM_MIN = 1D;
 	private static final double ZOOM_MAX = 64D;
@@ -65,8 +72,10 @@ public class GUIScreenSpaceTerminal extends GuiScreen {
 	private final List<Row> rows = new ArrayList<Row>();
 	private final List<Integer> bodyDepth = new ArrayList<Integer>();
 
-	private RoutePlanner.ScanResult scan;
-	private int selected = -1;
+	private RouteResult route;
+	private RouteResult hoverRoute;
+	private CelestialBody hoverRouteBody;
+	private List<CelestialBody> hoverRouteFlybys;
 	private long nowTick;
 
 	private final List<RenderSpaceTerminal.ActiveFlight> activeFlights = new ArrayList<RenderSpaceTerminal.ActiveFlight>();
@@ -76,6 +85,7 @@ public class GUIScreenSpaceTerminal extends GuiScreen {
 	private final List<StationMarker> mapStations = new ArrayList<StationMarker>();
 	private NBTTagList lastTargets;
 	private TerminalTarget selectedStation;
+	private ItemStack lastDisk;
 
 	private int listScroll;
 	private int rowCount;
@@ -85,45 +95,40 @@ public class GUIScreenSpaceTerminal extends GuiScreen {
 	private int leftW;
 	private int top;
 	private int leftH;
-	private int rightX;
-	private int rightW;
-	private int bottomH;
 	private int listTop;
 	private int listBottom;
-	private int bottomX;
-	private int bottomY;
-	private int bottomW;
-	private int stripX;
-	private int stripY;
-	private int stripW;
-	private int stripH;
 	private int centerX0;
 	private int centerX1;
 	private int centerY0;
 	private int centerY1;
-	private int writeX;
-	private int writeY;
-	private int eraseX;
-	private int buttonW;
+	private int diskX;
+	private int plateX;
+	private int plateY;
+	private int invX;
+	private int invY;
 
 	private double zoom = ZOOM_MIN;
 	private double panX;
 	private double panY;
 	private boolean draggingMap;
-	private boolean draggingStrip;
 	private int dragStartX;
 	private int dragStartY;
 	private double dragStartPanX;
 	private double dragStartPanY;
 
-	public GUIScreenSpaceTerminal(TileEntitySpaceTerminal terminal) {
+	public GUIScreenSpaceTerminal(InventoryPlayer invPlayer, TileEntitySpaceTerminal terminal) {
+		super(new ContainerSpaceTerminal(invPlayer, terminal));
 		this.terminal = terminal;
 	}
 
 	@Override
 	public void initGui() {
-		super.initGui();
 		computeLayout();
+
+		this.xSize = centerX1 - centerX0;
+		this.ySize = height;
+		super.initGui();
+		repositionSlots();
 
 		if(start == null) {
 			start = CBT_Temperature.getBodyAt(terminal.getWorldObj(), terminal.xCoord, terminal.zCoord);
@@ -132,8 +137,9 @@ public class GUIScreenSpaceTerminal extends GuiScreen {
 
 			buildBodyList();
 			target = start;
-			recomputeScan();
+			recomputeRoute();
 		}
+		lastDisk = terminal.disk;
 	}
 
 	private void refreshActiveFlights() {
@@ -154,18 +160,20 @@ public class GUIScreenSpaceTerminal extends GuiScreen {
 			if(star != null && from.getStar() != star) continue;
 
 			List<CelestialBody> flybys = ItemRoutePlate.getFlybys(plate);
-			List<CelestialBody> route = buildRoute(from, flybys, target);
+			List<CelestialBody> bodies = buildRoute(from, flybys, target);
 
-			long depart = ItemRoutePlate.getDepartTick(plate);
-			RouteResult result = RoutePlanner.plan(from, target, flybys, depart);
-			if(result == null || !result.valid || result.encounterTicks == null) continue;
-			if(result.encounterTicks.length != route.size()) continue;
+			RouteResult result = RoutePlanner.plan(from, target, flybys);
+			if(result == null || !result.valid || result.encounterOffsets == null) continue;
+			if(result.encounterOffsets.length != bodies.size()) continue;
 
 			long launch = tag.getLong("launch");
 			long arrival = launch + ItemRoutePlate.getFlightTicks(plate);
 			ItemStack rocket = ItemStack.loadItemStackFromNBT(tag.getCompoundTag("rocket"));
 
-			activeFlights.add(new RenderSpaceTerminal.ActiveFlight(from, target, route, result.encounterTicks, launch, arrival, rocket));
+			long[] encounters = new long[result.encounterOffsets.length];
+			for(int j = 0; j < encounters.length; j++) encounters[j] = launch + result.encounterOffsets[j];
+
+			activeFlights.add(new RenderSpaceTerminal.ActiveFlight(from, target, bodies, encounters, launch, arrival, rocket));
 		}
 	}
 
@@ -211,40 +219,56 @@ public class GUIScreenSpaceTerminal extends GuiScreen {
 
 	private void computeLayout() {
 		leftW = MathHelper.clamp_int((int)Math.round(width * 0.20D), 90, 154);
-		rightW = MathHelper.clamp_int((int)Math.round(width * 0.24D), 110, 190);
-		bottomH = MathHelper.clamp_int((int)Math.round(height * 0.22D), 50, 92);
 
 		leftX = 8;
-		top = 8;
-		rightX = width - 8 - rightW;
+		// NEI's options/bookmarks buttons sit in the bottom-left corner; the left panel keeps clear of them and mirrors the gap on top
+		int neiGap = NEI_LOADED ? 24 : 0;
+		top = 8 + neiGap;
 
-		bottomX = 8;
-		bottomW = width - 8 * 2;
-		bottomY = height - 8 - bottomH;
-
-		int panelBottom = bottomY - 8;
-		leftH = Math.max(12, panelBottom - top);
-
-		stripX = bottomX + 8;
-		stripY = bottomY + 20;
-		stripW = bottomW - 16;
-		stripH = bottomH - 34;
+		int panelBottom = height - 8;
+		int leftBottom = panelBottom - neiGap;
+		leftH = Math.max(12, leftBottom - top);
 
 		centerX0 = leftX + leftW + 8;
-		centerX1 = Math.max(centerX0 + 1, rightX - 8);
-		centerY0 = top;
-		centerY1 = Math.max(centerY0 + 1, panelBottom);
+		centerX1 = Math.max(centerX0 + 1, width - centerX0);
+		centerY0 = 8;
 
-		listTop = top + 32;
-		listBottom = top + leftH - 6;
+		plateX = leftX + leftW - 4 - 18;
+		diskX = plateX - 2 - 18;
+		plateY = top + leftH - 4 - 18;
+
+		listTop = top + 4;
+		listBottom = plateY - 4;
 		bodyListBottom = listBottom;
 
-		int innerW = rightW - 20;
-		int twoW = (innerW - 10) / 2;
-		writeX = rightX + 10;
-		buttonW = twoW;
-		writeY = top + leftH - 30;
-		eraseX = writeX + buttonW + 10;
+		int invWidth = 162;
+		int invHeight = 76;
+		int invCenter = (centerX0 + centerX1) / 2;
+		invX = MathHelper.clamp_int(invCenter - invWidth / 2, 8, Math.max(8, width - 8 - invWidth));
+		invY = Math.max(centerY0, panelBottom - invHeight);
+
+		centerY1 = Math.max(centerY0 + 1, invY - 16);
+	}
+
+	private void repositionSlots() {
+		setSlotPosition(0, diskX + 1, plateY + 1);
+		setSlotPosition(1, plateX + 1, plateY + 1);
+
+		for(int i = 0; i < 3; i++) {
+			for(int j = 0; j < 9; j++) {
+				setSlotPosition(2 + j + i * 9, invX + j * 18, invY + i * 18);
+			}
+		}
+
+		for(int j = 0; j < 9; j++) {
+			setSlotPosition(29 + j, invX + j * 18, invY + 58);
+		}
+	}
+
+	private void setSlotPosition(int index, int x, int y) {
+		Slot slot = (Slot) inventorySlots.inventorySlots.get(index);
+		slot.xDisplayPosition = x - guiLeft;
+		slot.yDisplayPosition = y - guiTop;
 	}
 
 	private void buildBodyList() {
@@ -313,24 +337,28 @@ public class GUIScreenSpaceTerminal extends GuiScreen {
 		}
 	}
 
-	private void recomputeScan() {
-		nowTick = RouteLaunch.nowTick(terminal.getWorldObj());
+	private void recomputeRoute() {
+		hoverRoute = null;
+		hoverRouteBody = null;
+		hoverRouteFlybys = null;
 
 		if(start == null || target == null) {
-			scan = null;
-			selected = -1;
+			route = null;
 			return;
 		}
 
-		int samples = flybys.isEmpty() ? SCAN_SAMPLES : SCAN_SAMPLES_FLYBYS;
-		scan = RoutePlanner.scan(start, target, flybys, nowTick, samples);
-		selected = scan.cheapestIndex();
-		if(selected < 0 && scan.size() > 0) selected = 0;
+		route = RoutePlanner.plan(start, target, flybys);
 	}
 
-	private RouteResult selectedRoute() {
-		if(scan == null || selected < 0) return null;
-		return scan.getRoute(selected);
+	private RouteResult hoveredRoute(CelestialBody body) {
+		if(body == null || start == null) return null;
+		if(body == target) return route;
+		if(hoverRouteBody == body && hoverRouteFlybys != null && hoverRouteFlybys.equals(flybys)) return hoverRoute;
+
+		hoverRouteBody = body;
+		hoverRouteFlybys = new ArrayList<CelestialBody>(flybys);
+		hoverRoute = RoutePlanner.plan(start, body, flybys);
+		return hoverRoute;
 	}
 
 	private List<CelestialBody> routeLine() {
@@ -357,11 +385,17 @@ public class GUIScreenSpaceTerminal extends GuiScreen {
 		}
 
 		nowTick = RouteLaunch.nowTick(terminal.getWorldObj());
+
+		ItemStack disk = terminal.disk;
+		if(!ItemStack.areItemStacksEqual(disk, lastDisk)) {
+			lastDisk = disk;
+			buildBodyList();
+			recomputeRoute();
+		}
 	}
 
 	@Override
-	public void drawScreen(int mouseX, int mouseY, float partialTicks) {
-		drawDefaultBackground();
+	protected void drawGuiContainerBackgroundLayer(float partialTicks, int mouseX, int mouseY) {
 		drawRect(0, 0, width, height, 0xD005080C);
 
 		refreshActiveFlights();
@@ -370,14 +404,50 @@ public class GUIScreenSpaceTerminal extends GuiScreen {
 		drawMap(partialTicks);
 
 		drawPanel(leftX, top, leftW, leftH);
-		drawPanel(rightX, top, rightW, leftH);
-		drawPanel(bottomX, bottomY, bottomW, bottomH);
 
 		drawLeftPanel(mouseX, mouseY);
-		drawRightPanel(mouseX, mouseY);
-		drawBottomPanel();
 
+		drawSlotFrames();
+	}
+
+	@Override
+	public void drawScreen(int mouseX, int mouseY, float partialTicks) {
+		super.drawScreen(mouseX, mouseY, partialTicks);
 		drawMapHover(mouseX, mouseY);
+	}
+
+	private void drawSlotFrames() {
+		drawSlotFrame(diskX + 1, plateY + 1);
+		drawSlotFrame(plateX + 1, plateY + 1);
+
+		if(terminal.disk == null) drawSlotIcon(diskX + 1, plateY + 1, 0);
+		if(terminal.plate == null) drawSlotIcon(plateX + 1, plateY + 1, 16);
+
+		for(int i = 0; i < 3; i++) {
+			for(int j = 0; j < 9; j++) {
+				drawSlotFrame(invX + j * 18, invY + i * 18);
+			}
+		}
+
+		for(int j = 0; j < 9; j++) {
+			drawSlotFrame(invX + j * 18, invY + 58);
+		}
+
+		fontRendererObj.drawString(I18nUtil.resolveKey("container.inventory"), invX, invY - 11, 0x2E6B8A);
+	}
+
+	private void drawSlotFrame(int x, int y) {
+		drawRect(x - 1, y - 1, x + 17, y + 17, 0xFF123040);
+		drawBorder(x - 1, y - 1, 18, 18);
+	}
+
+	private void drawSlotIcon(int x, int y, int u) {
+		GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
+		GL11.glEnable(GL11.GL_BLEND);
+		GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
+		mc.getTextureManager().bindTexture(SLOT_ICONS);
+		func_146110_a(x, y, u, 0, 16, 16, 32, 16);
+		GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
 	}
 
 	private Set<String> visibleBodies() {
@@ -399,22 +469,126 @@ public class GUIScreenSpaceTerminal extends GuiScreen {
 
 	private void drawMapHover(int mouseX, int mouseY) {
 		TerminalTarget station = stationAtMap(mouseX, mouseY);
-		String name;
+		CelestialBody hovered;
+		String label;
 
 		if(station != null) {
-			name = stationName(station);
+			hovered = CelestialRegistry.byId(station.bodyId);
+			label = stationName(station);
 		} else {
-			CelestialBody body = bodyAtMap(mouseX, mouseY);
-			if(body == null) return;
-			name = bodyName(body);
+			hovered = bodyAtMap(mouseX, mouseY);
+			if(hovered == null) return;
+			label = bodyName(hovered);
 		}
 
-		int textX = mouseX + 10;
-		int textY = mouseY - 10;
-		if(textX + fontRendererObj.getStringWidth(name) > width) textX = mouseX - 10 - fontRendererObj.getStringWidth(name);
-		if(textY < 0) textY = mouseY + 12;
+		if(hovered == null) return;
 
-		fontRendererObj.drawString(name, textX, textY, 0x9FD8FF);
+		int maxTextW = Math.max(24, Math.min(width / 3, 190) - 28);
+		List<TooltipLine> wrapped = new ArrayList<TooltipLine>();
+		int contentW = 0;
+
+		if(hovered == star && station == null) {
+			contentW = Math.max(contentW, wrapTooltipText(wrapped, label, 0x9FD8FF, maxTextW));
+		} else {
+			contentW = Math.max(contentW, wrapTooltipText(wrapped, I18nUtil.resolveKey("gui.space_terminal.target", label), 0x8CFF9E, maxTextW));
+
+			String flybyText = I18nUtil.resolveKey("gui.space_terminal.none");
+			if(!flybys.isEmpty()) {
+				List<String> flybyIds = new ArrayList<String>();
+				for(int i = 0; i < flybys.size(); i++) flybyIds.add(flybys.get(i).id);
+				flybyText = ItemRoutePlate.formatRoute(flybyIds);
+			}
+			contentW = Math.max(contentW, wrapTooltipText(wrapped, I18nUtil.resolveKey("gui.space_terminal.flybys", flybyText), 0xFFD86A, maxTextW));
+
+			RouteResult result = hoveredRoute(hovered);
+			if(result == null) {
+				contentW = Math.max(contentW, wrapTooltipText(wrapped, I18nUtil.resolveKey("gui.space_terminal.no_route"), 0x5C8095, maxTextW));
+			} else if(!result.valid) {
+				contentW = Math.max(contentW, wrapTooltipText(wrapped, I18nUtil.resolveKey(result.errorKey), 0xFF6A6A, maxTextW));
+			} else {
+				contentW = Math.max(contentW, wrapTooltipText(wrapped, I18nUtil.resolveKey("gui.space_terminal.delta_v", Integer.toString((int)Math.round(result.deltaV))), 0x9FD8FF, maxTextW));
+				contentW = Math.max(contentW, wrapTooltipText(wrapped, I18nUtil.resolveKey("gui.space_terminal.flight", ItemRoutePlate.formatFlight(result.compressedFlightTicks)), 0x9FD8FF, maxTextW));
+				contentW = Math.max(contentW, addCapabilityTooltip(wrapped, new ItemStack(ModItems.missile_lambda), "gui.space_terminal.lambda", TileEntityLaunchpadLambda.MAX_ROUTE_DELTA_V, result.deltaV, maxTextW));
+				contentW = Math.max(contentW, addCapabilityTooltip(wrapped, new ItemStack(ModItems.missile_soyuz), "gui.space_terminal.soyuz", TileEntityLaunchpadRocket.MAX_ROUTE_DELTA_V, result.deltaV, maxTextW));
+			}
+
+			String hintKey;
+			if(terminal.plate == null) {
+				hintKey = "gui.space_terminal.no_plate";
+			} else if(needsDisk(hovered, station != null)) {
+				hintKey = "gui.space_terminal.no_disk";
+			} else if(result != null && result.valid && isCurrentSelection(hovered, station)) {
+				hintKey = "gui.space_terminal.click_write";
+			} else {
+				hintKey = "gui.space_terminal.click_select";
+			}
+			wrapped.add(new TooltipLine(null, "", 0, 0));
+			contentW = Math.max(contentW, wrapTooltipText(wrapped, I18nUtil.resolveKey(hintKey), 0x5C8095, maxTextW));
+		}
+
+		int boxW = contentW + 8;
+		int boxH = wrapped.size() * 10 + 8;
+
+		int boxX = mouseX + 10;
+		if(boxX + boxW > width - 2) boxX = mouseX - 10 - boxW;
+		if(boxX < 2) boxX = 2;
+
+		int boxY = mouseY + 10;
+		if(boxY + boxH > height - 2) boxY = mouseY - 10 - boxH;
+		if(boxY < 2) boxY = 2;
+
+		drawTooltip(wrapped, boxX, boxY, boxW, boxH);
+	}
+
+	private int wrapTooltipText(List<TooltipLine> out, String text, int color, int maxTextW) {
+		return wrapTooltipText(out, null, text, color, 0, maxTextW);
+	}
+
+	private int wrapTooltipText(List<TooltipLine> out, ItemStack icon, String text, int color, int indent, int maxTextW) {
+		int textW = Math.max(1, maxTextW - indent);
+		@SuppressWarnings("unchecked")
+		List<String> parts = fontRendererObj.listFormattedStringToWidth(text, textW);
+		if(parts.isEmpty()) parts.add("");
+
+		int width = 0;
+		for(int i = 0; i < parts.size(); i++) {
+			String part = parts.get(i);
+			width = Math.max(width, indent + fontRendererObj.getStringWidth(part));
+			out.add(new TooltipLine(i == 0 ? icon : null, part, color, indent));
+		}
+		return width;
+	}
+
+	private int addCapabilityTooltip(List<TooltipLine> out, ItemStack icon, String key, int maxDeltaV, double deltaV, int maxTextW) {
+		boolean can = deltaV <= maxDeltaV;
+		int textW = Math.max(1, maxTextW - 12);
+		String text = capabilityText(key, maxDeltaV, can, false);
+		if(fontRendererObj.getStringWidth(text) > textW) text = capabilityText(key, maxDeltaV, can, true);
+		return wrapTooltipText(out, icon, text, can ? 0x8CFF9E : 0x7A4040, 12, maxTextW);
+	}
+
+	private void drawTooltip(List<TooltipLine> lines, int x, int y, int w, int h) {
+		float prevZ = zLevel;
+		float prevItemZ = itemRender.zLevel;
+		boolean depth = GL11.glIsEnabled(GL11.GL_DEPTH_TEST);
+		zLevel = 300F;
+		itemRender.zLevel = 300F;
+		GL11.glDisable(GL11.GL_DEPTH_TEST);
+
+		drawRect(x, y, x + w, y + h, 0xC0081018);
+		drawBorder(x, y, w, h);
+
+		for(int i = 0; i < lines.size(); i++) {
+			TooltipLine line = lines.get(i);
+			int lineY = y + 4 + i * 10;
+			if(line.icon != null) drawItemIcon(line.icon, x + 4, lineY - 1);
+			GL11.glDisable(GL11.GL_DEPTH_TEST);
+			fontRendererObj.drawString(line.text, x + 4 + line.indent, lineY, line.color);
+		}
+
+		if(depth) GL11.glEnable(GL11.GL_DEPTH_TEST);
+		itemRender.zLevel = prevItemZ;
+		zLevel = prevZ;
 	}
 
 	private void drawMap(float partialTicks) {
@@ -427,12 +601,12 @@ public class GUIScreenSpaceTerminal extends GuiScreen {
 		GL11.glEnable(GL11.GL_SCISSOR_TEST);
 		GL11.glScissor(centerX0 * sf, mc.displayHeight - centerY1 * sf, (centerX1 - centerX0) * sf, (centerY1 - centerY0) * sf);
 
-		RouteResult selectedRoute = selectedRoute();
-		List<CelestialBody> route = null;
-		long[] encounterTicks = null;
-		if(selectedRoute != null && selectedRoute.valid) {
-			route = routeLine();
-			encounterTicks = selectedRoute.encounterTicks;
+		List<CelestialBody> routeLine = null;
+		long[] encounters = null;
+		if(route != null && route.valid) {
+			routeLine = routeLine();
+			encounters = new long[route.encounterOffsets.length];
+			for(int i = 0; i < encounters.length; i++) encounters[i] = nowTick + route.encounterOffsets[i];
 		}
 
 		double celestialTicks = OrbitalMechanics.getCelestialTicks(terminal.getWorldObj(), partialTicks);
@@ -444,7 +618,7 @@ public class GUIScreenSpaceTerminal extends GuiScreen {
 
 		GL11.glPushMatrix();
 		GL11.glTranslatef((float)(mapCenterX() + panX), (float)(mapCenterY() + panY), 100F);
-		RenderSpaceTerminal.renderSystemMap(star, visible, nowTick, route, encounterTicks, activeFlights, mapScale());
+		RenderSpaceTerminal.renderSystemMap(star, visible, nowTick, routeLine, encounters, activeFlights, mapScale());
 		updateMapStations(visible);
 		drawStationOrbits();
 		drawStationIcons();
@@ -639,11 +813,6 @@ public class GUIScreenSpaceTerminal extends GuiScreen {
 		}
 		GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
 
-		fontRendererObj.drawString(I18nUtil.resolveKey("gui.space_terminal.bodies"), leftX + 8, top + 6, 0x9FD8FF);
-
-		String startName = start != null ? bodyName(start) : "?";
-		fontRendererObj.drawString(I18nUtil.resolveKey("gui.space_terminal.start", startName), leftX + 8, top + 19, 0x5C8095);
-
 		for(int i = 0; i < rowCount; i++) {
 			int index = listScroll + i;
 			if(index >= rows.size()) break;
@@ -737,158 +906,6 @@ public class GUIScreenSpaceTerminal extends GuiScreen {
 		}
 	}
 
-	private void drawRightPanel(int mouseX, int mouseY) {
-		int x = rightX + 10;
-		int y = top + 6;
-		int innerW = rightW - 20;
-		int limitY = writeY - 4;
-
-		y += drawWrapped(I18nUtil.resolveKey("gui.space_terminal.title"), x, y, innerW, 0x9FD8FF, limitY) + 3;
-
-		String routeTargetName = selectedStation != null ? stationName(selectedStation) : target != null ? bodyName(target) : "?";
-		y += drawWrapped(I18nUtil.resolveKey("gui.space_terminal.target", routeTargetName), x, y, innerW, 0x8CFF9E, limitY);
-
-		String flybyText = I18nUtil.resolveKey("gui.space_terminal.none");
-		if(!flybys.isEmpty()) {
-			List<String> flybyIds = new ArrayList<String>();
-			for(int i = 0; i < flybys.size(); i++) flybyIds.add(flybys.get(i).id);
-			flybyText = ItemRoutePlate.formatRoute(flybyIds);
-		}
-		y += drawWrapped(I18nUtil.resolveKey("gui.space_terminal.flybys", flybyText), x, y, innerW, 0xFFD86A, limitY) + 4;
-
-		RouteResult result = selectedRoute();
-		if(result == null) {
-			y += drawWrapped(I18nUtil.resolveKey("gui.space_terminal.no_route"), x, y, innerW, 0x5C8095, limitY);
-		} else if(!result.valid) {
-			y += drawWrapped(I18nUtil.resolveKey(result.errorKey), x, y, innerW, 0xFF6A6A, limitY);
-		} else {
-			y += drawWrapped(I18nUtil.resolveKey("gui.space_terminal.delta_v", Integer.toString((int)Math.round(result.deltaV))), x, y, innerW, 0x9FD8FF, limitY);
-			y += drawWrapped(I18nUtil.resolveKey("gui.space_terminal.flight", ItemRoutePlate.formatFlight(result.compressedFlightTicks)), x, y, innerW, 0x9FD8FF, limitY);
-			y += drawWrapped(I18nUtil.resolveKey("gui.space_terminal.departure", departureText()), x, y, innerW, 0x9FD8FF, limitY) + 4;
-
-			if(y + 10 <= limitY) y += drawCapability(new ItemStack(ModItems.missile_lambda), "gui.space_terminal.lambda", TileEntityLaunchpadLambda.MAX_ROUTE_DELTA_V, result.deltaV, x, y, innerW, limitY);
-			if(y + 10 <= limitY) y += drawCapability(new ItemStack(ModItems.missile_soyuz), "gui.space_terminal.soyuz", TileEntityLaunchpadRocket.MAX_ROUTE_DELTA_V, result.deltaV, x, y, innerW, limitY);
-		}
-
-		for(int i = 0; i < activeFlights.size(); i++) {
-			RenderSpaceTerminal.ActiveFlight flight = activeFlights.get(i);
-			if(y + 10 > limitY) break;
-
-			String fromName = bodyName(flight.from);
-			String targetName = bodyName(flight.target);
-			String arrives = ItemRoutePlate.formatFlight(flight.arrival - nowTick);
-			y += drawWrapped(I18nUtil.resolveKey("gui.space_terminal.in_flight", fromName, targetName, arrives), x, y, innerW, 0xA6F0FF, limitY) + 2;
-		}
-
-		String hint = statusHint();
-		if(hint != null) drawWrapped(I18nUtil.resolveKey(hint), x, y, innerW, 0x5C8095, limitY);
-
-		drawButton(writeX, writeY, buttonW, 18, I18nUtil.resolveKey("gui.space_terminal.write"), canWrite(), mouseX, mouseY);
-		drawButton(eraseX, writeY, buttonW, 18, I18nUtil.resolveKey("gui.space_terminal.erase"), canErase(), mouseX, mouseY);
-	}
-
-	private void drawBottomPanel() {
-		if(scan == null) return;
-
-		int x = bottomX + 8;
-		int y = bottomY + 6;
-		String header = scan.flat ? I18nUtil.resolveKey("gui.space_terminal.windowless") : I18nUtil.resolveKey("gui.space_terminal.window");
-		fontRendererObj.drawString(trim(header, bottomW - 16), x, y, 0x5C8095);
-
-		int sx = stripX;
-		int sy = stripY;
-		int sw = stripW;
-		int sh = stripH;
-		if(sw <= 0 || sh <= 0) return;
-
-		drawRect(sx, sy, sx + sw, sy + sh, 0xFF02060A);
-
-		int samples = scan.size();
-		if(samples <= 0) return;
-
-		double min = Double.MAX_VALUE;
-		double max = -Double.MAX_VALUE;
-		for(int i = 0; i < samples; i++) {
-			double dv = scan.getDeltaV(i);
-			if(Double.isNaN(dv)) continue;
-			min = Math.min(min, dv);
-			max = Math.max(max, dv);
-		}
-
-		for(int i = 0; i < samples; i++) {
-			int x0 = sx + (int)Math.round(i * (double)sw / samples);
-			int x1 = sx + (int)Math.round((i + 1) * (double)sw / samples);
-			if(x1 <= x0) x1 = x0 + 1;
-
-			double dv = scan.getDeltaV(i);
-			int color;
-			if(Double.isNaN(dv)) {
-				color = 0xFF3A0A0A;
-			} else if(max - min < 1.0D) {
-				color = colorFor(0.35D);
-			} else {
-				color = colorFor((dv - min) / (max - min));
-			}
-
-			drawRect(x0, sy + 1, x1, sy + sh - 1, color);
-		}
-
-		int cheapest = scan.cheapestIndex();
-		if(cheapest >= 0) {
-			int x0 = sx + (int)Math.round(cheapest * (double)sw / samples);
-			int x1 = sx + (int)Math.round((cheapest + 1) * (double)sw / samples);
-			drawRect(x0, sy, Math.max(x0 + 1, x1), sy + 1, 0xFFFFFF00);
-			drawRect(x0, sy + sh - 1, Math.max(x0 + 1, x1), sy + sh, 0xFFFFFF00);
-			drawRect(x0, sy, x0 + 1, sy + sh, 0xFFFFFF00);
-			drawRect(Math.max(x0, x1 - 1), sy, x1, sy + sh, 0xFFFFFF00);
-		}
-
-		if(selected >= 0 && selected < samples) {
-			int x0 = sx + (int)Math.round(selected * (double)sw / samples);
-			int x1 = sx + (int)Math.round((selected + 1) * (double)sw / samples);
-			int mid = (x0 + Math.max(x0 + 1, x1)) / 2;
-			drawRect(mid - 1, sy, mid + 1, sy + sh, 0xFFFFFFFF);
-		}
-
-		RouteResult cheapestRoute = cheapest >= 0 ? scan.getRoute(cheapest) : null;
-		if(cheapestRoute != null && cheapestRoute.valid && !scan.flat) {
-			String label = I18nUtil.resolveKey("gui.space_terminal.cheapest",
-				Integer.toString((int)Math.round(cheapestRoute.deltaV)), ItemRoutePlate.formatFromNow(scan.departures[cheapest] - nowTick));
-			fontRendererObj.drawString(trim(label, bottomW - 16), x, bottomY + bottomH - 12, 0x9FD8FF);
-		}
-	}
-
-	private void drawButton(int x, int y, int w, int h, String label, boolean enabled, int mouseX, int mouseY) {
-		boolean hovered = enabled && mouseX >= x && mouseX < x + w && mouseY >= y && mouseY < y + h;
-		drawRect(x, y, x + w, y + h, !enabled ? 0xFF0A141C : hovered ? 0xFF1E4C64 : 0xFF123040);
-		drawBorder(x, y, w, h);
-
-		int color = enabled ? (hovered ? 0xFFFFFF : 0x9FD8FF) : 0x7A4040;
-		fontRendererObj.drawString(label, x + (w - fontRendererObj.getStringWidth(label)) / 2, y + (h - 8) / 2, color);
-	}
-
-	private int drawWrapped(String text, int x, int y, int width, int color, int limitY) {
-		@SuppressWarnings("unchecked")
-		List<String> lines = fontRendererObj.listFormattedStringToWidth(text, width);
-		int count = 0;
-		for(int i = 0; i < lines.size() && i < 4; i++) {
-			if(y + i * 10 + 10 > limitY) break;
-			fontRendererObj.drawString(lines.get(i), x, y + i * 10, color);
-			count++;
-		}
-		return count * 10;
-	}
-
-	private int drawCapability(ItemStack icon, String key, int maxDeltaV, double deltaV, int x, int y, int width, int limitY) {
-		boolean can = deltaV <= maxDeltaV;
-		int textW = width - 12;
-		String text = capabilityText(key, maxDeltaV, can, false);
-		if(fontRendererObj.getStringWidth(text) > textW) text = capabilityText(key, maxDeltaV, can, true);
-
-		drawItemIcon(icon, x, y - 1);
-		return drawWrapped(text, x + 12, y, textW, can ? 0x8CFF9E : 0x7A4040, limitY);
-	}
-
 	private void drawTargetIcon(TerminalTarget target, int x, int y) {
 		if(target.lagrange && target.percent >= 100) {
 			GL11.glPushMatrix();
@@ -938,67 +955,39 @@ public class GUIScreenSpaceTerminal extends GuiScreen {
 		return I18nUtil.resolveKey("gui.space_terminal.capability", name, state);
 	}
 
-	private String departureText() {
-		if(start == target) return I18nUtil.resolveKey("gui.space_terminal.instant");
-
-		return ItemRoutePlate.formatFromNow(scan.departures[selected] - nowTick);
-	}
-
-	private boolean needsDisk() {
-		return terminal.disk == null && start != target;
-	}
-
-	private String statusHint() {
-		if(terminal.plate == null) return "gui.space_terminal.no_plate";
-		if(needsDisk()) return "gui.space_terminal.no_disk";
-		return null;
+	private boolean needsDisk(CelestialBody body, boolean station) {
+		return terminal.disk == null && (station || start != body);
 	}
 
 	private boolean canWrite() {
 		if(terminal.plate == null) return false;
-		if(target == null || scan == null || selected < 0) return false;
-		if(!scan.isValid(selected)) return false;
-		if(needsDisk()) return false;
-		return true;
+		if(needsDisk(target, selectedStation != null)) return false;
+		return route != null && route.valid;
 	}
 
-	private boolean canErase() {
-		return terminal.plate != null && ItemRoutePlate.isWritten(terminal.plate);
-	}
-
-	private static int colorFor(double t) {
-		t = MathHelper.clamp_double(t, 0D, 1D);
-
-		int r = (int)(40 + 215 * t);
-		int g = (int)(230 - 190 * t);
-		int b = (int)(70 - 30 * t);
-		return 0xFF000000 | (r << 16) | (g << 8) | b;
+	private boolean isCurrentSelection(CelestialBody body, TerminalTarget station) {
+		if(station != null) {
+			return selectedStation != null && selectedStation.x == station.x && selectedStation.z == station.z;
+		}
+		return selectedStation == null && body == target;
 	}
 
 	private static String bodyName(CelestialBody body) {
 		return ItemRoutePlate.bodyName(body != null ? body.id : null);
 	}
 
-	private String trim(String text, int width) {
-		return fontRendererObj.trimStringToWidth(text, width);
-	}
-
 	@Override
 	protected void mouseClicked(int mouseX, int mouseY, int button) {
+		if(mouseX >= 0 && mouseX < centerX0 && !isLeftSlot(mouseX, mouseY)) {
+			if(button == 0 || button == 1) clickRow(mouseX, mouseY, button);
+			return;
+		}
+
 		if(button == 0 || button == 1) {
-			if(button == 0 && canWrite() && over(mouseX, mouseY, writeX, writeY, buttonW, 18)) {
-				sendWrite();
-				return;
-			}
-			if(button == 0 && canErase() && over(mouseX, mouseY, eraseX, writeY, buttonW, 18)) {
-				sendErase();
-				return;
-			}
-			if(button == 0 && clickStrip(mouseX, mouseY)) return;
 			if(clickRow(mouseX, mouseY, button)) return;
 			TerminalTarget mapStation = stationAtMap(mouseX, mouseY);
 			if(mapStation != null) {
-				if(button == 0) selectStation(mapStation);
+				if(button == 0) applyStationClick(mapStation);
 				return;
 			}
 			CelestialBody mapBody = bodyAtMap(mouseX, mouseY);
@@ -1013,17 +1002,50 @@ public class GUIScreenSpaceTerminal extends GuiScreen {
 			}
 		}
 
-		super.mouseClicked(mouseX, mouseY, button);
+		superMouseInput(mouseX, mouseY, button, 0L, MOUSE_CLICKED);
+	}
+
+	private static final int MOUSE_CLICKED = 0;
+	private static final int MOUSE_MOVED_OR_UP = 1;
+	private static final int MOUSE_CLICK_MOVE = 2;
+
+	private void superMouseInput(int mouseX, int mouseY, int button, long timeSinceLastClick, int action) {
+		int oldGuiLeft = guiLeft;
+		int oldXSize = xSize;
+		guiLeft = 0;
+		xSize = centerX1;
+		shiftSlotsX(oldGuiLeft);
+		try {
+			if(action == MOUSE_CLICKED) {
+				super.mouseClicked(mouseX, mouseY, button);
+			} else if(action == MOUSE_MOVED_OR_UP) {
+				super.mouseMovedOrUp(mouseX, mouseY, button);
+			} else {
+				super.mouseClickMove(mouseX, mouseY, button, timeSinceLastClick);
+			}
+		} finally {
+			shiftSlotsX(-oldGuiLeft);
+			guiLeft = oldGuiLeft;
+			xSize = oldXSize;
+		}
+	}
+
+	private void shiftSlotsX(int delta) {
+		for(int i = 0; i < inventorySlots.inventorySlots.size(); i++) {
+			Slot slot = (Slot) inventorySlots.inventorySlots.get(i);
+			slot.xDisplayPosition += delta;
+		}
+	}
+
+	private boolean isLeftSlot(int mouseX, int mouseY) {
+		if(mouseY < plateY + 1 || mouseY >= plateY + 17) return false;
+		return mouseX >= diskX + 1 && mouseX < diskX + 17
+			|| mouseX >= plateX + 1 && mouseX < plateX + 17;
 	}
 
 	@Override
 	protected void mouseClickMove(int mouseX, int mouseY, int clickedMouseButton, long timeSinceLastClick) {
-		super.mouseClickMove(mouseX, mouseY, clickedMouseButton, timeSinceLastClick);
-
-		if(draggingStrip && clickedMouseButton == 0) {
-			scrubStrip(mouseX);
-			return;
-		}
+		superMouseInput(mouseX, mouseY, clickedMouseButton, timeSinceLastClick, MOUSE_CLICK_MOVE);
 
 		if(draggingMap && clickedMouseButton == 0) {
 			panX = dragStartPanX + (mouseX - dragStartX);
@@ -1034,11 +1056,10 @@ public class GUIScreenSpaceTerminal extends GuiScreen {
 
 	@Override
 	protected void mouseMovedOrUp(int mouseX, int mouseY, int button) {
-		super.mouseMovedOrUp(mouseX, mouseY, button);
+		superMouseInput(mouseX, mouseY, button, 0L, MOUSE_MOVED_OR_UP);
 
 		if(button == 0) {
 			draggingMap = false;
-			draggingStrip = false;
 		}
 	}
 
@@ -1054,8 +1075,18 @@ public class GUIScreenSpaceTerminal extends GuiScreen {
 		TerminalTarget entry = row.target;
 		if(button != 0 || !entry.station) return true;
 
-		selectStation(entry);
+		applyStationClick(entry);
 		return true;
+	}
+
+	private void applyStationClick(TerminalTarget station) {
+		if(isCurrentSelection(CelestialRegistry.byId(station.bodyId), station) && canWrite()) {
+			click();
+			sendWrite();
+			return;
+		}
+
+		selectStation(station);
 	}
 
 	private void selectStation(TerminalTarget station) {
@@ -1070,15 +1101,16 @@ public class GUIScreenSpaceTerminal extends GuiScreen {
 		target = body;
 		flybys.remove(body);
 		if(target == start) flybys.clear();
-		recomputeScan();
+		recomputeRoute();
 	}
 
 	private boolean applyBodyClick(CelestialBody body, int button) {
 		if(body == null) return false;
+		if(body == star) return true;
 
 		if(button == 1) {
 			if(flybys.remove(body)) {
-				recomputeScan();
+				recomputeRoute();
 				return true;
 			}
 			return false;
@@ -1089,7 +1121,13 @@ public class GUIScreenSpaceTerminal extends GuiScreen {
 		if(Keyboard.isKeyDown(Keyboard.KEY_LSHIFT) || Keyboard.isKeyDown(Keyboard.KEY_RSHIFT)) {
 			if(!canAddFlyby(body)) return true;
 			flybys.add(body);
-			recomputeScan();
+			recomputeRoute();
+			return true;
+		}
+
+		if(body == target && selectedStation == null && canWrite()) {
+			click();
+			sendWrite();
 			return true;
 		}
 
@@ -1103,24 +1141,6 @@ public class GUIScreenSpaceTerminal extends GuiScreen {
 		if(flybys.size() >= RoutePlanner.MAX_FLYBYS) return false;
 		if(flybys.contains(body)) return false;
 		return true;
-	}
-
-	private boolean clickStrip(int mouseX, int mouseY) {
-		if(scan == null) return false;
-		if(stripW <= 0 || stripH <= 0) return false;
-		if(mouseX < stripX || mouseX >= stripX + stripW || mouseY < stripY || mouseY >= stripY + stripH) return false;
-
-		scrubStrip(mouseX);
-		draggingStrip = true;
-		return true;
-	}
-
-	private void scrubStrip(int mouseX) {
-		int samples = scan.size();
-		if(samples <= 0) return;
-
-		int index = (int)((mouseX - stripX) * (double)samples / stripW);
-		selected = MathHelper.clamp_int(index, 0, samples - 1);
 	}
 
 	@Override
@@ -1204,12 +1224,6 @@ public class GUIScreenSpaceTerminal extends GuiScreen {
 		panY = MathHelper.clamp_double(panY, -limitY, limitY);
 	}
 
-	private long departForWrite() {
-		if(start == target) return nowTick;
-		// the scan's first samples slip into the past while the GUI is open; the server refuses a departure before now
-		return Math.max(scan.departures[selected], nowTick + 20L);
-	}
-
 	private void sendWrite() {
 		NBTTagCompound data = new NBTTagCompound();
 		data.setString("target", target.id);
@@ -1219,7 +1233,6 @@ public class GUIScreenSpaceTerminal extends GuiScreen {
 			list.appendTag(new NBTTagString(flybys.get(i).id));
 		}
 		data.setTag("flybys", list);
-		data.setLong("depart", departForWrite());
 
 		if(selectedStation != null) {
 			data.setInteger("stationX", selectedStation.x);
@@ -1229,33 +1242,35 @@ public class GUIScreenSpaceTerminal extends GuiScreen {
 		send(data);
 	}
 
-	private void sendErase() {
-		NBTTagCompound data = new NBTTagCompound();
-		data.setBoolean("erase", true);
-		send(data);
-	}
-
 	private void send(NBTTagCompound data) {
 		PacketDispatcher.wrapper.sendToServer(new NBTControlPacket(data, terminal.xCoord, terminal.yCoord, terminal.zCoord));
-	}
-
-	private static boolean over(int mouseX, int mouseY, int x, int y, int w, int h) {
-		return mouseX >= x && mouseX < x + w && mouseY >= y && mouseY < y + h;
-	}
-
-	@Override
-	protected void keyTyped(char typedChar, int keyCode) {
-		if(keyCode == mc.gameSettings.keyBindInventory.getKeyCode() || keyCode == Keyboard.KEY_ESCAPE) {
-			mc.displayGuiScreen(null);
-			return;
-		}
-
-		super.keyTyped(typedChar, keyCode);
 	}
 
 	@Override
 	public boolean doesGuiPauseGame() {
 		return false;
+	}
+
+	@Override
+	@Optional.Method(modid = "NotEnoughItems")
+	public VisiblityData modifyVisiblity(GuiContainer gc, VisiblityData vd) {
+		vd.showBookmarkPanel = false;
+		vd.showUtilityButtons = false;
+		return vd;
+	}
+
+	private static class TooltipLine {
+		final ItemStack icon;
+		final String text;
+		final int color;
+		final int indent;
+
+		TooltipLine(ItemStack icon, String text, int color, int indent) {
+			this.icon = icon;
+			this.text = text;
+			this.color = color;
+			this.indent = indent;
+		}
 	}
 
 	private static class StationMarker {

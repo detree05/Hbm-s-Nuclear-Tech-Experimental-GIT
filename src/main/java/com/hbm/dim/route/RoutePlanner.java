@@ -11,6 +11,7 @@ import com.hbm.dim.OrbitalMechanics;
 public final class RoutePlanner {
 
 	private static final int LAMBERT_SAMPLES = 24;
+	private static final int WINDOW_SAMPLES = 48;
 	public static final int MAX_FLYBYS = 3;
 	private static final int BEAM_WIDTH = 8;
 	private static final double MIN_TOF_FACTOR = 0.3D;
@@ -31,20 +32,24 @@ public final class RoutePlanner {
 
 	private RoutePlanner() { }
 
-	public static RouteResult plan(CelestialBody from, CelestialBody target, List<CelestialBody> flybys, long departTick) {
+	public static RouteResult plan(CelestialBody from, CelestialBody target, List<CelestialBody> flybys) {
 		String error = validateRoute(from, target, flybys);
 		if(error != null) return RouteResult.invalid(error);
 
-		return planValidated(from, target, flybys, departTick);
-	}
+		if(from == target) return RouteResult.valid(ascentBurn(from), ascentTicks(from), new long[] { 0L });
+		if(isLocal(from, target)) return planLocal(from, target);
 
-	private static RouteResult planValidated(CelestialBody from, CelestialBody target, List<CelestialBody> flybys, long departTick) {
-		if(from == target) {
-			return RouteResult.valid(ascentBurn(from), ascentTicks(from), new long[] { departTick });
+		long horizon = clampHorizon(synodicPeriodTicks(from.getPlanet(), target.getPlanet()));
+
+		RouteResult best = null;
+		RouteResult last = null;
+		for(int k = 0; k < WINDOW_SAMPLES; k++) {
+			RouteResult result = planHeliocentric(from, target, flybys, Math.round(horizon * k / (double)WINDOW_SAMPLES));
+			last = result;
+			if(result.valid && (best == null || result.deltaV < best.deltaV)) best = result;
 		}
-		if(isLocal(from, target)) return planLocal(from, target, departTick);
 
-		return planHeliocentric(from, target, flybys, departTick);
+		return best != null ? best : last;
 	}
 
 	private static double ascentBurn(CelestialBody body) {
@@ -53,42 +58,6 @@ public final class RoutePlanner {
 
 	private static long ascentTicks(CelestialBody body) {
 		return Math.round(RouteMath.ascentTime(RouteMath.getMu(body), body.radiusKm * 1000.0D, OrbitalMechanics.getOrbitalAltitude(body)));
-	}
-
-	public static ScanResult scan(CelestialBody from, CelestialBody target, List<CelestialBody> flybys, long nowTick, int samples) {
-		if(samples < 0) samples = 0;
-
-		String error = validateRoute(from, target, flybys);
-		boolean flat = error == null && isLocal(from, target);
-
-		long horizonTicks = MIN_HORIZON_TICKS;
-		if(error == null && !flat) {
-			CelestialBody startPlanet = from.getPlanet();
-			CelestialBody targetPlanet = target.getPlanet();
-			horizonTicks = clampHorizon(synodicPeriodTicks(startPlanet, targetPlanet));
-		}
-
-		long[] departures = new long[samples];
-		RouteResult[] routes = new RouteResult[samples];
-
-		for(int i = 0; i < samples; i++) {
-			long departure = departureFor(nowTick, horizonTicks, i, samples);
-			departures[i] = departure;
-
-			if(error != null) {
-				routes[i] = RouteResult.invalid(error);
-			} else {
-				routes[i] = planValidated(from, target, flybys, departure);
-			}
-		}
-
-		return new ScanResult(departures, routes, flat);
-	}
-
-	private static long departureFor(long nowTick, long horizonTicks, int index, int samples) {
-		if(samples <= 1) return nowTick;
-		double fraction = index / (double)(samples - 1);
-		return nowTick + Math.round(horizonTicks * fraction);
 	}
 
 	private static long clampHorizon(double ticks) {
@@ -144,7 +113,7 @@ public final class RoutePlanner {
 		return from.parent != null && from.parent == target.parent && from.parent.parent != null;
 	}
 
-	private static RouteResult planLocal(CelestialBody from, CelestialBody target, long departTick) {
+	private static RouteResult planLocal(CelestialBody from, CelestialBody target) {
 		CelestialBody central;
 		double r1;
 		double r2;
@@ -184,7 +153,7 @@ public final class RoutePlanner {
 		long trueFlightTicks = ascentFlightTicks + Math.round(flightSeconds / RouteMath.SECONDS_PER_TICK);
 
 		return RouteResult.valid(departure + capture + ascentBurn(from), trueFlightTicks,
-			new long[] { departTick, departTick + trueFlightTicks });
+			new long[] { 0L, trueFlightTicks });
 	}
 
 	private static RouteResult planHeliocentric(CelestialBody from, CelestialBody target, List<CelestialBody> flybys, long departTick) {
@@ -380,47 +349,4 @@ public final class RoutePlanner {
 		}
 	}
 
-	public static final class ScanResult {
-
-		public final long[] departures;
-		public final RouteResult[] routes;
-		public final boolean flat;
-
-		private ScanResult(long[] departures, RouteResult[] routes, boolean flat) {
-			this.departures = departures;
-			this.routes = routes;
-			this.flat = flat;
-		}
-
-		public int size() {
-			return departures.length;
-		}
-
-		public boolean isValid(int index) {
-			return index >= 0 && index < routes.length && routes[index] != null && routes[index].valid;
-		}
-
-		public double getDeltaV(int index) {
-			return isValid(index) ? routes[index].deltaV : Double.NaN;
-		}
-
-		public RouteResult getRoute(int index) {
-			return index >= 0 && index < routes.length ? routes[index] : null;
-		}
-
-		public int cheapestIndex() {
-			int best = -1;
-			double bestDeltaV = Double.MAX_VALUE;
-
-			for(int i = 0; i < routes.length; i++) {
-				if(routes[i] == null || !routes[i].valid) continue;
-				if(routes[i].deltaV < bestDeltaV) {
-					bestDeltaV = routes[i].deltaV;
-					best = i;
-				}
-			}
-
-			return best;
-		}
-	}
 }

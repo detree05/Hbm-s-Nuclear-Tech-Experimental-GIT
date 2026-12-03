@@ -4,7 +4,6 @@ import java.util.UUID;
 
 import com.hbm.dim.route.RouteLaunch;
 import com.hbm.items.ModItems;
-import com.hbm.items.machine.ItemRoutePlate;
 
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
@@ -119,7 +118,7 @@ public class EntityRocketApollo extends EntityRocketBase implements EntityCrewSe
 		if(worldObj.isRemote) return;
 		if(routePlate == null) return;
 
-		long launchTick = Math.max(RouteLaunch.nowTick(worldObj), ItemRoutePlate.getDepartTick(routePlate));
+		long launchTick = RouteLaunch.nowTick(worldObj);
 
 		// only release the seats once the module exists, otherwise the setDead after this puts the riders on the ground exit
 		if(EntityApolloModule.startTransit(crew, routePlate, launchTick, payload, getPadRotation())) {

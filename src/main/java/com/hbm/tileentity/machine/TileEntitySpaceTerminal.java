@@ -8,11 +8,11 @@ import com.hbm.dim.CelestialBody;
 import com.hbm.dim.CelestialRegistry;
 import com.hbm.dim.orbit.OrbitalStation;
 import com.hbm.dim.orbit.OrbitalStationSavedData;
-import com.hbm.dim.route.RouteLaunch;
 import com.hbm.dim.route.RoutePlanner;
 import com.hbm.dim.route.RouteResult;
 import com.hbm.dim.trait.CBT_Temperature;
 import com.hbm.interfaces.IControlReceiver;
+import com.hbm.inventory.container.ContainerSpaceTerminal;
 import com.hbm.inventory.gui.GUIScreenSpaceTerminal;
 import com.hbm.items.machine.ItemRoutePlate;
 import com.hbm.items.machine.PlanetaryData;
@@ -27,6 +27,7 @@ import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.inventory.Container;
+import net.minecraft.inventory.IInventory;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
@@ -39,7 +40,7 @@ import net.minecraft.util.AxisAlignedBB;
 import net.minecraft.world.World;
 import net.minecraft.world.WorldServer;
 
-public class TileEntitySpaceTerminal extends TileEntity implements IControlReceiver, IGUIProvider {
+public class TileEntitySpaceTerminal extends TileEntity implements IControlReceiver, IGUIProvider, IInventory {
 
 	public static final double REACH = 8D;
 
@@ -143,57 +144,121 @@ public class TileEntitySpaceTerminal extends TileEntity implements IControlRecei
 		return list;
 	}
 
-	private ItemStack takeHeldItem(EntityPlayer player) {
-		ItemStack held = player.getHeldItem();
-		ItemStack inserted = held.splitStack(1);
-		if(held.stackSize <= 0) player.inventory.setInventorySlotContents(player.inventory.currentItem, null);
-
-		worldObj.playSoundEffect(xCoord + 0.5D, yCoord + 0.5D, zCoord + 0.5D, "hbm:block.driveInsert", 1F, 1F);
-
-		this.markDirty();
-		worldObj.markBlockForUpdate(xCoord, yCoord, zCoord);
-		return inserted;
-	}
-
-	public void insert(EntityPlayer player) {
-		if(disk != null) return;
-		disk = takeHeldItem(player);
-	}
-
-	public void insertPlate(EntityPlayer player) {
-		if(plate != null) return;
-		plate = takeHeldItem(player);
-	}
-
-	public void extract(EntityPlayer player) {
-		ItemStack stack = plate != null ? plate : disk;
-		if(stack == null) return;
-
-		if(plate != null) {
-			plate = null;
-		} else {
-			disk = null;
+	private void playSound(String name) {
+		if(worldObj != null && !worldObj.isRemote) {
+			worldObj.playSoundEffect(xCoord + 0.5D, yCoord + 0.5D, zCoord + 0.5D, name, 1F, 1F);
 		}
+	}
 
-		player.inventory.setInventorySlotContents(player.inventory.currentItem, stack);
-
-		worldObj.playSoundEffect(xCoord + 0.5D, yCoord + 0.5D, zCoord + 0.5D, "hbm:block.driveEject", 1F, 1F);
-
+	private void markChanged() {
 		this.markDirty();
-		worldObj.markBlockForUpdate(xCoord, yCoord, zCoord);
+		if(worldObj != null && !worldObj.isRemote) worldObj.markBlockForUpdate(xCoord, yCoord, zCoord);
 	}
 
 	@Override
-	public void receiveControl(EntityPlayer player, NBTTagCompound data) {
-		if(data.getBoolean("erase")) {
-			if(plate != null) {
-				ItemRoutePlate.erase(plate);
-				this.markDirty();
-				worldObj.markBlockForUpdate(xCoord, yCoord, zCoord);
-			}
+	public int getSizeInventory() {
+		return 2;
+	}
+
+	@Override
+	public ItemStack getStackInSlot(int i) {
+		if(i == 0) return disk;
+		if(i == 1) return plate;
+		return null;
+	}
+
+	@Override
+	public ItemStack getStackInSlotOnClosing(int i) {
+		ItemStack stack = getStackInSlot(i);
+		if(stack == null) return null;
+
+		if(i == 0) disk = null;
+		else plate = null;
+
+		playSound("hbm:block.driveEject");
+		markChanged();
+		return stack;
+	}
+
+	@Override
+	public void setInventorySlotContents(int i, ItemStack stack) {
+		if(i == 0) {
+			boolean wasFilled = disk != null;
+			disk = stack;
+			if(disk != null && disk.stackSize > getInventoryStackLimit()) disk.stackSize = getInventoryStackLimit();
+			if(disk == null) playSound("hbm:block.driveEject");
+			else if(!wasFilled) playSound("hbm:block.driveInsert");
+		} else if(i == 1) {
+			boolean wasFilled = plate != null;
+			plate = stack;
+			if(plate != null && plate.stackSize > getInventoryStackLimit()) plate.stackSize = getInventoryStackLimit();
+			if(plate == null) playSound("hbm:block.driveEject");
+			else if(!wasFilled) playSound("hbm:block.driveInsert");
+		} else {
 			return;
 		}
 
+		markChanged();
+	}
+
+	@Override
+	public ItemStack decrStackSize(int i, int amount) {
+		ItemStack stack = getStackInSlot(i);
+		if(stack == null) return null;
+
+		if(stack.stackSize <= amount) {
+			if(i == 0) disk = null;
+			else plate = null;
+			playSound("hbm:block.driveEject");
+			markChanged();
+			return stack;
+		}
+
+		ItemStack taken = stack.splitStack(amount);
+		if(stack.stackSize <= 0) {
+			if(i == 0) disk = null;
+			else plate = null;
+		}
+
+		markChanged();
+		return taken;
+	}
+
+	@Override
+	public int getInventoryStackLimit() {
+		return 1;
+	}
+
+	@Override
+	public boolean isUseableByPlayer(EntityPlayer player) {
+		return hasPermission(player);
+	}
+
+	@Override
+	public boolean isItemValidForSlot(int i, ItemStack stack) {
+		if(i == 0) return PlanetaryData.isDisk(stack);
+		if(i == 1) return stack != null && stack.getItem() instanceof ItemRoutePlate;
+		return false;
+	}
+
+	@Override
+	public String getInventoryName() {
+		return "container.spaceTerminal";
+	}
+
+	@Override
+	public boolean hasCustomInventoryName() {
+		return false;
+	}
+
+	@Override
+	public void openInventory() {}
+
+	@Override
+	public void closeInventory() {}
+
+	@Override
+	public void receiveControl(EntityPlayer player, NBTTagCompound data) {
 		if(plate == null) return;
 
 		String targetId = data.getString("target");
@@ -243,18 +308,13 @@ public class TileEntitySpaceTerminal extends TileEntity implements IControlRecei
 			}
 		}
 
-		long depart = data.getLong("depart");
-		long now = RouteLaunch.nowTick(worldObj);
-		if(!sameBody && depart < now) return;
-
-		RouteResult result = RoutePlanner.plan(start, target, flybys, depart);
+		RouteResult result = RoutePlanner.plan(start, target, flybys);
 		if(!result.valid) return;
 
-		ItemRoutePlate.write(plate, start, target, flybys, depart, result, worldObj.provider.dimensionId, xCoord, yCoord, zCoord);
+		ItemRoutePlate.write(plate, start, target, flybys, result, worldObj.provider.dimensionId, xCoord, yCoord, zCoord);
 		if(stationTarget) ItemRoutePlate.setStation(plate, station.dX, station.dZ);
 
-		this.markDirty();
-		worldObj.markBlockForUpdate(xCoord, yCoord, zCoord);
+		this.markChanged();
 	}
 
 	@Override
@@ -264,13 +324,13 @@ public class TileEntitySpaceTerminal extends TileEntity implements IControlRecei
 
 	@Override
 	public Container provideContainer(int ID, EntityPlayer player, World world, int x, int y, int z) {
-		return null;
+		return new ContainerSpaceTerminal(player.inventory, this);
 	}
 
 	@Override
 	@SideOnly(Side.CLIENT)
 	public Object provideGUI(int ID, EntityPlayer player, World world, int x, int y, int z) {
-		return new GUIScreenSpaceTerminal(this);
+		return new GUIScreenSpaceTerminal(player.inventory, this);
 	}
 
 	@Override
