@@ -69,18 +69,6 @@ public class ConstructionHandler extends NEIUniversalHandler {
 		bufferedRecipes.put(table, new ItemStack(ModBlocks.launch_table));
 		bufferedTools.put(table, new ItemStack(ModBlocks.struct_launcher_core_large));
 		
-		/* SOYUZ LAUNCHER */
-		ItemStack[] soysauce = new ItemStack[] {
-				new ItemStack(ModBlocks.struct_launcher, 30),
-				ItemStackUtil.addStackSizeLabel(new ItemStack(ModBlocks.struct_launcher, 384)),
-				new ItemStack(ModBlocks.struct_scaffold, 63),
-				ItemStackUtil.addStackSizeLabel(new ItemStack(ModBlocks.struct_scaffold, 384)),
-				new ItemStack(ModBlocks.concrete_smooth, 38),
-				ItemStackUtil.addStackSizeLabel(new ItemStack(ModBlocks.concrete_smooth, 320))};
-
-		bufferedRecipes.put(soysauce, new ItemStack(ModBlocks.soyuz_launcher));
-		bufferedTools.put(soysauce, new ItemStack(ModBlocks.struct_soyuz_core));
-		
 		/* ICF */
 		Object[] icf = new Object[] {
 				new ItemStack(ModBlocks.icf_component, 50, 0),

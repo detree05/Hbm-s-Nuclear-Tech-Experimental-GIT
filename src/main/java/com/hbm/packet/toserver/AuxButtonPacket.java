@@ -12,7 +12,6 @@ import com.hbm.tileentity.machine.TileEntityCoreStabilizer;
 import com.hbm.tileentity.machine.TileEntityForceField;
 import com.hbm.tileentity.machine.TileEntityMachineMiningLaser;
 import com.hbm.tileentity.machine.TileEntityMachineMissileAssembly;
-import com.hbm.tileentity.machine.TileEntitySoyuzLauncher;
 import com.hbm.tileentity.machine.storage.TileEntityBarrel;
 import com.hbm.util.Compat;
 
@@ -108,12 +107,6 @@ public class AuxButtonPacket implements IMessage {
 					TileEntityBarrel barrel = (TileEntityBarrel)te;
 					barrel.mode = (short) ((barrel.mode + 1) % barrel.modes);
 					barrel.markDirty();
-				}
-				
-				if(te instanceof TileEntitySoyuzLauncher) {
-					TileEntitySoyuzLauncher launcher = (TileEntitySoyuzLauncher)te;
-					if(m.id == 0) launcher.mode = (byte) m.value;
-					if(m.id == 1) launcher.startCountdown();
 				}
 				
 				if(te instanceof TileEntityMachineMiningLaser) {
