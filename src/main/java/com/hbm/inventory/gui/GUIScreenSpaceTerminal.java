@@ -461,7 +461,12 @@ public class GUIScreenSpaceTerminal extends GuiInfoContainer {
 
 	private void drawSlotFrame(int x, int y) {
 		drawRect(x - 1, y - 1, x + 17, y + 17, 0xFF123040);
-		drawBorder(x - 1, y - 1, 18, 18);
+		drawRect(x - 1, y - 1, x + 17, y, 0xFF091E29);
+		drawRect(x - 1, y - 1, x, y + 17, 0xFF091E29);
+		drawRect(x - 1, y + 16, x + 17, y + 17, 0xFF2E6B8A);
+		drawRect(x + 16, y - 1, x + 17, y + 17, 0xFF2E6B8A);
+		drawRect(x + 16, y - 1, x + 17, y, 0xFF123040);
+		drawRect(x - 1, y + 16, x, y + 17, 0xFF123040);
 	}
 
 	private void drawSlotIcon(int x, int y, int u) {
