@@ -1,0 +1,13 @@
+{
+	"name": "Lambda-98",
+	"icon": ["hbm:item.missile_lambda", 1, 0],
+	"trigger": [["hbm:item.missile_lambda"], ["hbm:tile.launchpad_lambda"]],
+	"title": {
+		"en_US": "Lambda-98",
+		"ru_RU": "Лямбда-98"
+	},
+	"content": {
+		"en_US": "The Lambda-98 is a small satellite rocket launched from the Lambda launch pad. It carries one [[satellite|Satellite]] on a [[route board|Route Board]], with a route of up to 6,000 m/s; satellites that need an orbital module only fly on the [[Soyuz]]. Its fuel is [[leaded gasoline|Leaded Gasoline]] and [[hydrogen peroxide|Hydrogen Peroxide]], spent in proportion to the route. The rocket is spent on launch, but the route board stays in the pad, so the same route can be flown again.<br><br>See also:<br>[[Soyuz]]<br>[[Route Board]]<br>[[Satellite]]",
+		"ru_RU": "«Лямбда-98» - небольшая спутниковая ракета, стартующая с пусковой площадки Лямбды. Она несёт один [[спутник|Satellite]] на [[плате маршрута|Route Board]] с маршрутом до 6 000 м/с; спутники, которым нужен орбитальный модуль, летают только на [[«Союзе-ФГ»|Soyuz]]. Топливо - [[этилированный газолин|Leaded Gasoline]] и [[пероксид водорода|Hydrogen Peroxide]], расходуемые пропорционально маршруту. Ракета при старте расходуется, а плата маршрута остаётся в площадке, так что тот же маршрут можно повторить.<br><br>См. также:<br>[[Союз-ФГ|Soyuz]]<br>[[Плата маршрута|Route Board]]<br>[[Спутник|Satellite]]"
+	}
+}

@@ -348,11 +348,10 @@ public class TileEntityLaunchpadLambda extends TileEntityMachineBase implements 
 		tanks[1].setFill(tanks[1].getFill() - fuel);
 		
 		soyuz.setSat(slots[1]);
-		soyuz.setRoutePlate(slots[7]);
+		soyuz.setRoutePlate(slots[7] == null ? null : slots[7].copy());
 		
 		slots[0] = null;
 		slots[1] = null;
-		slots[7] = null;
 		
 		this.erected = false;
 		
