@@ -150,6 +150,10 @@ public class CelestialBody {
 		return standalone;
 	}
 
+	public boolean hasPlanetDimension() {
+		return dimensionId != NO_DIMENSION && !standalone;
+	}
+
 	public String getUnlocalizedName() {
 		return id;
 	}

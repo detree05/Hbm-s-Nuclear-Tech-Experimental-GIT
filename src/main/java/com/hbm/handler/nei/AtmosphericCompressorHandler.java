@@ -29,6 +29,8 @@ public class AtmosphericCompressorHandler extends NEICelestialHandler {
 		List<Pair<Object, Object>> list = new ArrayList<>();
 
 		for(CelestialBody body : CelestialRegistry.all()) {
+			if(!body.hasPlanetDimension()) continue;
+
 			CBT_Atmosphere atmosphere = body.getDefaultTrait(CBT_Atmosphere.class);
 			if(atmosphere == null) continue;
 

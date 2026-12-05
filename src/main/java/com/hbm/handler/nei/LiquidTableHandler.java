@@ -29,6 +29,8 @@ public class LiquidTableHandler extends NEICelestialHandler {
 		List<Pair<Object, Object>> list = new ArrayList<>();
 
 		for(CelestialBody body : CelestialRegistry.all()) {
+			if(!body.hasPlanetDimension()) continue;
+
 			CBT_Liquid table = body.getDefaultTrait(CBT_Liquid.class);
 			if(table == null || table.fluid == null) continue;
 

@@ -5,6 +5,7 @@ import java.util.HashMap;
 import java.util.List;
 
 import com.hbm.blocks.ModBlocks;
+import com.hbm.dim.CelestialRegistry;
 import com.hbm.inventory.fluid.Fluids;
 import com.hbm.items.machine.ItemFluidIcon;
 import com.hbm.items.special.CelestialBedrockOre;
@@ -29,6 +30,8 @@ public class OreSlopperHandler extends NEIUniversalHandler {
 	public static HashMap getRecipes() {
 		HashMap<Object, Object> recipes = new HashMap<Object, Object>();
 		for(String bodyId : CelestialBedrockOre.getBodyIds()) {
+			if(!CelestialRegistry.byId(bodyId).hasPlanetDimension()) continue;
+
 			List<ItemStack> outputs = new ArrayList();
 			for(CelestialBedrockOreType type : CelestialBedrockOre.get(bodyId)) outputs.add(ItemBedrockOreNew.make(BedrockOreGrade.BASE, type));
 			outputs.add(ItemFluidIcon.make(Fluids.SLOP, 1000));
