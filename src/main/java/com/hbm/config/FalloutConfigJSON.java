@@ -21,15 +21,28 @@ import java.io.FileReader;
 import java.io.FileWriter;
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Random;
 
 public class FalloutConfigJSON {
 	
 	public static final List<FalloutEntry> entries = new ArrayList();
 	public static Random rand = new Random();
+	private static final Map<Block, List<FalloutEntry>> entriesByBlock = new HashMap<>();
 
 	public static final Gson gson = new Gson();
+
+	public static List<FalloutEntry> getEntriesFor(Block b) {
+		return entriesByBlock.computeIfAbsent(b, block -> {
+			List<FalloutEntry> list = new ArrayList<>();
+			for(FalloutEntry entry : entries) {
+				if(entry.matchesBlock == null || entry.matchesBlock == block) list.add(entry);
+			}
+			return list;
+		});
+	}
 	
 	public static void initialize() {
 		File folder = MainRegistry.configHbmDir;
@@ -49,6 +62,8 @@ public class FalloutConfigJSON {
 				entries.addAll(conf);
 			}
 		}
+
+		entriesByBlock.clear();
 	}
 
 	private static void initDefault() {
@@ -207,28 +222,27 @@ public class FalloutConfigJSON {
 		public FalloutEntry fo(double falloffStart) { this.falloffStart = falloffStart; return this; }
 		public FalloutEntry sol(boolean solid) { this.isSolid = solid; return this; }
 		
-		public boolean eval(World world, int x, int y, int z, Block b, int meta, double dist) {
+		public MetaBlock eval(World world, int y, Block b, int meta, double dist) {
 
-			if(dist > maxDist || dist < minDist) return false;
-			if(matchesBlock != null && b != matchesBlock) return false;
-			if(matchesMaterial != null && b.getMaterial() != matchesMaterial) return false;
-			if(matchesMeta != -1 && meta != matchesMeta) return false;
-			if(matchesOpaque && !b.isOpaqueCube()) return false;
-			if(dist > maxDist * falloffStart && Math.abs(world.rand.nextGaussian()) < Math.pow((dist - maxDist * falloffStart) / (maxDist - maxDist * falloffStart), 2D) * 3D) return false;
+			if(dist > maxDist || dist < minDist) return null;
+			if(matchesBlock != null && b != matchesBlock) return null;
+			if(matchesMaterial != null && b.getMaterial() != matchesMaterial) return null;
+			if(matchesMeta != -1 && meta != matchesMeta) return null;
+			if(matchesOpaque && !b.isOpaqueCube()) return null;
+			if(dist > maxDist * falloffStart && Math.abs(world.rand.nextGaussian()) < Math.pow((dist - maxDist * falloffStart) / (maxDist - maxDist * falloffStart), 2D) * 3D) return null;
 
 			MetaBlock conversion = chooseRandomOutcome((primaryChance == 1D || rand.nextDouble() < primaryChance) ? primaryBlocks : secondaryBlocks);
 			
 			if(conversion != null) {
-				if(conversion.block == ModBlocks.sellafield_slaked && b == ModBlocks.sellafield_slaked && conversion.meta <= meta) return false;
-				if(conversion.block == ModBlocks.sellafield_bedrock && b == ModBlocks.sellafield_bedrock && conversion.meta <= meta) return false;
-				if(b == ModBlocks.sellafield_bedrock && conversion.block != ModBlocks.sellafield_bedrock) return false;
-				if(y == 0 && conversion.block != ModBlocks.sellafield_bedrock) return false;
+				if(conversion.block == ModBlocks.sellafield_slaked && b == ModBlocks.sellafield_slaked && conversion.meta <= meta) return null;
+				if(conversion.block == ModBlocks.sellafield_bedrock && b == ModBlocks.sellafield_bedrock && conversion.meta <= meta) return null;
+				if(b == ModBlocks.sellafield_bedrock && conversion.block != ModBlocks.sellafield_bedrock) return null;
+				if(y == 0 && conversion.block != ModBlocks.sellafield_bedrock) return null;
 				
-				world.setBlock(x, y, z, conversion.block, conversion.meta, 3);
-				return true;
+				return conversion;
 			}
 			
-			return false;
+			return null;
 		}
 		
 		private MetaBlock chooseRandomOutcome(Triplet<Block, Integer, Integer>[] blocks) {

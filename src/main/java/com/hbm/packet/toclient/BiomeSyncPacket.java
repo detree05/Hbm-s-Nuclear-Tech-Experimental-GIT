@@ -1,7 +1,5 @@
 package com.hbm.packet.toclient;
 
-import cpw.mods.fml.common.Loader;
-import com.hbm.util.Compat;
 import com.hbm.world.WorldUtil;
 
 import cpw.mods.fml.common.network.simpleimpl.IMessage;
@@ -16,80 +14,44 @@ import net.minecraft.world.chunk.Chunk;
 
 public class BiomeSyncPacket implements IMessage {
 	
-	int chunkX;
-	int chunkZ;
-	byte blockX;
-	byte blockZ;
-	short biome;
-	short[] biomeArray;
+	int[] chunkX;
+	int[] chunkZ;
+	short[][] biomeArrays;
 	
 	public BiomeSyncPacket() { }
 
-	public BiomeSyncPacket(int chunkX, int chunkZ, byte[] biomeArray) {
-		this(chunkX, chunkZ, bytesToShorts(biomeArray));
-	}
-
-	public BiomeSyncPacket(int blockX, int blockZ, byte biome) {
-		this(blockX, blockZ, (short) biome);
-	}
-	
-	public BiomeSyncPacket(int chunkX, int chunkZ, short[] biomeArray) {
+	public BiomeSyncPacket(int[] chunkX, int[] chunkZ, short[][] biomeArrays) {
 		this.chunkX = chunkX;
 		this.chunkZ = chunkZ;
-		this.biomeArray = biomeArray;
-	}
-	
-	public BiomeSyncPacket(int blockX, int blockZ, short biome) {
-		this.chunkX = blockX >> 4;
-		this.chunkZ = blockZ >> 4;
-		this.blockX = (byte) (blockX & 15);
-		this.blockZ = (byte) (blockZ & 15);
-		this.biome = biome;
+		this.biomeArrays = biomeArrays;
 	}
 
 	@Override
 	public void toBytes(ByteBuf buf) {
-		buf.writeInt(this.chunkX);
-		buf.writeInt(this.chunkZ);
-		
-		if(this.biomeArray == null) {
-			buf.writeBoolean(false);
-			buf.writeShort(this.biome);
-			buf.writeByte(this.blockX);
-			buf.writeByte(this.blockZ);
-		} else {
-			buf.writeBoolean(true);
+		buf.writeInt(this.chunkX.length);
+		for(int c = 0; c < this.chunkX.length; c++) {
+			buf.writeInt(this.chunkX[c]);
+			buf.writeInt(this.chunkZ[c]);
 			for(int i = 0; i < 256; i++) {
-				buf.writeShort(this.biomeArray[i]);
+				buf.writeShort(this.biomeArrays[c][i]);
 			}
 		}
 	}
 
 	@Override
 	public void fromBytes(ByteBuf buf) {
-		this.chunkX = buf.readInt();
-		this.chunkZ = buf.readInt();
-		
-		if(!buf.readBoolean()) {
-			this.biome = buf.readShort();
-			this.blockX = buf.readByte();
-			this.blockZ = buf.readByte();
-		} else {
-			this.biomeArray = new short[256];
+		int count = buf.readInt();
+		this.chunkX = new int[count];
+		this.chunkZ = new int[count];
+		this.biomeArrays = new short[count][];
+		for(int c = 0; c < count; c++) {
+			this.chunkX[c] = buf.readInt();
+			this.chunkZ[c] = buf.readInt();
+			this.biomeArrays[c] = new short[256];
 			for(int i = 0; i < 256; i++) {
-				this.biomeArray[i] = buf.readShort();
+				this.biomeArrays[c][i] = buf.readShort();
 			}
 		}
-	}
-
-	private final static short[] bytesToShorts(byte[] byteArray) {
-		int size = byteArray.length;
-		short[] shortArray = new short[size];
-
-		for(int index = 0; index < size; index++)
-			shortArray[index] = (short) byteArray[index];
-
-		return shortArray;
 	}
 
 	public static class Handler implements IMessageHandler<BiomeSyncPacket, IMessage> {
@@ -99,32 +61,23 @@ public class BiomeSyncPacket implements IMessage {
 		public IMessage onMessage(BiomeSyncPacket m, MessageContext ctx) {
 			
 			World world = Minecraft.getMinecraft().theWorld;
-			if(!world.getChunkProvider().chunkExists(m.chunkX, m.chunkZ)) return null;
-			Chunk chunk = world.getChunkFromChunkCoords(m.chunkX, m.chunkZ);
-			chunk.isModified = true;
+			
+			for(int c = 0; c < m.biomeArrays.length; c++) {
+				int chunkX = m.chunkX[c];
+				int chunkZ = m.chunkZ[c];
+				if(!world.getChunkProvider().chunkExists(chunkX, chunkZ)) continue;
+				Chunk chunk = world.getChunkFromChunkCoords(chunkX, chunkZ);
+				chunk.isModified = true;
 
-			if(Loader.isModLoaded(Compat.MOD_EIDS)) {
-				short[] target = WorldUtil.getBiomeShortArray(chunk);
-				if(m.biomeArray == null) {
-					target[(m.blockZ & 15) << 4 | m.blockX & 15] = m.biome;
-					world.markBlockRangeForRenderUpdate(m.chunkX << 4, 0, m.chunkZ << 4, m.chunkX << 4, 255, m.chunkZ << 4);
+				if(WorldUtil.EIDS_LOADED) {
+					System.arraycopy(m.biomeArrays[c], 0, WorldUtil.getBiomeShortArray(chunk), 0, 256);
 				} else {
-					for(int i = 0; i < 255; ++i) {
-						target[i] = m.biomeArray[i];
-						world.markBlockRangeForRenderUpdate(m.chunkX << 4, 0, m.chunkZ << 4, (m.chunkX << 4) + 15, 255, (m.chunkZ << 4) + 15);
-					}
-				}
-			} else {
-				byte[] target = chunk.getBiomeArray();
-				if(m.biomeArray == null) {
-					target[(m.blockZ & 15) << 4 | (m.blockX & 15)] = (byte) m.biome;
-					world.markBlockRangeForRenderUpdate(m.chunkX << 4, 0, m.chunkZ << 4, m.chunkX << 4, 255, m.chunkZ << 4);
-				} else {
+					byte[] target = chunk.getBiomeArray();
 					for(int i = 0; i < 256; i++) {
-						target[i] = (byte) m.biomeArray[i];
-						world.markBlockRangeForRenderUpdate(m.chunkX << 4, 0, m.chunkZ << 4, (m.chunkX << 4) + 15, 255, (m.chunkZ << 4) + 15);
+						target[i] = (byte) m.biomeArrays[c][i];
 					}
 				}
+				world.markBlockRangeForRenderUpdate(chunkX << 4, 0, chunkZ << 4, (chunkX << 4) + 15, 255, (chunkZ << 4) + 15);
 			}
 			
 			return null;

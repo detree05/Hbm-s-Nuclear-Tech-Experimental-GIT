@@ -7,6 +7,7 @@ import com.hbm.util.Compat;
 import java.lang.invoke.MethodHandle;
 import java.lang.invoke.MethodHandles;
 import java.lang.invoke.MethodType;
+import java.util.List;
 import cpw.mods.fml.common.Loader;
 import cpw.mods.fml.common.network.NetworkRegistry.TargetPoint;
 import net.minecraft.entity.Entity;
@@ -24,10 +25,11 @@ import net.minecraftforge.event.entity.EntityJoinWorldEvent;
 
 public class WorldUtil {
 
+	public static final boolean EIDS_LOADED = Loader.isModLoaded(Compat.MOD_EIDS);
 	private static final MethodHandle getBiomeShortHandle;
 
 	static {
-		if(Loader.isModLoaded(Compat.MOD_EIDS)) {
+		if(EIDS_LOADED) {
 			try {
 				MethodHandles.Lookup lookup = MethodHandles.publicLookup();
 				MethodType methodType = MethodType.methodType(short[].class);
@@ -42,7 +44,7 @@ public class WorldUtil {
 
 	public static void setBiome(World world, int x, int z, BiomeGenBase biome) {
 		Chunk chunk = world.getChunkFromBlockCoords(x, z);
-		if(Loader.isModLoaded(Compat.MOD_EIDS)) {
+		if(EIDS_LOADED) {
 			short[] array = getBiomeShortArray(chunk);
 			array[(z & 15) << 4 | x & 15] = (short) biome.biomeID;
 		} else {
@@ -51,42 +53,25 @@ public class WorldUtil {
 		chunk.isModified = true;
 	}
 
-	public static void syncBiomeChange(World world, int x, int z) {
-		Chunk chunk = world.getChunkFromBlockCoords(x, z);
-		if(Loader.isModLoaded(Compat.MOD_EIDS)) {
-			PacketDispatcher.wrapper.sendToAllAround(new BiomeSyncPacket(x >> 4, z >> 4, getBiomeShortArray(chunk)), new TargetPoint(world.provider.dimensionId, x, 128, z, 1024D));
-		} else {
-			PacketDispatcher.wrapper.sendToAllAround(new BiomeSyncPacket(x >> 4, z >> 4, chunk.getBiomeArray()), new TargetPoint(world.provider.dimensionId, x, 128, z, 1024D));
-		}
-	}
+	public static void syncBiomeChanges(World world, List<Chunk> chunks) {
+		int size = chunks.size();
+		for(int i = 0; i < size; i += 32) {
+			List<Chunk> batch = chunks.subList(i, Math.min(i + 32, size));
+			int batchSize = batch.size();
+			int[] chunkX = new int[batchSize];
+			int[] chunkZ = new int[batchSize];
+			short[][] biomeArrays = new short[batchSize][];
 
-	public static void syncBiomeChangeBlock(World world, int x, int z) {
-		Chunk chunk = world.getChunkFromBlockCoords(x, z);
-		if(Loader.isModLoaded(Compat.MOD_EIDS)) {
-			short biome = getBiomeShortArray(chunk)[(z & 15) << 4 | (x & 15)];
-			PacketDispatcher.wrapper.sendToAllAround(new BiomeSyncPacket(x, z, biome), new TargetPoint(world.provider.dimensionId, x, 128, z, 1024D));
-		} else {
-			byte biome = chunk.getBiomeArray()[(z & 15) << 4 | (x & 15)];
-			PacketDispatcher.wrapper.sendToAllAround(new BiomeSyncPacket(x, z, biome), new TargetPoint(world.provider.dimensionId, x, 128, z, 1024D));
-		}
-	}
-	
-	public static void syncBiomeChange(World world, Chunk chunk) {
-		/* "let's not make all this valuable information accessible, at all, hehe hoho huehue" -mojank, probably */
-		/*if(!(world instanceof WorldServer)) return;
-		WorldServer server = (WorldServer) world;
-		PlayerManager man = server.getPlayerManager();
-		Method getOrCreateChunkWatcher = ReflectionHelper.findMethod(PlayerManager.class, man, new String[] {"getOrCreateChunkWatcher"}, int.class, int.class, boolean.class);
-		int x = chunk.getChunkCoordIntPair().chunkXPos;
-		int z = chunk.getChunkCoordIntPair().chunkZPos;
-		PlayerManager.PlayerInstance playerinstance = (PlayerInstance) getOrCreateChunkWatcher.invoke(man, x, z, false);*/
-		
-		/* this sucks ass */
-		ChunkCoordIntPair coord = chunk.getChunkCoordIntPair();
-		if(Loader.isModLoaded(Compat.MOD_EIDS)) {
-			PacketDispatcher.wrapper.sendToAllAround(new BiomeSyncPacket(coord.chunkXPos, coord.chunkZPos, getBiomeShortArray(chunk)), new TargetPoint(world.provider.dimensionId, coord.getCenterXPos(), 128, coord.getCenterZPosition() /* who named you? */, 1024D));
-		} else {
-			PacketDispatcher.wrapper.sendToAllAround(new BiomeSyncPacket(coord.chunkXPos, coord.chunkZPos, chunk.getBiomeArray()), new TargetPoint(world.provider.dimensionId, coord.getCenterXPos(), 128, coord.getCenterZPosition() /* who named you? */, 1024D));
+			for(int j = 0; j < batchSize; j++) {
+				Chunk chunk = batch.get(j);
+				ChunkCoordIntPair coord = chunk.getChunkCoordIntPair();
+				chunkX[j] = coord.chunkXPos;
+				chunkZ[j] = coord.chunkZPos;
+				biomeArrays[j] = EIDS_LOADED ? getBiomeShortArray(chunk) : bytesToShorts(chunk.getBiomeArray());
+			}
+
+			ChunkCoordIntPair center = batch.get(0).getChunkCoordIntPair();
+			PacketDispatcher.wrapper.sendToAllAround(new BiomeSyncPacket(chunkX, chunkZ, biomeArrays), new TargetPoint(world.provider.dimensionId, center.getCenterXPos(), 128, center.getCenterZPosition(), 1024D));
 		}
 	}
 
@@ -96,6 +81,16 @@ public class WorldUtil {
 		} catch(Throwable ex) {
 			throw new AssertionError();
 		}
+	}
+
+	private static short[] bytesToShorts(byte[] byteArray) {
+		int size = byteArray.length;
+		short[] shortArray = new short[size];
+
+		for(int index = 0; index < size; index++)
+			shortArray[index] = (short) byteArray[index];
+
+		return shortArray;
 	}
 
 	/**Chunkloads the chunk the entity is going to spawn in and then spawns it

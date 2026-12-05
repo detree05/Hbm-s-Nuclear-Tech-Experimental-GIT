@@ -23,7 +23,7 @@ public class BombConfig {
 	public static int mk5 = 50;
 	public static int blastSpeed = 1024;
 	public static int falloutRange = 100;
-	public static int fDelay = 4;
+	public static int falloutTime = 12;
 	public static int limitExplosionLifespan = 0;
 	public static boolean chunkloading = true;
 	public static int explosionAlgorithm = 2;
@@ -90,9 +90,9 @@ public class BombConfig {
 		Property falloutRangeProp = config.get(CATEGORY_NUKE, "6.03_falloutRange", 100);
 		falloutRangeProp.comment = "Radius of fallout area (base radius * value in percent)";
 		falloutRange = falloutRangeProp.getInt();
-		Property falloutDelayProp = config.get(CATEGORY_NUKE, "6.04_falloutDelay", 4);
-		falloutDelayProp.comment = "How many ticks to wait for the next fallout chunk computation";
-		fDelay = falloutDelayProp.getInt();
+		Property falloutTimeProp = config.get(CATEGORY_NUKE, "6.04_falloutTime", 12);
+		falloutTimeProp.comment = "Milliseconds per tick allocated for fallout processing";
+		falloutTime = falloutTimeProp.getInt();
 
 		chunkloading = CommonConfig.createConfigBool(config, CATEGORY_NUKE, "6.05_enableChunkLoading", "Allows all types of procedural explosions to keep the central chunk loaded and to generate new chunks.", true);
 		explosionAlgorithm = CommonConfig.createConfigInt(config, CATEGORY_NUKE, "6.06_explosionAlgorithm", "Configures the algorithm of mk5 explosion. \n0 = Legacy, 1 = Threaded DDA, 2 = Threaded DDA with damage accumulation.", 2);

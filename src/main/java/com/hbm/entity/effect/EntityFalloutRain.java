@@ -8,6 +8,7 @@ import com.hbm.config.FalloutConfigJSON.FalloutEntry;
 import com.hbm.config.WorldConfig;
 import com.hbm.entity.item.EntityFallingBlockNT;
 import com.hbm.entity.logic.EntityExplosionChunkloading;
+import com.hbm.inventory.RecipesCommon.MetaBlock;
 import com.hbm.world.WorldUtil;
 import com.hbm.world.biome.BiomeGenCraterBase;
 
@@ -19,6 +20,7 @@ import net.minecraft.util.Vec3;
 import net.minecraft.world.ChunkCoordIntPair;
 import net.minecraft.world.World;
 import net.minecraft.world.biome.BiomeGenBase;
+import net.minecraft.world.chunk.Chunk;
 import net.minecraftforge.common.util.ForgeDirection;
 
 import java.util.*;
@@ -40,77 +42,95 @@ public class EntityFalloutRain extends EntityExplosionChunkloading {
 		this.isImmuneToFire = true;
 	}
 
-	private int tickDelay = BombConfig.fDelay;
-
 	@Override
 	public void onUpdate() {
 		
 		if(!worldObj.isRemote) {
 			
-			long start = System.currentTimeMillis();
-			
 			if(firstTick) {
-				if(chunksToProcess.isEmpty() && outerChunksToProcess.isEmpty()) gatherChunks();
+				if(chunksToProcess.isEmpty() && outerChunksToProcess.isEmpty() && biomeChunksToProcess.isEmpty()) gatherChunks();
 				firstTick = false;
 			}
 
-			if(tickDelay == 0) {
-				tickDelay = BombConfig.fDelay;
+			processBiomeWave();
+
+			long start = System.currentTimeMillis();
 				
-				while(System.currentTimeMillis() < start + BombConfig.mk5) {
-					if(!chunksToProcess.isEmpty()) {
-						long chunkPos = chunksToProcess.remove(chunksToProcess.size() - 1); // Just so it doesn't shift the whole list every time
-						int chunkPosX = (int) (chunkPos & Integer.MAX_VALUE);
-						int chunkPosZ = (int) (chunkPos >> 32 & Integer.MAX_VALUE);
-						boolean biomeModified = false;
-						for(int x = chunkPosX << 4; x < (chunkPosX << 4) + 16; x++) {
-							for(int z = chunkPosZ << 4; z < (chunkPosZ << 4) + 16; z++) {
-								double percent = Math.hypot(x - posX, z - posZ) * 100 / getScale();
-								stomp(x, z, percent);
-								BiomeGenBase biome = getBiomeChange(percent, getScale(), worldObj.getBiomeGenForCoords(x, z));
-								if(biome != null && worldObj.provider.dimensionId == 0) {
-									WorldUtil.setBiome(worldObj, x, z, biome);
-									biomeModified = true;
-								}
-							}
+			while(System.currentTimeMillis() < start + BombConfig.falloutTime) {
+				if(!chunksToProcess.isEmpty()) {
+					long chunkPos = chunksToProcess.remove(chunksToProcess.size() - 1); // Just so it doesn't shift the whole list every time
+					int chunkPosX = chunkX(chunkPos);
+					int chunkPosZ = chunkZ(chunkPos);
+					int topY = worldObj.getChunkFromChunkCoords(chunkPosX, chunkPosZ).getTopFilledSegment() + 15;
+					for(int x = chunkPosX << 4; x < (chunkPosX << 4) + 16; x++) {
+						for(int z = chunkPosZ << 4; z < (chunkPosZ << 4) + 16; z++) {
+							double percent = Math.hypot(x - posX, z - posZ) * 100 / getScale();
+							stomp(x, z, percent, topY);
 						}
-						if(biomeModified) WorldUtil.syncBiomeChange(worldObj, chunkPosX << 4, chunkPosZ << 4);
-						
-					} else if (!outerChunksToProcess.isEmpty()) {
-						long chunkPos = outerChunksToProcess.remove(outerChunksToProcess.size() - 1);
-						int chunkPosX = (int) (chunkPos & Integer.MAX_VALUE);
-						int chunkPosZ = (int) (chunkPos >> 32 & Integer.MAX_VALUE);
-						boolean biomeModified = false;
-						for(int x = chunkPosX << 4; x < (chunkPosX << 4) + 16; x++) {
-							for(int z = chunkPosZ << 4; z < (chunkPosZ << 4) + 16; z++) {
-								double distance = Math.hypot(x - posX, z - posZ);
-								if(distance <= getScale()) {
-									double percent = distance * 100 / getScale();
-									stomp(x, z, percent);
-									BiomeGenBase biome = getBiomeChange(percent, getScale(), worldObj.getBiomeGenForCoords(x, z));
-									if(biome != null && worldObj.provider.dimensionId == 0) {
-										WorldUtil.setBiome(worldObj, x, z, biome);
-										biomeModified = true;
-									}
-								}
-							}
-						}
-						if(biomeModified) WorldUtil.syncBiomeChange(worldObj, chunkPosX << 4, chunkPosZ << 4);
-						
-					} else {
-						this.clearChunkLoader();
-						this.setDead();
-						break;
 					}
+					
+				} else if (!outerChunksToProcess.isEmpty()) {
+					long chunkPos = outerChunksToProcess.remove(outerChunksToProcess.size() - 1);
+					int chunkPosX = chunkX(chunkPos);
+					int chunkPosZ = chunkZ(chunkPos);
+					int topY = worldObj.getChunkFromChunkCoords(chunkPosX, chunkPosZ).getTopFilledSegment() + 15;
+					for(int x = chunkPosX << 4; x < (chunkPosX << 4) + 16; x++) {
+						for(int z = chunkPosZ << 4; z < (chunkPosZ << 4) + 16; z++) {
+							double distance = Math.hypot(x - posX, z - posZ);
+							if(distance <= getScale()) {
+								double percent = distance * 100 / getScale();
+								stomp(x, z, percent, topY);
+							}
+						}
+					}
+					
+				} else {
+					break;
 				}
 			}
 
-			tickDelay--;
+			if(chunksToProcess.isEmpty() && outerChunksToProcess.isEmpty() && biomeChunksToProcess.isEmpty()) {
+				this.clearChunkLoader();
+				this.setDead();
+			}
 		}
 	}
 	
+	private void processBiomeWave() {
+		biomeWaveRadius += 16; // wave speed: one chunk ring per tick
+		long start = System.currentTimeMillis();
+		List<Chunk> modified = new ArrayList<>();
+
+		// cap biome updates at 10 ms per tick to keep the wave smooth
+		while(!biomeChunksToProcess.isEmpty() && System.currentTimeMillis() < start + 10) {
+			long chunkPos = biomeChunksToProcess.get(biomeChunksToProcess.size() - 1);
+			if(getChunkDistance(chunkPos) > biomeWaveRadius) break;
+			biomeChunksToProcess.remove(biomeChunksToProcess.size() - 1);
+
+			int chunkPosX = chunkX(chunkPos);
+			int chunkPosZ = chunkZ(chunkPos);
+
+			boolean modifiedChunk = false;
+			for(int x = chunkPosX << 4; x < (chunkPosX << 4) + 16; x++) {
+				for(int z = chunkPosZ << 4; z < (chunkPosZ << 4) + 16; z++) {
+					double distance = Math.hypot(x - posX, z - posZ);
+					if(distance <= getScale()) {
+						double percent = distance * 100 / getScale();
+						BiomeGenBase biome = getBiomeChange(percent, getScale(), worldObj.getBiomeGenForCoords(x, z));
+						if(biome != null) {
+							WorldUtil.setBiome(worldObj, x, z, biome);
+							modifiedChunk = true;
+						}
+					}
+				}
+			}
+			if(modifiedChunk) modified.add(worldObj.getChunkFromChunkCoords(chunkPosX, chunkPosZ));
+		}
+
+		if(!modified.isEmpty()) WorldUtil.syncBiomeChanges(worldObj, modified);
+	}
+	
 	public static BiomeGenBase getBiomeChange(double dist, int scale, BiomeGenBase original) {
-		if(!WorldConfig.enableCraterBiomes) return null;
 		if(scale >= 150 && dist < 15)
 			return BiomeGenCraterBase.craterInnerBiome;
 		if(scale >= 100 && dist < 55 && original != BiomeGenCraterBase.craterInnerBiome)
@@ -122,6 +142,8 @@ public class EntityFalloutRain extends EntityExplosionChunkloading {
 
 	private final List<Long> chunksToProcess = new ArrayList<>();
 	private final List<Long> outerChunksToProcess = new ArrayList<>();
+	private final List<Long> biomeChunksToProcess = new ArrayList<>();
+	private int biomeWaveRadius = 0;
 
 	// Is it worth the effort to split this into a method that can be called over multiple ticks? I'd say it's fast enough anyway...
 	private void gatherChunks() {
@@ -147,13 +169,31 @@ public class EntityFalloutRain extends EntityExplosionChunkloading {
 		outerChunksToProcess.addAll(outerChunks);
 		Collections.reverse(chunksToProcess); // So it starts nicely from the middle
 		Collections.reverse(outerChunksToProcess);
+
+		if(worldObj.provider.dimensionId == 0 && WorldConfig.enableCraterBiomes) {
+			biomeChunksToProcess.addAll(chunks);
+			biomeChunksToProcess.addAll(outerChunks);
+			Collections.sort(biomeChunksToProcess, (a, b) -> Double.compare(getChunkDistance(b), getChunkDistance(a)));
+		}
+	}
+
+	private static int chunkX(long chunkPos) {
+		return (int) chunkPos;
+	}
+
+	private static int chunkZ(long chunkPos) {
+		return (int) (chunkPos >> 32);
+	}
+
+	private double getChunkDistance(long chunkPos) {
+		return Math.hypot((chunkX(chunkPos) << 4) + 8 - posX, (chunkZ(chunkPos) << 4) + 8 - posZ);
 	}
 	
-	private void stomp(int x, int z, double dist) {
+	private void stomp(int x, int z, double dist, int topY) {
 
 		int depth = 0;
 
-		for(int y = 255; y >= 0; y--) {
+		for(int y = topY; y >= 0; y--) {
 			
 			if(depth >= 3) return;
 
@@ -186,13 +226,15 @@ public class EntityFalloutRain extends EntityExplosionChunkloading {
 			
 			boolean eval = false;
 			
-			for(FalloutEntry entry : FalloutConfigJSON.entries) {
+			for(FalloutEntry entry : FalloutConfigJSON.getEntriesFor(b)) {
 				
-				if(entry.eval(worldObj, x, y, z, b, meta, dist)) {
+				MetaBlock conversion = entry.eval(worldObj, y, b, meta, dist);
+				if(conversion != null) {
 					if(entry.isSolid()) {
 						depth++;
 					}
 					eval = true;
+					setBlock(x, y, z, conversion.block, conversion.meta);
 					break;
 				}
 			}
@@ -220,12 +262,22 @@ public class EntityFalloutRain extends EntityExplosionChunkloading {
 		}
 	}
 	
-	public void setBlock(int x, int y, int z, Block block) {
+	private void setBlock(int x, int y, int z, Block block) {
 		setBlock(x, y, z, block, 0);
 	}
 	
-	public void setBlock(int x, int y, int z, Block block, int meta) {
-		worldObj.setBlock(x, y, z, block, meta, 3); //this was supposed to write the position to a list for a multi block update, but forge already has that built-in. whoops.
+	// Writes straight into the chunk, relights only when opacity or light value changed and skips neighbour updates (was much faster in game)
+	private void setBlock(int x, int y, int z, Block block, int meta) {
+		Chunk chunk = worldObj.getChunkFromBlockCoords(x, z);
+		Block old = chunk.getBlock(x & 15, y, z & 15);
+		int oldOpacity = old.getLightOpacity(worldObj, x, y, z);
+		int oldLight = old.getLightValue(worldObj, x, y, z);
+		if(chunk.func_150807_a(x & 15, y, z & 15, block, meta)) {
+			if(block.getLightOpacity(worldObj, x, y, z) != oldOpacity || block.getLightValue(worldObj, x, y, z) != oldLight) {
+				worldObj.func_147451_t(x, y, z);
+			}
+			worldObj.markBlockForUpdate(x, y, z);
+		}
 	}
 
 	@Override
@@ -239,6 +291,7 @@ public class EntityFalloutRain extends EntityExplosionChunkloading {
 		setScale(tag.getInteger("scale"));
 		chunksToProcess.addAll(readChunksFromIntArray(tag.getIntArray("chunks")));
 		outerChunksToProcess.addAll(readChunksFromIntArray(tag.getIntArray("outerChunks")));
+		biomeChunksToProcess.addAll(readChunksFromIntArray(tag.getIntArray("biomeChunks")));
 	}
 
 	private Collection<Long> readChunksFromIntArray(int[] data) {
@@ -258,13 +311,14 @@ public class EntityFalloutRain extends EntityExplosionChunkloading {
 		tag.setInteger("scale", getScale());
 		tag.setIntArray("chunks", writeChunksToIntArray(chunksToProcess));
 		tag.setIntArray("outerChunks", writeChunksToIntArray(outerChunksToProcess));
+		tag.setIntArray("biomeChunks", writeChunksToIntArray(biomeChunksToProcess));
 	}
 
 	private int[] writeChunksToIntArray(List<Long> coords) {
 		int[] data = new int[coords.size() * 2];
 		for (int i = 0; i < coords.size(); i++) {
-			data[i * 2] = (int) (coords.get(i) & Integer.MAX_VALUE);
-			data[i * 2 + 1] = (int) (coords.get(i) >> 32 & Integer.MAX_VALUE);
+			data[i * 2] = chunkX(coords.get(i));
+			data[i * 2 + 1] = chunkZ(coords.get(i));
 		}
 		return data;
 	}
