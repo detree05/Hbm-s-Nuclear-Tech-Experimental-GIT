@@ -1,0 +1,13 @@
+{
+	"name": "Apollo",
+	"icon": ["hbm:item.missile_apollo"],
+	"trigger": [["hbm:item.missile_apollo"]],
+	"title": {
+		"en_US": "Saturn V \"Apollo\"",
+		"ru_RU": "Сатурн-5 «Аполлон»"
+	},
+	"content": {
+		"en_US": "Saturn V \"Apollo\" is the crewed rocket of the Rocket Launch Platform, carrying up to three players one way along a [[route board|Route Board]] for up to 10,000 m/s including the descent. It carries up to 18 item stacks of cargo but cannot carry satellites. Crew and cargo land in a drop pod, which can be broken afterwards for the drop pod and its cargo; it cannot land on gas giants, black holes or asteroids. If the route board targets an orbital station found by satellite ID, the drop pod docks at the station's port instead.<br><br>See also:<br>[[Soyuz]]<br>[[Route Board]]<br>[[Space Terminal]]<br>[[Orbital Station Module]]",
+		"ru_RU": "Сатурн-5 «Аполлон» - пилотируемая ракета ракетной стартовой платформы, везущая до трёх игроков в один конец по [[плате маршрута|Route Board]] на расстояние до 10 000 м/с с учётом посадки. Она берёт до 18 стаков груза, но не может нести спутники. Экипаж и груз садятся в десантной капсуле, которую после посадки можно разбить ради предмета десантной капсулы и её груза; она не может сесть на газовые гиганты, чёрные дыры или астероиды. Если плата маршрута нацелена на орбитальную станцию, найденную по ID спутника, десантная капсула вместо посадки стыкуется с портом станции.<br><br>См. также:<br>[[Союз-ФГ|Soyuz]]<br>[[Плата маршрута|Route Board]]<br>[[Космический терминал|Space Terminal]]<br>[[Модуль орбитальной станции|Orbital Station Module]]"
+	}
+}
