@@ -7,7 +7,7 @@
 		"ru_RU": "Модуль орбитальной станции"
 	},
 	"content": {
-		"en_US": "The orbital station module is a prefabricated station hull. A [[Soyuz]] carries it as its whole payload to Kerbin or Mun orbit, where it becomes a new orbital station. A satellite ID can be written onto the module and copied to a [[hard drive|Hard Drive]], so the [[space terminal|Space Terminal]] finds the station and an [[Apollo]] can fly a crew there.<br><br>{{Template:SatOverview}}",
-		"ru_RU": "Модуль орбитальной станции - это готовый корпус станции. [[Союз-ФГ|Soyuz]] несёт его как всю свою нагрузку на орбиту Кербина или Муна, где он становится новой орбитальной станцией. ID спутника можно записать на модуль и скопировать на [[жёсткий диск|Hard Drive]], чтобы [[космический терминал|Space Terminal]] находил станцию, а [[Сатурн-5 «Аполлон»|Apollo]] мог доставить к ней экипаж.<br><br>{{Template:SatOverview}}"
+		"en_US": "The orbital station module is a prefabricated station hull. A [[Soyuz]] carries it as its whole payload to Kerbin or Mun orbit, where it becomes a new orbital station. A satellite ID can be written onto the module and copied to a satellite ID chip, which is then written onto a [[hard drive|Hard Drive]] in the [[Supercomputer]], so the [[space terminal|Space Terminal]] finds the station and an [[Apollo]] can fly a crew there.<br><br>{{Template:SatOverview}}",
+		"ru_RU": "Модуль орбитальной станции - это готовый корпус станции. [[Союз-ФГ|Soyuz]] несёт его как всю свою нагрузку на орбиту Кербина или Муна, где он становится новой орбитальной станцией. ID спутника можно записать на модуль и скопировать на ID-чип спутника, который затем записывается на [[жёсткий диск|Hard Drive]] в [[суперкомпьютере|Supercomputer]], чтобы [[космический терминал|Space Terminal]] находил станцию, а [[Сатурн-5 «Аполлон»|Apollo]] мог доставить к ней экипаж.<br><br>{{Template:SatOverview}}"
 	}
 }

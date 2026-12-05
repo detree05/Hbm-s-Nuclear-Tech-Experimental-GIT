@@ -63,14 +63,14 @@ public class TileEntitySpaceTerminal extends TileEntity implements IControlRecei
 
 		NBTTagList list = new NBTTagList();
 
-		int satId = disk != null ? PlanetaryData.getDiskSatId(disk) : 0;
+		List<Integer> satIds = PlanetaryData.getDiskSatIds(disk);
 
 		for(RouteTransitSavedData.Flight flight : RouteTransitSavedData.get().flights()) {
 			if(!ItemRoutePlate.isFromTerminal(flight.plate, worldObj.provider.dimensionId, xCoord, yCoord, zCoord)) continue;
 
 			if(!flight.satellites.isEmpty()) {
 				boolean match = false;
-				for(ItemStack satellite : flight.satellites) if(satId != 0 && ISatChip.getFreqS(satellite) == satId) match = true;
+				for(ItemStack satellite : flight.satellites) if(satIds.contains(ISatChip.getFreqS(satellite))) match = true;
 				if(!match) continue;
 			}
 
@@ -96,13 +96,13 @@ public class TileEntitySpaceTerminal extends TileEntity implements IControlRecei
 	private NBTTagList buildTargets() {
 		NBTTagList list = new NBTTagList();
 
-		int satId = disk != null ? PlanetaryData.getDiskSatId(disk) : 0;
-		if(satId == 0) return list;
+		List<Integer> satIds = PlanetaryData.getDiskSatIds(disk);
+		if(satIds.isEmpty()) return list;
 
 		OrbitalStationSavedData stationData = OrbitalStationSavedData.get();
 		if(stationData != null) {
 			for(OrbitalStation station : stationData.getStations().values()) {
-				if(!station.hasStation || station.freq != satId) continue;
+				if(!station.hasStation || !satIds.contains(station.freq)) continue;
 
 				NBTTagCompound tag = new NBTTagCompound();
 				tag.setBoolean("station", true);
@@ -122,7 +122,7 @@ public class TileEntitySpaceTerminal extends TileEntity implements IControlRecei
 				if(satelliteData == null) continue;
 
 				for(Map.Entry<Integer, SatelliteBase> entry : satelliteData.sats.entrySet()) {
-					if(entry.getKey().intValue() != satId) continue;
+					if(!satIds.contains(entry.getKey())) continue;
 
 					SatelliteBase satellite = entry.getValue();
 					NBTTagCompound tag = new NBTTagCompound();
@@ -140,7 +140,7 @@ public class TileEntitySpaceTerminal extends TileEntity implements IControlRecei
 
 		LagrangeLaserSavedData laserData = LagrangeLaserSavedData.get();
 		for(LagrangeLaserSavedData.Laser laser : laserData.lasers()) {
-			if(laser.frequency != satId) continue;
+			if(!satIds.contains(laser.frequency)) continue;
 
 			NBTTagCompound tag = new NBTTagCompound();
 			tag.setBoolean("station", false);
@@ -298,14 +298,14 @@ public class TileEntitySpaceTerminal extends TileEntity implements IControlRecei
 		if(stationTarget) {
 			if(disk == null) return;
 
-			int satId = PlanetaryData.getDiskSatId(disk);
-			if(satId == 0) return;
+			List<Integer> satIds = PlanetaryData.getDiskSatIds(disk);
+			if(satIds.isEmpty()) return;
 
 			OrbitalStationSavedData stationData = OrbitalStationSavedData.get();
 			if(stationData == null) return;
 
 			station = stationData.getStationAt(data.getInteger("stationX"), data.getInteger("stationZ"));
-			if(station == null || station.freq != satId || !station.orbits(target)) return;
+			if(station == null || !satIds.contains(station.freq) || !station.orbits(target)) return;
 		}
 
 		if(!sameBody) {

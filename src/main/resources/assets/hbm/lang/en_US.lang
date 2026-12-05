@@ -625,6 +625,7 @@ chem.mutateanthrax=Anthrax Mutation
 com.refineplanet=Planetary Data Refinement
 com.flashdisk=Planetary Data Transfer: Flash Drive to Hard Drive
 com.copydisk=Planetary Data Transfer: Hard Drive Copy
+com.satdisk=Satellite ID Transfer: ID Chip to Hard Drive
 com.flashftl=Star Data Transfer: Flash Drive to FTL Drive
 com.copyftl=Star Data Transfer: FTL Drive Copy
 
@@ -2807,7 +2808,7 @@ desc.drive.planet.accuracy=Accuracy: %s%%
 desc.drive.planet.supercomputed=Supercomputed (+25%%)
 desc.hard_drive.empty=No planetary data
 desc.hard_drive.count=Planetary data: %s bodies
-desc.hard_drive.sat_id=Satellite ID: %s
+desc.hard_drive.sat_count=Satellite IDs: %s
 item.route_plate.name=Route Board
 desc.route_plate.empty=Blank route board
 desc.route_plate.route=%s -> %s
@@ -5112,6 +5113,7 @@ purex.schrab=Schrabidium extraction from %s
 
 qmaw.tab=[ Press %s for help ]
 qmaw.hard_drive.bodies=This particular drive has those bodies recorded:
+qmaw.hard_drive.sat_ids=This drive holds those satellite IDs:
 qmaw.ftl_drive.stars=This particular drive has those stars recorded:
 
 radar.clearMap=Clear Map

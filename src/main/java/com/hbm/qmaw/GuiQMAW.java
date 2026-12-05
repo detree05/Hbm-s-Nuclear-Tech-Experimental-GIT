@@ -13,6 +13,7 @@ import org.lwjgl.opengl.GL12;
 
 import com.hbm.dim.CelestialBody;
 import com.hbm.dim.CelestialRegistry;
+import com.hbm.items.ModItems;
 import com.hbm.items.machine.PlanetaryData;
 import com.hbm.lib.RefStrings;
 import com.hbm.qmaw.components.*;
@@ -62,8 +63,28 @@ public class GuiQMAW extends GuiScreen {
 		qmawID = qmaw.name;
 		parseQMAW(qmaw);
 
-		if(PlanetaryData.isDisk(stack)) appendRecordedBodies(PlanetaryData.getDiskBodies(stack), "qmaw.hard_drive.bodies");
+		if(PlanetaryData.isDisk(stack)) {
+			appendRecordedBodies(PlanetaryData.getDiskBodies(stack), "qmaw.hard_drive.bodies");
+			appendDiskSatIds(PlanetaryData.getDiskSatIds(stack));
+		}
 		if(PlanetaryData.isFtlDrive(stack)) appendRecordedBodies(PlanetaryData.getFtlStars(stack), "qmaw.ftl_drive.stars");
+	}
+
+	private void appendDiskSatIds(List<Integer> satIds) {
+		if(satIds.isEmpty()) return;
+
+		this.lines.add(new ArrayList<ManualElement>());
+
+		List<ManualElement> header = new ArrayList<ManualElement>();
+		header.add(new QComponentText(I18nUtil.resolveKey("qmaw.hard_drive.sat_ids")));
+		this.lines.add(header);
+
+		for(int id : satIds) {
+			List<ManualElement> line = new ArrayList<ManualElement>();
+			line.add(new QComponentItemIcon(new ItemStack(ModItems.sat_chip)));
+			line.add(new QComponentText("SatID: " + id).setColor(0x55FFFF));
+			this.lines.add(line);
+		}
 	}
 
 	private void appendRecordedBodies(List<String> ids, String headerKey) {

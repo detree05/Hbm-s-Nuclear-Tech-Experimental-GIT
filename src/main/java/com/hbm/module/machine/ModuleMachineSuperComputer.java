@@ -4,6 +4,7 @@ import com.hbm.inventory.fluid.tank.FluidTank;
 import com.hbm.inventory.recipes.SuperComputerRecipes;
 import com.hbm.inventory.recipes.loader.GenericRecipe;
 import com.hbm.inventory.recipes.loader.GenericRecipes;
+import com.hbm.items.ISatChip;
 import com.hbm.items.machine.PlanetaryData;
 import com.hbm.util.BobMathUtil;
 
@@ -15,6 +16,7 @@ public class ModuleMachineSuperComputer extends ModuleMachineBase {
 	private static final String RECIPE_REFINE_PLANET = "com.refineplanet";
 	private static final String RECIPE_FLASH_TO_DISK = "com.flashdisk";
 	private static final String RECIPE_COPY_DISK = "com.copydisk";
+	private static final String RECIPE_SAT_TO_DISK = "com.satdisk";
 	private static final String RECIPE_FLASH_TO_FTL = "com.flashftl";
 	private static final String RECIPE_COPY_FTL = "com.copyftl";
 
@@ -49,7 +51,12 @@ public class ModuleMachineSuperComputer extends ModuleMachineBase {
 
 	private static boolean canCopyDisk(ItemStack source, ItemStack target) {
 		if(!PlanetaryData.isDisk(source) || !PlanetaryData.isDisk(target)) return false;
-		return !PlanetaryData.getDiskBodies(target).containsAll(PlanetaryData.getDiskBodies(source));
+		return !PlanetaryData.getDiskBodies(target).containsAll(PlanetaryData.getDiskBodies(source))
+				|| !PlanetaryData.getDiskSatIds(target).containsAll(PlanetaryData.getDiskSatIds(source));
+	}
+
+	private static boolean isSatChipWithFreq(ItemStack stack) {
+		return ISatChip.getFreqS(stack) != 0;
 	}
 
 	private static boolean canCopyFtl(ItemStack source, ItemStack target) {
@@ -64,7 +71,7 @@ public class ModuleMachineSuperComputer extends ModuleMachineBase {
 
 	private static boolean isPlanetaryRecipe(GenericRecipe recipe) {
 		return isRecipe(recipe, RECIPE_REFINE_PLANET) || isRecipe(recipe, RECIPE_FLASH_TO_DISK) || isRecipe(recipe, RECIPE_COPY_DISK)
-				|| isRecipe(recipe, RECIPE_FLASH_TO_FTL) || isRecipe(recipe, RECIPE_COPY_FTL);
+				|| isRecipe(recipe, RECIPE_SAT_TO_DISK) || isRecipe(recipe, RECIPE_FLASH_TO_FTL) || isRecipe(recipe, RECIPE_COPY_FTL);
 	}
 
 	@Override
@@ -72,6 +79,8 @@ public class ModuleMachineSuperComputer extends ModuleMachineBase {
 		if(isRecipe(recipe, RECIPE_REFINE_PLANET) && !isRefinablePlanetFlash(slots[inputSlots[0]])) return false;
 		if(isRecipe(recipe, RECIPE_FLASH_TO_DISK) && (!isTriangulatedPlanetFlash(slots[inputSlots[0]]) || !PlanetaryData.isDisk(slots[inputSlots[1]]))) return false;
 		if(isRecipe(recipe, RECIPE_COPY_DISK) && !canCopyDisk(slots[inputSlots[0]], slots[inputSlots[1]])) return false;
+		if(isRecipe(recipe, RECIPE_SAT_TO_DISK) && (!isSatChipWithFreq(slots[inputSlots[0]]) || !PlanetaryData.isDisk(slots[inputSlots[1]])
+				|| PlanetaryData.hasDiskSatId(slots[inputSlots[1]], ISatChip.getFreqS(slots[inputSlots[0]])))) return false;
 		if(isRecipe(recipe, RECIPE_FLASH_TO_FTL) && (!isTriangulatedStarFlash(slots[inputSlots[0]]) || !PlanetaryData.isFtlDrive(slots[inputSlots[1]]))) return false;
 		if(isRecipe(recipe, RECIPE_COPY_FTL) && !canCopyFtl(slots[inputSlots[0]], slots[inputSlots[1]])) return false;
 		return super.canProcess(recipe, speed, power);
@@ -120,6 +129,10 @@ public class ModuleMachineSuperComputer extends ModuleMachineBase {
 			PlanetaryData.copyDisk(this.lastInput0, this.lastInput1);
 			slots[outputSlots[0]] = this.lastInput0;
 			slots[outputSlots[1]] = this.lastInput1;
+		} else if(isRecipe(recipe, RECIPE_SAT_TO_DISK)) {
+			PlanetaryData.addDiskSatId(this.lastInput1, ISatChip.getFreqS(this.lastInput0));
+			slots[outputSlots[0]] = this.lastInput1;
+			slots[outputSlots[1]] = this.lastInput0;
 		} else if(isRecipe(recipe, RECIPE_FLASH_TO_FTL)) {
 			PlanetaryData.writeFlashToFtl(this.lastInput0, this.lastInput1);
 			slots[outputSlots[0]] = this.lastInput1;
@@ -143,6 +156,10 @@ public class ModuleMachineSuperComputer extends ModuleMachineBase {
 			return slot == inputSlots[1] && PlanetaryData.isDisk(stack);
 		}
 		if(isRecipe(recipe, RECIPE_COPY_DISK)) return (slot == inputSlots[0] || slot == inputSlots[1]) && PlanetaryData.isDisk(stack);
+		if(isRecipe(recipe, RECIPE_SAT_TO_DISK)) {
+			if(slot == inputSlots[0]) return isSatChipWithFreq(stack);
+			return slot == inputSlots[1] && PlanetaryData.isDisk(stack) && !PlanetaryData.hasDiskSatId(stack, ISatChip.getFreqS(slots[inputSlots[0]]));
+		}
 		if(isRecipe(recipe, RECIPE_FLASH_TO_FTL)) {
 			if(slot == inputSlots[0]) return isTriangulatedStarFlash(stack);
 			return slot == inputSlots[1] && PlanetaryData.isFtlDrive(stack);

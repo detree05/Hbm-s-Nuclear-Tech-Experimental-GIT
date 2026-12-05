@@ -1,8 +1,5 @@
 package com.hbm.qmaw.components;
 
-import org.lwjgl.opengl.GL11;
-import org.lwjgl.opengl.GL12;
-
 import com.hbm.qmaw.GuiQMAW;
 import com.hbm.qmaw.ManualElement;
 import com.hbm.qmaw.QMAWLoader;
@@ -12,8 +9,6 @@ import cpw.mods.fml.common.FMLCommonHandler;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.audio.PositionedSoundRecord;
 import net.minecraft.client.gui.FontRenderer;
-import net.minecraft.client.renderer.RenderHelper;
-import net.minecraft.client.renderer.entity.RenderItem;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.ResourceLocation;
 
@@ -27,7 +22,7 @@ public class QComponentLink extends ManualElement {
 	protected int hoverColor = 0xFFD800;
 	protected int occupiedColor = 0xA0A0A0;
 	
-	protected static RenderItem itemRender = new RenderItem();
+	protected QComponentItemIcon itemIcon;
 	
 	public QComponentLink(String link, String text) {
 		this.text = text;
@@ -39,6 +34,8 @@ public class QComponentLink extends ManualElement {
 		} else {
 			this.icon = qmaw.icon;
 		}
+		
+		if(this.icon != null) this.itemIcon = new QComponentItemIcon(this.icon);
 		
 		this.font = Minecraft.getMinecraft().fontRenderer;
 	}
@@ -62,21 +59,9 @@ public class QComponentLink extends ManualElement {
 	@Override
 	public void render(boolean isMouseOver, int x, int y, int mouseX, int mouseY, GuiQMAW parent) {
 		
-		if(this.icon != null) {
+		if(this.itemIcon != null) {
 			
-			GL11.glPushMatrix();
-			GL11.glEnable(GL11.GL_DEPTH_TEST);
-			GL11.glEnable(GL12.GL_RESCALE_NORMAL);
-			Minecraft mc = Minecraft.getMinecraft();
-			GL11.glRotated(180, 1, 0, 0);
-			RenderHelper.enableStandardItemLighting();
-			GL11.glRotated(-180, 1, 0, 0);
-			itemRender.renderItemAndEffectIntoGUI(this.font, mc.renderEngine, this.icon, x, y - 1);
-			itemRender.renderItemOverlayIntoGUI(this.font, mc.renderEngine, this.icon, x, y - 1, null);
-			RenderHelper.disableStandardItemLighting();
-			GL11.glDisable(GL12.GL_RESCALE_NORMAL);
-			GL11.glDisable(GL11.GL_DEPTH_TEST);
-			GL11.glPopMatrix();
+			this.itemIcon.render(isMouseOver, x, y - 1, mouseX, mouseY, parent);
 			
 			x += 18;
 			y += (16 - font.FONT_HEIGHT) / 2;

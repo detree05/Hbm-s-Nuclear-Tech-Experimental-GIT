@@ -95,15 +95,30 @@ public class PlanetaryData {
 		stack.setTagCompound(null);
 	}
 
-	public static int getDiskSatId(ItemStack stack) {
-		if(!isDisk(stack) || !stack.hasTagCompound()) return 0;
-		return stack.stackTagCompound.getInteger("satId");
+	public static List<Integer> getDiskSatIds(ItemStack stack) {
+		List<Integer> ids = new ArrayList<Integer>();
+		if(!isDisk(stack) || !stack.hasTagCompound()) return ids;
+
+		for(int id : stack.stackTagCompound.getIntArray("satIds")) ids.add(id);
+		return ids;
 	}
 
-	public static void setDiskSatId(ItemStack stack, int satId) {
-		if(!isDisk(stack)) return;
-		NBTTagCompound tag = getOrCreateTag(stack);
-		tag.setInteger("satId", satId);
+	public static boolean hasDiskSatId(ItemStack stack, int satId) {
+		for(int id : getDiskSatIds(stack)) {
+			if(id == satId) return true;
+		}
+		return false;
+	}
+
+	public static void addDiskSatId(ItemStack stack, int satId) {
+		if(!isDisk(stack) || satId == 0 || hasDiskSatId(stack, satId)) return;
+
+		List<Integer> ids = getDiskSatIds(stack);
+		ids.add(satId);
+
+		int[] array = new int[ids.size()];
+		for(int i = 0; i < ids.size(); i++) array[i] = ids.get(i);
+		getOrCreateTag(stack).setIntArray("satIds", array);
 	}
 
 	public static List<String> getDiskBodies(ItemStack stack) {
@@ -146,6 +161,7 @@ public class PlanetaryData {
 		for(String id : getDiskBodies(from)) {
 			if(!hasBody(to, id)) addBody(to, id);
 		}
+		for(int id : getDiskSatIds(from)) addDiskSatId(to, id);
 	}
 
 	public static boolean isFtlDrive(ItemStack stack) {

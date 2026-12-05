@@ -3,8 +3,6 @@ package com.hbm.tileentity.machine;
 import com.hbm.inventory.container.ContainerMachineSatLinker;
 import com.hbm.inventory.gui.GUIMachineSatLinker;
 import com.hbm.items.ISatChip;
-import com.hbm.items.ModItems;
-import com.hbm.items.machine.PlanetaryData;
 import com.hbm.saveddata.SatelliteSavedData;
 import com.hbm.tileentity.IGUIProvider;
 import com.hbm.tileentity.TileEntityMachineBase;
@@ -32,15 +30,11 @@ public class TileEntityMachineSatLinker extends TileEntityMachineBase implements
 
 	@Override
 	public boolean isItemValidForSlot(int i, ItemStack stack) {
-		if(i == 1 && stack.getItem() == ModItems.hard_drive) return true;
 		return stack.getItem() instanceof ISatChip;
 	}
 
 	@Override
 	public boolean canExtractItem(int slot, ItemStack stack, int side) {
-		if(slot == 1 && stack.getItem() == ModItems.hard_drive) {
-			return ISatChip.getFreqS(slots[0]) == PlanetaryData.getDiskSatId(stack);
-		}
 		return ISatChip.getFreqS(slots[0]) == ISatChip.getFreqS(slots[1]);
 	}
 	
@@ -52,13 +46,8 @@ public class TileEntityMachineSatLinker extends TileEntityMachineBase implements
 	@Override
 	public void updateEntity() {
 		if(!worldObj.isRemote) {
-			if(slots[0] != null && slots[1] != null && slots[0].getItem() instanceof ISatChip) {
-				int freq = ISatChip.getFreqS(slots[0]);
-				if(slots[1].getItem() instanceof ISatChip) {
-					ISatChip.setFreqS(slots[1], freq);
-				} else if(freq != 0 && slots[1].getItem() == ModItems.hard_drive) {
-					PlanetaryData.setDiskSatId(slots[1], freq);
-				}
+			if(slots[0] != null && slots[1] != null && slots[0].getItem() instanceof ISatChip && slots[1].getItem() instanceof ISatChip) {
+				ISatChip.setFreqS(slots[1], ISatChip.getFreqS(slots[0]));
 			}
 			
 			if(slots[2] != null && slots[2].getItem() instanceof ISatChip) {

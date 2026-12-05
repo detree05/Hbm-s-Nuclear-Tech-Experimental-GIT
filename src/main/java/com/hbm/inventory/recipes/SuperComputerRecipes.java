@@ -64,6 +64,17 @@ public class SuperComputerRecipes extends GenericRecipes<GenericRecipe> {
 						new ItemStack(ModItems.hard_drive, 1)
 				});
 		
+		// write satellite IDs from a chip onto a hard drive
+		registerPlanet("com.satdisk", 1 * min, 30 * 20, 10 * 20,
+				new AStack[] {
+						new ComparableStack(ModItems.sat_chip, 1),
+						new ComparableStack(ModItems.hard_drive, 1)
+				},
+				new ItemStack[] {
+						new ItemStack(ModItems.hard_drive, 1),
+						new ItemStack(ModItems.sat_chip, 1)
+				});
+		
 		// write star data from a triangulated flash drive to an FTL drive
 		registerFtl("com.flashftl", 15 * min,
 				new AStack[] {
