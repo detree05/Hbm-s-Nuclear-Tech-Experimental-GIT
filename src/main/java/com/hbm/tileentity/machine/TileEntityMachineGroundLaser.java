@@ -260,15 +260,17 @@ public class TileEntityMachineGroundLaser extends TileEntityCooledBase implement
 		List<EntityLivingBase> entities = worldObj.getEntitiesWithinAABB(EntityLivingBase.class, beam);
 
 		for(EntityLivingBase entity : entities) {
+			if(!entity.isEntityAlive() || entity.getHealth() <= 0F) continue;
 			if(entity instanceof EntityPlayer && ((EntityPlayer) entity).capabilities.disableDamage) continue;
 
-			worldObj.newExplosion(null, entity.posX, entity.posY + entity.height * 0.5D, entity.posZ, 3F, false, false);
 			entity.attackEntityFrom(ModDamageSource.groundLaser, 1_000_000F);
 
 			if(entity.isEntityAlive()) {
 				entity.setHealth(0F);
 				entity.onDeath(ModDamageSource.groundLaser);
 			}
+
+			worldObj.newExplosion(null, entity.posX, entity.posY + entity.height * 0.5D, entity.posZ, 3F, false, false);
 		}
 	}
 
