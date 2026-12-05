@@ -42,6 +42,7 @@ public class FractionRecipes extends SerializableRecipe {
 		fractions.put(Fluids.GAS_COKER,			new Pair(new FluidStack(Fluids.AROMATICS,				25),		new FluidStack(Fluids.CARBONDIOXIDE,		75)));
 		fractions.put(Fluids.CHLOROCALCITE_MIX,	new Pair(new FluidStack(Fluids.CHLOROCALCITE_CLEANED,	50),		new FluidStack(Fluids.COLLOID,				50)));
 		fractions.put(Fluids.BAUXITE_SOLUTION,	new Pair(new FluidStack(Fluids.REDMUD,					50),		new FluidStack(Fluids.SODIUM_ALUMINATE,		50)));
+		fractions.put(Fluids.GRAV_BRINE,		new Pair(new FluidStack(Fluids.CHLORIDE_LYE,			70),		new FluidStack(Fluids.PERCHLORATE_CONCENTRATE,30)));
 	}
 
 	public static Pair<FluidStack, FluidStack> getFractions(FluidType oil) {

@@ -7,7 +7,7 @@
         "ru_RU": "Рассол Грава"
     },
     "content": {
-        "en_US": "Grav brine is drawn from the ocean of Grav by groundwater pumps placed on its surface. It is the drilling fluid required to extract bedrock ore on Grav.",
-        "ru_RU": "Рассол Грава добывается из океана Грава насосами грунтовых вод, установленными на его поверхности. Это буровая жидкость, необходимая для добычи руды в бедроке на Граве."
+        "en_US": "Grav brine is drawn from the ocean of Grav by groundwater pumps placed on its surface. It is split in the [[fractioning tower|Fractioning Tower]] into [[chloride lye|Chloride Lye]] and [[perchlorate concentrate|Perchlorate Concentrate]].",
+        "ru_RU": "Рассол Грава добывается из океана Грава насосами грунтовых вод, установленными на его поверхности. В [[ректификационной колонне|Fractioning Tower]] он разделяется на [[хлоридный щёлок|Chloride Lye]] и [[перхлоратный концентрат|Perchlorate Concentrate]]."
     }
 }

@@ -60,7 +60,7 @@ public class WorldProviderGrav extends WorldProviderCelestial {
 
 	@Override
 	public FluidStack getBedrockAcid() {
-		return new FluidStack(Fluids.GRAV_BRINE, 1_000);
+		return new FluidStack(Fluids.CHLORIDE_LYE, 1_000);
 	}
 
 	@Override

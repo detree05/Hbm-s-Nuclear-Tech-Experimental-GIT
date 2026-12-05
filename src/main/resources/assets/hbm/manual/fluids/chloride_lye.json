@@ -1,0 +1,13 @@
+{
+    "name": "Chloride Lye",
+    "icon": ["hbm:item.fluid_icon", 1, 171],
+    "trigger": [["hbm:item.fluid_icon", 1, 171]],
+    "title": {
+        "en_US": "Chloride Lye",
+        "ru_RU": "Хлоридный щёлок"
+    },
+    "content": {
+        "en_US": "An acidic chloride fraction of Grav brine, split off in the [[fractioning tower|Fractioning Tower]]. It is the drilling fluid required to extract bedrock ore on Grav.",
+        "ru_RU": "Кислая хлоридная фракция рассола Грава, отделяемая в [[ректификационной колонне|Fractioning Tower]]. Это буровая жидкость, необходимая для добычи руды в бедроке на Граве."
+    }
+}

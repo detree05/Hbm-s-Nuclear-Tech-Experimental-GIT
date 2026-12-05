@@ -208,6 +208,8 @@ public class Fluids {
 	public static FluidType METHANOL;
 	public static FluidType GRAV_BRINE;
 	public static FluidType HYDRAZINE;
+	public static FluidType CHLORIDE_LYE;
+	public static FluidType PERCHLORATE_CONCENTRATE;
 
 	/* Legacy names for compatibility purposes */
 	@Deprecated public static FluidType ACID;	//JAOPCA uses this, apparently
@@ -447,6 +449,9 @@ public class Fluids {
 		// ^ ^ ^ ^ ^ ^ ^ ^
 		//ADD NEW FLUIDS HERE
 
+		CHLORIDE_LYE =			new FluidType("CHLORIDE_LYE",		0xC9B24A, 0, 0, 0, EnumSymbol.ACID).addContainers(new CD_Canister(0xD8C56A)).addTraits(LIQUID, new FT_Corrosive(50));
+		PERCHLORATE_CONCENTRATE =new FluidType("PERCHLORATE_CONCENTRATE",0xC9B8E0, 0, 0, 0, EnumSymbol.OXIDIZER).addContainers(new CD_Canister(0xD8CBEA)).addTraits(LIQUID, new FT_Corrosive(40));
+
 		File folder = MainRegistry.configHbmDir;
 		File customTypes = new File(folder.getAbsolutePath() + File.separatorChar + "hbmFluidTypes.json");
 		if(!customTypes.exists()) initDefaultFluids(customTypes);
@@ -645,6 +650,8 @@ public class Fluids {
 		metaOrder.add(METHANOL);
 		metaOrder.add(GRAV_BRINE);
 		metaOrder.add(HYDRAZINE);
+		metaOrder.add(CHLORIDE_LYE);
+		metaOrder.add(PERCHLORATE_CONCENTRATE);
 
 		//ANY INTERNAL RENAMING MUST BE REFLECTED HERE - DON'T FORGET TO CHANGE: LANG FILES + TYPE'S STRING ID + NAME OF TANK/GUI TEXTURE FILES!
 		// V

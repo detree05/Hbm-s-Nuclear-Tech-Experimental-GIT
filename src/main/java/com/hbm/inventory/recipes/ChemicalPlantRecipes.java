@@ -460,7 +460,7 @@ public class ChemicalPlantRecipes extends GenericRecipes<GenericRecipe> {
 		/// OSMIRIDIUM ///
 		this.register(new GenericRecipe("chem.osmiridiumdeath").setup(240, 1_000)
 				.inputItems(new ComparableStack(ModItems.powder_paleogenite), new OreDictStack(F.dust(), 8), new ComparableStack(ModItems.nugget_bismuth, 4))
-				.inputFluids(new FluidStack(Fluids.PEROXIDE, 1_000, 5))
+				.inputFluids(new FluidStack(Fluids.PERCHLORATE_CONCENTRATE, 1_000, 5))
 				.outputFluids(new FluidStack(Fluids.DEATH, 1_000, 0)));
 		
 	}

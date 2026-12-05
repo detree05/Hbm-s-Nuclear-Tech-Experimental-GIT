@@ -1,0 +1,13 @@
+{
+    "name": "Perchlorate Concentrate",
+    "icon": ["hbm:item.fluid_icon", 1, 172],
+    "trigger": [["hbm:item.fluid_icon", 1, 172]],
+    "title": {
+        "en_US": "Perchlorate Concentrate",
+        "ru_RU": "Перхлоратный концентрат"
+    },
+    "content": {
+        "en_US": "The oxidising fraction of Grav brine, split off in the [[fractioning tower|Fractioning Tower]]. It is used to make [[osmiridic solution|Osmiridic Solution]].",
+        "ru_RU": "Окислительная фракция рассола Грава, отделяемая в [[ректификационной колонне|Fractioning Tower]]. Используется для получения [[осмиридиевого раствора|Osmiridic Solution]]."
+    }
+}
