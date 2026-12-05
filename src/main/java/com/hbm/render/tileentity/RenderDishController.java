@@ -91,6 +91,13 @@ public class RenderDishController extends TileEntitySpecialRenderer implements I
 		OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, lastBrightnessX, lastBrightnessY);
 		GL11.glEnable(GL11.GL_LIGHTING);
 
+		GL11.glEnable(GL11.GL_BLEND);
+		OpenGlHelper.glBlendFunc(770, 771, 1, 0);
+		GL11.glDepthMask(false);
+		ResourceManager.dish_controller.renderPart("Cover");
+		GL11.glDepthMask(true);
+		GL11.glDisable(GL11.GL_BLEND);
+
 		GL11.glPopMatrix();
 	}
 
@@ -114,6 +121,12 @@ public class RenderDishController extends TileEntitySpecialRenderer implements I
 				bindTexture(ResourceManager.dish_controller_tex);
 				ResourceManager.dish_controller.renderPart("Console");
 				ResourceManager.dish_controller.renderPart("ScreenOff");
+				GL11.glEnable(GL11.GL_BLEND);
+				OpenGlHelper.glBlendFunc(770, 771, 1, 0);
+				GL11.glDepthMask(false);
+				ResourceManager.dish_controller.renderPart("Cover");
+				GL11.glDepthMask(true);
+				GL11.glDisable(GL11.GL_BLEND);
 			}
 		};
 	}
