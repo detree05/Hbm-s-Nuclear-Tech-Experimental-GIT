@@ -1,14 +1,21 @@
 package com.hbm.util;
 
 import com.hbm.blocks.ModBlocks;
+import com.hbm.dim.CelestialBody;
 import com.hbm.inventory.RecipesCommon.ComparableStack;
 import com.hbm.items.ModItems;
+import com.hbm.items.machine.ItemCircuit.EnumCircuitType;
+import com.hbm.items.machine.ItemRoutePlate;
+import com.hbm.items.machine.PlanetaryData;
 import com.hbm.main.MainRegistry;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
 import net.minecraft.stats.Achievement;
+import net.minecraft.util.AxisAlignedBB;
+import net.minecraft.world.World;
 
 import java.util.HashMap;
+import java.util.List;
 
 public class AchievementHandler {
 
@@ -50,6 +57,45 @@ public class AchievementHandler {
 		craftingAchievements.put(new ComparableStack(ModBlocks.machine_assembly_machine), MainRegistry.achAssembly);
 		craftingAchievements.put(new ComparableStack(ModItems.billet_pu_mix), MainRegistry.achChicagoPile);
 		craftingAchievements.put(new ComparableStack(ModItems.particle_digamma), MainRegistry.achOmega12);
+		craftingAchievements.put(new ComparableStack(ModItems.circuit, 1, EnumCircuitType.SILICON_EUV), MainRegistry.achEuv);
+		craftingAchievements.put(new ComparableStack(ModItems.ingot_osmiridium), MainRegistry.achOsmiridium);
+		craftingAchievements.put(new ComparableStack(ModItems.sat_gerald), MainRegistry.achGerald);
+		craftingAchievements.put(new ComparableStack(ModItems.circuit, 1, EnumCircuitType.CRYSTAL), MainRegistry.achCrystal);
+	}
+
+	public static void triggerNear(World world, double x, double y, double z, double range, Achievement achievement) {
+		List<EntityPlayer> players = world.getEntitiesWithinAABB(EntityPlayer.class, AxisAlignedBB.getBoundingBox(x, y, z, x, y, z).expand(range, range, range));
+		for(EntityPlayer player : players) player.triggerAchievement(achievement);
+	}
+
+	public static void checkInventory(EntityPlayer player) {
+		for(ItemStack stack : player.inventory.mainInventory) {
+			if(stack == null) continue;
+
+			fire(player, stack);
+
+			CelestialBody body = PlanetaryData.getBody(stack);
+			if(body != null) {
+				if(PlanetaryData.isStar(body)) {
+					player.triggerAchievement(MainRegistry.achStar);
+				} else {
+					player.triggerAchievement(MainRegistry.achScan);
+					if(PlanetaryData.getStage(stack) == PlanetaryData.STAGE_TRIANGULATION) player.triggerAchievement(MainRegistry.achTriangulation);
+				}
+			}
+
+			if(PlanetaryData.isFtlDrive(stack) && !PlanetaryData.getFtlStars(stack).isEmpty()) {
+				player.triggerAchievement(MainRegistry.achStar);
+			}
+
+			if(PlanetaryData.isDisk(stack) && !PlanetaryData.getDiskBodies(stack).isEmpty()) {
+				player.triggerAchievement(MainRegistry.achHardDrive);
+			}
+
+			if(stack.getItem() == ModItems.route_plate && ItemRoutePlate.isWritten(stack)) {
+				player.triggerAchievement(MainRegistry.achRoute);
+			}
+		}
 	}
 
 	public static void fire(EntityPlayer player, ItemStack stack) {

@@ -13,8 +13,10 @@ import com.hbm.interfaces.IControlReceiver;
 import com.hbm.inventory.container.ContainerOrbitalStationComputer;
 import com.hbm.inventory.gui.GUIOrbitalStationComputer;
 import com.hbm.items.machine.PlanetaryData;
+import com.hbm.main.MainRegistry;
 import com.hbm.tileentity.IGUIProvider;
 import com.hbm.tileentity.TileEntityMachineBase;
+import com.hbm.util.AchievementHandler;
 import com.hbm.util.BufferUtil;
 
 import cpw.mods.fml.relauncher.Side;
@@ -151,6 +153,10 @@ public class TileEntityOrbitalStationComputer extends TileEntityMachineBase impl
 
 					if(result == OrbitalStation.TravelResult.CANNOT_TRAVEL) {
 						this.jumpErrorTimer = 100;
+					}
+
+					if(result == OrbitalStation.TravelResult.SUCCESS_FTL && "grav".equals(arrival.id)) {
+						AchievementHandler.triggerNear(worldObj, xCoord + 0.5, yCoord + 0.5, zCoord + 0.5, 256, MainRegistry.achFtlJump);
 					}
 				}
 			}

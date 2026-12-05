@@ -40,6 +40,7 @@ import com.hbm.inventory.recipes.anvil.AnvilRecipes;
 import com.hbm.inventory.recipes.loader.SerializableRecipe;
 import com.hbm.items.ItemEnums.EnumAchievementType;
 import com.hbm.items.ModItems;
+import com.hbm.items.machine.ItemCircuit.EnumCircuitType;
 import com.hbm.items.weapon.sedna.mods.XWeaponModManager;
 import com.hbm.lib.HbmWorld;
 import com.hbm.lib.RefStrings;
@@ -212,6 +213,23 @@ public class MainRegistry {
 	public static Achievement achConcrete;
 	public static Achievement achPolymer;
 	public static Achievement achDesh;
+	public static Achievement achEuv;
+	public static Achievement achScan;
+	public static Achievement achTriangulation;
+	public static Achievement achHardDrive;
+	public static Achievement achRoute;
+	public static Achievement achLaunch;
+	public static Achievement achHubble;
+	public static Achievement achStar;
+	public static Achievement achMun;
+	public static Achievement achBitumen;
+	public static Achievement achStation;
+	public static Achievement achFtlCore;
+	public static Achievement achFtlJump;
+	public static Achievement achOsmiridium;
+	public static Achievement achCrystal;
+	public static Achievement achGerald;
+	public static Achievement achGroundLaser;
 	public static Achievement achTantalum;
 	public static Achievement achRedBalloons;
 	public static Achievement achManhattan;
@@ -398,7 +416,7 @@ public class MainRegistry {
 		statBullets = new StatBasic("stat.ntmBullets", new ChatComponentTranslation("stat.ntmBullets")).registerStat();
 
 		achSacrifice = new Achievement("achievement.sacrifice", "sacrifice", -3, 1, ModItems.burnt_bark, null).initIndependentStat().setSpecial().registerStat();
-		achImpossible = new Achievement("achievement.impossible", "impossible", 18, 10, ModItems.nothing, null).initIndependentStat().setSpecial().registerStat();
+		achImpossible = new Achievement("achievement.impossible", "impossible", -10, 12, ModItems.nothing, null).initIndependentStat().setSpecial().registerStat();
 		achTOB = new Achievement("achievement.tasteofblood", "tasteofblood", 3, 10, new ItemStack(ModItems.fluid_icon, 1, Fluids.ASCHRAB.getID()), null).initIndependentStat().setSpecial().registerStat();
 		achGoFish = new Achievement("achievement.goFish", "goFish", 5, 10, DictFrame.fromOne(ModItems.achievement_icon, EnumAchievementType.GOFISH), null).initIndependentStat().setSpecial().registerStat();
 		achPotato = new Achievement("achievement.potato", "potato", -2, -2, ModItems.battery_potatos, null).initIndependentStat().setSpecial().registerStat();
@@ -442,11 +460,28 @@ public class MainRegistry {
 		achConcrete	= new Achievement("achievement.concrete", "concrete", 6, -4, new ItemStack(ModBlocks.concrete), achChemplant).initIndependentStat().registerStat();
 		achPolymer = new Achievement("achievement.polymer", "polymer", 9, -1, ModItems.ingot_polymer, achChemplant).initIndependentStat().registerStat();
 		achDesh = new Achievement("achievement.desh", "desh", 9, 2, ModItems.ingot_desh, achChemplant).initIndependentStat().registerStat();
+		achEuv = new Achievement("achievement.euv", "euv", 12, 9, DictFrame.fromOne(ModItems.circuit, EnumCircuitType.SILICON_EUV), achDesh).initIndependentStat().registerStat();
+		achScan = new Achievement("achievement.scan", "scan", 10, 10, new ItemStack(ModBlocks.observatory), achDesh).initIndependentStat().registerStat();
+		achHardDrive = new Achievement("achievement.hardDrive", "hardDrive", 11, 11, ModItems.hard_drive, achScan).initIndependentStat().registerStat();
+		achStar = new Achievement("achievement.star", "star", 12, 12, ModItems.ftl_drive, achScan).initIndependentStat().setSpecial().registerStat();
+		achTriangulation = new Achievement("achievement.triangulation", "triangulation", 14, 9, new ItemStack(ModBlocks.machine_wideband_dish), achEuv).initIndependentStat().registerStat();
+		achRoute = new Achievement("achievement.route", "route", 16, 9, ModItems.route_plate, achTriangulation).initIndependentStat().registerStat();
+		achSoyuz = new Achievement("achievement.soyuz", "soyuz", 17, 10, Items.baked_potato, achRoute).initIndependentStat().setSpecial().registerStat();
+		achSpace = new Achievement("achievement.space", "space", 18, 11, ModItems.missile_soyuz, achRoute).initIndependentStat().setSpecial().registerStat();
+		achLaunch = new Achievement("achievement.launch", "launch", 20, 9, new ItemStack(ModBlocks.launchpad_rocket), achRoute).initIndependentStat().setSpecial().registerStat();
+		achStation = new Achievement("achievement.station", "station", 22, 11, new ItemStack(ModBlocks.orbital_station_computer), achLaunch).initIndependentStat().registerStat();
+		achFtlCore = new Achievement("achievement.ftlCore", "ftlCore", 24, 11, new ItemStack(ModBlocks.struct_ftl_core), achStation).initIndependentStat().registerStat();
+		achHubble = new Achievement("achievement.hubble", "hubble", 21, 10, new ItemStack(ModBlocks.machine_hubble_terminal), achLaunch).initIndependentStat().registerStat();
+		achCrystal = new Achievement("achievement.crystal", "crystal", 23, 12, DictFrame.fromOne(ModItems.circuit, EnumCircuitType.CRYSTAL), achLaunch).initIndependentStat().registerStat();
+		achGerald = new Achievement("achievement.gerald", "gerald", 25, 12, ModItems.sat_gerald, achCrystal).initIndependentStat().registerStat();
+		achMun = new Achievement("achievement.mun", "mun", 25, 9, ModItems.missile_apollo, achLaunch).initIndependentStat().setSpecial().registerStat();
+		achBitumen = new Achievement("achievement.bitumen", "bitumen", 26, 10, new ItemStack(ModBlocks.moon_regolith_bitumen), achMun).initIndependentStat().registerStat();
+		achGroundLaser = new Achievement("achievement.groundLaser", "groundLaser", 27, 9, new ItemStack(ModBlocks.machine_ground_laser), achMun).initIndependentStat().setSpecial().registerStat();
+		achFtlJump = new Achievement("achievement.ftlJump", "ftlJump", 29, 9, new ItemStack(ModBlocks.machine_ftl_warp_thruster), achGroundLaser).initIndependentStat().setSpecial().registerStat();
+		achOsmiridium = new Achievement("achievement.osmiridium", "osmiridium", 31, 9, ModItems.ingot_osmiridium, achFtlJump).initIndependentStat().registerStat();
 		achTantalum = new Achievement("achievement.tantalum", "tantalum", 7, 3, ModItems.gem_tantalium, achChemplant).initIndependentStat().setSpecial().registerStat();
 		achGasCent = new Achievement("achievement.gasCent", "gasCent", 13, 2, ModItems.ingot_uranium_fuel, achDesh).initIndependentStat().registerStat();
 		achCentrifuge = new Achievement("achievement.centrifuge", "centrifuge", 12, -2, new ItemStack(ModBlocks.machine_centrifuge), achPolymer).initIndependentStat().registerStat();
-		achSoyuz = new Achievement("achievement.soyuz", "soyuz", 7, 6, Items.baked_potato, achDesh).initIndependentStat().setSpecial().registerStat();
-		achSpace = new Achievement("achievement.space", "space", 9, 7, ModItems.missile_soyuz, achDesh).initIndependentStat().setSpecial().registerStat();
 		achSchrab = new Achievement("achievement.schrab", "schrab", 11, 3, ModItems.ingot_schrabidium, achDesh).initIndependentStat().registerStat();
 		achAcidizer = new Achievement("achievement.acidizer", "acidizer", 11, 5, new ItemStack(ModBlocks.machine_crystallizer), achDesh).initIndependentStat().registerStat();
 		achRadium = new Achievement("achievement.radium", "radium", 13, -4, ModItems.coffee_radium, achCentrifuge).initIndependentStat().setSpecial().registerStat();
@@ -503,11 +538,28 @@ public class MainRegistry {
 			achConcrete,
 			achPolymer,
 			achDesh,
+			achEuv,
+			achScan,
+			achHardDrive,
+			achStar,
+			achTriangulation,
+			achRoute,
+			achSoyuz,
+			achSpace,
+			achLaunch,
+			achStation,
+			achFtlCore,
+			achHubble,
+			achCrystal,
+			achGerald,
+			achMun,
+			achBitumen,
+			achGroundLaser,
+			achFtlJump,
+			achOsmiridium,
 			achTantalum,
 			achGasCent,
 			achCentrifuge,
-			achSoyuz,
-			achSpace,
 			achSchrab,
 			achAcidizer,
 			achRadium,

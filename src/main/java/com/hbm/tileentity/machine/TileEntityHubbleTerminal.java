@@ -19,6 +19,7 @@ import com.hbm.sound.AudioWrapper;
 import com.hbm.tileentity.IGUIProvider;
 import com.hbm.tileentity.TileEntityMachineBase;
 import com.hbm.tileentity.deco.TileEntityObservatory;
+import com.hbm.util.AchievementHandler;
 import com.hbm.util.BufferUtil;
 import com.hbm.util.Compat;
 
@@ -229,6 +230,7 @@ public class TileEntityHubbleTerminal extends TileEntityMachineBase implements I
 				PlanetaryData.makeScan(slots[SLOT_FLASH], this.scanBody);
 				this.updateFlash();
 				this.markDirty();
+				AchievementHandler.triggerNear(worldObj, xCoord + 0.5, yCoord + 0.5, zCoord + 0.5, 16, MainRegistry.achHubble);
 				this.playConsoleSound(NTMSounds.OBSERVATORY_SCAN_SUCCESS);
 				this.endScan(TileEntityObservatory.SCAN_RESULT_SUCCESS);
 			}

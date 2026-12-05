@@ -21,6 +21,7 @@ import com.hbm.tileentity.machine.fusion.IFusionPowerReceiver;
 import com.hbm.uninos.GenNode;
 import com.hbm.uninos.UniNodespace;
 import com.hbm.uninos.networkproviders.PlasmaNetworkProvider;
+import com.hbm.util.AchievementHandler;
 import com.hbm.util.BobMathUtil;
 import com.hbm.util.fauxpointtwelve.BlockPos;
 import com.hbm.util.fauxpointtwelve.DirPos;
@@ -242,6 +243,10 @@ public class TileEntityMachineGroundLaser extends TileEntityCooledBase implement
 
 			if(this.isRunning()) {
 				this.hurtBeam();
+
+				if(worldObj.getTotalWorldTime() % 20 == 0) {
+					AchievementHandler.triggerNear(worldObj, xCoord + 0.5, yCoord + 0.5, zCoord + 0.5, 64, MainRegistry.achGroundLaser);
+				}
 			}
 
 			this.networkPackNT(150);

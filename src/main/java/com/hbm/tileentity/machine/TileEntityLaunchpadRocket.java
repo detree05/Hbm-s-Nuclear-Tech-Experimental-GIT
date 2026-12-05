@@ -27,6 +27,7 @@ import com.hbm.sound.AudioWrapper;
 import com.hbm.tileentity.IGUIProvider;
 import com.hbm.tileentity.TileEntityMachineBase;
 import com.hbm.tileentity.TilePort.PortDef;
+import com.hbm.util.AchievementHandler;
 import com.hbm.util.BufferUtil;
 import com.hbm.util.EnumUtil;
 import com.hbm.util.Vec3NT;
@@ -864,6 +865,8 @@ public class TileEntityLaunchpadRocket extends TileEntityMachineBase implements 
 			return;
 		}
 		
+		if(this.mode != MODE_CARGO) AchievementHandler.triggerNear(worldObj, xCoord + 0.5, yCoord + 0.5, zCoord + 0.5, 64, MainRegistry.achLaunch);
+		
 		Vec3 rocketPos = getRocketPos();
 		double x = rocketPos.xCoord;
 		double y = rocketPos.yCoord;
@@ -912,6 +915,8 @@ public class TileEntityLaunchpadRocket extends TileEntityMachineBase implements 
 	}
 	
 	private void liftOffApollo() {
+		
+		AchievementHandler.triggerNear(worldObj, xCoord + 0.5, yCoord + 0.5, zCoord + 0.5, 64, MainRegistry.achLaunch);
 		
 		Vec3 rocketPos = getRocketPos();
 		

@@ -3,6 +3,8 @@ package com.hbm.tileentity.machine;
 import com.hbm.blocks.BlockDummyable;
 import com.hbm.blocks.ModBlocks;
 import com.hbm.blocks.machine.MachineFtlWarpThruster;
+import com.hbm.main.MainRegistry;
+import com.hbm.util.AchievementHandler;
 
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
@@ -43,6 +45,8 @@ public class TileEntityFtlWarpThrusterStruct extends TileEntity {
 		worldObj.setBlock(xCoord, yCoord, zCoord, ModBlocks.machine_ftl_warp_thruster, BlockDummyable.offset + ForgeDirection.EAST.ordinal(), 3);
 		block.fillSpace(worldObj, xCoord + block.getOffset(), yCoord, zCoord, ForgeDirection.EAST, -block.getOffset());
 		BlockDummyable.safeRem = false;
+		
+		AchievementHandler.triggerNear(worldObj, xCoord + 0.5, yCoord + 0.5, zCoord + 0.5, 32, MainRegistry.achFtlCore);
 	}
 	
 	/** [G]et [B]lock at [R]elative position */

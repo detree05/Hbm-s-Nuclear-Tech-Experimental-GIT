@@ -290,6 +290,9 @@ public class ModEventHandler {
 		HbmPlayerProps data = HbmPlayerProps.getData(player);
 		data.setKeyPressed(EnumKeybind.JETPACK, false);
 		data.setKeyPressed(EnumKeybind.DASH, false);
+
+		if(event.toDim == SpaceConfig.moonDimension) player.triggerAchievement(MainRegistry.achMun);
+		if(event.toDim == SpaceConfig.orbitDimension) player.triggerAchievement(MainRegistry.achStation);
 	}
 
 	@SubscribeEvent(priority = EventPriority.HIGHEST)
@@ -1074,6 +1077,10 @@ public class ModEventHandler {
 			}
 		}
 
+		if(!player.worldObj.isRemote && event.phase == TickEvent.Phase.END && player.ticksExisted % 20 == 0) {
+			AchievementHandler.checkInventory(player);
+		}
+
 		if(!player.worldObj.isRemote && event.phase == TickEvent.Phase.START) {
 
 			// Check for players attempting to cross over to another orbital grid
@@ -1463,6 +1470,10 @@ public class ModEventHandler {
 		if(event.block == ModBlocks.stone_gneiss && !((EntityPlayerMP) player).func_147099_x().hasAchievementUnlocked(MainRegistry.achStratum)) {
 			event.getPlayer().triggerAchievement(MainRegistry.achStratum);
 			event.setExpToDrop(500);
+		}
+
+		if(event.block == ModBlocks.moon_regolith_bitumen) {
+			player.triggerAchievement(MainRegistry.achBitumen);
 		}
 
 		if(event.block == Blocks.coal_ore || event.block == Blocks.coal_block || event.block == ModBlocks.ore_lignite) {
