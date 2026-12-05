@@ -9,8 +9,10 @@ import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 import cpw.mods.fml.common.gameevent.TickEvent;
 import cpw.mods.fml.relauncher.Side;
 import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.network.Packet;
 import net.minecraft.network.play.server.S21PacketChunkData;
 import net.minecraft.server.management.PlayerManager;
+import net.minecraft.tileentity.TileEntity;
 import net.minecraft.world.ChunkCoordIntPair;
 import net.minecraft.world.World;
 import net.minecraft.world.WorldServer;
@@ -138,6 +140,12 @@ public class DeferredChunkLight {
 			if(playerManager.isPlayerWatchingChunk(player, chunk.xPosition, chunk.zPosition)) {
 				// The chunk went out unlit, so players who already have it need it again.
 				player.playerNetServerHandler.sendPacket(new S21PacketChunkData(chunk, true, 65535));
+
+				for(Object tileEntityObj : chunk.chunkTileEntityMap.values()) {
+					TileEntity tileEntity = (TileEntity) tileEntityObj;
+					Packet description = tileEntity.getDescriptionPacket();
+					if(description != null) player.playerNetServerHandler.sendPacket(description);
+				}
 			}
 		}
 	}
