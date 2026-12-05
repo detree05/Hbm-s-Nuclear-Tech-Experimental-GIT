@@ -31,6 +31,13 @@ public class TileEntityFtlWarpThrusterStruct extends TileEntity {
 			}
 		}
 		
+		// space for the back cap on the side opposite the nozzle
+		for(int y = 0; y <= 4; y++) {
+			for(int dz = -2; dz <= 2; dz++) {
+				if(!gbr(9, y, dz).isReplaceable(worldObj, xCoord + 9, yCoord + y, zCoord + dz)) return;
+			}
+		}
+		
 		MachineFtlWarpThruster block = (MachineFtlWarpThruster) ModBlocks.machine_ftl_warp_thruster;
 		BlockDummyable.safeRem = true;
 		worldObj.setBlock(xCoord, yCoord, zCoord, ModBlocks.machine_ftl_warp_thruster, BlockDummyable.offset + ForgeDirection.EAST.ordinal(), 3);

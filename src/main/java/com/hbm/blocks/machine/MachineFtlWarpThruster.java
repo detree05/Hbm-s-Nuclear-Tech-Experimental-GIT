@@ -34,12 +34,12 @@ public class MachineFtlWarpThruster extends BlockDummyable implements ILookOverl
 	// That means the engine only counts when the core meta is EAST (nozzle WEST), see TileEntityFtlWarpThruster.
 	@Override
 	public int[] getDimensions() {
-		return new int[] {4, 0, 10, 8, 2, 2}; // up, down, forward (away from player), backward (towards player), left, right
+		return new int[] {4, 0, 10, 9, 2, 2}; // up, down, forward (away from player), backward (towards player), left, right
 	}
 
 	@Override
 	public int getOffset() {
-		return 8;
+		return 9;
 	}
 
 	// Only widens BlockDummyable.fillSpace to public for TileEntityFtlWarpThrusterStruct (like MachineFusionTorus).

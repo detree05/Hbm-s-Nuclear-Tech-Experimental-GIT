@@ -104,12 +104,12 @@ public class RenderFtlWarpThruster extends TileEntitySpecialRenderer implements 
 				GL11.glRotated(90, 0, 1, 0);
 				GL11.glTranslated(0, -1.29, 0);
 				GL11.glScaled(0.8, 0.8, 0.8);
-				GL11.glTranslated(0, 0, -1);
+				GL11.glTranslated(0, 0, -0.725);
 			}
 			public void renderNonInv() {
 				GL11.glRotated(90, 0, 1, 0);
 				GL11.glScaled(0.3, 0.3, 0.3);
-				GL11.glTranslated(0, -2, -1);
+				GL11.glTranslated(0, -2, -0.725);
 			}
 			public void renderCommon() {
 				bindTexture(ResourceManager.ftl_warp_thruster_tex);
