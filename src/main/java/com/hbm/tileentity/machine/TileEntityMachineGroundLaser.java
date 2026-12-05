@@ -4,7 +4,6 @@ import java.util.List;
 
 import com.hbm.blocks.BlockDummyable;
 import com.hbm.dim.CelestialRegistry;
-import com.hbm.entity.logic.IChunkLoader;
 import com.hbm.inventory.container.ContainerMachineGroundLaser;
 import com.hbm.inventory.gui.GUIMachineGroundLaser;
 import com.hbm.items.ISatChip;
@@ -35,14 +34,10 @@ import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.inventory.Container;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.AxisAlignedBB;
-import net.minecraft.world.ChunkCoordIntPair;
 import net.minecraft.world.World;
-import net.minecraftforge.common.ForgeChunkManager;
-import net.minecraftforge.common.ForgeChunkManager.Ticket;
-import net.minecraftforge.common.ForgeChunkManager.Type;
 import net.minecraftforge.common.util.ForgeDirection;
 
-public class TileEntityMachineGroundLaser extends TileEntityCooledBase implements IFusionPowerReceiver, IChunkLoader, IGUIProvider {
+public class TileEntityMachineGroundLaser extends TileEntityCooledBase implements IFusionPowerReceiver, IGUIProvider {
 
 	public static final long MAX_POWER = 100_000_000L;
 	public static final long CONSUMPTION = 1_000_000L;
@@ -64,8 +59,6 @@ public class TileEntityMachineGroundLaser extends TileEntityCooledBase implement
 	public float ringSpin, lastRingSpin, ringSpeed;
 
 	public boolean sky;
-
-	private Ticket loaderTicket;
 
 	private AudioWrapper audio;
 	private AudioWrapper laserAudio;
@@ -221,8 +214,6 @@ public class TileEntityMachineGroundLaser extends TileEntityCooledBase implement
 			String body = CelestialRegistry.getBodyId(worldObj);
 			boolean validBody = "mun".equals(body) || "grav".equals(body);
 
-			this.updateChunkLoader(hasChip, validBody);
-
 			if(!hasChip) {
 				indicator = 1;
 			} else if(!validBody) {
@@ -305,52 +296,6 @@ public class TileEntityMachineGroundLaser extends TileEntityCooledBase implement
 		return indicator == 0;
 	}
 
-	private void updateChunkLoader(boolean hasChip, boolean validBody) {
-		boolean shouldLoad = hasChip && validBody;
-
-		if(shouldLoad) {
-			if(loaderTicket == null) {
-				Ticket ticket = ForgeChunkManager.requestTicket(MainRegistry.instance, worldObj, Type.NORMAL);
-				if(ticket != null) this.init(ticket);
-			}
-		} else if(loaderTicket != null) {
-			ForgeChunkManager.releaseTicket(loaderTicket);
-			loaderTicket = null;
-		}
-	}
-
-	private void forceChunks(Ticket ticket) {
-		int minX = (xCoord - 12) >> 4;
-		int maxX = (xCoord + 12) >> 4;
-		int minZ = (zCoord - 12) >> 4;
-		int maxZ = (zCoord + 12) >> 4;
-
-		for(int cx = minX; cx <= maxX; cx++) {
-			for(int cz = minZ; cz <= maxZ; cz++) {
-				ForgeChunkManager.forceChunk(ticket, new ChunkCoordIntPair(cx, cz));
-			}
-		}
-	}
-
-	@Override
-	public void init(Ticket ticket) {
-		if(!worldObj.isRemote && ticket != null) {
-			if(loaderTicket != null && loaderTicket != ticket) {
-				ForgeChunkManager.releaseTicket(ticket);
-				return;
-			}
-
-			if(loaderTicket == null) {
-				loaderTicket = ticket;
-				loaderTicket.getModData().setInteger("x", xCoord);
-				loaderTicket.getModData().setInteger("y", yCoord);
-				loaderTicket.getModData().setInteger("z", zCoord);
-			}
-
-			this.forceChunks(loaderTicket);
-		}
-	}
-
 	private void stopSounds() {
 		if(audio != null) {
 			audio.stopSound();
@@ -373,11 +318,6 @@ public class TileEntityMachineGroundLaser extends TileEntityCooledBase implement
 	public void invalidate() {
 		super.invalidate();
 		this.stopSounds();
-
-		if(!worldObj.isRemote && loaderTicket != null) {
-			ForgeChunkManager.releaseTicket(loaderTicket);
-			loaderTicket = null;
-		}
 
 		if(!worldObj.isRemote && this.plasmaNode != null) {
 			UniNodespace.destroyNode(worldObj, plasmaNode);
