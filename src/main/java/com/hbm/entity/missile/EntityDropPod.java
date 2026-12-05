@@ -652,7 +652,7 @@ public class EntityDropPod extends Entity implements EntityCrewSeat.SlotOwner, E
 		markStationsDirty();
 	}
 
-	private static int[] randomLandingPoint(Random rand) {
+	public static int[] randomLandingPoint(Random rand) {
 		double r = SpaceConfig.crewLandingRadius * Math.sqrt(rand.nextDouble());
 		double angle = rand.nextDouble() * Math.PI * 2D;
 		return new int[] { (int) (Math.cos(angle) * r), (int) (Math.sin(angle) * r) };

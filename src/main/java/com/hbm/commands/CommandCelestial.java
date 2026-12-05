@@ -17,6 +17,7 @@ import com.hbm.dim.trait.CBT_Atmosphere;
 import com.hbm.dim.trait.CBT_Temperature;
 import com.hbm.dim.trait.CelestialBodyTrait;
 import com.hbm.dim.trait.CelestialTraitRegistry;
+import com.hbm.entity.missile.EntityDropPod;
 import com.hbm.inventory.fluid.FluidType;
 import com.hbm.inventory.fluid.Fluids;
 import com.hbm.items.machine.ItemRoutePlate;
@@ -31,7 +32,6 @@ import net.minecraft.util.ChatComponentText;
 import net.minecraft.util.ChatComponentTranslation;
 import net.minecraft.util.EnumChatFormatting;
 import net.minecraft.util.IChatComponent;
-import net.minecraft.util.MathHelper;
 import net.minecraft.world.World;
 import net.minecraft.world.WorldServer;
 
@@ -140,12 +140,13 @@ public class CommandCelestial extends CommandBase {
 			return;
 		}
 
-		int x = MathHelper.floor_double(player.posX);
-		int z = MathHelper.floor_double(player.posZ);
+		int[] point = EntityDropPod.randomLandingPoint(targetWorld.rand);
+		int x = point[0];
+		int z = point[1];
 		int y = targetWorld.getTopSolidOrLiquidBlock(x, z);
 
 		player.mountEntity(null);
-		OrbitTeleporter.teleport(player, body.dimensionId, player.posX, y, player.posZ, false);
+		OrbitTeleporter.teleport(player, body.dimensionId, x + 0.5D, y, z + 0.5D, false);
 
 		message(sender, new ChatComponentTranslation("commands.celestial.teleported", body.id), EnumChatFormatting.GREEN);
 	}
