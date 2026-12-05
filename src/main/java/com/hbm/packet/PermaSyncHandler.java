@@ -17,6 +17,7 @@ import com.hbm.handler.pollution.PollutionHandler;
 import com.hbm.handler.pollution.PollutionHandler.PollutionData;
 import com.hbm.handler.pollution.PollutionHandler.PollutionType;
 import com.hbm.potion.HbmPotion;
+import com.hbm.saveddata.GroundLaserSavedData;
 import com.hbm.saveddata.SatelliteConstellationIndex;
 import com.hbm.saveddata.SatelliteSavedData;
 import com.hbm.saveddata.satellites.SatelliteBase;
@@ -65,6 +66,10 @@ public class PermaSyncHandler {
 		/// CELESTIAL NUKE SHOCKS ///
 		CelestialNukeShockHandler.writeSync(buf, world);
 		/// CELESTIAL NUKE SHOCKS ///
+
+		/// GROUND LASERS ///
+		GroundLaserSavedData.writeSync(buf);
+		/// GROUND LASERS ///
 
 		/// CELESTIAL TIME MULTIPLIER ///
 		SolarSystemSavedData solarSystem = SolarSystemSavedData.get();
@@ -144,6 +149,10 @@ public class PermaSyncHandler {
 		/// CELESTIAL NUKE SHOCKS ///
 		CelestialNukeShockHandler.readSync(buf);
 		/// CELESTIAL NUKE SHOCKS ///
+
+		/// GROUND LASERS ///
+		GroundLaserSavedData.readSync(buf);
+		/// GROUND LASERS ///
 
 		/// CELESTIAL TIME MULTIPLIER ///
 		AstronomyUtil.TIME_MULTIPLIER = buf.readLong();

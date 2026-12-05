@@ -28,6 +28,7 @@ import com.hbm.render.world.sky.MeteorRenderer;
 import com.hbm.render.world.sky.SkyTargets;
 import com.hbm.render.world.sky.SkyView;
 import com.hbm.render.world.sky.StarFieldRenderer;
+import com.hbm.saveddata.GroundLaserSavedData;
 import com.hbm.saveddata.SatelliteConstellationIndex;
 import com.hbm.saveddata.SatelliteSavedData;
 
@@ -484,6 +485,7 @@ public class RenderCelestialSky extends IRenderHandler {
 
 					float lightningStrength = AtmosphereRenderUtil.getCloudLightningStrength(body, atmosphere, weather, totalWorldTicks);
 					renderLightning(tessellator, mc, body, atmosphere, phase, lightDirection[0], lightDirection[1], uvOffset, patternOffset, drawSize, atmosphereTime, lightningStrength, nukeShocks, totalWorldTicks, lightsVisibility);
+					renderGroundLaserDots(tessellator, body, drawSize, uvOffset, lightsVisibility);
 
 					OpenGlHelper.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ONE, GL11.GL_ZERO);
 
@@ -906,6 +908,34 @@ public class RenderCelestialSky extends IRenderHandler {
 
 		drawPlanetQuad(tessellator, size);
 		LIGHTNING_SHADER.stop();
+	}
+
+	private void renderGroundLaserDots(Tessellator tessellator, CelestialBody body, double size, double uvOffset, float visibility) {
+		List<int[]> dots = GroundLaserSavedData.getClientDots(body);
+		if(dots.isEmpty() || visibility <= 0.001F) return;
+
+		GL11.glEnable(GL11.GL_BLEND);
+		OpenGlHelper.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
+		GL11.glDisable(GL11.GL_TEXTURE_2D);
+		GL11.glColor4f(1.0F, 0.0F, 0.0F, visibility);
+
+		double cellSize = size / 16.0D;
+		double cellOffset = size / 32.0D;
+		tessellator.startDrawingQuads();
+		for(int[] dot : dots) {
+			double u = dot[0] / 16.0D - uvOffset;
+			u -= Math.floor(u);
+			double x = -size + 2.0D * size * u + cellOffset;
+			double z = -size + 2.0D * size * dot[1] / 16.0D + cellOffset;
+
+			tessellator.addVertex(x, 100.0D, z);
+			tessellator.addVertex(x + cellSize, 100.0D, z);
+			tessellator.addVertex(x + cellSize, 100.0D, z + cellSize);
+			tessellator.addVertex(x, 100.0D, z + cellSize);
+		}
+		tessellator.draw();
+
+		GL11.glEnable(GL11.GL_TEXTURE_2D);
 	}
 
 	private void renderNukeShockOverlay(Tessellator tessellator, double size, float phase, float lightX, float lightY, List<ShockStatus> nukeShocks, double shockTime) {
