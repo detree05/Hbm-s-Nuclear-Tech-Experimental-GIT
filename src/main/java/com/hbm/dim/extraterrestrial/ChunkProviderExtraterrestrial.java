@@ -3,6 +3,7 @@ package com.hbm.dim.extraterrestrial;
 import java.util.Random;
 
 import net.minecraft.block.Block;
+import net.minecraft.block.BlockVine;
 import net.minecraft.init.Blocks;
 import net.minecraft.world.World;
 import net.minecraft.world.biome.BiomeGenBase;
@@ -313,8 +314,27 @@ public class ChunkProviderExtraterrestrial extends ChunkProviderCelestial {
 		super.populate(provider, x, z);
 		BedrockOre.generateAuto(worldObj, rand, x * 16, z * 16);
 		hollowsDecorator.decorate(worldObj, rand, x, z);
+		removeFloatingVines(x, z);
 		// Vanilla's first light pass gives up near unloaded neighbours; retry it later instead of every tick.
 		DeferredChunkLight.afterPopulate(worldObj, x, z);
+	}
+
+	// Vines are placed without neighbour updates, and later decorators (ponds, boulders, reeds...) can remove
+	// whatever they hang on. Sweep top-down so a whole unsupported hanging column goes in one pass. The area is
+	// the decoration reach (+8..+24) plus spill-over, kept clear of the unloaded chunks past x+1 / z+1. Reuses
+	// BlockVine's own neighbour check rather than duplicating its support rule.
+	private void removeFloatingVines(int chunkX, int chunkZ) {
+		int minX = chunkX * 16 + 4;
+		int minZ = chunkZ * 16 + 4;
+
+		for(int y = GravLevels.offset(128); y >= GravLevels.offset(54); y--) {
+			for(int x = minX; x < minX + 24; x++) {
+				for(int z = minZ; z < minZ + 24; z++) {
+					Block block = worldObj.getBlock(x, y, z);
+					if(block instanceof BlockVine) block.onNeighborBlockChange(worldObj, x, y, z, block);
+				}
+			}
+		}
 	}
 
 	private void generateFloatingIslands(int chunkX, int chunkZ, Block[] blocks, byte[] metas) {
