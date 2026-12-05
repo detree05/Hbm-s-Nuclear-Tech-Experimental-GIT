@@ -1,0 +1,13 @@
+{
+	"name": "FTL Warp Thruster",
+	"icon": ["hbm:tile.machine_ftl_warp_thruster", 1, 0],
+	"trigger": [["hbm:tile.machine_ftl_warp_thruster"], ["hbm:tile.struct_ftl_core"]],
+	"title": {
+		"en_US": "FTL Warp Thruster",
+		"ru_RU": "FTL-варп-двигатель"
+	},
+	"content": {
+		"en_US": "The FTL warp thruster is the engine an orbital station needs to jump to another star system from the [[orbital station computer|Orbital Station Computer]]. It is assembled on the station from FTL warp thruster parts around its core component, and every jump burns 16,000 mB of stellar flux.<br><br>A jump only works while the laser chain of the system the station leaves is running on the frequency of the satellite chip in the thruster: in Kerbol the Neidon and Sarnus [[Lagrange lasers|Gerald The Construction Android]] and a [[ground laser station|Ground Laser Station]] on the Mun, in Kerr the lasers at The Hub and The All and a station on Grav.<br><br>See also:<br>[[Orbital Station Computer]]<br>[[FTL Drive]]<br>[[Gerald The Construction Android]]<br>[[Ground Laser Station]]",
+		"ru_RU": "FTL-варп-двигатель - двигатель, без которого орбитальная станция не прыгнет в другую звёздную систему из [[компьютера орбитальной станции|Orbital Station Computer]]. Он собирается на станции из деталей FTL-варп-двигателя вокруг его основного компонента, и каждый прыжок сжигает 16 000 mB звёздной материи.<br><br>Прыжок возможен, только пока работает лазерная цепочка системы, из которой улетает станция, на частоте спутникового чипа в двигателе: в Керболе - [[лазеры Лагранжа|Gerald The Construction Android]] у Нейдона и Сарнуса и [[наземная лазерная станция|Ground Laser Station]] на Муне, в Керре - лазеры у Хаба и Всего единого и станция на Граве.<br><br>См. также:<br>[[Компьютер орбитальной станции|Orbital Station Computer]]<br>[[FTL-диск|FTL Drive]]<br>[[Строительный андроид Геральд|Gerald The Construction Android]]<br>[[Наземная лазерная станция|Ground Laser Station]]"
+	}
+}
