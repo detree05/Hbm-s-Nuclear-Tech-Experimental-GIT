@@ -206,9 +206,28 @@ public class EntityFalloutRain extends EntityExplosionChunkloading {
 				continue;
 			}
 			
-			Block ab = worldObj.getBlock(x, y + 1, z);
 			int meta = worldObj.getBlockMetadata(x, y, z);
 
+			boolean eval = false;
+			boolean removed = false;
+			
+			for(FalloutEntry entry : FalloutConfigJSON.getEntriesFor(b)) {
+				
+				MetaBlock conversion = entry.eval(worldObj, y, b, meta, dist);
+				if(conversion != null) {
+					if(entry.isSolid()) {
+						depth++;
+					}
+					eval = true;
+					setBlock(x, y, z, conversion.block, conversion.meta);
+					removed = conversion.block.getMaterial() == Material.air;
+					break;
+				}
+			}
+			
+			if(removed) continue;
+
+			Block ab = worldObj.getBlock(x, y + 1, z);
 			if(depth == 0 && b != ModBlocks.fallout && (ab == Blocks.air || (ab.isReplaceable(worldObj, x, y + 1, z) && !ab.getMaterial().isLiquid()))) {
 
 				double d = dist / 100;
@@ -222,21 +241,6 @@ public class EntityFalloutRain extends EntityExplosionChunkloading {
 			if(dist < 65 && b.isFlammable(worldObj, x, y, z, ForgeDirection.UP)) {
 				if(rand.nextInt(5) == 0 && worldObj.getBlock(x, y + 1, z).isAir(worldObj, x, y + 1, z))
 					setBlock(x, y + 1, z, Blocks.fire);
-			}
-			
-			boolean eval = false;
-			
-			for(FalloutEntry entry : FalloutConfigJSON.getEntriesFor(b)) {
-				
-				MetaBlock conversion = entry.eval(worldObj, y, b, meta, dist);
-				if(conversion != null) {
-					if(entry.isSolid()) {
-						depth++;
-					}
-					eval = true;
-					setBlock(x, y, z, conversion.block, conversion.meta);
-					break;
-				}
 			}
 			
 			float hardness = b.getBlockHardness(worldObj, x, y, z);
