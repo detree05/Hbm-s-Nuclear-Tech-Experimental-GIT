@@ -40,7 +40,7 @@ public class RenderGroundLaser extends TileEntitySpecialRenderer implements IIte
 
 		TileEntityMachineGroundLaser laser = (TileEntityMachineGroundLaser) tile;
 		float spin = laser.lastRingSpin + (laser.ringSpin - laser.lastRingSpin) * f;
-		drawModel(spin);
+		drawModel(spin, laser.isRunning());
 
 		GL11.glEnable(GL11.GL_CULL_FACE);
 		GL11.glShadeModel(GL11.GL_FLAT);
@@ -53,14 +53,16 @@ public class RenderGroundLaser extends TileEntitySpecialRenderer implements IIte
 		GL11.glPopMatrix();
 	}
 
-	private void drawModel(float spin) {
+	private void drawModel(float spin, boolean running) {
 		bindTexture(ResourceManager.ground_laser_tex);
 		ResourceManager.ground_laser.renderPart("Base");
+		ResourceManager.ground_laser.renderPart("Lens");
 		bindTexture(ResourceManager.ground_laser_ring_tex);
 		drawRings(spin);
 
 		drawGlowPass(ResourceManager.ground_laser_glow_tex, () -> ResourceManager.ground_laser.renderPart("Base"));
 		drawGlowPass(ResourceManager.ftl_warp_thruster_glow_tex, () -> drawRings(spin));
+		if(running) drawGlowPass(ResourceManager.ground_laser_glow_tex, () -> ResourceManager.ground_laser.renderPart("Lens"));
 	}
 
 	private void drawRings(float spin) {
@@ -219,7 +221,7 @@ public class RenderGroundLaser extends TileEntitySpecialRenderer implements IIte
 				GL11.glEnable(GL11.GL_ALPHA_TEST);
 				GL11.glShadeModel(GL11.GL_SMOOTH);
 				GL11.glDisable(GL11.GL_CULL_FACE);
-				drawModel(0F);
+				drawModel(0F, false);
 
 				GL11.glEnable(GL11.GL_CULL_FACE);
 				GL11.glShadeModel(GL11.GL_FLAT);
