@@ -208,6 +208,24 @@ public class RenderSpaceTerminal extends TileEntitySpecialRenderer implements II
 	}
 
 	/**
+	 * Position and near-field radius of a body on the system map, in the same pixel space as
+	 * {@link #renderSystemMap}: origin at the map centre, before the caller's pan translation.
+	 * The radius covers the body and the orbits of its moons, for framing a zoomed view.
+	 */
+	public static double[] bodyMapPosition(CelestialBody star, CelestialBody body, double ticks, double scale) {
+		if(star == null || star.satellites.isEmpty() || body == null) return null;
+
+		Holo holo = getHoloRoot(star);
+		Node node = findNode(holo.root, body);
+		if(node == null) return null;
+
+		AstroPosition scratch = new AstroPosition();
+		computePositions(holo.root, null, ticks, holo.v, scratch);
+
+		return new double[] { node.x * scale, node.z * scale, Math.max(node.extent, node.radius * 3D) * scale };
+	}
+
+	/**
 	 * Position of a station on the system map, as a point on the same parking orbit
 	 * the route line uses. Coordinates match
 	 * {@link #renderSystemMap}: map pixels, origin at the map centre, before the

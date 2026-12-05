@@ -62,6 +62,8 @@ public class GUIScreenSpaceTerminal extends GuiInfoContainer {
 	private static final double ZOOM_MIN = 1D;
 	private static final double ZOOM_MAX = 64D;
 	private static final double ZOOM_STEP = 1.25D;
+	private static final double ZOOM_SMOOTH_MS = 120D;
+	private static final long FOCUS_ANIM_MS = 400L;
 
 	private final TileEntitySpaceTerminal terminal;
 
@@ -111,10 +113,29 @@ public class GUIScreenSpaceTerminal extends GuiInfoContainer {
 	private double panX;
 	private double panY;
 	private boolean draggingMap;
-	private int dragStartX;
-	private int dragStartY;
+	private double dragStartX;
+	private double dragStartY;
 	private double dragStartPanX;
 	private double dragStartPanY;
+
+	private double zoomTarget = ZOOM_MIN;
+	private boolean zoomSmoothing;
+	private long zoomSmoothLast;
+	private double zoomAnchorMapX;
+	private double zoomAnchorMapY;
+	private double zoomAnchorOffsetX;
+	private double zoomAnchorOffsetY;
+
+	private boolean focusAnimating;
+	private long focusAnimStart;
+	private double focusStartZoom;
+	private double focusStartPanX;
+	private double focusStartPanY;
+	private double focusTargetZoom;
+	private double focusTargetPanX;
+	private double focusTargetPanY;
+	private double focusMapX;
+	private double focusMapY;
 
 	public GUIScreenSpaceTerminal(InventoryPlayer invPlayer, TileEntitySpaceTerminal terminal) {
 		super(new ContainerSpaceTerminal(invPlayer, terminal));
@@ -245,7 +266,8 @@ public class GUIScreenSpaceTerminal extends GuiInfoContainer {
 		int invHeight = 76;
 		int invCenter = (centerX0 + centerX1) / 2;
 		invX = MathHelper.clamp_int(invCenter - invWidth / 2, 8, Math.max(8, width - 8 - invWidth));
-		invY = Math.max(centerY0, panelBottom - invHeight);
+		// leave the same bottom gap as the left panel so the inventory clears NEI's search bar
+		invY = Math.max(centerY0, leftBottom - invHeight);
 
 		centerY1 = Math.max(centerY0 + 1, invY - 16);
 	}
@@ -412,6 +434,7 @@ public class GUIScreenSpaceTerminal extends GuiInfoContainer {
 
 	@Override
 	public void drawScreen(int mouseX, int mouseY, float partialTicks) {
+		updateMouseNavigation();
 		super.drawScreen(mouseX, mouseY, partialTicks);
 		drawMapHover(mouseX, mouseY);
 	}
@@ -593,6 +616,8 @@ public class GUIScreenSpaceTerminal extends GuiInfoContainer {
 
 	private void drawMap(float partialTicks) {
 		if(star == null) return;
+
+		updateFocusAnimation();
 
 		Set<String> visible = visibleBodies();
 
@@ -984,6 +1009,7 @@ public class GUIScreenSpaceTerminal extends GuiInfoContainer {
 		}
 
 		if(button == 0 || button == 1) {
+			if(insideMap(mouseX, mouseY)) cancelFocusAnimation();
 			if(clickRow(mouseX, mouseY, button)) return;
 			TerminalTarget mapStation = stationAtMap(mouseX, mouseY);
 			if(mapStation != null) {
@@ -993,9 +1019,10 @@ public class GUIScreenSpaceTerminal extends GuiInfoContainer {
 			CelestialBody mapBody = bodyAtMap(mouseX, mouseY);
 			if(mapBody != null && applyBodyClick(mapBody, button)) return;
 			if(button == 0 && insideMap(mouseX, mouseY)) {
+				cancelZoomSmoothing();
 				draggingMap = true;
-				dragStartX = mouseX;
-				dragStartY = mouseY;
+				dragStartX = preciseMouseX();
+				dragStartY = preciseMouseY();
 				dragStartPanX = panX;
 				dragStartPanY = panY;
 				return;
@@ -1046,12 +1073,6 @@ public class GUIScreenSpaceTerminal extends GuiInfoContainer {
 	@Override
 	protected void mouseClickMove(int mouseX, int mouseY, int clickedMouseButton, long timeSinceLastClick) {
 		superMouseInput(mouseX, mouseY, clickedMouseButton, timeSinceLastClick, MOUSE_CLICK_MOVE);
-
-		if(draggingMap && clickedMouseButton == 0) {
-			panX = dragStartPanX + (mouseX - dragStartX);
-			panY = dragStartPanY + (mouseY - dragStartY);
-			clampPan();
-		}
 	}
 
 	@Override
@@ -1069,10 +1090,25 @@ public class GUIScreenSpaceTerminal extends GuiInfoContainer {
 		int index = listScroll + (mouseY - listTop) / 12;
 		if(index < 0 || index >= rows.size()) return false;
 
+		cancelZoomSmoothing();
+
 		Row row = rows.get(index);
-		if(row.body != null) return applyBodyClick(row.body, button);
+		if(row.body != null) {
+			if(star != null) {
+				double[] point = RenderSpaceTerminal.bodyMapPosition(star, row.body, nowTick, mapScale());
+				if(point != null) focusMap(point[0], point[1], point[2]);
+			}
+			return applyBodyClick(row.body, button);
+		}
 
 		TerminalTarget entry = row.target;
+		if(star != null) {
+			CelestialBody body = CelestialRegistry.byId(entry.bodyId);
+			if(body != null) {
+				RenderSpaceTerminal.StationMapPos position = RenderSpaceTerminal.stationMapPosition(star, body, nowTick, mapScale(), entry.x, entry.z);
+				if(position != null) focusMap(position.x, position.y, position.orbitRadius * 2D);
+			}
+		}
 		if(button != 0 || !entry.station) return true;
 
 		applyStationClick(entry);
@@ -1172,20 +1208,116 @@ public class GUIScreenSpaceTerminal extends GuiInfoContainer {
 	}
 
 	private void zoomAt(int mouseX, int mouseY, int scroll) {
+		cancelFocusAnimation();
+
+		if(!zoomSmoothing) zoomTarget = zoom;
+
+		double newZoom = scroll > 0 ? zoomTarget * ZOOM_STEP : zoomTarget / ZOOM_STEP;
+		newZoom = MathHelper.clamp_double(newZoom, ZOOM_MIN, ZOOM_MAX);
+		if(newZoom == zoomTarget) return;
+
 		int cx = mapCenterX();
 		int cy = mapCenterY();
+		zoomAnchorOffsetX = mouseX - cx;
+		zoomAnchorOffsetY = mouseY - cy;
+		zoomAnchorMapX = (zoomAnchorOffsetX - panX) / zoom;
+		zoomAnchorMapY = (zoomAnchorOffsetY - panY) / zoom;
 
-		double oldZoom = zoom;
-		double newZoom = scroll > 0 ? oldZoom * ZOOM_STEP : oldZoom / ZOOM_STEP;
-		newZoom = MathHelper.clamp_double(newZoom, ZOOM_MIN, ZOOM_MAX);
-		if(newZoom == oldZoom) return;
+		zoomTarget = newZoom;
+		zoomSmoothing = true;
+		zoomSmoothLast = System.currentTimeMillis();
+	}
 
-		double ratio = newZoom / oldZoom;
-		panX = (mouseX - cx) - ((mouseX - cx) - panX) * ratio;
-		panY = (mouseY - cy) - ((mouseY - cy) - panY) * ratio;
-		zoom = newZoom;
+	private void updateMouseNavigation() {
+		if(draggingMap) {
+			panX = dragStartPanX + (preciseMouseX() - dragStartX);
+			panY = dragStartPanY + (preciseMouseY() - dragStartY);
+			clampPan();
+		} else if(zoomSmoothing) {
+			updateZoomSmoothing();
+		}
+	}
 
+	private void updateZoomSmoothing() {
+		long now = System.currentTimeMillis();
+		double dt = Math.max(0D, (now - zoomSmoothLast) / 1000D);
+		zoomSmoothLast = now;
+
+		double factor = 1D - Math.exp(-dt * 1000D / ZOOM_SMOOTH_MS);
+		zoom += (zoomTarget - zoom) * factor;
+
+		if(Math.abs(zoomTarget - zoom) < 0.0001D) {
+			zoom = zoomTarget;
+			zoomSmoothing = false;
+		}
+
+		panX = zoomAnchorOffsetX - zoomAnchorMapX * zoom;
+		panY = zoomAnchorOffsetY - zoomAnchorMapY * zoom;
 		clampPan();
+	}
+
+	private void cancelZoomSmoothing() {
+		zoomSmoothing = false;
+		zoomTarget = zoom;
+	}
+
+	private double preciseMouseX() {
+		ScaledResolution resolution = new ScaledResolution(mc, mc.displayWidth, mc.displayHeight);
+		return Mouse.getX() / (double)resolution.getScaleFactor();
+	}
+
+	private double preciseMouseY() {
+		ScaledResolution resolution = new ScaledResolution(mc, mc.displayWidth, mc.displayHeight);
+		return height - Mouse.getY() / (double)resolution.getScaleFactor() - 1D;
+	}
+
+	private void focusMap(double x, double y, double radius) {
+		double oldZoom = zoom;
+		double newZoom = oldZoom;
+
+		if(radius > 0D) {
+			double half = Math.min((centerX1 - centerX0) / 2.0D, (centerY1 - centerY0) / 2.0D);
+			double target = Math.max(24D, half * 0.55D);
+			newZoom = MathHelper.clamp_double(oldZoom * target / radius, ZOOM_MIN, ZOOM_MAX);
+		}
+
+		focusAnimating = true;
+		focusAnimStart = System.currentTimeMillis();
+		focusStartZoom = oldZoom;
+		focusStartPanX = panX;
+		focusStartPanY = panY;
+		focusTargetZoom = newZoom;
+		focusMapX = x / oldZoom;
+		focusMapY = y / oldZoom;
+		focusTargetPanX = -focusMapX * newZoom;
+		focusTargetPanY = -focusMapY * newZoom;
+	}
+
+	private void updateFocusAnimation() {
+		if(!focusAnimating) return;
+
+		long elapsed = System.currentTimeMillis() - focusAnimStart;
+		double t = MathHelper.clamp_double(elapsed / (double)FOCUS_ANIM_MS, 0D, 1D);
+		double eased = 1D - (1D - t) * (1D - t) * (1D - t);
+
+		zoom = focusStartZoom + (focusTargetZoom - focusStartZoom) * eased;
+		double offsetX = focusStartPanX + focusMapX * focusStartZoom;
+		double offsetY = focusStartPanY + focusMapY * focusStartZoom;
+		panX = offsetX * (1D - eased) - focusMapX * zoom;
+		panY = offsetY * (1D - eased) - focusMapY * zoom;
+		clampPan();
+
+		if(t >= 1D) {
+			zoom = focusTargetZoom;
+			panX = focusTargetPanX;
+			panY = focusTargetPanY;
+			clampPan();
+			focusAnimating = false;
+		}
+	}
+
+	private void cancelFocusAnimation() {
+		focusAnimating = false;
 	}
 
 	private int mapCenterX() {
@@ -1256,6 +1388,8 @@ public class GUIScreenSpaceTerminal extends GuiInfoContainer {
 	public VisiblityData modifyVisiblity(GuiContainer gc, VisiblityData vd) {
 		vd.showBookmarkPanel = false;
 		vd.showUtilityButtons = false;
+		// NEI drops the centred search field when height - ySize <= 40, and this GUI spans the full screen height
+		vd.showSearchSection = true;
 		return vd;
 	}
 
