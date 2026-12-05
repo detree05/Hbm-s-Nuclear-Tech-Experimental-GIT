@@ -15,6 +15,7 @@ import com.hbm.potion.HbmPotion;
 
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
+import net.minecraft.block.Block;
 import net.minecraft.block.BlockFire;
 import net.minecraft.client.renderer.texture.IIconRegister;
 import net.minecraft.entity.Entity;
@@ -55,47 +56,49 @@ public class Balefire extends BlockFire {
 
 			if(!this.canPlaceBlockAt(world, x, y, z)) {
 				world.setBlockToAir(x, y, z);
+				return;
 			}
 
 			int meta = world.getBlockMetadata(x, y, z);
 
-			if(meta < 15) world.scheduleBlockUpdate(x, y, z, this, this.tickRate(world) + rand.nextInt(10));
+			if(meta < 15) {
+				boolean active = this.canNeighborBurn(world, x, y, z);
 
-			if(!this.canNeighborBurn(world, x, y, z) && !World.doesBlockHaveSolidTopSurface(world, x, y - 1, z)) {
-				world.setBlockToAir(x, y, z);
-			} else {
-				if(meta < 15) {
-					this.tryCatchFire(world, x + 1, y, z, 500, rand, meta, WEST);
-					this.tryCatchFire(world, x - 1, y, z, 500, rand, meta, EAST);
-					this.tryCatchFire(world, x, y - 1, z, 300, rand, meta, UP);
-					this.tryCatchFire(world, x, y + 1, z, 300, rand, meta, DOWN);
-					this.tryCatchFire(world, x, y, z - 1, 500, rand, meta, SOUTH);
-					this.tryCatchFire(world, x, y, z + 1, 500, rand, meta, NORTH);
-					
-					int h = 3;
+				this.tryCatchFire(world, x + 1, y, z, 500, rand, meta, WEST);
+				this.tryCatchFire(world, x - 1, y, z, 500, rand, meta, EAST);
+				this.tryCatchFire(world, x, y - 1, z, 300, rand, meta, UP);
+				this.tryCatchFire(world, x, y + 1, z, 300, rand, meta, DOWN);
+				this.tryCatchFire(world, x, y, z - 1, 500, rand, meta, SOUTH);
+				this.tryCatchFire(world, x, y, z + 1, 500, rand, meta, NORTH);
 
-					for(int ix = x - h; ix <= x + h; ++ix) {
-						for(int iz = z - h; iz <= z + h; ++iz) {
-							for(int iy = y - 1; iy <= y + 4; ++iy) {
-								
-								if(ix != x || iy != y || iz != z) {
-									int fireLimit = 100;
+				int h = 3;
 
-									if(iy > y + 1) {
-										fireLimit += (iy - (y + 1)) * 100;
-									}
-									
-									if(world.getBlock(ix, iy, iz) == ModBlocks.balefire && world.getBlockMetadata(ix, iy, iz) > meta + 1) {
-										world.setBlock(ix, iy, iz, this, meta + 1, 3);
-										continue;
-									}
+				for(int ix = x - h; ix <= x + h; ++ix) {
+					for(int iz = z - h; iz <= z + h; ++iz) {
+						for(int iy = y - 1; iy <= y + 4; ++iy) {
 
-									int neighborFireChance = this.getChanceOfNeighborsEncouragingFire(world, ix, iy, iz);
+							if(ix != x || iy != y || iz != z) {
+								int fireLimit = 100;
 
-									if(neighborFireChance > 0) {
-										int adjustedFireChance = (neighborFireChance + 40 + world.difficultySetting.getDifficultyId() * 7) / (meta + 30);
+								if(iy > y + 1) {
+									fireLimit += (iy - (y + 1)) * 100;
+								}
 
-										if(adjustedFireChance > 0 && rand.nextInt(fireLimit) <= adjustedFireChance) {
+								if(world.getBlock(ix, iy, iz) == ModBlocks.balefire && world.getBlockMetadata(ix, iy, iz) > meta + 1) {
+									world.setBlockMetadataWithNotify(ix, iy, iz, meta + 1, 2);
+									world.scheduleBlockUpdate(ix, iy, iz, this, this.tickRate(world) + rand.nextInt(10));
+									continue;
+								}
+
+								int neighborFireChance = this.getChanceOfNeighborsEncouragingFire(world, ix, iy, iz);
+
+								if(neighborFireChance > 0) {
+									int adjustedFireChance = (neighborFireChance + 40 + world.difficultySetting.getDifficultyId() * 7) / (meta + 30);
+
+									if(adjustedFireChance > 0) {
+										active = true;
+
+										if(rand.nextInt(fireLimit) <= adjustedFireChance) {
 											world.setBlock(ix, iy, iz, this, meta + 1, 3);
 										}
 									}
@@ -104,7 +107,33 @@ public class Balefire extends BlockFire {
 						}
 					}
 				}
+
+				if(active) {
+					world.scheduleBlockUpdate(x, y, z, this, this.tickRate(world) + rand.nextInt(10));
+				}
 			}
+		}
+	}
+
+	@Override
+	public void onBlockAdded(World world, int x, int y, int z) {
+		if(world.provider.dimensionId > 0 || !Blocks.portal.func_150000_e(world, x, y, z)) {
+			boolean burn = this.canNeighborBurn(world, x, y, z);
+
+			if(!World.doesBlockHaveSolidTopSurface(world, x, y - 1, z) && !burn) {
+				world.setBlockToAir(x, y, z);
+			} else if(burn) {
+				world.scheduleBlockUpdate(x, y, z, this, this.tickRate(world) + world.rand.nextInt(10));
+			}
+		}
+	}
+
+	@Override
+	public void onNeighborBlockChange(World world, int x, int y, int z, Block block) {
+		super.onNeighborBlockChange(world, x, y, z, block);
+
+		if(world.getBlock(x, y, z) == this && this.canNeighborBurn(world, x, y, z)) {
+			world.scheduleBlockUpdate(x, y, z, this, this.tickRate(world) + world.rand.nextInt(10));
 		}
 	}
 
