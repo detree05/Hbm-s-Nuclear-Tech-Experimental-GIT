@@ -454,7 +454,7 @@ public class SolarSystem {
 					.dimensionId(SpaceConfig.gravDimension)
 					.albedo(0.10D)
 					.phaseCurve(PhaseCurve.CLOUDY)
-					.traits(new CBT_Atmosphere(Fluids.CARBONDIOXIDE, 2.75D).and(Fluids.NITROGEN, 1.25D).and(Fluids.SOURGAS, 0.55D).and(Fluids.CHLORINE, 0.1D).and(Fluids.ARGON, 0.05D))
+					.traits(new CBT_Atmosphere(Fluids.CARBONDIOXIDE, 2.75D).and(Fluids.NITROGEN, 1.25D).and(Fluids.OXYGEN, 0.55D).and(Fluids.CHLORINE, 0.1D).and(Fluids.ARGON, 0.05D))
 					.traits(new CBT_Temperature(67.85F))
 					.traits(new CBT_Liquid(Fluids.GRAV_BRINE))
 					.atmosphereTint(0.565F, 0.796F, 1.0F)
