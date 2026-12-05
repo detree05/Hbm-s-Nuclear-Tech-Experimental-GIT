@@ -149,7 +149,7 @@ public class GUILaunchpadRocket extends GuiInfoContainer {
 		if(selectMode && launcher.mode == TileEntityLaunchpadRocket.MODE_SATELLITE && !launcher.hasModulePayload()) {
 			for(int i = 0; i < TileEntityLaunchpadRocket.SATELLITE_SLOTS.length; i++) {
 				int slot = TileEntityLaunchpadRocket.SATELLITE_SLOTS[i];
-				int slotX = i % 2 == 0 ? 86 : 108;
+				int slotX = i % 2 == 0 ? 85 : 107;
 				int slotY = i < 2 ? 39 : 57;
 				drawTexturedModalRect(guiLeft + slotX, guiTop + slotY, launcher.slots[slot] == null ? 212 : 230, 52, 18, 18);
 			}

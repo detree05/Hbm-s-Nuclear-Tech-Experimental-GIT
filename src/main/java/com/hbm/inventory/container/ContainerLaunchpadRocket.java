@@ -20,7 +20,7 @@ public class ContainerLaunchpadRocket extends ContainerBase {
 		//Designator
 		this.addSlotToContainer(new SlotNonRetarded(tedf, 1, 79, 99));
 		//Satellite 1
-		this.addSlotToContainer(new SlotNonRetarded(tedf, 2, 87, 40));
+		this.addSlotToContainer(new SlotNonRetarded(tedf, 2, 86, 40));
 		//Orbital module
 		this.addSlotToContainer(new SlotNonRetarded(tedf, 3, 97, 22));
 		//Kerosene IN
@@ -43,11 +43,11 @@ public class ContainerLaunchpadRocket extends ContainerBase {
 		//Route plate, container index must equal the inventory index
 		this.addSlotToContainer(new SlotNonRetarded(tedf, 27, 152, 116));
 		//Satellite 2
-		this.addSlotToContainer(new SlotNonRetarded(tedf, 28, 109, 40));
+		this.addSlotToContainer(new SlotNonRetarded(tedf, 28, 108, 40));
 		//Satellite 3
-		this.addSlotToContainer(new SlotNonRetarded(tedf, 29, 87, 58));
+		this.addSlotToContainer(new SlotNonRetarded(tedf, 29, 86, 58));
 		//Satellite 4
-		this.addSlotToContainer(new SlotNonRetarded(tedf, 30, 109, 58));
+		this.addSlotToContainer(new SlotNonRetarded(tedf, 30, 108, 58));
 
 		for(int i = 0; i < 3; i++) {
 			for(int j = 0; j < 9; j++) {
