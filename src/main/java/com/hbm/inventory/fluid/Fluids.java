@@ -207,6 +207,7 @@ public class Fluids {
 	public static FluidType PAH;
 	public static FluidType METHANOL;
 	public static FluidType GRAV_BRINE;
+	public static FluidType HYDRAZINE;
 
 	/* Legacy names for compatibility purposes */
 	@Deprecated public static FluidType ACID;	//JAOPCA uses this, apparently
@@ -441,6 +442,7 @@ public class Fluids {
 		PAH =					new FluidType("PAH",				0x2F5A58, 3, 1, 0, EnumSymbol.NONE).addContainers(new CD_Canister(0x4E827C)).addTraits(LIQUID, VISCOUS, P_OIL);
 		METHANOL =				new FluidType("METHANOL",			0xE6F2F5, 3, 3, 0, EnumSymbol.NONE).addContainers(new CD_Canister(0xD8EEF2)).addTraits(new FT_Flammable(60_000), new FT_Combustible(FuelGrade.MEDIUM, 150_000), LIQUID, P_FUEL);
 		GRAV_BRINE =			new FluidType("GRAV_BRINE",			0x40674B, 0, 0, 0, EnumSymbol.NONE).addContainers(new CD_Canister(0x6E8F78)).addTraits(LIQUID);
+		HYDRAZINE =				new FluidType("HYDRAZINE",			0x31517D, 2, 3, 2, EnumSymbol.NONE).addContainers(new CD_Canister(0x31517D)).addTraits((new FT_Flammable(500_000)), new FT_Combustible(FuelGrade.HIGH, 1_250_000), new FT_Corrosive(30), LIQUID, new FT_Rocket(210, 600_000));
 		
 		// ^ ^ ^ ^ ^ ^ ^ ^
 		//ADD NEW FLUIDS HERE
@@ -642,6 +644,7 @@ public class Fluids {
 		metaOrder.add(PAH);
 		metaOrder.add(METHANOL);
 		metaOrder.add(GRAV_BRINE);
+		metaOrder.add(HYDRAZINE);
 
 		//ANY INTERNAL RENAMING MUST BE REFLECTED HERE - DON'T FORGET TO CHANGE: LANG FILES + TYPE'S STRING ID + NAME OF TANK/GUI TEXTURE FILES!
 		// V

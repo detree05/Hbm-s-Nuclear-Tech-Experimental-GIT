@@ -1,9 +1,11 @@
 package com.hbm.entity.missile;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
 import java.util.UUID;
 
+import com.hbm.blocks.ILookOverlay;
 import com.hbm.config.SpaceConfig;
 import com.hbm.dim.CelestialBody;
 import com.hbm.dim.CelestialRegistry;
@@ -15,10 +17,12 @@ import com.hbm.items.ModItems;
 import com.hbm.main.MainRegistry;
 import com.hbm.sound.AudioWrapper;
 import com.hbm.util.ParticleUtil;
+import com.hbm.util.i18n.I18nUtil;
 
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
 import net.minecraft.block.material.Material;
+import net.minecraft.client.Minecraft;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EntityPlayerMP;
@@ -27,19 +31,23 @@ import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
 import net.minecraft.network.play.server.S18PacketEntityTeleport;
 import net.minecraft.util.AxisAlignedBB;
+import net.minecraft.util.ChatComponentTranslation;
+import net.minecraft.util.ChatStyle;
 import net.minecraft.util.DamageSource;
+import net.minecraft.util.EnumChatFormatting;
 import net.minecraft.util.MathHelper;
 import net.minecraft.world.World;
 import net.minecraft.world.WorldServer;
+import net.minecraftforge.client.event.RenderGameOverlayEvent;
 import net.minecraftforge.common.DimensionManager;
 
 /**
- * A one-way crew lander that drops from an orbital station's single docking port to the surface of the
- * body the station orbits. A seated crew member presses jump to undock and land; after touchdown the pod
- * can never fly again and is only broken for its item and cargo. The pod moves itself, vanilla never
- * applies gravity or motion to it.
+ * A crew lander that drops from an orbital station's single docking port to the surface of the body the
+ * station orbits. A seated crew member presses jump to undock and land; after touchdown the pod rests on
+ * its legs and can fly back up to the port of the station it came from while that port is free. The pod
+ * moves itself, vanilla never applies gravity or motion to it.
  */
-public class EntityDropPod extends Entity implements EntityCrewSeat.SlotOwner, EntityCrewSeat.CrewVehicle {
+public class EntityDropPod extends Entity implements EntityCrewSeat.SlotOwner, EntityCrewSeat.CrewVehicle, ILookOverlay {
 
 	public enum State {
 		DOCKED,
@@ -47,8 +55,13 @@ public class EntityDropPod extends Entity implements EntityCrewSeat.SlotOwner, E
 		LANDING,
 		LANDED,
 		DOCKING,
-		TIPPING
+		TIPPING,
+		LAUNCHING,
+		NEEDSFUEL
 	}
+
+	/** Mass used for the station port's fuel requirement, as upstream's rp_pod_20. */
+	public static final int POD_MASS = 4_000;
 
 	/** Model origin below the dock block, as upstream: 2.5 below the port core (spawnRocket: yCoord + 1.5 - entity height 4). */
 	public static final double DOCKED_Y_OFFSET = 1.5D;
@@ -75,9 +88,21 @@ public class EntityDropPod extends Entity implements EntityCrewSeat.SlotOwner, E
 	private static final int BRAKE_RETURN_TICKS = 20;
 	private static final double BRAKE_DEPLOY_HEIGHT = 100D;
 
+	private static final double LEGS_DEPLOY_HEIGHT = 40D;
+	private static final int LEGS_TICKS = 20;
+	public static final float LEGS_DROP = 0.5F;
+	public static final float LEGS_LIFT = 0.3125F;
+
+	private static final int LAUNCH_HOLD = 20;
+	private static final int LEGS_RETRACT_DELAY = 10;
+	private static final double LAUNCH_EXIT_Y = 600D;
+
 	private static final int DW_STATE = 10;
+	private static final int DW_DEST_DIM = 11;
+	private static final int DW_HAS_HOME = 12;
 	private static final int DW_BRAKES = 14;
 	private static final int DW_SERVER_Y = 15;
+	private static final int DW_LEGS = 16;
 
 	private int stateTimer;
 	private ItemStack[] payload = new ItemStack[EntityApolloModule.PAYLOAD_SLOTS];
@@ -91,10 +116,20 @@ public class EntityDropPod extends Entity implements EntityCrewSeat.SlotOwner, E
 	private boolean landingAdjusted;
 	private double flightDockY = Double.NaN;
 
+	private int homeX;
+	private int homeZ;
+	private boolean hasHome;
+	private boolean handedOver;
+	private int launchMsgCooldown;
+
 	@SideOnly(Side.CLIENT)
 	private int clientBrakeTimer = -1;
 	@SideOnly(Side.CLIENT)
+	private int clientLegTimer = -1;
+	@SideOnly(Side.CLIENT)
 	private int clientTipTimer;
+	@SideOnly(Side.CLIENT)
+	private int clientLaunchTimer;
 	@SideOnly(Side.CLIENT)
 	private AudioWrapper burnSound;
 	@SideOnly(Side.CLIENT)
@@ -118,8 +153,11 @@ public class EntityDropPod extends Entity implements EntityCrewSeat.SlotOwner, E
 	@Override
 	protected void entityInit() {
 		this.dataWatcher.addObject(DW_STATE, Integer.valueOf(State.DOCKED.ordinal()));
+		this.dataWatcher.addObject(DW_DEST_DIM, Integer.valueOf(0));
+		this.dataWatcher.addObject(DW_HAS_HOME, Byte.valueOf((byte) 0));
 		this.dataWatcher.addObject(DW_BRAKES, Byte.valueOf((byte) 0));
 		this.dataWatcher.addObject(DW_SERVER_Y, Float.valueOf(0F));
+		this.dataWatcher.addObject(DW_LEGS, Byte.valueOf((byte) 0));
 	}
 
 	/* ------------------------------------------------------------------ */
@@ -145,9 +183,22 @@ public class EntityDropPod extends Entity implements EntityCrewSeat.SlotOwner, E
 		this.dataWatcher.updateObject(DW_BRAKES, Byte.valueOf((byte) (brakes ? 1 : 0)));
 	}
 
+	private boolean getLegs() {
+		return this.dataWatcher.getWatchableObjectByte(DW_LEGS) != 0;
+	}
+
+	private void setLegs(boolean legs) {
+		this.dataWatcher.updateObject(DW_LEGS, Byte.valueOf((byte) (legs ? 1 : 0)));
+	}
+
 	@SideOnly(Side.CLIENT)
 	public float getBrakeAngle() {
 		return BRAKE_ANGLE * MathHelper.clamp_float((float) this.clientBrakeTimer / (float) BRAKE_RETURN_TICKS, 0F, 1F);
+	}
+
+	@SideOnly(Side.CLIENT)
+	public float getLegExtension() {
+		return MathHelper.clamp_float((float) this.clientLegTimer / (float) LEGS_TICKS, 0F, 1F);
 	}
 
 	/* ------------------------------------------------------------------ */
@@ -229,12 +280,12 @@ public class EntityDropPod extends Entity implements EntityCrewSeat.SlotOwner, E
 		return board(player);
 	}
 
-	/** Adds the player to the crew and seats him in a free seat while the pod waits at the port. */
+	/** Adds the player to the crew and seats him in a free seat while the pod waits at the port, or on the surface when it has a home station. */
 	public boolean board(EntityPlayer player) {
 		if(worldObj.isRemote || player.ridingEntity != null) return false;
 
 		State state = getState();
-		if(state != State.DOCKED) return false;
+		if(state != State.DOCKED && state != State.NEEDSFUEL && !(state == State.LANDED && this.hasHome)) return false;
 		if(crew.size() >= EntityApolloModule.MAX_CREW) return false;
 
 		updateSeats();
@@ -273,15 +324,24 @@ public class EntityDropPod extends Entity implements EntityCrewSeat.SlotOwner, E
 			updateClient();
 		} else {
 			this.stateTimer++;
+			if(this.launchMsgCooldown > 0) this.launchMsgCooldown--;
+
+			this.dataWatcher.updateObject(DW_DEST_DIM, Integer.valueOf(this.destDim));
+			this.dataWatcher.updateObject(DW_HAS_HOME, Byte.valueOf((byte) (this.hasHome ? 1 : 0)));
 
 			updateCrewMembers();
 			updateSeats();
 			updateCrewMounting();
 
-			if(getState() == State.DOCKED) {
+			State state = getState();
+			if(state == State.DOCKED || state == State.LANDED) {
 				for(EntityCrewSeat seat : seats) {
 					if(seat != null && !seat.isDead && seat.riddenByEntity instanceof EntityPlayer && ((EntityPlayer) seat.riddenByEntity).isJumping) {
-						startDescent();
+						if(state == State.DOCKED) {
+							startDescent();
+						} else {
+							tryLaunch((EntityPlayer) seat.riddenByEntity);
+						}
 						break;
 					}
 				}
@@ -298,7 +358,7 @@ public class EntityDropPod extends Entity implements EntityCrewSeat.SlotOwner, E
 	}
 
 	private static boolean isLocked(State state) {
-		return state == State.UNDOCKING || state == State.LANDING || state == State.DOCKING;
+		return state == State.UNDOCKING || state == State.LANDING || state == State.DOCKING || state == State.LAUNCHING;
 	}
 
 	/** Recreates any missing seat and locks the crew in during flight; on the ground the seats let their rider leave. */
@@ -366,6 +426,7 @@ public class EntityDropPod extends Entity implements EntityCrewSeat.SlotOwner, E
 		case UNDOCKING: updateUndocking(); break;
 		case LANDING: updateLanding(); break;
 		case DOCKING: updateDocking(); break;
+		case LAUNCHING: updateLaunching(); break;
 		default: break;
 		}
 	}
@@ -378,11 +439,18 @@ public class EntityDropPod extends Entity implements EntityCrewSeat.SlotOwner, E
 		CelestialBody orbited = getOrbitedBody();
 		if(orbited != null) this.destDim = orbited.dimensionId;
 
+		OrbitalStation home = findStationAtPosition();
+		this.hasHome = home != null;
+		if(home != null) {
+			this.homeX = home.dX;
+			this.homeZ = home.dZ;
+		}
+
 		int[] point = randomLandingPoint(this.rand);
 		this.destX = point[0];
 		this.destZ = point[1];
 
-		clearReservation(findStationAtPosition());
+		clearReservation(home);
 		this.flightDockY = posY + DOCKED_Y_OFFSET;
 		setState(State.UNDOCKING);
 	}
@@ -395,7 +463,7 @@ public class EntityDropPod extends Entity implements EntityCrewSeat.SlotOwner, E
 		setPosition(posX, posY - speed, posZ);
 
 		if(posY <= this.flightDockY - UNDOCK_DEPTH) {
-			beginSurfaceDescent(this.destX, this.destZ, this.destDim);
+			beginSurfaceDescent(this.destX, this.destZ, this.destDim, this.hasHome ? new int[] { this.homeX, this.homeZ } : null);
 			setDead();
 		}
 	}
@@ -410,6 +478,8 @@ public class EntityDropPod extends Entity implements EntityCrewSeat.SlotOwner, E
 		int x = MathHelper.floor_double(posX);
 		int z = MathHelper.floor_double(posZ);
 		double groundY = worldObj.getHeightValue(x, z);
+
+		setLegs(posY - groundY <= LEGS_DEPLOY_HEIGHT && !isWaterSurface(x, z, groundY));
 
 		Material material = worldObj.getBlock(x, MathHelper.floor_double(posY), z).getMaterial();
 
@@ -483,6 +553,7 @@ public class EntityDropPod extends Entity implements EntityCrewSeat.SlotOwner, E
 	private void splashDown() {
 		this.motionY = 0D;
 		setBrakes(true);
+		setLegs(false);
 		setState(State.TIPPING);
 		syncTeleport();
 	}
@@ -513,7 +584,7 @@ public class EntityDropPod extends Entity implements EntityCrewSeat.SlotOwner, E
 		}
 	}
 
-	private void beginSurfaceDescent(int x, int z, int dim) {
+	private void beginSurfaceDescent(int x, int z, int dim, int[] home) {
 		CelestialBody body = CelestialRegistry.getBody(dim);
 		if(body == null) body = CelestialRegistry.kerbin();
 
@@ -524,7 +595,7 @@ public class EntityDropPod extends Entity implements EntityCrewSeat.SlotOwner, E
 		}
 
 		releaseSeats();
-		spawnLanding(targetWorld, body, x, z, this.payload, this.crew, this.getBrakes());
+		spawnLanding(targetWorld, body, x, z, this.payload, this.crew, this.getBrakes(), home);
 	}
 
 	/** Sends a transit crew down to a random point on the target body, or on Kerbin when the body has no world. */
@@ -541,11 +612,11 @@ public class EntityDropPod extends Entity implements EntityCrewSeat.SlotOwner, E
 		if(targetWorld == null) return;
 
 		int[] point = randomLandingPoint(targetWorld.rand);
-		spawnLanding(targetWorld, target, point[0], point[1], payload, crew, false);
+		spawnLanding(targetWorld, target, point[0], point[1], payload, crew, false, null);
 	}
 
 	/** Spawns the pod that carries the payload and crew down to the given landing point. */
-	private static void spawnLanding(WorldServer targetWorld, CelestialBody body, int x, int z, ItemStack[] payload, ApolloCrew crew, boolean brakes) {
+	private static void spawnLanding(WorldServer targetWorld, CelestialBody body, int x, int z, ItemStack[] payload, ApolloCrew crew, boolean brakes, int[] home) {
 		double spawnX = x + 0.5D;
 		double spawnZ = z + 0.5D;
 
@@ -557,12 +628,76 @@ public class EntityDropPod extends Entity implements EntityCrewSeat.SlotOwner, E
 		next.destZ = z;
 		next.destDim = body.dimensionId;
 		next.setBrakes(brakes);
+		next.hasHome = home != null;
+		if(home != null) {
+			next.homeX = home[0];
+			next.homeZ = home[1];
+		}
 		next.setState(State.LANDING);
 
 		targetWorld.getChunkProvider().loadChunk(MathHelper.floor_double(spawnX) >> 4, MathHelper.floor_double(spawnZ) >> 4);
 		targetWorld.spawnEntityInWorld(next);
 
 		moveCrew(crew, body.dimensionId, spawnX, LANDING_START_Y, spawnZ);
+	}
+
+	/* ------------------------------------------------------------------ */
+	/* Launch to the home station                                          */
+	/* ------------------------------------------------------------------ */
+
+	private void tryLaunch(EntityPlayer player) {
+		OrbitalStation station = getHomeStation();
+
+		String key = null;
+		if(station == null || !station.orbits(CelestialRegistry.getBody(worldObj))) {
+			key = "drop_pod.msg.no_home";
+		} else if(station.dockOccupied) {
+			key = "drop_pod.msg.port_occupied";
+		}
+
+		if(key != null) {
+			if(this.launchMsgCooldown <= 0) {
+				player.addChatComponentMessage(new ChatComponentTranslation(key).setChatStyle(new ChatStyle().setColor(EnumChatFormatting.RED)));
+				this.launchMsgCooldown = 40;
+			}
+			return;
+		}
+
+		station.dockOccupied = true;
+		markStationsDirty();
+		setBrakes(false);
+		setState(State.LAUNCHING);
+	}
+
+	private void updateLaunching() {
+		double step = launchStep(this.stateTimer);
+
+		this.motionY = step;
+		setPosition(posX, posY + step, posZ);
+
+		if(this.stateTimer > LAUNCH_HOLD + LEGS_RETRACT_DELAY) setLegs(false);
+
+		if(posY < LAUNCH_EXIT_Y) return;
+
+		OrbitalStation station = getHomeStation();
+		WorldServer orbitWorld = getWorld(SpaceConfig.orbitDimension);
+
+		if(station == null || !station.orbits(CelestialRegistry.getBody(worldObj)) || orbitWorld == null) {
+			clearReservation(station);
+			beginSurfaceDescent(MathHelper.floor_double(posX), MathHelper.floor_double(posZ), worldObj.provider.dimensionId, null);
+			setDead();
+			return;
+		}
+
+		releaseSeats();
+		dockFromTransit(station, orbitWorld, this.payload, this.crew);
+
+		this.handedOver = true;
+		setDead();
+	}
+
+	private static double launchStep(int timer) {
+		return timer <= LAUNCH_HOLD ? 0D : Math.min(0.02D * (timer - LAUNCH_HOLD), 2.5D);
 	}
 
 	/* ------------------------------------------------------------------ */
@@ -603,7 +738,7 @@ public class EntityDropPod extends Entity implements EntityCrewSeat.SlotOwner, E
 			// the port is gone: drop the pod at a random landing point around the orbited body
 			CelestialBody body = getOrbitedBody();
 			int[] point = randomLandingPoint(this.rand);
-			beginSurfaceDescent(point[0], point[1], body != null ? body.dimensionId : 0);
+			beginSurfaceDescent(point[0], point[1], body != null ? body.dimensionId : 0, null);
 			setDead();
 			return;
 		}
@@ -696,8 +831,12 @@ public class EntityDropPod extends Entity implements EntityCrewSeat.SlotOwner, E
 	private void updateClient() {
 		State state = getState();
 
+		this.clientLaunchTimer = state == State.LAUNCHING ? this.clientLaunchTimer + 1 : 0;
+
 		if(state == State.LANDING) {
 			updateClientLanding();
+		} else if(state == State.LAUNCHING) {
+			updateClientLaunching();
 		} else if(this.turnProgress > 0) {
 			double targetY = (state == State.LANDED || state == State.TIPPING) ? this.dataWatcher.getWatchableObjectFloat(DW_SERVER_Y) : this.syncPosY;
 			double interpX = this.posX + (this.syncPosX - this.posX) / (double) this.turnProgress;
@@ -715,6 +854,14 @@ public class EntityDropPod extends Entity implements EntityCrewSeat.SlotOwner, E
 			if(this.clientBrakeTimer < BRAKE_RETURN_TICKS) this.clientBrakeTimer++;
 		} else if(this.clientBrakeTimer > 0) {
 			this.clientBrakeTimer--;
+		}
+
+		if(this.clientLegTimer < 0) {
+			this.clientLegTimer = getLegs() ? LEGS_TICKS : 0;
+		} else if(getLegs()) {
+			if(this.clientLegTimer < LEGS_TICKS) this.clientLegTimer++;
+		} else if(this.clientLegTimer > 0) {
+			this.clientLegTimer--;
 		}
 
 		spawnEffects(state);
@@ -751,6 +898,31 @@ public class EntityDropPod extends Entity implements EntityCrewSeat.SlotOwner, E
 		}
 	}
 
+	/**
+	 * Predicts the launch locally every tick with the same step profile as the server. A received server
+	 * position continuously pulls the prediction towards the server estimate.
+	 */
+	@SideOnly(Side.CLIENT)
+	private void updateClientLaunching() {
+		double step = launchStep(this.clientLaunchTimer);
+		double nextY = this.posY + step;
+
+		if(this.hasSyncPos) {
+			double serverY = this.dataWatcher.getWatchableObjectFloat(DW_SERVER_Y);
+			nextY += (serverY + step - nextY) * 0.2D;
+		}
+
+		if(this.turnProgress > 0) {
+			double interpX = this.posX + (this.syncPosX - this.posX) / (double) this.turnProgress;
+			double interpZ = this.posZ + (this.syncPosZ - this.posZ) / (double) this.turnProgress;
+
+			--this.turnProgress;
+			this.setPosition(interpX, nextY, interpZ);
+		} else {
+			this.setPosition(this.posX, nextY, this.posZ);
+		}
+	}
+
 	@SideOnly(Side.CLIENT)
 	private void updateClientTip(State state) {
 		if(state == State.TIPPING) {
@@ -762,7 +934,7 @@ public class EntityDropPod extends Entity implements EntityCrewSeat.SlotOwner, E
 
 	@SideOnly(Side.CLIENT)
 	private void spawnEffects(State state) {
-		boolean flames = state == State.LANDING && this.motionY > BRAKE_THRESHOLD;
+		boolean flames = (state == State.LANDING && this.motionY > BRAKE_THRESHOLD) || state == State.LAUNCHING;
 
 		if(flames) {
 			int x = MathHelper.floor_double(posX);
@@ -796,6 +968,57 @@ public class EntityDropPod extends Entity implements EntityCrewSeat.SlotOwner, E
 			this.burnSound.stopSound();
 			this.burnSound = null;
 		}
+	}
+
+	@Override
+	@SideOnly(Side.CLIENT)
+	public void printHook(RenderGameOverlayEvent.Pre event, World world, int x, int y, int z) {
+		State state = getState();
+		boolean home = this.dataWatcher.getWatchableObjectByte(DW_HAS_HOME) != 0;
+
+		if(state != State.DOCKED && state != State.NEEDSFUEL && !(state == State.LANDED && home)) return;
+
+		List<String> text = new ArrayList<String>();
+		EntityPlayer player = Minecraft.getMinecraft().thePlayer;
+
+		if(state == State.NEEDSFUEL) {
+			text.add(EnumChatFormatting.RED + "Rocket has no fuel!");
+		}
+
+		if(!isSeated(player)) {
+			text.add(hasFreeSeat() ? "Interact to enter" : "OCCUPIED");
+		} else if(state == State.DOCKED || state == State.NEEDSFUEL) {
+			CelestialBody body = getOrbitedBody();
+			text.add("Destination: " + I18nUtil.resolveKey("body." + body.id));
+		} else if(state == State.LANDED) {
+			text.add("Destination: ORBITAL STATION");
+		}
+
+		if(state == State.DOCKED || (state == State.LANDED && home)) {
+			text.add("JUMP TO LAUNCH");
+		}
+
+		ILookOverlay.printGeneric(event, "Rocket", 0xffff00, 0x404000, text);
+	}
+
+	@SideOnly(Side.CLIENT)
+	private boolean isSeated(EntityPlayer player) {
+		return player.ridingEntity instanceof EntityCrewSeat && ((EntityCrewSeat) player.ridingEntity).getOwner() == this;
+	}
+
+	@SideOnly(Side.CLIENT)
+	@SuppressWarnings("unchecked")
+	private boolean hasFreeSeat() {
+		List<EntityCrewSeat> seats = worldObj.getEntitiesWithinAABB(EntityCrewSeat.class, boundingBox.expand(8D, 8D, 8D));
+		boolean found = false;
+
+		for(EntityCrewSeat seat : seats) {
+			if(seat.isDead || seat.getOwner() != this) continue;
+			found = true;
+			if(seat.riddenByEntity == null) return true;
+		}
+
+		return !found;
 	}
 
 	/* ------------------------------------------------------------------ */
@@ -849,12 +1072,20 @@ public class EntityDropPod extends Entity implements EntityCrewSeat.SlotOwner, E
 		return data.getStationFromPosition(MathHelper.floor_double(posX), MathHelper.floor_double(posZ));
 	}
 
+	private OrbitalStation getHomeStation() {
+		if(!this.hasHome) return null;
+		OrbitalStationSavedData data = OrbitalStationSavedData.get();
+		if(data == null) return null;
+		return data.getStationAt(this.homeX, this.homeZ);
+	}
+
 	private CelestialBody getOrbitedBody() {
 		OrbitalStation station = findStationAtPosition();
 		if(station != null && station.orbiting != null) return station.orbiting;
 
 		// a pod in flight has no station: the body is remembered with the leg
-		CelestialBody remembered = CelestialRegistry.getBody(this.destDim);
+		int dim = worldObj.isRemote ? this.dataWatcher.getWatchableObjectInt(DW_DEST_DIM) : this.destDim;
+		CelestialBody remembered = CelestialRegistry.getBody(dim);
 		if(remembered != null) return remembered;
 
 		CelestialBody body = CelestialRegistry.getBody(worldObj);
@@ -888,7 +1119,7 @@ public class EntityDropPod extends Entity implements EntityCrewSeat.SlotOwner, E
 		AxisAlignedBB box = AxisAlignedBB.getBoundingBox(dockX - 2D, dockY - 8D, dockZ - 2D, dockX + 3D, dockY + 3D, dockZ + 3D);
 
 		for(EntityDropPod pod : (List<EntityDropPod>) world.getEntitiesWithinAABB(EntityDropPod.class, box)) {
-			if(pod.getState() == State.DOCKED) return pod;
+			if(pod.getState() == State.DOCKED || pod.getState() == State.NEEDSFUEL) return pod;
 		}
 
 		return null;
@@ -907,6 +1138,10 @@ public class EntityDropPod extends Entity implements EntityCrewSeat.SlotOwner, E
 		nbt.setInteger("destDim", this.destDim);
 		nbt.setDouble("flightDockY", this.flightDockY);
 		nbt.setBoolean("brakes", getBrakes());
+		nbt.setBoolean("legs", getLegs());
+		nbt.setInteger("homeX", this.homeX);
+		nbt.setInteger("homeZ", this.homeZ);
+		nbt.setBoolean("hasHome", this.hasHome);
 
 		NBTTagList items = new NBTTagList();
 		for(int i = 0; i < this.payload.length; i++) {
@@ -934,6 +1169,10 @@ public class EntityDropPod extends Entity implements EntityCrewSeat.SlotOwner, E
 		this.destDim = nbt.getInteger("destDim");
 		this.flightDockY = nbt.hasKey("flightDockY") ? nbt.getDouble("flightDockY") : Double.NaN;
 		setBrakes(nbt.getBoolean("brakes"));
+		setLegs(nbt.getBoolean("legs"));
+		this.homeX = nbt.getInteger("homeX");
+		this.homeZ = nbt.getInteger("homeZ");
+		this.hasHome = nbt.getBoolean("hasHome");
 
 		this.payload = new ItemStack[EntityApolloModule.PAYLOAD_SLOTS];
 		NBTTagList items = nbt.getTagList("items", 10);
@@ -956,8 +1195,12 @@ public class EntityDropPod extends Entity implements EntityCrewSeat.SlotOwner, E
 			releaseSeats();
 
 			// a pod that ends while held by the port frees it
-			if(getState() == State.DOCKED) {
+			State state = getState();
+			if(state == State.DOCKED || state == State.NEEDSFUEL) {
 				OrbitalStation station = findStationAtPosition();
+				if(station != null) clearReservation(station);
+			} else if(state == State.LAUNCHING && !this.handedOver) {
+				OrbitalStation station = getHomeStation();
 				if(station != null) clearReservation(station);
 			}
 		}

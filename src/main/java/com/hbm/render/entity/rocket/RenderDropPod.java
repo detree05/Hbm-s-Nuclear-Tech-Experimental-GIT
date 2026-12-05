@@ -29,13 +29,20 @@ public class RenderDropPod extends Render {
 			return;
 		}
 
+		double ext = pod.getLegExtension();
+
 		GL11.glRotated(pod.getTipAngle(partialTicks), 0D, 0D, 1D);
-		GL11.glTranslated(0D, -0.25D, 0D); // the model's lowest vertex is 0.25 above its origin
+		GL11.glTranslated(0D, -0.25D + EntityDropPod.LEGS_LIFT * ext, 0D); // the feet, not the shield, touch the ground
 
 		ResourceManager.drop_pod.renderPart("DropPod");
 		ResourceManager.drop_pod.renderPart("HeatShield");
 
 		renderAirbrakes(pod);
+
+		GL11.glPushMatrix();
+		GL11.glTranslated(0D, -EntityDropPod.LEGS_DROP * ext, 0D);
+		ResourceManager.drop_pod.renderPart("Legs");
+		GL11.glPopMatrix();
 
 		GL11.glShadeModel(GL11.GL_FLAT);
 		GL11.glPopMatrix();

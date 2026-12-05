@@ -6,7 +6,9 @@ import com.hbm.dim.trait.CBT_Liquid;
 import com.hbm.dim.trait.CBT_Temperature;
 import com.hbm.inventory.fluid.Fluids;
 import com.hbm.lib.RefStrings;
+import com.hbm.util.AstronomyUtil;
 
+import net.minecraft.util.MathHelper;
 import net.minecraft.util.ResourceLocation;
 
 /**
@@ -68,6 +70,31 @@ public class SolarSystem {
 	public static double getLightYearsBetweenSystems(CelestialBody from, CelestialBody to) {
 		if(from.getStar() == to.getStar()) return 0;
 		return INTERSTELLAR_DISTANCE_LY;
+	}
+
+	public static int getLiftoffFuelCost(CelestialBody body, int mass, int thrust, int isp) {
+		CBT_Atmosphere atm = body.getDefaultTrait(CBT_Atmosphere.class);
+		double drag = atm == null ? 0 : Math.log(atm.getPressure() + 1.0D) / 10.0D;
+		double gravity = body.getSurfaceGravity();
+		double orbitalDeltaV = Math.sqrt(AstronomyUtil.GRAVITATIONAL_CONSTANT * body.massKg / (body.radiusKm * 1000D));
+		double twr = (double) thrust / (mass * gravity);
+
+		double deltaV;
+		if(twr < 1) {
+			deltaV = Double.MAX_VALUE;
+		} else {
+			double acceleration = (twr - 1) * gravity;
+			double timeToOrbit = orbitalDeltaV / acceleration;
+			double gravityLosses = gravity * timeToOrbit * 2D;
+			deltaV = orbitalDeltaV + gravityLosses * (1 + drag);
+		}
+
+		double g0 = 9.81D;
+		double exhaustVelocity = isp * g0;
+		double massFraction = 1 - Math.exp(-(deltaV / exhaustVelocity));
+		double totalMass = mass / (1 - massFraction);
+		double propellantVolume = (totalMass - mass) / 2D;
+		return propellantVolume + 100 > Integer.MAX_VALUE ? Integer.MAX_VALUE : MathHelper.ceiling_double_int(propellantVolume * 0.01D) * 100;
 	}
 
 	// Kerbin's orbit is the 1 AU reference, so it receives one solar constant of sunlight
