@@ -2,6 +2,7 @@ package com.hbm.entity.item;
 
 import java.util.ArrayList;
 import java.util.Iterator;
+import java.util.List;
 
 import com.hbm.blocks.BlockFallingNT;
 import com.hbm.blocks.ISpotlight;
@@ -19,6 +20,7 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTBase;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.tileentity.TileEntity;
+import net.minecraft.util.AxisAlignedBB;
 import net.minecraft.util.DamageSource;
 import net.minecraft.util.MathHelper;
 import net.minecraft.world.World;
@@ -167,6 +169,47 @@ public class EntityFallingBlockNT extends Entity {
 				}
 			}
 		}
+	}
+	
+	@Override
+	public void moveEntity(double x, double y, double z) {
+		// Vanilla Entity.moveEntity scans every nearby entity through getCollidingBoundingBoxes, which is O(n^2)
+		// when hundreds of falling blocks share chunk sections. Falling blocks only need block collision, so use
+		// the block-only boxes from func_147461_a instead.
+		double origX = x;
+		double origY = y;
+		double origZ = z;
+
+		List list = this.worldObj.func_147461_a(this.boundingBox.addCoord(x, y, z));
+
+		for(int i = 0; i < list.size(); i++) {
+			y = ((AxisAlignedBB) list.get(i)).calculateYOffset(this.boundingBox, y);
+		}
+
+		this.boundingBox.offset(0.0D, y, 0.0D);
+
+		for(int i = 0; i < list.size(); i++) {
+			x = ((AxisAlignedBB) list.get(i)).calculateXOffset(this.boundingBox, x);
+		}
+
+		this.boundingBox.offset(x, 0.0D, 0.0D);
+
+		for(int i = 0; i < list.size(); i++) {
+			z = ((AxisAlignedBB) list.get(i)).calculateZOffset(this.boundingBox, z);
+		}
+
+		this.boundingBox.offset(0.0D, 0.0D, z);
+
+		this.posX = (this.boundingBox.minX + this.boundingBox.maxX) / 2.0D;
+		this.posY = this.boundingBox.minY + (double) this.yOffset;
+		this.posZ = (this.boundingBox.minZ + this.boundingBox.maxZ) / 2.0D;
+		this.onGround = origY != y && origY < 0.0D;
+
+		if(origX != x) this.motionX = 0.0D;
+		if(origY != y) this.motionY = 0.0D;
+		if(origZ != z) this.motionZ = 0.0D;
+
+		this.updateFallState(y, this.onGround);
 	}
 	
 	public boolean replacementCheck(int x, int y, int z) {

@@ -203,6 +203,7 @@ public class EntityFalloutRain extends EntityExplosionChunkloading {
 				if(worldObj.getBlock(x, y - 1, z) == Blocks.air) {
 					for(int i = 0; i <= depth; i++) {
 						Block block = worldObj.getBlock(x, y + i, z);
+						if(block.getMaterial() == Material.air || block == ModBlocks.fallout) continue;
 						hardness = block.getBlockHardness(worldObj, x, y + i, z);
 						if(hardness <= Blocks.stonebrick.getExplosionResistance(null) && hardness >= 0) {
 							EntityFallingBlockNT entityfallingblock = new EntityFallingBlockNT(worldObj, x + 0.5D, y + 0.5D + i, z + 0.5D, block, worldObj.getBlockMetadata(x, y + i, z));

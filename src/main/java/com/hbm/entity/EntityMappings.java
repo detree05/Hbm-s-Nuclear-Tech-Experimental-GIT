@@ -24,6 +24,7 @@ import com.hbm.entity.train.EntityRailCarRidable.SeatDummyEntity;
 import com.hbm.entity.train.*;
 import com.hbm.main.MainRegistry;
 import com.hbm.util.Tuple.Quartet;
+import com.hbm.util.Tuple.Quintet;
 
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLiving;
@@ -36,7 +37,7 @@ import net.minecraftforge.common.BiomeDictionary.Type;
 
 public class EntityMappings {
 
-	public static List<Quartet<Class<? extends Entity>, String, Integer, Boolean>> entityMappings = new ArrayList();
+	public static List<Quintet<Class<? extends Entity>, String, Integer, Integer, Boolean>> entityMappings = new ArrayList();
 	public static List<Quartet<Class<? extends Entity>, String, Integer, Integer>> mobMappings = new ArrayList();
 
 	public static void writeMappings() {
@@ -151,7 +152,7 @@ public class EntityMappings {
 		addEntity(EntityMist.class, "entity_mist", 250, false);
 		addEntity(EntityFireLingering.class, "entity_fire_lingering", 250, false);
 		addEntity(EntityAcidBomb.class, "entity_acid_bomb", 1000);
-		addEntity(EntityFallingBlockNT.class, "entity_falling_block_nt", 1000);
+		addEntity(EntityFallingBlockNT.class, "entity_falling_block_nt", 160, 20, true);
 		addEntity(EntityBoatRubber.class, "entity_rubber_boat", 250, false);
 		addEntity(EntityMissileStealth.class, "entity_missile_stealth", 1000);
 		addEntity(EntityCoin.class, "entity_coin", 1000);
@@ -208,8 +209,8 @@ public class EntityMappings {
 		addSpawn(EntityPigeon.class, 1, 5, 10, EnumCreatureType.creature, BiomeDictionary.getBiomesForType(Type.PLAINS));
 
 		int id = 0;
-		for(Quartet<Class<? extends Entity>, String, Integer, Boolean> entry : entityMappings) {
-			ModEntityList.registerEntity(entry.getW(), entry.getX(), id++, MainRegistry.instance, entry.getY(), 1, entry.getZ());
+		for(Quintet<Class<? extends Entity>, String, Integer, Integer, Boolean> entry : entityMappings) {
+			ModEntityList.registerEntity(entry.getV(), entry.getW(), id++, MainRegistry.instance, entry.getX(), entry.getY(), entry.getZ());
 		}
 
 		for(Quartet<Class<? extends Entity>, String, Integer, Integer> entry : mobMappings) {
@@ -222,7 +223,11 @@ public class EntityMappings {
 	}
 
 	private static void addEntity(Class<? extends Entity> clazz, String name, int trackingRange, boolean velocityUpdates) {
-		entityMappings.add(new Quartet(clazz, name, trackingRange, velocityUpdates));
+		addEntity(clazz, name, trackingRange, 1, velocityUpdates);
+	}
+
+	private static void addEntity(Class<? extends Entity> clazz, String name, int trackingRange, int updateFrequency, boolean velocityUpdates) {
+		entityMappings.add(new Quintet(clazz, name, trackingRange, updateFrequency, velocityUpdates));
 	}
 
 	private static void addMob(Class<? extends Entity> clazz, String name, int color1, int color2) {
