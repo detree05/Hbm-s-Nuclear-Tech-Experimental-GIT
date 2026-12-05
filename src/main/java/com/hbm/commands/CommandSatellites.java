@@ -6,6 +6,7 @@ import com.hbm.dim.CelestialRegistry;
 import com.hbm.dim.orbit.OrbitalStation;
 import com.hbm.items.ISatChip;
 import com.hbm.items.ModItems;
+import com.hbm.saveddata.GroundLaserSavedData;
 import com.hbm.saveddata.LagrangeLaserSavedData;
 import com.hbm.saveddata.SatelliteSavedData;
 import com.hbm.saveddata.satellites.SatelliteConstellation;
@@ -98,7 +99,8 @@ public class CommandSatellites extends CommandBase {
 		case "list":
 			data = SatelliteSavedData.getData(sender.getEntityWorld());
 			LagrangeLaserSavedData lasers = LagrangeLaserSavedData.get();
-			if(data.sats.isEmpty() && lasers.lasers().isEmpty()) {
+			GroundLaserSavedData groundLasers = GroundLaserSavedData.get();
+			if(data.sats.isEmpty() && lasers.lasers().isEmpty() && groundLasers.stations().isEmpty()) {
 				ChatComponentTranslation message = new ChatComponentTranslation("commands.satellite.no_active_satellites");
 				message.getChatStyle().setColor(EnumChatFormatting.RED);
 				sender.addChatMessage(message);
@@ -125,6 +127,17 @@ public class CommandSatellites extends CommandBase {
 					// the body name is a lang key, translated on the client
 					ChatComponentText message = new ChatComponentText(laser.frequency + " - Lagrange laser at ");
 					message.appendSibling(new ChatComponentTranslation("body." + laser.point));
+					message.appendText(": " + state);
+					message.getChatStyle().setColor(EnumChatFormatting.GREEN);
+					sender.addChatMessage(message);
+				}
+
+				for(GroundLaserSavedData.Station station : groundLasers.stations()) {
+					String state = groundLasers.isRunning(station.frequency, station.body) ? "running" : "stopped";
+
+					// the body name is a lang key, translated on the client
+					ChatComponentText message = new ChatComponentText(station.frequency + " - Ground laser station on ");
+					message.appendSibling(new ChatComponentTranslation("body." + station.body));
 					message.appendText(": " + state);
 					message.getChatStyle().setColor(EnumChatFormatting.GREEN);
 					sender.addChatMessage(message);

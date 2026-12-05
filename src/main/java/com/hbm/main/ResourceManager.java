@@ -84,6 +84,7 @@ public class ResourceManager {
 	public static final IModelCustom compressor_compact = new HFRWavefrontObject(new ResourceLocation(RefStrings.MODID, "models/machines/compressor_compact.obj")).asVBO();
 	public static final IModelCustom thermal_regulator = new HFRWavefrontObject(new ResourceLocation(RefStrings.MODID, "models/machines/thermal_regulator.obj")).asVBO();
 	public static final IModelCustom thermal_well = new HFRWavefrontObject(new ResourceLocation(RefStrings.MODID, "models/machines/thermal_well.obj")).asVBO();
+	public static final IModelCustom ground_laser = new HFRWavefrontObject(new ResourceLocation(RefStrings.MODID, "models/machines/ground_laser.obj")).asVBO();
 	public static final IModelCustom coker = new HFRWavefrontObject(new ResourceLocation(RefStrings.MODID, "models/machines/coker.obj")).asVBO();
 	public static final IModelCustom pyrooven = new HFRWavefrontObject(new ResourceLocation(RefStrings.MODID, "models/machines/pyrooven.obj")).asVBO();
 
@@ -697,6 +698,11 @@ public class ResourceManager {
 	public static final ResourceLocation cyclotron_gavel_filled = new ResourceLocation(RefStrings.MODID, "textures/models/machines/cyclotron_gavel_filled.png");
 	public static final ResourceLocation cyclotron_coin = new ResourceLocation(RefStrings.MODID, "textures/models/machines/cyclotron_coin.png");
 	public static final ResourceLocation cyclotron_coin_filled = new ResourceLocation(RefStrings.MODID, "textures/models/machines/cyclotron_coin_filled.png");
+
+	//Ground Laser
+	public static final ResourceLocation ground_laser_tex = new ResourceLocation(RefStrings.MODID, "textures/models/machines/ground_laser.png");
+	public static final ResourceLocation ground_laser_glow_tex = new ResourceLocation(RefStrings.MODID, "textures/models/machines/ground_laser_glow.png");
+	public static final ResourceLocation ground_laser_ring_tex = new ResourceLocation(RefStrings.MODID, "textures/models/machines/ground_laser_ring.png");
 
 	//Albion Particle Accelerator
 	public static final ResourceLocation pa_source_tex = new ResourceLocation(RefStrings.MODID, "textures/models/particleaccelerator/source.png");

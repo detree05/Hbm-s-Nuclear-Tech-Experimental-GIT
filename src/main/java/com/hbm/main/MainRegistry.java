@@ -80,6 +80,7 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.stats.Achievement;
 import net.minecraft.stats.StatBase;
 import net.minecraft.stats.StatBasic;
+import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.ChatComponentTranslation;
 import net.minecraft.util.WeightedRandomChestContent;
@@ -378,6 +379,15 @@ public class MainRegistry {
 
 					if(ticket.getEntity() instanceof IChunkLoader) {
 						((IChunkLoader) ticket.getEntity()).init(ticket);
+					} else if(ticket.getEntity() == null && ticket.getModData().hasKey("x")) {
+						NBTTagCompound data = ticket.getModData();
+						TileEntity tile = world.getTileEntity(data.getInteger("x"), data.getInteger("y"), data.getInteger("z"));
+
+						if(tile instanceof IChunkLoader) {
+							((IChunkLoader) tile).init(ticket);
+						} else {
+							ForgeChunkManager.releaseTicket(ticket);
+						}
 					}
 				}
 			}
