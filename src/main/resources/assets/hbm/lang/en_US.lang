@@ -2353,8 +2353,6 @@ item.briquette.coal.name=Coal Briquette
 item.briquette.lignite.name=Lignite Briquette
 item.briquette.peat.name=Peat Briquette
 item.briquette.wood.name=Sawdust Briquette
-item.broken_item.name=Broken Item
-item.broken_item.prefix=Broken %s
 item.bucket_acid.name=Bucket of Acid
 item.bucket_mud.name=Bucket of Poisonous Mud
 item.bucket_schrabidic_acid.name=Bucket of Schrabidic Acid
@@ -5153,8 +5151,6 @@ potion.hbm_radx=Rad-X
 potion.hbm_stability=Stability
 potion.hbm_taint=Tainted
 potion.hbm_telekinesis=! ! !
-
-precass.recycle=Recycling of %s
 
 purex.recycle=Reprocessing of %s
 purex.schrab=Schrabidium extraction from %s

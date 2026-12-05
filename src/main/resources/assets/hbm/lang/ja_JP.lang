@@ -2189,8 +2189,6 @@ item.boy_target.name=未臨界量ウラン235 標的部
 item.briquette.coal.name=石炭練炭
 item.briquette.lignite.name=亜炭練炭
 item.briquette.wood.name=おがくず練炭
-item.broken_item.name=Broken Item
-item.broken_item.prefix=Broken %s
 item.bucket_acid.name=酸入りバケツ
 item.bucket_mud.name=毒泥入りバケツ
 item.bucket_schrabidic_acid.name=シュラビジウム酸入りバケツ
@@ -4781,8 +4779,6 @@ potion.hbm_radx=Rad-X
 potion.hbm_stability=安定
 potion.hbm_taint=テイント
 potion.hbm_telekinesis=! ! !
-
-precass.recycle=%sの再処理
 
 purex.recycle=%sの再処理
 purex.schrab=%sのシュラビジウム抽出

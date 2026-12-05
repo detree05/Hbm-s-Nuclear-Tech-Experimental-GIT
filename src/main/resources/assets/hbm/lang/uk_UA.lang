@@ -2188,8 +2188,6 @@ item.boy_target.name=Субкритична ціль U235
 item.briquette.coal.name=Вугільний брикет
 item.briquette.lignite.name=Буровугільний брикет
 item.briquette.wood.name=Тирсовий брикет
-item.broken_item.name=Зламаний предмет
-item.broken_item.prefix=Зламаний %s
 item.bucket_acid.name=Відро кислоти
 item.bucket_mud.name=Відро токсичних відходів
 item.bucket_schrabidic_acid.name=Відро шрабідієвої кислоти
@@ -4857,8 +4855,6 @@ potion.hbm_radx=Рад-X
 potion.hbm_stability=Стабільність
 potion.hbm_taint=Отруєння порчею
 potion.hbm_telekinesis=! ! !
-
-precass.recycle=Переробка of %s
 
 purex.recycle=Переробка %s
 purex.schrab=Екстракція шрабідіуму з %s

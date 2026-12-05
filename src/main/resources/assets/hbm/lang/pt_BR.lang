@@ -2207,8 +2207,6 @@ item.boy_target.name=Alvo Subcrítico de U235
 item.briquette.coal.name=Briquete de Carvão
 item.briquette.lignite.name=Briquete de Linhito
 item.briquette.wood.name=Briquete de Serragem
-item.broken_item.name=Item Quebrado
-item.broken_item.prefix=%s Quebrado
 item.bucket_acid.name=Balde de Ácido
 item.bucket_mud.name=Balde de Lama Venenosa
 item.bucket_schrabidic_acid.name=Balde de Ácido Schrabídico
@@ -4889,8 +4887,6 @@ potion.hbm_radx=Rad-X
 potion.hbm_stability=Estabilidade
 potion.hbm_taint=Maculado
 potion.hbm_telekinesis=! ! !
-
-precass.recycle=Reciclagem de %s
 
 purex.recycle=Reprocessamento de %s
 purex.schrab=Extração de Schrabídio de %s

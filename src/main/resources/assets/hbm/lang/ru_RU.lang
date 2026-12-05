@@ -1959,8 +1959,6 @@ item.briquette.coal.name=Брикет угля
 item.briquette.lignite.name=Брикет бурого угля
 item.briquette.peat.name=Торфяной брикет
 item.briquette.wood.name=Брикет древесных опилок
-item.broken_item.name=Бракованный предмет
-item.broken_item.prefix=%s (Брак)
 item.bucket_acid.name=Ведро кислоты
 item.bucket_mud.name=Ведро токсичных отходов
 item.bucket_schrabidic_acid.name=Ведро шрабидиевой кислоты
@@ -4611,8 +4609,6 @@ potion.hbm_radx=Рад-X
 potion.hbm_stability=Стабильность
 potion.hbm_taint=Порча
 potion.hbm_telekinesis=! ! !
-
-precass.recycle=Переработка: %s
 
 purex.recycle=Переработка: %s
 purex.schrab=Извлечение шрабидия: %s

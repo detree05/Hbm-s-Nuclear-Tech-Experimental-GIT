@@ -2042,7 +2042,6 @@ public class ModItems {
 
 	public static Item template_folder;
 	public static Item nothing;
-	public static Item broken_item;
 
 	public static Item achievement_icon;
 
@@ -4303,7 +4302,6 @@ public class ModItems {
 		
 		template_folder = new Item().setUnlocalizedName("template_folder").setTextureName(RefStrings.MODID + ":template_folder");
 		nothing = new Item().setUnlocalizedName("nothing").setTextureName(RefStrings.MODID + ":nothing");
-		broken_item = new BrokenItem().setUnlocalizedName("broken_item").setTextureName(RefStrings.MODID + ":broken_item");
 
 		achievement_icon = new ItemEnumMulti(ItemEnums.EnumAchievementType.class, true, true).setUnlocalizedName("achievement_icon");
 
@@ -6378,7 +6376,6 @@ public class ModItems {
 		
 		GameRegistry.registerItem(template_folder, template_folder.getUnlocalizedName());
 		GameRegistry.registerItem(nothing, nothing.getUnlocalizedName());
-		GameRegistry.registerItem(broken_item, broken_item.getUnlocalizedName());
 
 		if (Loader.isModLoaded("OpenComputers")) {
 			GameRegistry.registerItem(rtty_card, rtty_card.getUnlocalizedName());
