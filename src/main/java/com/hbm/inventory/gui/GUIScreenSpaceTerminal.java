@@ -679,7 +679,7 @@ public class GUIScreenSpaceTerminal extends GuiInfoContainer {
 	}
 
 	private double flightIconSize() {
-		return Math.min(16D, 6D * zoom);
+		return MathHelper.clamp_double(0.01D * mapScale(), 6D, 16D);
 	}
 
 	/** Stations are drawn at half the flying rocket icon size. */
@@ -735,7 +735,7 @@ public class GUIScreenSpaceTerminal extends GuiInfoContainer {
 	}
 
 	private void drawFlightIcons() {
-		// 6 px at the initial zoom, growing with the map like the bodies do, up to the full 16 px icon
+		// 6 px floor, then sized like a body of map radius 0.0125 (the smallest rock), capped at the full 16 px icon
 		float iconScale = (float)flightIconSize() / 10F;
 
 		for(int i = 0; i < activeFlights.size(); i++) {
