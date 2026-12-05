@@ -6,6 +6,9 @@
 	"misc.ftlStart": {"category": "ambient", "sounds": [{"name": "misc/ftl_travel_start", "stream": true}]},
 	"misc.ftlLoop": {"category": "ambient", "sounds": [{"name": "misc/ftl_travel_loop", "stream": false}]},
 	"misc.ftlStop": {"category": "ambient", "sounds": [{"name": "misc/ftl_travel_stop", "stream": true}]},
+	"misc.ftlEngineStart": {"category": "block", "sounds": [{"name": "misc/ftl_engine_start", "stream": false}]},
+	"misc.ftlEngineLoop": {"category": "block", "sounds": [{"name": "misc/ftl_engine_loop", "stream": false}]},
+	"misc.ftlEngineStop": {"category": "block", "sounds": [{"name": "misc/ftl_engine_stop", "stream": false}]},
 
 	"block.crateBreak": {"category": "block", "sounds": ["block/crateBreak1", "block/crateBreak2", "block/crateBreak3", "block/crateBreak4", "block/crateBreak5"]},
 	"block.amethyst.break": {"category": "block", "sounds": ["block/amethyst/break1", "block/amethyst/break2", "block/amethyst/break3", "block/amethyst/break4"]},

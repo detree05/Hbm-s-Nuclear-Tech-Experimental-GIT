@@ -6,11 +6,15 @@ import java.util.List;
 import com.hbm.blocks.BlockDummyable;
 import com.hbm.blocks.ILookOverlay;
 import com.hbm.config.SpaceConfig;
+import com.hbm.items.ISatChip;
+import com.hbm.tileentity.TileEntityProxyCombo;
 import com.hbm.tileentity.machine.TileEntityFtlWarpThruster;
 import com.hbm.util.BobMathUtil;
 import com.hbm.util.i18n.I18nUtil;
 
 import net.minecraft.block.material.Material;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.item.ItemStack;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.EnumChatFormatting;
 import net.minecraft.world.World;
@@ -26,7 +30,32 @@ public class MachineFtlWarpThruster extends BlockDummyable implements ILookOverl
 	@Override
 	public TileEntity createNewTileEntity(World world, int meta) {
 		if(meta >= 12) return new TileEntityFtlWarpThruster();
+		if(meta >= 6) return new TileEntityProxyCombo().fluid();
 		return null;
+	}
+
+	@Override
+	public boolean onBlockActivated(World world, int x, int y, int z, EntityPlayer player, int side, float hitX, float hitY, float hitZ) {
+		int[] pos = this.findCore(world, x, y, z);
+		if(pos == null) return false;
+
+		TileEntity te = world.getTileEntity(pos[0], pos[1], pos[2]);
+		if(!(te instanceof TileEntityFtlWarpThruster)) return false;
+
+		TileEntityFtlWarpThruster thruster = (TileEntityFtlWarpThruster) te;
+		ItemStack held = player.getHeldItem();
+
+		if(held != null && held.getItem() instanceof ISatChip) {
+			if(!world.isRemote) thruster.insert(player);
+			return true;
+		}
+
+		if(held == null && player.isSneaking()) {
+			if(!world.isRemote) thruster.extract(player);
+			return true;
+		}
+
+		return false;
 	}
 
 	// The core's horizontal meta points back towards the player, so the nozzle (model +Z) points the other way:
@@ -46,6 +75,21 @@ public class MachineFtlWarpThruster extends BlockDummyable implements ILookOverl
 	@Override
 	public void fillSpace(World world, int x, int y, int z, ForgeDirection dir, int o) {
 		super.fillSpace(world, x, y, z, dir, o);
+
+		int cx = x + dir.offsetX * o;
+		int cz = z + dir.offsetZ * o;
+		ForgeDirection side = dir.getRotation(ForgeDirection.UP);
+
+		for(int along : new int[] {4, 7}) {
+			for(int height : new int[] {1, 3}) {
+				for(int s : new int[] {-1, 1}) {
+					this.makeExtra(world,
+							cx + dir.offsetX * along + side.offsetX * 2 * s,
+							y + height,
+							cz + dir.offsetZ * along + side.offsetZ * 2 * s);
+				}
+			}
+		}
 	}
 
 	/** Required ftl_component meta for a cell relative to the struct core, or -1 if not checked. */
@@ -88,7 +132,33 @@ public class MachineFtlWarpThruster extends BlockDummyable implements ILookOverl
 		if(!thruster.isFacingPrograde()) {
 			text.add("&[" + (BobMathUtil.getBlink() ? 0xff0000 : 0xffff00) + "&]! ! ! " + I18nUtil.resolveKey("atmosphere.engineFacing") + " ! ! !");
 		} else {
-			text.add(EnumChatFormatting.GREEN + "-> " + EnumChatFormatting.RESET + I18nUtil.resolveKey("station.thruster.ready"));
+			String info = EnumChatFormatting.GREEN + "-> " + EnumChatFormatting.RESET;
+
+			text.add(info + I18nUtil.resolveKey("station.thruster.flux", thruster.tank.getFill(), thruster.tank.getMaxFill()));
+
+			if(thruster.chipFreq == -1) {
+				text.add(EnumChatFormatting.RED + I18nUtil.resolveKey("station.thruster.noChip"));
+			} else {
+				text.add(info + I18nUtil.resolveKey("station.thruster.frequency", thruster.chipFreq));
+			}
+
+			if(thruster.points.length == 0) {
+				text.add(EnumChatFormatting.RED + I18nUtil.resolveKey("station.thruster.noChain"));
+			} else {
+				for(int i = 0; i < thruster.points.length; i++) {
+					String percent = Math.round(thruster.laserProgress[i] * 100F) + "%";
+					EnumChatFormatting color = thruster.laserReady[i] ? EnumChatFormatting.GREEN : EnumChatFormatting.RED;
+					text.add(color + I18nUtil.resolveKey("station.thruster.laserLine", I18nUtil.resolveKey("body." + thruster.points[i]), percent));
+				}
+
+				EnumChatFormatting groundColor = thruster.groundRunning ? EnumChatFormatting.GREEN : EnumChatFormatting.RED;
+				text.add(groundColor + I18nUtil.resolveKey("station.thruster.groundLine", I18nUtil.resolveKey("body." + thruster.getGroundBodyId()),
+						I18nUtil.resolveKey(thruster.groundRunning ? "station.thruster.running" : "station.thruster.offline")));
+
+				if(thruster.ready) {
+					text.add(EnumChatFormatting.GREEN + I18nUtil.resolveKey("station.thruster.ready"));
+				}
+			}
 		}
 
 		ILookOverlay.printGeneric(event, I18nUtil.resolveKey(getUnlocalizedName() + ".name"), 0xffff00, 0x404000, text);
