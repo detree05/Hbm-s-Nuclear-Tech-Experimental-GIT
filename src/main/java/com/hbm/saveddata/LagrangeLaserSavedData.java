@@ -15,8 +15,7 @@ public class LagrangeLaserSavedData extends WorldSavedData {
 
 	private static final String DATA_NAME = "hbm_lagrange_lasers";
 	private static final String[] POINTS = { "neidon", "sarnus", "thehub", "theall" };
-	// TEMP TESTING: 10 s instead of 288_000L (4 h). Restore before release, see docs/agents/10 "Temporary testing values".
-	private static final long BUILD_TICKS = 200L;
+	private static final long BUILD_TICKS = 288_000L;
 
 	private final Map<String, Laser> lasers = new LinkedHashMap<String, Laser>();
 
