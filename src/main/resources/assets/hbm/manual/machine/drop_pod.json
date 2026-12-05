@@ -1,0 +1,13 @@
+{
+	"name": "Drop Pod",
+	"icon": ["hbm:item.drop_pod"],
+	"trigger": [["hbm:item.drop_pod"]],
+	"title": {
+		"en_US": "Drop Pod",
+		"ru_RU": "Десантная капсула"
+	},
+	"content": {
+		"en_US": "The drop pod is a three-seat lander that takes a crew from an orbital station down to the body the station orbits. It is right-clicked onto the station's docking port, which holds one vehicle at a time, and can only undock once the port is supplied with hydrazine (piped into the port's side blocks). The pod lands somewhere on the surface, standing on its legs on solid ground, and can later fly its crew back up to the port it came from while that port is free; the flight back needs no fuel. A landed pod without crew can be broken to get the pod and its cargo back.<br><br>[[Apollo]] crews also travel in a drop pod: it docks at a station's port or lands straight on the surface, and in the latter case it cannot fly back up.<br><br>See also:<br>[[Apollo]]<br>[[Orbital Station Module]]",
+		"ru_RU": "Десантная капсула - трёхместный спускаемый аппарат, доставляющий экипаж с орбитальной станции на поверхность тела, вокруг которого станция обращается. Её ставят в стыковочный порт станции через ПКМ; порт вмещает один аппарат и отпускает капсулу, только если в него подведён гидразин (по трубам к боковым блокам порта). Капсула садится где-то на поверхности, на твёрдую землю - на ножки, и позже может поднять экипаж обратно к порту, из которого прилетела, пока он свободен; обратный полёт топлива не требует. Севшую капсулу без экипажа можно разбить, чтобы забрать её и груз.<br><br>Экипажи [[«Аполлона»|Apollo]] тоже летят в десантной капсуле: она стыкуется с портом станции или садится прямо на поверхность, и тогда подняться обратно уже не может.<br><br>См. также:<br>[[Сатурн-5 «Аполлон»|Apollo]]<br>[[Модуль орбитальной станции|Orbital Station Module]]"
+	}
+}
