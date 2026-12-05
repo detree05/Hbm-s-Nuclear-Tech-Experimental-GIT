@@ -100,6 +100,9 @@ public class ModBlocks {
 	public static Block ore_gneiss_schrabidium;
 	public static Block ore_gneiss_rare;
 	public static Block ore_gneiss_gas;
+	public static Block ore_travertine_vanilla;
+	public static Block ore_travertine_ntm;
+	public static Block ore_moon_rock;
 
 	public static Block gneiss_brick;
 	public static Block gneiss_tile;
@@ -1713,6 +1716,17 @@ public class ModBlocks {
 		extraterrestrial_vine_glowing = new BlockExtraterrestrialHangingVine(thick_foliage).setBlockName("extraterrestrial_vine_glowing").setCreativeTab(MainRegistry.blockTab).setStepSound(Block.soundTypeGrass).setLightLevel(8F/15F).setHardness(0.5F);
 		grav_travertine = new BlockGeneric(Material.rock).setBlockName("grav_travertine").setStepSound(Block.soundTypePiston).setCreativeTab(MainRegistry.blockTab).setHardness(1.5F).setResistance(10.0F);
 		grav_travertine_mossy = new BlockGeneric(Material.rock).setBlockName("grav_travertine_mossy").setStepSound(Block.soundTypePiston).setCreativeTab(MainRegistry.blockTab).setHardness(1.5F).setResistance(10.0F);
+		ore_travertine_vanilla = new BlockHostRockOre(grav_travertine, new String[] {"coal", "iron", "gold", "redstone", "lapis", "diamond"},
+			new Block[] {Blocks.coal_ore, Blocks.iron_ore, Blocks.gold_ore, Blocks.redstone_ore, Blocks.lapis_ore, Blocks.diamond_ore})
+			.setBlockName("ore_travertine_vanilla").setCreativeTab(MainRegistry.blockTab).setResistance(10.0F);
+		ore_travertine_ntm = new BlockHostRockOre(grav_travertine, new String[] {"uranium", "thorium", "titanium", "sulfur", "aluminium", "copper", "fluorite", "niter",
+			"tungsten", "lead", "beryllium", "rare", "lignite", "asbestos", "cinnebar", "cobalt"},
+			new Block[] {ore_uranium, ore_thorium, ore_titanium, ore_sulfur, ore_aluminium, ore_copper, ore_fluorite, ore_niter,
+			ore_tungsten, ore_lead, ore_beryllium, ore_rare, ore_lignite, ore_asbestos, ore_cinnebar, ore_cobalt})
+			.setBlockName("ore_travertine_ntm").setCreativeTab(MainRegistry.blockTab).setResistance(10.0F);
+		ore_moon_rock = new BlockHostRockOre(moon_rock, new String[] {"aluminium", "fluorite", "lithium", "quartz", "shale"},
+			new Block[] {ore_aluminium, ore_fluorite, ore_lithium, ore_quartz, ore_shale})
+			.setBlockName("ore_moon_rock").setCreativeTab(MainRegistry.blockTab).setResistance(10.0F);
 		grav_coprolith = new BlockGeneric(Material.rock).setBlockName("grav_coprolith").setStepSound(Block.soundTypePiston).setCreativeTab(MainRegistry.blockTab).setHardness(1.5F).setResistance(10.0F);
 		grav_cave_loam = new BlockCaveLoam().setBlockName("grav_cave_loam").setStepSound(Block.soundTypeGravel).setCreativeTab(MainRegistry.blockTab).setHardness(0.6F);
 		grav_cave_loam_grass = new BlockCaveLoamGrass().setBlockName("grav_cave_loam_grass").setStepSound(Block.soundTypeGrass).setCreativeTab(MainRegistry.blockTab).setHardness(0.6F);
@@ -2504,6 +2518,9 @@ public class ModBlocks {
 		GameRegistry.registerBlock(ore_gneiss_schrabidium, ItemBlockLore.class, ore_gneiss_schrabidium.getUnlocalizedName());
 		GameRegistry.registerBlock(ore_gneiss_rare, ItemOreBlock.class, ore_gneiss_rare.getUnlocalizedName());
 		GameRegistry.registerBlock(ore_gneiss_gas, ore_gneiss_gas.getUnlocalizedName());
+		register(ore_travertine_vanilla);
+		register(ore_travertine_ntm);
+		register(ore_moon_rock);
 
 		//Depth ores
 		GameRegistry.registerBlock(ore_depth_cinnebar, ItemBlockBase.class, ore_depth_cinnebar.getUnlocalizedName());

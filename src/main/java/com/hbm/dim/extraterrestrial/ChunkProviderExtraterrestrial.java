@@ -22,6 +22,7 @@ import com.hbm.dim.noise.OpenSimplexNoise;
 import com.hbm.dim.noise.SimplexCellularNoise;
 import com.hbm.dim.noise.SimplexOctave;
 import com.hbm.world.feature.BedrockOre;
+import com.hbm.world.generator.DungeonToolbox;
 import com.hbm.world.gen.terrain.MapGenBedrockOil;
 import com.hbm.world.gen.terrain.MapGenBubble;
 
@@ -315,6 +316,7 @@ public class ChunkProviderExtraterrestrial extends ChunkProviderCelestial {
 		BedrockOre.generateAuto(worldObj, rand, x * 16, z * 16);
 		hollowsDecorator.decorate(worldObj, rand, x, z);
 		removeFloatingVines(x, z);
+		generateTravertineOres(x * 16 + 8, z * 16 + 8);
 		// Vanilla's first light pass gives up near unloaded neighbours; retry it later instead of every tick.
 		DeferredChunkLight.afterPopulate(worldObj, x, z);
 	}
@@ -335,6 +337,42 @@ public class ChunkProviderExtraterrestrial extends ChunkProviderCelestial {
 				}
 			}
 		}
+	}
+
+	// The hollows repaint their rock from stone to travertine in the primer, so the overworld ores (vanilla
+	// decorator, HbmWorldGen) never land there. Same veins and heights, retargeted at travertine. The +8 offset
+	// keeps the veins inside the chunks populate may touch. The NTM vein numbers below must be kept in sync
+	// with HbmWorldGen.generateSurface.
+	private void generateTravertineOres(int x, int z) {
+		Block rock = ModBlocks.grav_travertine;
+		Block vanilla = ModBlocks.ore_travertine_vanilla;
+		Block ntm = ModBlocks.ore_travertine_ntm;
+
+		DungeonToolbox.generateOre(worldObj, rand, x, z, 20, 16, 0, 128, vanilla, 0, rock);
+		DungeonToolbox.generateOre(worldObj, rand, x, z, 20, 8, 0, 64, vanilla, 1, rock);
+		DungeonToolbox.generateOre(worldObj, rand, x, z, 2, 8, 0, 32, vanilla, 2, rock);
+		DungeonToolbox.generateOre(worldObj, rand, x, z, 8, 7, 0, 16, vanilla, 3, rock);
+		DungeonToolbox.generateOre(worldObj, rand, x, z, 1, 6, 0, 32, vanilla, 4, rock);
+		DungeonToolbox.generateOre(worldObj, rand, x, z, 1, 7, 0, 16, vanilla, 5, rock);
+
+		if(!WorldConfig.overworldOre) return;
+
+		DungeonToolbox.generateOre(worldObj, rand, x, z, WorldConfig.uraniumSpawn, 5, 5, 20, ntm, 0, rock);
+		DungeonToolbox.generateOre(worldObj, rand, x, z, WorldConfig.thoriumSpawn, 5, 5, 25, ntm, 1, rock);
+		DungeonToolbox.generateOre(worldObj, rand, x, z, WorldConfig.titaniumSpawn, 6, 5, 30, ntm, 2, rock);
+		DungeonToolbox.generateOre(worldObj, rand, x, z, WorldConfig.sulfurSpawn, 8, 5, 30, ntm, 3, rock);
+		DungeonToolbox.generateOre(worldObj, rand, x, z, WorldConfig.aluminiumSpawn, 6, 5, 40, ntm, 4, rock);
+		DungeonToolbox.generateOre(worldObj, rand, x, z, WorldConfig.copperSpawn, 6, 5, 45, ntm, 5, rock);
+		DungeonToolbox.generateOre(worldObj, rand, x, z, WorldConfig.fluoriteSpawn, 4, 5, 45, ntm, 6, rock);
+		DungeonToolbox.generateOre(worldObj, rand, x, z, WorldConfig.niterSpawn, 6, 5, 30, ntm, 7, rock);
+		DungeonToolbox.generateOre(worldObj, rand, x, z, WorldConfig.tungstenSpawn, 8, 5, 30, ntm, 8, rock);
+		DungeonToolbox.generateOre(worldObj, rand, x, z, WorldConfig.leadSpawn, 9, 5, 30, ntm, 9, rock);
+		DungeonToolbox.generateOre(worldObj, rand, x, z, WorldConfig.berylliumSpawn, 4, 5, 30, ntm, 10, rock);
+		DungeonToolbox.generateOre(worldObj, rand, x, z, WorldConfig.rareSpawn, 5, 5, 20, ntm, 11, rock);
+		DungeonToolbox.generateOre(worldObj, rand, x, z, WorldConfig.ligniteSpawn, 24, 35, 25, ntm, 12, rock);
+		DungeonToolbox.generateOre(worldObj, rand, x, z, WorldConfig.asbestosSpawn, 4, 16, 16, ntm, 13, rock);
+		DungeonToolbox.generateOre(worldObj, rand, x, z, WorldConfig.cinnebarSpawn, 4, 8, 16, ntm, 14, rock);
+		DungeonToolbox.generateOre(worldObj, rand, x, z, WorldConfig.cobaltSpawn, 4, 4, 8, ntm, 15, rock);
 	}
 
 	private void generateFloatingIslands(int chunkX, int chunkZ, Block[] blocks, byte[] metas) {

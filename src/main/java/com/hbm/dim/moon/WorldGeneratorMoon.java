@@ -25,11 +25,11 @@ public class WorldGeneratorMoon implements IWorldGenerator {
 	private void generateMoon(World world, Random rand, int i, int j) {
 		Block stone = ModBlocks.moon_rock;
 
-		DungeonToolbox.generateOre(world, rand, i, j, WorldConfig.lithiumSpawn, 6, 4, 8, ModBlocks.ore_lithium, 0, stone);
-		DungeonToolbox.generateOre(world, rand, i, j, WorldConfig.aluminiumSpawn, 6, 5, 40, ModBlocks.ore_aluminium, 0, stone);
-		DungeonToolbox.generateOre(world, rand, i, j, WorldConfig.fluoriteSpawn, 4, 5, 45, ModBlocks.ore_fluorite, 0, stone);
-		DungeonToolbox.generateOre(world, rand, i, j, 10, 13, 5, 64, ModBlocks.ore_quartz, 0, stone);
-		DungeonToolbox.generateOre(world, rand, i, j, 1, 12, 8, 32, ModBlocks.ore_shale, 0, stone);
+		DungeonToolbox.generateOre(world, rand, i, j, WorldConfig.lithiumSpawn, 6, 4, 8, ModBlocks.ore_moon_rock, 2, stone);
+		DungeonToolbox.generateOre(world, rand, i, j, WorldConfig.aluminiumSpawn, 6, 5, 40, ModBlocks.ore_moon_rock, 0, stone);
+		DungeonToolbox.generateOre(world, rand, i, j, WorldConfig.fluoriteSpawn, 4, 5, 45, ModBlocks.ore_moon_rock, 1, stone);
+		DungeonToolbox.generateOre(world, rand, i, j, 10, 13, 5, 64, ModBlocks.ore_moon_rock, 3, stone);
+		DungeonToolbox.generateOre(world, rand, i, j, 1, 12, 8, 32, ModBlocks.ore_moon_rock, 4, stone);
 
 		BedrockOre.generateAuto(world, rand, i, j);
 	}
