@@ -7,6 +7,7 @@ import com.hbm.main.ResourceManager;
 import com.hbm.render.item.ItemRenderBase;
 import com.hbm.tileentity.machine.TileEntityWidebandDish;
 
+import net.minecraft.client.renderer.OpenGlHelper;
 import net.minecraft.client.renderer.tileentity.TileEntitySpecialRenderer;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
@@ -39,6 +40,17 @@ public class RenderWidebandDish extends TileEntitySpecialRenderer implements IIt
 		GL11.glTranslated(0, -9.75F, 0);
 		ResourceManager.wideband_dish.renderPart("Dish");
 
+		float lastBrightnessX = OpenGlHelper.lastBrightnessX;
+		float lastBrightnessY = OpenGlHelper.lastBrightnessY;
+
+		GL11.glDisable(GL11.GL_LIGHTING);
+		OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, 240F, 240F);
+
+		ResourceManager.wideband_dish.renderPart("Beacon");
+
+		OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, lastBrightnessX, lastBrightnessY);
+		GL11.glEnable(GL11.GL_LIGHTING);
+
 		GL11.glPopMatrix();
 	}
 
@@ -69,6 +81,7 @@ public class RenderWidebandDish extends TileEntitySpecialRenderer implements IIt
 				GL11.glRotated(45, 1, 0, 0);
 				GL11.glTranslated(0, -9.75F, 0);
 				ResourceManager.wideband_dish.renderPart("Dish");
+				ResourceManager.wideband_dish.renderPart("Beacon");
 				GL11.glShadeModel(GL11.GL_FLAT);
 			}
 		};
