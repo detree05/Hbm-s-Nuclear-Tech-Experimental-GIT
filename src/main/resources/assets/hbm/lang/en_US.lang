@@ -5171,7 +5171,7 @@ rock.crushing=Crushing of %s
 
 satchip.frequency=Satellite frequency
 satchip.foeq=Gives you an achievement. That's it.
-satchip.gerald.desc=Single use.$Flies by route board to Neidon, Sarnus, The Hub or The All.$Builds a laser at its Lagrange point in 4 hours.
+satchip.gerald.desc=Single use.$Takes the whole Soyuz payload.$Flies by route board to a Lagrange point and builds a laser there.
 satchip.laser=Allows to summon lasers with a 15 second cooldown.
 satchip.mapper=Displays currently loaded chunks.
 satchip.miner=Will deliver ore powders to a cargo landing pad.

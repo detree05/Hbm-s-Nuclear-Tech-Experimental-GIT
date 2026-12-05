@@ -139,14 +139,14 @@ public class GUILaunchpadRocket extends GuiInfoContainer {
 		
 		int l = launcher.orbital();
 		if(l > 0) drawTexturedModalRect(guiLeft + 96, guiTop + 21, 212 + (l - 1) * 18, 52, 18, 18);
-		if(launcher.hasStationModule()) drawTexturedModalRect(guiLeft + 96, guiTop + 21, 230, 52, 18, 18);
+		if(launcher.hasModulePayload()) drawTexturedModalRect(guiLeft + 96, guiTop + 21, 230, 52, 18, 18);
 		
 		if(launcher.loadedType == -1)
 			drawTexturedModalRect(guiLeft + 96, guiTop + 98, 212, 52, 18, 18);
 		else
 			drawTexturedModalRect(guiLeft + 96, guiTop + 98, 230, 52, 18, 18);
 		
-		if(selectMode && launcher.mode == TileEntityLaunchpadRocket.MODE_SATELLITE && !launcher.hasStationModule()) {
+		if(selectMode && launcher.mode == TileEntityLaunchpadRocket.MODE_SATELLITE && !launcher.hasModulePayload()) {
 			for(int i = 0; i < TileEntityLaunchpadRocket.SATELLITE_SLOTS.length; i++) {
 				int slot = TileEntityLaunchpadRocket.SATELLITE_SLOTS[i];
 				int slotX = i % 2 == 0 ? 86 : 108;
