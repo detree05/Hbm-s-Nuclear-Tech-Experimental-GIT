@@ -131,6 +131,9 @@ public class LoopedSoundManager {
 			count++;
 
 			if(!candidate.audible) {
+				// a stopped sound is no longer ticked by the sound handler, so its volume is stale (<= 0 after being culled
+				// at the edge of its range) and SoundManager.playSound would skip it as silent forever
+				candidate.sound.update();
 				mc.getSoundHandler().playSound(candidate.sound);
 			}
 		}
