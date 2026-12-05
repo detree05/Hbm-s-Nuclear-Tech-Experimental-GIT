@@ -188,9 +188,12 @@ ass.nitra=Nitra to Ammunition
 ass.titaniumconstruction=Aviation Grade Titanium Construction
 
 atmosphere.engineFacing=WRONG DIRECTION
+atmosphere.gasChanged=Changed type to %s!
 atmosphere.name=Atmosphere
+atmosphere.noCollect=CANNOT COLLECT IN VACUUM
 atmosphere.noSeal=ROOM UNSEALED
 atmosphere.noTank=EMPTY TANK
+atmosphere.power=Power: %s HE
 atmosphere.vacuum=Near Vacuum
 
 autoswitch=Part of auto switch group "%s"$Recipe changes based on first ingredient
@@ -5949,6 +5952,7 @@ tile.machine_ashpit.desc=Collects ashes from fireboxes and heating ovens
 tile.machine_assembly_factory.name=Assembly Factory
 tile.machine_assembly_factory.desc=Quadruple assembly machine.$Recipes process twice as fast,$but need twice as much power.$Needs to be cooled with water,$produces low-pressure steam.
 tile.machine_assembly_machine.name=Assembly Machine
+tile.machine_atmo_vent.name=Atmospheric Compressor
 tile.machine_autocrafter.name=Automatic Crafting Table
 tile.machine_autosaw.name=Automatic Buzz Saw
 tile.machine_autosaw.desc=Cuts down nearby plants, re-plants trees$Accepts:$-Wood oil$-Ethanol$-Fish oil$-Heavy oil$-Coal Tar Creosote

@@ -188,9 +188,12 @@ ass.nitra=Амуниция из нитры
 ass.titaniumconstruction=Авиационный композит из слоёного титана
 
 atmosphere.engineFacing=НЕВЕРНОЕ НАПРАВЛЕНИЕ
+atmosphere.gasChanged=Тип изменён на %s!
 atmosphere.name=Статус атмосферы
+atmosphere.noCollect=СБОР В ВАКУУМЕ НЕВОЗМОЖЕН
 atmosphere.noSeal=КОМНАТА НЕГЕРМЕТИЧНА
 atmosphere.noTank=ПУСТОЙ БАК
+atmosphere.power=Энергия: %s HE
 atmosphere.vacuum=Отсутствует
 
 autoswitch=Часть группы автоматического переключения "%s"$Рецепта изменяется в зависимости от первого ингредиента
@@ -5382,6 +5385,7 @@ tile.machine_ashpit.desc=Собирает золу из топок и нагре
 tile.machine_assembly_factory.name=Сборочный завод
 tile.machine_assembly_factory.desc=Счетверённая сборочная машина.$Рецепты обрабатываются вдвое быстрее,$но требуется вдвое больше энергии.$Необходимо охлаждать водой,$производит пар низкого давления.
 tile.machine_assembly_machine.name=Сборочная машина
+tile.machine_atmo_vent.name=Атмосферный компрессор
 tile.machine_autocrafter.name=Автоматический верстак
 tile.machine_autosaw.name=Автоматическая пила
 tile.machine_autosaw.desc=Срубает ближайшие растения, пересаживает деревья$Принимает:$-Древесное масло$-Этанол$-Рыбное масло$-Тяжёлую нефть$-Креозот из угольной смолы

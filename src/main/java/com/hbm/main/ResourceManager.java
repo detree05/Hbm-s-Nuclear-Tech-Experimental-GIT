@@ -82,6 +82,7 @@ public class ResourceManager {
 	public static final IModelCustom solidifier = new HFRWavefrontObject(new ResourceLocation(RefStrings.MODID, "models/machines/solidifier.obj")).asVBO();
 	public static final IModelCustom compressor = new HFRWavefrontObject(new ResourceLocation(RefStrings.MODID, "models/machines/compressor.obj")).asVBO();
 	public static final IModelCustom compressor_compact = new HFRWavefrontObject(new ResourceLocation(RefStrings.MODID, "models/machines/compressor_compact.obj")).asVBO();
+	public static final IModelCustom atmo_vent = new HFRWavefrontObject(new ResourceLocation(RefStrings.MODID, "models/machines/atmo_vent.obj")).asVBO();
 	public static final IModelCustom thermal_regulator = new HFRWavefrontObject(new ResourceLocation(RefStrings.MODID, "models/machines/thermal_regulator.obj")).asVBO();
 	public static final IModelCustom thermal_well = new HFRWavefrontObject(new ResourceLocation(RefStrings.MODID, "models/machines/thermal_well.obj")).asVBO();
 	public static final IModelCustom ground_laser = new HFRWavefrontObject(new ResourceLocation(RefStrings.MODID, "models/machines/ground_laser.obj")).asVBO();
@@ -557,6 +558,7 @@ public class ResourceManager {
 	public static final ResourceLocation intake_tex = new ResourceLocation(RefStrings.MODID, "textures/models/machines/intake.png");
 	public static final ResourceLocation compressor_tex = new ResourceLocation(RefStrings.MODID, "textures/models/machines/compressor.png");
 	public static final ResourceLocation compressor_compact_tex = new ResourceLocation(RefStrings.MODID, "textures/models/machines/compressor_compact.png");
+	public static final ResourceLocation atmo_vent_tex = new ResourceLocation(RefStrings.MODID, "textures/models/machines/atmo_vent.png");
 	public static final ResourceLocation thermal_regulator_tex = new ResourceLocation(RefStrings.MODID, "textures/models/machines/thermal_regulator.png");
 	public static final ResourceLocation thermal_well_tex = new ResourceLocation(RefStrings.MODID, "textures/models/machines/thermal_well.png");
 	public static final ResourceLocation coker_tex = new ResourceLocation(RefStrings.MODID, "textures/models/machines/coker.png");

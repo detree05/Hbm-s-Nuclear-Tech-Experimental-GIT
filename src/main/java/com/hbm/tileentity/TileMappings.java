@@ -117,6 +117,7 @@ public class TileMappings {
 		put(TileEntityCleanroomController.class, "tileentity_cleanroom_controller");
 		put(TileEntityCleanroomVent.class, "tileentity_cleanroom_vent");
 		put(TileEntityMachineThermalRegulator.class, "tileentity_thermal_regulator");
+		put(TileEntityAtmosphericCompressor.class, "tileentity_atmospheric_vent");
 		put(TileEntityMachineFluidTank.class, "tileentity_fluid_tank");
 		put(TileEntityMachineTurbofan.class, "tileentity_machine_turbofan");
 		put(TileEntityMachineTurbineGas.class, "tileentity_machine_gasturbine");
@@ -372,10 +373,10 @@ public class TileMappings {
 		put(TileEntityMachineOilWell.class, "tileentity_derrick");
 		put(TileEntityMachinePumpjack.class, "tileentity_machine_pumpjack");
 		put(TileEntityMachineFrackingTower.class, "tileentity_fracking_tower");
+		put(TileEntityMachineThermalWell.class, "tileentity_thermal_well");
 		put(TileEntityMachineGasFlare.class, "tileentity_gasflare");
 		put(TileEntityMachineRefinery.class, "tileentity_refinery");
 		put(TileEntityMachineVacuumDistill.class, "tileentity_vacuuum_distill");
-		put(TileEntityMachineThermalWell.class, "tileentity_thermal_well");
 		put(TileEntityMachineGroundLaser.class, "tileentity_ground_laser");
 		put(TileEntityMachineFractionTower.class, "tileentity_fraction_tower");
 		put(TileEntitySpacer.class, "tileentity_fraction_spacer");

@@ -84,6 +84,7 @@ public class NEIRegistry {
 		handlers.add(new SuperComputerRecipeHandler());
 		handlers.add(new SpaceAssemblerHandler());
 		handlers.add(new LiquidTableHandler());
+		handlers.add(new AtmosphericCompressorHandler());
 		handlers.add(new OilExtractionHandler());
 
 		//this shit comes last
