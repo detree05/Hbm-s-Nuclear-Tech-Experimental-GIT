@@ -95,6 +95,8 @@ public class DecoSeaFlora extends DecoBase {
 	}
 
 	private void coral(World world, Random rand, int x, int y, int z) {
+		if (world.getBlock(x, y, z) != Blocks.water) return;
+
 		int meta = rand.nextInt(BlockCoral.EnumCoral.values().length) + 8;
 
 		// Lakes sit at arbitrary heights, so measure against this column's real surface.
@@ -111,15 +113,27 @@ public class DecoSeaFlora extends DecoBase {
 			if (y + oy > ceiling) break;
 			if (rand.nextBoolean()) break;
 
-			if (rand.nextBoolean()) {
+			if (oy > 0 && rand.nextBoolean()) {
+				int nx = ox;
+				int nz = oz;
 				if (rand.nextBoolean()) {
-					ox += rand.nextBoolean() ? 1 : -1;
+					nx += rand.nextBoolean() ? 1 : -1;
 				} else {
-					oz += rand.nextBoolean() ? 1 : -1;
+					nz += rand.nextBoolean() ? 1 : -1;
+				}
+
+				// Bridge into the new column at the previous level so the trunk stays face-connected.
+				if (setCoral(world, rand, x + nx, y + oy - 1, z + nz, ModBlocks.grav_coral_block, meta, false,
+					ceiling)) {
+					ox = nx;
+					oz = nz;
 				}
 			}
 
-			setCoral(world, rand, x + ox, y + oy, z + oz, ModBlocks.grav_coral_block, meta, false, ceiling);
+			if (!setCoral(world, rand, x + ox, y + oy, z + oz, ModBlocks.grav_coral_block, meta, false, ceiling)) {
+				return;
+			}
+
 			setCoral(world, rand, x + ox + 1, y + oy, z + oz, ModBlocks.grav_coral, meta, true, ceiling);
 			setCoral(world, rand, x + ox - 1, y + oy, z + oz, ModBlocks.grav_coral, meta, true, ceiling);
 			setCoral(world, rand, x + ox, y + oy, z + oz + 1, ModBlocks.grav_coral, meta, true, ceiling);
@@ -141,13 +155,17 @@ public class DecoSeaFlora extends DecoBase {
 	}
 
 	// Only replaces water, so coral never punches through terrain or pokes into air pockets.
-	private void setCoral(World world, Random rand, int x, int y, int z, Block block, int meta, boolean chance,
+	private boolean setCoral(World world, Random rand, int x, int y, int z, Block block, int meta, boolean chance,
 		int ceiling) {
-		if (y > ceiling) return;
-		if (chance && !rand.nextBoolean()) return;
-		if (!world.blockExists(x, y, z)) return;
-		if (world.getBlock(x, y, z) != Blocks.water) return;
+		if (y > ceiling) return false;
+		if (chance && !rand.nextBoolean()) return false;
+		if (!world.blockExists(x, y, z)) return false;
+		Block existing = world.getBlock(x, y, z);
+		// A trunk may overgrow a fan, otherwise a sideways step would almost always hit the previous level's fan.
+		if (existing != Blocks.water
+			&& !(block == ModBlocks.grav_coral_block && existing == ModBlocks.grav_coral)) return false;
 
 		world.setBlock(x, y, z, block, meta, 2);
+		return true;
 	}
 }
