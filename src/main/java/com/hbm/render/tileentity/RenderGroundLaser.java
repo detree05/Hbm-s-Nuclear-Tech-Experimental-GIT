@@ -63,6 +63,14 @@ public class RenderGroundLaser extends TileEntitySpecialRenderer implements IIte
 		drawGlowPass(ResourceManager.ground_laser_glow_tex, () -> ResourceManager.ground_laser.renderPart("Base"));
 		drawGlowPass(ResourceManager.ftl_warp_thruster_glow_tex, () -> drawRings(spin));
 		if(running) drawGlowPass(ResourceManager.ground_laser_glow_tex, () -> ResourceManager.ground_laser.renderPart("Lens"));
+
+		bindTexture(ResourceManager.ground_laser_tex);
+		GL11.glEnable(GL11.GL_BLEND);
+		GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
+		GL11.glDepthMask(false);
+		ResourceManager.ground_laser.renderPart("Glass");
+		GL11.glDepthMask(true);
+		GL11.glDisable(GL11.GL_BLEND);
 	}
 
 	private void drawRings(float spin) {
@@ -171,8 +179,8 @@ public class RenderGroundLaser extends TileEntitySpecialRenderer implements IIte
 
 	private void drawColumn(double xz, float r, float g, float b, float a) {
 		Tessellator tess = Tessellator.instance;
-		double y0 = 49.0D;
-		double y1 = 49.0D + 256D;
+		double y0 = 48.5D;
+		double y1 = 48.5D + 256D;
 
 		tess.startDrawingQuads();
 		tess.setColorRGBA_F(r, g, b, a);
