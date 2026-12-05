@@ -14,6 +14,7 @@ import com.hbm.dim.trait.CBT_Temperature;
 import com.hbm.interfaces.IControlReceiver;
 import com.hbm.inventory.container.ContainerSpaceTerminal;
 import com.hbm.inventory.gui.GUIScreenSpaceTerminal;
+import com.hbm.items.ISatChip;
 import com.hbm.items.machine.ItemRoutePlate;
 import com.hbm.items.machine.PlanetaryData;
 import com.hbm.saveddata.LagrangeLaserSavedData;
@@ -62,8 +63,16 @@ public class TileEntitySpaceTerminal extends TileEntity implements IControlRecei
 
 		NBTTagList list = new NBTTagList();
 
+		int satId = disk != null ? PlanetaryData.getDiskSatId(disk) : 0;
+
 		for(RouteTransitSavedData.Flight flight : RouteTransitSavedData.get().flights()) {
 			if(!ItemRoutePlate.isFromTerminal(flight.plate, worldObj.provider.dimensionId, xCoord, yCoord, zCoord)) continue;
+
+			if(!flight.satellites.isEmpty()) {
+				boolean match = false;
+				for(ItemStack satellite : flight.satellites) if(satId != 0 && ISatChip.getFreqS(satellite) == satId) match = true;
+				if(!match) continue;
+			}
 
 			NBTTagCompound tag = new NBTTagCompound();
 			tag.setTag("rocket", flight.rocket.writeToNBT(new NBTTagCompound()));
