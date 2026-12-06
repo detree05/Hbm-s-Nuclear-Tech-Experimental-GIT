@@ -11,6 +11,8 @@ import org.lwjgl.opengl.GL11;
 import com.hbm.blocks.ModBlocks;
 import com.hbm.dim.CelestialBody;
 import com.hbm.dim.CelestialRegistry;
+import com.hbm.dim.CelestialState;
+import com.hbm.dim.trait.CBT_Atmosphere;
 
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 import cpw.mods.fml.common.gameevent.TickEvent;
@@ -72,6 +74,12 @@ public class MunFootprints {
 		}
 
 		if(!isMun(world)) return;
+
+		CBT_Atmosphere atmosphere = CelestialState.getTrait(world, CelestialRegistry.getBody(world), CBT_Atmosphere.class);
+		if(atmosphere != null && atmosphere.getPressure() > 0.2D) {
+			prints.clear();
+			return;
+		}
 
 		long now = System.currentTimeMillis();
 		for(Iterator<Print> it = prints.iterator(); it.hasNext();) {
