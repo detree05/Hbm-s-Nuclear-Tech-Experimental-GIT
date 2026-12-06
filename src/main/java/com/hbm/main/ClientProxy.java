@@ -1811,6 +1811,23 @@ public class ClientProxy extends ServerProxy {
 			}
 		}
 
+		if("agentOrange".equals(type)) {
+			if(particleSetting == 0 || (particleSetting == 1 && rand.nextBoolean())) {
+				for(int i = 0; i < 40; i++) {
+					double px = x + (rand.nextDouble() - 0.5) * 14;
+					double pz = z + (rand.nextDouble() - 0.5) * 14;
+					if((px - x) * (px - x) + (pz - z) * (pz - z) > 49) continue;
+					ParticleCoolingTower fx = new ParticleCoolingTower(man, world, px, y + rand.nextDouble() * 2, pz);
+					fx.setLift(0.1F);
+					fx.setBaseScale(1.5F);
+					fx.setMaxScale(5F);
+					fx.setLife(100 + rand.nextInt(61));
+					fx.setRBGColorF(0x9C / 255F, 0x5A / 255F, 0x1E / 255F);
+					Minecraft.getMinecraft().effectRenderer.addEffect(fx);
+				}
+			}
+		}
+
 		if("splash".equals(type) && pressure >= 0.08) {
 			if(particleSetting == 0 || (particleSetting == 1 && rand.nextBoolean())) {
 				ParticleSplash fx = new ParticleSplash(man, world, x, y, z);

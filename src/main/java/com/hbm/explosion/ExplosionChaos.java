@@ -4,7 +4,6 @@ import java.util.List;
 import java.util.Random;
 
 import com.hbm.blocks.ModBlocks;
-import com.hbm.entity.particle.EntityCloudFX;
 import com.hbm.entity.particle.EntityModFX;
 import com.hbm.entity.particle.EntityOrangeFX;
 import com.hbm.entity.particle.EntityPinkCloudFX;
@@ -109,19 +108,11 @@ public class ExplosionChaos { //TODO: destroy this entire class
 		}
 	}
 
-	@Deprecated public static void spawnPoisonCloud(World world, double x, double y, double z, int count, double speed, int type) {
+	@Deprecated public static void spawnPoisonCloud(World world, double x, double y, double z, int count, double speed) {
 		
 		for(int i = 0; i < count; i++) {
 			
-			EntityModFX fx = null;
-			
-			if(type == 1) {
-				fx = new EntityCloudFX(world, x, y, z, 0.0, 0.0, 0.0);
-			} else if(type == 2) {
-				fx = new EntityPinkCloudFX(world, x, y, z, 0.0, 0.0, 0.0);
-			} else {
-				fx = new EntityOrangeFX(world, x, y, z, 0.0, 0.0, 0.0);
-			}
+			EntityModFX fx = new EntityPinkCloudFX(world, x, y, z, 0.0, 0.0, 0.0);
 			
 			fx.motionY = rand.nextGaussian() * speed;
 			fx.motionX = rand.nextGaussian() * speed;

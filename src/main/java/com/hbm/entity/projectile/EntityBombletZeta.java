@@ -3,6 +3,8 @@ package com.hbm.entity.projectile;
 import com.hbm.config.BombConfig;
 import com.hbm.entity.effect.EntityMist;
 import com.hbm.entity.logic.EntityNukeExplosionMK5;
+import com.hbm.explosion.ExplosionChaos;
+import com.hbm.explosion.ExplosionNukeGeneric;
 import com.hbm.explosion.vanillant.ExplosionVNT;
 import com.hbm.explosion.vanillant.standard.BlockAllocatorStandard;
 import com.hbm.explosion.vanillant.standard.BlockMutatorFire;
@@ -76,6 +78,28 @@ public class EntityBombletZeta extends EntityThrowable {
 					mist.setPosition(this.posX - motionX, this.posY - motionY, this.posZ - motionZ);
 					mist.setArea(15, 7.5F);
 					worldObj.spawnEntityInWorld(mist);
+				}
+				if(type == 3) {
+					worldObj.playSoundEffect((double) (posX + 0.5F), (double) (posY + 0.5F), (double) (posZ + 0.5F), "random.fizz", 5.0F, 2.6F + (rand.nextFloat() - rand.nextFloat()) * 0.8F);
+
+					int ix = (int) Math.floor(posX);
+					int iy = (int) Math.floor(posY);
+					int iz = (int) Math.floor(posZ);
+
+					for(int a = -7; a <= 7; a++) {
+						for(int b = -7; b <= 7; b++) {
+							if(a * a + b * b > 49) continue;
+							for(int c = iy - 8; c <= iy + 8; c++) {
+								ExplosionNukeGeneric.solinium(worldObj, ix + a, c, iz + b);
+							}
+						}
+					}
+
+					ExplosionChaos.poison(worldObj, posX, posY, posZ, 8);
+
+					NBTTagCompound data = new NBTTagCompound();
+					data.setString("type", "agentOrange");
+					PacketThreading.createAllAroundThreadedPacket(new AuxParticlePacketNT(data, posX, posY + 0.5, posZ), new TargetPoint(dimension, posX, posY, posZ, 250));
 				}
 				if(type == 4) {
 					worldObj.spawnEntityInWorld(EntityNukeExplosionMK5.statFac(worldObj, (int) (BombConfig.fatmanRadius * 1.5), posX, posY, posZ));

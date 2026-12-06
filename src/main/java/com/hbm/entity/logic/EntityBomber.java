@@ -59,11 +59,7 @@ public class EntityBomber extends EntityPlaneBase {
 		
 		if(!worldObj.isRemote && this.health > 0 && this.ticksExisted > bombStart && this.ticksExisted < bombStop && this.ticksExisted % bombRate == 0) {
 			
-			if(type == 3) {
-				worldObj.playSoundEffect((double) (posX + 0.5F), (double) (posY + 0.5F), (double) (posZ + 0.5F), "random.fizz", 5.0F, 2.6F + (rand.nextFloat() - rand.nextFloat()) * 0.8F);
-				ExplosionChaos.spawnPoisonCloud(worldObj, this.posX, this.posY - 1F, this.posZ, 10, 0.5, 3);
-
-			} else if(type == 5) {
+			if(type == 5) {
 
 			} else if(type == 6) {
 				worldObj.playSoundEffect((double) (posX + 0.5F), (double) (posY + 0.5F), (double) (posZ + 0.5F), "hbm:weapon.missileTakeOff", 10.0F, 0.9F + rand.nextFloat() * 0.2F);
@@ -75,7 +71,7 @@ public class EntityBomber extends EntityPlaneBase {
 
 			} else if(type == 7) {
 				worldObj.playSoundEffect((double) (posX + 0.5F), (double) (posY + 0.5F), (double) (posZ + 0.5F), "random.fizz", 5.0F, 2.6F + (rand.nextFloat() - rand.nextFloat()) * 0.8F);
-				ExplosionChaos.spawnPoisonCloud(worldObj, this.posX, worldObj.getHeightValue((int) this.posX, (int) this.posZ) + 2, this.posZ, 10, 1, 2);
+				ExplosionChaos.spawnPoisonCloud(worldObj, this.posX, worldObj.getHeightValue((int) this.posX, (int) this.posZ) + 2, this.posZ, 10, 1);
 			
 			} else {
 				worldObj.playSoundEffect((double) (posX + 0.5F), (double) (posY + 0.5F), (double) (posZ + 0.5F), "hbm:entity.bombWhistle", 10.0F, 0.9F + rand.nextFloat() * 0.2F);
@@ -175,7 +171,7 @@ public class EntityBomber extends EntityPlaneBase {
 		bomber.timer = 200;
 		bomber.bombStart = 75;
 		bomber.bombStop = 125;
-		bomber.bombRate = 1;
+		bomber.bombRate = 4;
 		bomber.fac(world, x, y, z);
 		bomber.type = 3;
 		return bomber;

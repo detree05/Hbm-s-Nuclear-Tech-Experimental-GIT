@@ -71,19 +71,23 @@ public class EntityOrangeFX extends EntityModFX {
 			if(worldObj.getBlock((int) posX, (int) posY, (int) posZ).getMaterial() != Material.air) {
 				this.setDead();
 
-				for(int a = -1; a < 2; a++) {
-					for(int b = -1; b < 2; b++) {
-						for(int c = -1; c < 2; c++) {
+				if(!worldObj.isRemote) {
+					for(int a = -1; a < 2; a++) {
+						for(int b = -1; b < 2; b++) {
+							for(int c = -1; c < 2; c++) {
 
-							Block bl = worldObj.getBlock((int) posX + a, (int) posY + b, (int) posZ + c);
-							if(bl == Blocks.grass) {
-								worldObj.setBlock((int) posX + a, (int) posY + b, (int) posZ + c, Blocks.dirt, 1, 3);
-							} else {
-								ExplosionNukeGeneric.solinium(worldObj, (int) posX + a, (int) posY + b, (int) posZ + c);
+								Block bl = worldObj.getBlock((int) posX + a, (int) posY + b, (int) posZ + c);
+								if(bl == Blocks.grass) {
+									worldObj.setBlock((int) posX + a, (int) posY + b, (int) posZ + c, Blocks.dirt, 1, 3);
+								} else {
+									ExplosionNukeGeneric.solinium(worldObj, (int) posX + a, (int) posY + b, (int) posZ + c);
+								}
 							}
 						}
 					}
 				}
+
+				break;
 			}
 		}
 	}
