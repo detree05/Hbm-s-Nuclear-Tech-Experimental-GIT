@@ -37,6 +37,12 @@ public class SatelliteSkyRenderer {
 	private static final float ICON_SIZE = QUAD_SIZE * 0.5F;
 	private static final float DETAIL_START_FACTOR = 6F;
 	private static final float DETAIL_FULL_FACTOR = 12F;
+	private static final SatelliteOrbit BOBMAZON_ORBIT = new SatelliteOrbit();
+	private static final ItemStack BOBMAZON_ICON = new ItemStack(ModItems.bobmazon);
+
+	static {
+		BOBMAZON_ORBIT.color = 0xFF8862;
+	}
 
 	public static void renderSatellites(float partialTicks, WorldClient world, Minecraft mc, float solarAngle, float visibility, float daylight) {
 		visibility *= daylight;
@@ -61,6 +67,7 @@ public class SatelliteSkyRenderer {
 				renderSatellite(mc, solarAngle, orbit, orbitAngle, blinkAlpha, visibility, icon, SkyTargets.satelliteId(entry.getKey()));
 			}
 
+			if(world.provider.dimensionId == 0) renderBobmazon(mc, solarAngle, visibility, worldTicks);
 			renderStations(mc, solarAngle, visibility, worldTicks);
 			renderConstellationSlots(mc, solarAngle, visibility, worldTicks);
 			renderHeldSatellitePreview(mc, solarAngle, visibility, worldTicks);
@@ -93,6 +100,11 @@ public class SatelliteSkyRenderer {
 		renderOrbitLine(solarAngle, orbit, blinkAlpha * visibility);
 		float orbitAngle = orbit.getAngle(worldTicks, ISatChip.getFreqS(held));
 		renderSatellite(mc, solarAngle, orbit, orbitAngle, blinkAlpha, visibility, held, null);
+	}
+
+	private static void renderBobmazon(Minecraft mc, float solarAngle, float visibility, double worldTicks) {
+		// JEFF BOZOS WOULD LIKE TO KNOW YOUR LOCATION
+		renderSatellite(mc, solarAngle, BOBMAZON_ORBIT, BOBMAZON_ORBIT.getAngle(worldTicks, 1916169), BOBMAZON_ORBIT.getBlinkAlpha(worldTicks), visibility, BOBMAZON_ICON, null);
 	}
 
 	private static void renderStations(Minecraft mc, float solarAngle, float visibility, double worldTicks) {
