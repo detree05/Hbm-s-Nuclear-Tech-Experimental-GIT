@@ -18,6 +18,7 @@ import com.hbm.saveddata.SpaceElevatorSavedData;
 import com.hbm.tileentity.IGUIProvider;
 import com.hbm.tileentity.TileEntityMachineBase;
 import com.hbm.tileentity.TilePort.PortDef;
+import com.hbm.util.AchievementHandler;
 import com.hbm.util.AstronomyUtil;
 import com.hbm.util.BufferUtil;
 import com.hbm.util.InventoryUtil;
@@ -186,6 +187,8 @@ public class TileEntityMachineSpaceElevator extends TileEntityMachineBase implem
 
 		markDirty();
 		partner.markDirty();
+
+		AchievementHandler.triggerNear(worldObj, xCoord + 0.5, yCoord + 0.5, zCoord + 0.5, 64, MainRegistry.achSpaceElevator);
 
 		worldObj.playSoundEffect(xCoord + 0.5, yCoord + 50, zCoord + 0.5, NTMSounds.GUN_COIL_FIRE, 4F, 0.4F + worldObj.rand.nextFloat() * 0.2F);
 		worldObj.playSoundEffect(xCoord + 0.5, yCoord + 50, zCoord + 0.5, NTMSounds.GUN_SPINLAUNCHER_FIRE, 4F, 0.9F + worldObj.rand.nextFloat() * 0.3F);
