@@ -1052,7 +1052,8 @@ public class AssemblyMachineRecipes extends GenericRecipes<GenericRecipe> {
 						new ComparableStack(ModItems.ingot_tungsten_carbide, 12),
 						new ComparableStack(ModItems.rocket_fuel, 64),
 						new ComparableStack(ModItems.circuit, 4, EnumCircuitType.AEROSPACE),
-						new ComparableStack(ModItems.drive, 1, EnumDriveType.DISK_FLIGHTDATA_PROCESSED)).setPools528(GenericRecipes.POOL_PREFIX_528 + "soyuz"));
+						new ComparableStack(ModItems.drive, 1, EnumDriveType.DISK_FLIGHTDATA_PROCESSED),
+						new ComparableStack(ModItems.route_plate, 1)).setPools528(GenericRecipes.POOL_PREFIX_528 + "soyuz"));
 
 		this.register(new GenericRecipe("ass.spacelab").setup(1_200, 25_000).outputItems(new ItemStack(ModItems.satellite, 1, EnumSatType.SCIENCE.ordinal()))
 				.inputItems(new OreDictStack(AL.shell(), 16),
