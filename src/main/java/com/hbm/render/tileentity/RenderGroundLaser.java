@@ -60,9 +60,11 @@ public class RenderGroundLaser extends TileEntitySpecialRenderer implements IIte
 		bindTexture(ResourceManager.ground_laser_ring_tex);
 		drawRings(spin);
 
-		drawGlowPass(ResourceManager.ground_laser_glow_tex, () -> ResourceManager.ground_laser.renderPart("Base"));
-		drawGlowPass(ResourceManager.ftl_warp_thruster_glow_tex, () -> drawRings(spin));
-		if(running) drawGlowPass(ResourceManager.ground_laser_glow_tex, () -> ResourceManager.ground_laser.renderPart("Lens"));
+		if(running) {
+			drawGlowPass(ResourceManager.ground_laser_glow_tex, () -> ResourceManager.ground_laser.renderPart("Base"));
+			drawGlowPass(ResourceManager.ftl_warp_thruster_glow_tex, () -> drawRings(spin));
+			drawGlowPass(ResourceManager.ground_laser_glow_tex, () -> ResourceManager.ground_laser.renderPart("Lens"));
+		}
 
 		bindTexture(ResourceManager.ground_laser_tex);
 		GL11.glEnable(GL11.GL_BLEND);
