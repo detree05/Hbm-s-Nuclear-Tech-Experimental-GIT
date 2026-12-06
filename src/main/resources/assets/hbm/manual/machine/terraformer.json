@@ -1,0 +1,13 @@
+{
+	"name": "Terraformer",
+	"icon": ["hbm:tile.machine_terraformer", 1, 0],
+	"trigger": [["hbm:tile.machine_terraformer"]],
+	"title": {
+		"en_US": "Terraformer",
+		"ru_RU": "Терраформер"
+	},
+	"content": {
+		"en_US": "The terraformer turns the dead Mun into a living world where you can breathe and farm without a suit. It works only on the Mun and needs a lot of power.<br><br>It goes through three stages by itself. First it builds up an atmosphere from piped nitrogen, oxygen and carbon dioxide, which an [[atmospheric compressor|Atmospheric Compressor]] can gather on other bodies. Then it fills the hydrosphere with water, after which it starts to rain on the Mun. Last, once the air is breathable, it uses biomass and fertilizer to green the surface: meadows and forests spread, lakes fill the craters and the Mun turns green in the sky.<br><br>One terraformer needs about six days of running to finish, and several of them work together and finish sooner. If the air is spoiled later, greening pauses until it is breathable again, but what has grown stays.<br><br>See also:<br>[[Sealed Rooms]]",
+		"ru_RU": "Терраформер превращает мёртвый Мун в живой мир, где можно дышать и выращивать урожай без скафандра. Он работает только на Муне и потребляет много энергии.<br><br>Он сам проходит три стадии. Сначала он создаёт атмосферу из подведённых по трубам азота, кислорода и углекислого газа, которые можно собрать на других телах [[атмосферным компрессором|Atmospheric Compressor]]. Затем он наполняет гидросферу водой, после чего на Муне начинаются дожди. Наконец, когда воздухом можно дышать, он озеленяет поверхность с помощью биомассы и удобрения: распространяются луга и леса, кратеры заполняются озёрами, а сам Мун становится зелёным на небе.<br><br>Одному терраформеру нужно около шести суток работы, а несколько терраформеров работают вместе и справляются быстрее. Если воздух позже испортить, озеленение приостановится, пока им снова не станет можно дышать, но то, что уже выросло, останется.<br><br>Смотрите также:<br>[[Герметичные комнаты|Sealed Rooms]]"
+	}
+}

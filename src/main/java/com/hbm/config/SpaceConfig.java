@@ -9,6 +9,7 @@ public class SpaceConfig {
 	public static int orbitBiome = 126;
 	public static int maxStationDistance = 32_000;
 	public static int crewLandingRadius = 1_000;
+	public static int terraformerSpeed = 1;
 
 	public static int moonDimension = 413_015;
 	public static int moonBiome = 125;
@@ -27,6 +28,10 @@ public class SpaceConfig {
 	public static int moonAshlandsBiome = 116;
 	public static int moonOchreFlatsBiome = 115;
 	public static int moonSilverPlainsBiome = 114;
+	// Terrestrial Mun biomes, grown by terraforming
+	public static int moonMeadowBiome = 113;
+	public static int moonForestBiome = 112;
+	public static int moonDarkForestBiome = 111;
 	public static boolean crashOnBiomeConflict = true;
 
 	public static void loadFromConfig(Configuration config) {
@@ -39,6 +44,7 @@ public class SpaceConfig {
 		maxStationDistance = CommonConfig.createConfigInt(config, CATEGORY_GENERAL, "1.93_maxStationDistance", "How far from the center of the dimension can orbital stations be generated", maxStationDistance);
 		crashOnBiomeConflict = CommonConfig.createConfigBool(config, CATEGORY_GENERAL, "1.94_crashOnBiomeConflict", "Crash if a celestial biome ID conflicts with an existing biome", crashOnBiomeConflict);
 		crewLandingRadius = CommonConfig.createConfigInt(config, CATEGORY_GENERAL, "1.95_crewLandingRadius", "Crew capsules land at a random point within this many blocks of 0,0 on the target body", crewLandingRadius);
+		terraformerSpeed = CommonConfig.createConfigInt(config, CATEGORY_GENERAL, "1.96_terraformerSpeed", "Terraformer speed multiplier (testing): terraforming rates and gas, water and item use are multiplied by this, power use is not", terraformerSpeed);
 
 		final String CATEGORY_BIOME = CommonConfig.CATEGORY_BIOMES;
 		orbitBiome = CommonConfig.createConfigInt(config, CATEGORY_BIOME, "17.B03_orbitBiome", "Space Biome ID", orbitBiome);
@@ -54,6 +60,9 @@ public class SpaceConfig {
 		moonAshlandsBiome = CommonConfig.createConfigInt(config, CATEGORY_BIOME, "17.B13_moonAshlandsBiome", "Mun Ashlands Biome ID", moonAshlandsBiome);
 		moonOchreFlatsBiome = CommonConfig.createConfigInt(config, CATEGORY_BIOME, "17.B14_moonOchreFlatsBiome", "Mun Ochre Flats Biome ID", moonOchreFlatsBiome);
 		moonSilverPlainsBiome = CommonConfig.createConfigInt(config, CATEGORY_BIOME, "17.B15_moonSilverPlainsBiome", "Mun Silver Plains Biome ID", moonSilverPlainsBiome);
+		moonMeadowBiome = CommonConfig.createConfigInt(config, CATEGORY_BIOME, "17.B16_moonMeadowBiome", "Mun Meadow Biome ID", moonMeadowBiome);
+		moonForestBiome = CommonConfig.createConfigInt(config, CATEGORY_BIOME, "17.B17_moonForestBiome", "Mun Forest Biome ID", moonForestBiome);
+		moonDarkForestBiome = CommonConfig.createConfigInt(config, CATEGORY_BIOME, "17.B18_moonDarkForestBiome", "Mun Dark Forest Biome ID", moonDarkForestBiome);
 	}
 
 	public static boolean inOrbit(World world) {

@@ -7,7 +7,7 @@
 		"ru_RU": "Атмосферный компрессор"
 	},
 	"content": {
-		"en_US": "The atmospheric compressor pulls the chosen gas straight out of the air of a planet or moon and fills its tank with it, ready to be piped away. It needs power and has to stand outside on a body that has an atmosphere. It does not work inside a [[sealed room|Sealed Rooms]] or in orbit.",
-		"ru_RU": "Атмосферный компрессор забирает выбранный газ прямо из воздуха планеты или луны и наполняет им свой бак, откуда его можно отвести по трубам. Ему нужна энергия, а стоять он должен под открытым небом на теле с атмосферой. В [[герметичной комнате|Sealed Rooms]] и на орбите он не работает."
+		"en_US": "The atmospheric compressor pulls the chosen gas straight out of the air of a planet or moon and fills its tank with it, ready to be piped away. It needs power and has to stand outside on a body that has an atmosphere. It does not work inside a [[sealed room|Sealed Rooms]] or in orbit. Nitrogen, oxygen and carbon dioxide collected on other bodies feed the [[terraformer|Terraformer]], which builds up an atmosphere on the Mun.",
+		"ru_RU": "Атмосферный компрессор забирает выбранный газ прямо из воздуха планеты или луны и наполняет им свой бак, откуда его можно отвести по трубам. Ему нужна энергия, а стоять он должен под открытым небом на теле с атмосферой. В [[герметичной комнате|Sealed Rooms]] и на орбите он не работает. Азот, кислород и углекислый газ, собранные на других телах, идут в [[терраформер|Terraformer]], который создаёт атмосферу на Муне."
 	}
 }

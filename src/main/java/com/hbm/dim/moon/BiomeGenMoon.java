@@ -13,6 +13,11 @@ public class BiomeGenMoon extends BiomeGenBaseCelestial {
 	public static final BiomeGenBase ochreFlats = new BiomeGenMoon(SpaceConfig.moonOchreFlatsBiome, "Mun Ochre Flats", 0xEEE2CF);
 	public static final BiomeGenBase silverPlains = new BiomeGenMoon(SpaceConfig.moonSilverPlainsBiome, "Mun Silver Plains", 0xDDE4EE);
 
+	// The terrestrial biomes live here too, so both sides register them whenever the Mun biomes load
+	public static final BiomeGenBase meadow = new BiomeGenMoonTerrestrial(SpaceConfig.moonMeadowBiome, "Mun Meadow", BiomeGenMoonTerrestrial.MEADOW);
+	public static final BiomeGenBase forest = new BiomeGenMoonTerrestrial(SpaceConfig.moonForestBiome, "Mun Forest", BiomeGenMoonTerrestrial.FOREST);
+	public static final BiomeGenBase darkForest = new BiomeGenMoonTerrestrial(SpaceConfig.moonDarkForestBiome, "Mun Dark Forest", BiomeGenMoonTerrestrial.DARK_FOREST);
+
 	private final int turfColor;
 
 	public BiomeGenMoon(int id, String name, int turfColor) {

@@ -989,6 +989,7 @@ public class ModBlocks {
 	public static Block machine_thermal_regulator;
 	public static Block machine_intake;
 	public static Block machine_atmo_vent;
+	public static Block machine_terraformer;
 	public static Block machine_compressor;
 	public static Block machine_compressor_compact;
 
@@ -2322,6 +2323,7 @@ public class ModBlocks {
 		machine_thermal_regulator = new MachineThermalRegulator(Material.iron).setBlockName("machine_thermal_regulator").setHardness(5.0F).setResistance(30.0F).setCreativeTab(MainRegistry.machineTab).setBlockTextureName(RefStrings.MODID + ":block_steel");
 		machine_intake = new MachineIntake().setBlockName("machine_intake").setHardness(10.0F).setResistance(20.0F).setCreativeTab(MainRegistry.machineTab).setBlockTextureName(RefStrings.MODID + ":block_steel_machine");
 		machine_atmo_vent = new BlockAtmosphericCompressor(Material.iron).setBlockName("machine_atmo_vent").setHardness(10.0F).setResistance(20.0F).setCreativeTab(MainRegistry.machineTab).setBlockTextureName(RefStrings.MODID + ":concrete");
+		machine_terraformer = new MachineTerraformer(Material.iron).setBlockName("machine_terraformer").setHardness(10.0F).setResistance(20.0F).setCreativeTab(MainRegistry.machineTab).setBlockTextureName(RefStrings.MODID + ":block_steel");
 		machine_compressor = new MachineCompressor().setBlockName("machine_compressor").setHardness(10.0F).setResistance(20.0F).setCreativeTab(MainRegistry.machineTab).setBlockTextureName(RefStrings.MODID + ":block_steel_machine");
 		machine_compressor_compact = new MachineCompressorCompact().setBlockName("machine_compressor_compact").setHardness(10.0F).setResistance(20.0F).setCreativeTab(MainRegistry.machineTab).setBlockTextureName(RefStrings.MODID + ":block_steel_machine");
 
@@ -3385,6 +3387,7 @@ public class ModBlocks {
 		register(machine_thermal_regulator);
 		register(machine_intake);
 		register(machine_atmo_vent);
+		register(machine_terraformer);
 		register(machine_compressor);
 		register(machine_compressor_compact);
 		GameRegistry.registerBlock(machine_electrolyser, machine_electrolyser.getUnlocalizedName());

@@ -6,11 +6,13 @@ import java.util.List;
 import com.hbm.blocks.ModBlocks;
 import com.hbm.dim.CelestialBody;
 import com.hbm.dim.CelestialRegistry;
+import com.hbm.dim.CelestialState;
 import com.hbm.dim.trait.CBT_Atmosphere;
 import com.hbm.dim.trait.CBT_Atmosphere.FluidEntry;
 import com.hbm.items.machine.ItemFluidIcon;
 import com.hbm.util.Tuple.Pair;
 
+import net.minecraft.client.Minecraft;
 import net.minecraft.item.ItemStack;
 
 public class AtmosphericCompressorHandler extends NEICelestialHandler {
@@ -31,7 +33,7 @@ public class AtmosphericCompressorHandler extends NEICelestialHandler {
 		for(CelestialBody body : CelestialRegistry.all()) {
 			if(!body.hasPlanetDimension()) continue;
 
-			CBT_Atmosphere atmosphere = body.getDefaultTrait(CBT_Atmosphere.class);
+			CBT_Atmosphere atmosphere = CelestialState.getTrait(Minecraft.getMinecraft().theWorld, body, CBT_Atmosphere.class);
 			if(atmosphere == null) continue;
 
 			List<FluidEntry> entries = new ArrayList<>(atmosphere.fluids);

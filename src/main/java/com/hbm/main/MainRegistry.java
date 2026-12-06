@@ -13,6 +13,7 @@ import com.hbm.creativetabs.*;
 import com.hbm.dim.SolarSystem;
 import com.hbm.dim.extraterrestrial.DeferredChunkLight;
 import com.hbm.dim.extraterrestrial.WorldProviderGrav;
+import com.hbm.dim.moon.MoonRepaint;
 import com.hbm.dim.moon.WorldGeneratorMoon;
 import com.hbm.dim.moon.WorldProviderMoon;
 import com.hbm.dim.orbit.WorldProviderOrbit;
@@ -723,6 +724,10 @@ public class MainRegistry {
 		DeferredChunkLight deferredChunkLight = new DeferredChunkLight();
 		MinecraftForge.EVENT_BUS.register(deferredChunkLight);
 		FMLCommonHandler.instance().bus().register(deferredChunkLight);
+
+		MoonRepaint moonRepaint = new MoonRepaint();
+		MinecraftForge.EVENT_BUS.register(moonRepaint);
+		FMLCommonHandler.instance().bus().register(moonRepaint);
 
 		NeutronHandler neutronHandler = new NeutronHandler();
 		MinecraftForge.EVENT_BUS.register(neutronHandler);

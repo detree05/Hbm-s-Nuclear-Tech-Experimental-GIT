@@ -83,10 +83,10 @@ public class MoonCraters {
 	}
 
 	public List<Crater> getCratersForChunk(int chunkX, int chunkZ) {
-		int minX = chunkX * 16;
-		int minZ = chunkZ * 16;
-		int maxX = minX + 15;
-		int maxZ = minZ + 15;
+		return getCratersForArea(chunkX * 16, chunkZ * 16, chunkX * 16 + 15, chunkZ * 16 + 15);
+	}
+
+	public List<Crater> getCratersForArea(int minX, int minZ, int maxX, int maxZ) {
 		List<Crater> craters = new ArrayList<Crater>();
 
 		collectPopulation(craters, minX, minZ, maxX, maxZ, SMALL_SALT, SMALL_CELL, SMALL_MIN_RADIUS, SMALL_MAX_RADIUS, SMALL_POPULATION);
@@ -290,7 +290,7 @@ public class MoonCraters {
 		craters.add(crater);
 	}
 
-	private static long cacheKey(int population, int chunkX, int chunkZ) {
+	static long cacheKey(int population, int chunkX, int chunkZ) {
 		return ((long) (population & 0x3) << 56) | (((long) chunkX & 0xFFFFFFFL) << 28) | ((long) chunkZ & 0xFFFFFFFL);
 	}
 
@@ -362,7 +362,7 @@ public class MoonCraters {
 		return crater.rim * fall;
 	}
 
-	private static double radiusAt(Crater crater, double angle) {
+	static double radiusAt(Crater crater, double angle) {
 		double wobbleValue = Math.sin(angle * 3.0D + crater.wobblePhase) * 0.7D + Math.sin(angle * 7.0D + crater.wobblePhase * 1.7D) * 0.3D;
 		return crater.radius * (1.0D + crater.wobble * wobbleValue);
 	}

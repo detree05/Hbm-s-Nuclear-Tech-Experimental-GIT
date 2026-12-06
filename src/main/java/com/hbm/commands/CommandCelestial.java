@@ -15,6 +15,7 @@ import com.hbm.dim.route.RoutePlanner;
 import com.hbm.dim.route.RouteResult;
 import com.hbm.dim.trait.CBT_Atmosphere;
 import com.hbm.dim.trait.CBT_Temperature;
+import com.hbm.dim.trait.CBT_Terraform;
 import com.hbm.dim.trait.CelestialBodyTrait;
 import com.hbm.dim.trait.CelestialTraitRegistry;
 import com.hbm.entity.missile.EntityDropPod;
@@ -44,7 +45,7 @@ public class CommandCelestial extends CommandBase {
 
 	@Override
 	public String getCommandUsage(ICommandSender sender) {
-		return "/ntmcelestial list | get <body> | tp <body> | atm <body> set|add <fluid> <atm> | atm <body> clear | temp <body> [set <celsius>|clear] | reset <body> | route <target> [flyby...]";
+		return "/ntmcelestial list | get <body> | tp <body> | atm <body> set|add <fluid> <atm> | atm <body> clear | temp <body> [set <celsius>|clear] | terraform <body> [progress|water <0..1>] | reset <body> | route <target> [flyby...]";
 	}
 
 	@Override
@@ -79,6 +80,8 @@ public class CommandCelestial extends CommandBase {
 			atmosphere(sender, world, args);
 		} else if(args[0].equals("temp")) {
 			temperature(sender, world, args);
+		} else if(args[0].equals("terraform")) {
+			terraform(sender, world, args);
 		} else if(args[0].equals("reset")) {
 			if(args.length < 2) {
 				usage(sender);
@@ -251,6 +254,42 @@ public class CommandCelestial extends CommandBase {
 		}
 	}
 
+	private void terraform(ICommandSender sender, World world, String[] args) {
+		if(args.length < 2) {
+			usage(sender);
+			return;
+		}
+
+		CelestialBody body = body(sender, args[1]);
+		if(body == null) return;
+
+		CBT_Terraform terraform = CelestialState.getTrait(world, body, CBT_Terraform.class);
+		float progress = terraform != null ? terraform.progress : 0.0F;
+		float water = terraform != null ? terraform.water : 0.0F;
+
+		if(args.length < 3) {
+			message(sender, body.id + ": progress " + progress + ", water " + water, EnumChatFormatting.GREEN);
+			message(sender, "growth allowed: " + (CBT_Terraform.isGrowthAllowed(world, body) ? "yes" : "no"), EnumChatFormatting.GREEN);
+			return;
+		}
+
+		String field = args[2].toLowerCase(Locale.US);
+		if((!field.equals("progress") && !field.equals("water")) || args.length < 4) {
+			usage(sender);
+			return;
+		}
+
+		float value = (float) parseDoubleBounded(sender, args[3], 0.0D, 1.0D);
+		if(field.equals("progress")) {
+			progress = value;
+		} else {
+			water = value;
+		}
+
+		CBT_Terraform.set(world, body, progress, water);
+		message(sender, "Set " + field + " of " + body.id + " to " + value, EnumChatFormatting.GREEN);
+	}
+
 	private void reset(ICommandSender sender, World world, String bodyId) {
 		CelestialBody body = body(sender, bodyId);
 		if(body == null) return;
@@ -389,7 +428,7 @@ public class CommandCelestial extends CommandBase {
 	@Override
 	public List addTabCompletionOptions(ICommandSender sender, String[] args) {
 		if(args.length == 1) {
-			return getListOfStringsMatchingLastWord(args, "list", "get", "tp", "atm", "temp", "reset", "route");
+			return getListOfStringsMatchingLastWord(args, "list", "get", "tp", "atm", "temp", "terraform", "reset", "route");
 		}
 
 		if(args[0].equals("route") && args.length >= 2) {
@@ -406,6 +445,16 @@ public class CommandCelestial extends CommandBase {
 			}
 			if(args.length == 3) {
 				return getListOfStringsMatchingLastWord(args, "set", "clear");
+			}
+			return Collections.emptyList();
+		}
+
+		if(args[0].equals("terraform")) {
+			if(args.length == 2) {
+				return getListOfStringsFromIterableMatchingLastWord(args, bodyIds());
+			}
+			if(args.length == 3) {
+				return getListOfStringsMatchingLastWord(args, "progress", "water");
 			}
 			return Collections.emptyList();
 		}

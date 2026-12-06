@@ -15,6 +15,7 @@ import com.hbm.lib.RefStrings;
 import com.hbm.main.NTMSounds;
 import com.hbm.packet.PacketDispatcher;
 import com.hbm.packet.toserver.NBTItemControlPacket;
+import com.hbm.render.util.MunTerraformOverlay;
 import com.hbm.saveddata.satellites.SatelliteOrbit;
 import com.hbm.saveddata.satellites.XSatelliteRegistry;
 import com.hbm.util.AstronomyUtil;
@@ -488,6 +489,10 @@ public class GUIScreenSatSettings extends GuiScreen {
 			if(mc.getTextureManager().getTexture(body.texture) != TextureUtil.missingTexture) {
 				double uvOffset = (double) (Clock.get_ms() % 4000) / 4000;
 				drawPartialTex(centerX - 9F, centerY - 9F, 9F * 2F, 9F * 2F, (float) (0 + uvOffset), 0F, (float) (1 + uvOffset), 1F);
+				if(MunTerraformOverlay.begin(body)) {
+					drawPartialTex(centerX - 9F, centerY - 9F, 9F * 2F, 9F * 2F, (float) (0 + uvOffset), 0F, (float) (1 + uvOffset), 1F);
+					MunTerraformOverlay.end(body);
+				}
 				GL11.glColor4f(1F, 1F, 1F, 1F);
 				return;
 			}

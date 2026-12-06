@@ -1,6 +1,5 @@
 package com.hbm.dim.moon;
 
-import com.hbm.dim.WorldChunkManagerCelestial;
 import com.hbm.dim.WorldChunkManagerCelestial.BiomeGenLayers;
 import com.hbm.dim.WorldProviderCelestial;
 import com.hbm.dim.moon.genlayer.GenLayerMoonBiomes;
@@ -16,9 +15,12 @@ import net.minecraft.world.gen.layer.GenLayerZoom;
 
 public class WorldProviderMoon extends WorldProviderCelestial {
 
+	// Set once the chunk generator exists, which is never on the client
+	private MoonTerraform terraform;
+
 	@Override
 	public void registerWorldChunkManager() {
-		this.worldChunkMgr = new WorldChunkManagerCelestial(createBiomeGenerators(worldObj.getSeed()));
+		this.worldChunkMgr = new WorldChunkManagerMoon(createBiomeGenerators(worldObj.getSeed()), this);
 	}
 
 	@Override
@@ -33,7 +35,13 @@ public class WorldProviderMoon extends WorldProviderCelestial {
 
 	@Override
 	public IChunkProvider createChunkGenerator() {
-		return new ChunkProviderMoon(this.worldObj, this.getSeed());
+		ChunkProviderMoon provider = new ChunkProviderMoon(this.worldObj, this.getSeed());
+		terraform = new MoonTerraform(this.getSeed(), provider);
+		return provider;
+	}
+
+	public MoonTerraform getTerraform() {
+		return terraform;
 	}
 
 	private static BiomeGenLayers createBiomeGenerators(long seed) {

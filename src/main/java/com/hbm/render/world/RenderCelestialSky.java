@@ -24,6 +24,7 @@ import com.hbm.main.ModEventHandlerClient;
 import com.hbm.main.ModEventHandlerRenderer;
 import com.hbm.render.shader.Shader;
 import com.hbm.render.util.AtmosphereRenderUtil;
+import com.hbm.render.util.MunTerraformOverlay;
 import com.hbm.render.world.sky.MeteorRenderer;
 import com.hbm.render.world.sky.SkyTargets;
 import com.hbm.render.world.sky.SkyView;
@@ -356,12 +357,12 @@ public class RenderCelestialSky extends IRenderHandler {
 				mc.renderEngine.bindTexture(body.texture);
 				GL11.glRotated(180, 1, 0, 0);
 
-				tessellator.startDrawingQuads();
-				tessellator.addVertexWithUV(-115 * sc, 100.0D, -115 * sc, 0.0D + uvOffset, 0.0D);
-				tessellator.addVertexWithUV(115 * sc, 100.0D, -115 * sc, 1.0D + uvOffset, 0.0D);
-				tessellator.addVertexWithUV(115 * sc, 100.0D, 115 * sc, 1.0D + uvOffset, 1.0D);
-				tessellator.addVertexWithUV(-115 * sc, 100.0D, 115 * sc, 0.0D + uvOffset, 1.0D);
-				tessellator.draw();
+				drawPlanetQuad(tessellator, 115 * sc, uvOffset);
+
+				if(MunTerraformOverlay.begin(body)) {
+					drawPlanetQuad(tessellator, 115 * sc, uvOffset);
+					MunTerraformOverlay.end(body);
+				}
 
 				GL11.glDisable(GL11.GL_TEXTURE_2D);
 				GL11.glEnable(GL11.GL_ALPHA_TEST);
@@ -471,6 +472,10 @@ public class RenderCelestialSky extends IRenderHandler {
 					GL11.glColor4f((float) ((1.0D - 0.5D * shadow) * resolve), (float) ((1.0D - 0.75D * shadow) * resolve), (float) ((1.0D - 0.875D * shadow) * resolve), 1.0F);
 					mc.renderEngine.bindTexture(body.texture);
 					drawPlanetQuad(tessellator, drawSize, uvOffset);
+					if(MunTerraformOverlay.begin(body)) {
+						drawPlanetQuad(tessellator, drawSize, uvOffset);
+						MunTerraformOverlay.end(body);
+					}
 
 					float stormDarkness = AtmosphereRenderUtil.getCloudStormDarkness(weather, totalWorldTicks);
 					renderAtmosphereSurface(tessellator, body, atmosphere, uvOffset, patternOffset, drawSize, atmosphereTime, stormDarkness, nukeShocks, totalWorldTicks);

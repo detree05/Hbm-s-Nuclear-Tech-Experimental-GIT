@@ -132,13 +132,13 @@ public class DeferredChunkLight {
 		world.theProfiler.endSection();
 	}
 
-	private void resend(WorldServer world, Chunk chunk) {
+	public static void resend(WorldServer world, Chunk chunk) {
 		PlayerManager playerManager = world.getPlayerManager();
 
 		for(Object obj : world.playerEntities) {
 			EntityPlayerMP player = (EntityPlayerMP) obj;
 			if(playerManager.isPlayerWatchingChunk(player, chunk.xPosition, chunk.zPosition)) {
-				// The chunk went out unlit, so players who already have it need it again.
+				// Players who already have the chunk need it again.
 				player.playerNetServerHandler.sendPacket(new S21PacketChunkData(chunk, true, 65535));
 
 				for(Object tileEntityObj : chunk.chunkTileEntityMap.values()) {

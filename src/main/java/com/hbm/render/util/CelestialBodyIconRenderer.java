@@ -59,6 +59,10 @@ public final class CelestialBodyIconRenderer {
 				drawQuad(x, y, size, 0.375D, 0.375D, 0.625D, 0.625D);
 			} else {
 				drawQuad(x, y, size, phase, 0D, phase + 1D, 1D);
+				if(MunTerraformOverlay.begin(body)) {
+					drawQuad(x, y, size, phase, 0D, phase + 1D, 1D);
+					MunTerraformOverlay.end(body);
+				}
 			}
 		}
 
