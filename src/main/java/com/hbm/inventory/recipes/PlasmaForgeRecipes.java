@@ -58,7 +58,7 @@ public class PlasmaForgeRecipes extends GenericRecipes<PlasmaForgeRecipe> {
 		// Components
 		this.register((PlasmaForgeRecipe) new PlasmaForgeRecipe("plsm.hde").setInputEnergy(10_000_000).setup(600, 25_000_000L)
 				.outputItems(DictFrame.fromOne(ModItems.part_generic, EnumPartType.HDE))
-				.inputItems(new OreDictStack(ANY_BISMOIDBRONZE.plateCast(), 2), new OreDictStack(CMB.plateWelded(), 1), new ComparableStack(ModItems.ingot_cft), new OreDictStack(POLYIMIDE.ingot(), 1))
+				.inputItems(new OreDictStack(ANY_BISMOIDBRONZE.plateCast(), 2), new OreDictStack(CMB.plateWelded(), 1), new ComparableStack(ModItems.ingot_cft), new OreDictStack(POLYIMIDE.ingot(), 16))
 				.inputFluids(new FluidStack(Fluids.STELLAR_FLUX, 4_000)));
 		this.register((PlasmaForgeRecipe) new PlasmaForgeRecipe("plsm.laserarray").setInputEnergy(10_000_000).setup(600, 25_000_000L)
 				.outputItems(DictFrame.fromOne(ModItems.part_generic, EnumPartType.LASER_ARRAY))
@@ -320,17 +320,13 @@ public class PlasmaForgeRecipes extends GenericRecipes<PlasmaForgeRecipe> {
 				.inputItems(new OreDictStack(SBD.wireDense(), 64),
 						new OreDictStack(SBD.wireDense(), 64),
 						new ComparableStack(ModItems.part_generic, 64, EnumPartType.HDE),
-						new ComparableStack(ModItems.part_generic, 64, EnumPartType.HDE),
 						new OreDictStack(ANY_RESISTANTALLOY.plateWelded(), 64),
-						new OreDictStack(ANY_RESISTANTALLOY.plateWelded(), 64),
-						new OreDictStack(ANY_HARDPLASTIC.ingot(), 64),
 						new OreDictStack(ANY_HARDPLASTIC.ingot(), 64),
 						new ComparableStack(ModItems.motor_bismuth, 64),
 						new OreDictStack(AL.plateWelded(), 32),
 						new ComparableStack(ModItems.circuit, 32, EnumCircuitType.CONTROLLER_QUANTUM),
 						new ComparableStack(ModItems.circuit, 16, EnumCircuitType.CRYSTAL))
 				.inputItemsEx(new OreDictStack(SBD.wireDense(), 64),
-						new ComparableStack(ModItems.part_generic, 64, EnumPartType.HDE),
 						new ComparableStack(ModItems.part_generic, 64, EnumPartType.HDE),
 						new OreDictStack(ANY_RESISTANTALLOY.plateWelded(), 64),
 						new OreDictStack(ANY_HARDPLASTIC.ingot(), 64),
