@@ -18,33 +18,27 @@ public class ContainerMachineSpaceElevator extends Container {
 		this.elevator = tedf;
 
 		for(int r = 0; r < 4; r++) {
-			for(int c = 0; c < 2; c++) {
-				this.addSlotToContainer(new SlotNonRetarded(elevator, r * 2 + c, 89 + 18 * c, 56 + 18 * r));
+			for(int c = 0; c < 4; c++) {
+				this.addSlotToContainer(new SlotNonRetarded(elevator, r * 4 + c, 9 + 18 * c, 56 + 18 * r));
 			}
 		}
 
 		for(int r = 0; r < 4; r++) {
-			for(int c = 0; c < 2; c++) {
-				this.addSlotToContainer(new SlotTakeOnly(elevator, 8 + r * 2 + c, 261 + 18 * c, 56 + 18 * r));
+			for(int c = 0; c < 4; c++) {
+				this.addSlotToContainer(new SlotTakeOnly(elevator, 16 + r * 4 + c, 137 + 18 * c, 56 + 18 * r));
 			}
 		}
 
-		this.addSlotToContainer(new SlotNonRetarded(elevator, 16, 144, 113));
-
-		for(int k = 0; k < 4; k++) this.addSlotToContainer(new SlotNonRetarded(elevator, 17 + k, 9 + 18 * k, 37));
-		for(int k = 0; k < 4; k++) this.addSlotToContainer(new SlotNonRetarded(elevator, 21 + k, 9 + 18 * k, 98));
-		for(int k = 0; k < 4; k++) this.addSlotToContainer(new SlotTakeOnly(elevator, 25 + k, 9 + 18 * k, 116));
-		for(int k = 0; k < 4; k++) this.addSlotToContainer(new SlotNonRetarded(elevator, 29 + k, 181 + 18 * k, 98));
-		for(int k = 0; k < 4; k++) this.addSlotToContainer(new SlotTakeOnly(elevator, 33 + k, 181 + 18 * k, 116));
+		this.addSlotToContainer(new SlotNonRetarded(elevator, 32, 100, 111));
 
 		for(int i = 0; i < 3; i++) {
 			for(int j = 0; j < 9; j++) {
-				this.addSlotToContainer(new Slot(invPlayer, j + i * 9 + 9, 73 + j * 18, 161 + i * 18));
+				this.addSlotToContainer(new Slot(invPlayer, j + i * 9 + 9, 29 + j * 18, 155 + i * 18));
 			}
 		}
 
 		for(int i = 0; i < 9; i++) {
-			this.addSlotToContainer(new Slot(invPlayer, i, 73 + i * 18, 219));
+			this.addSlotToContainer(new Slot(invPlayer, i, 29 + i * 18, 213));
 		}
 	}
 
@@ -62,14 +56,12 @@ public class ContainerMachineSpaceElevator extends Container {
 			ItemStack stack = slot.getStack();
 			copy = stack.copy();
 
-			if(index < 37) {
-				if(!this.mergeItemStack(stack, 37, this.inventorySlots.size(), true)) return null;
+			if(index < 33) {
+				if(!this.mergeItemStack(stack, 33, this.inventorySlots.size(), true)) return null;
 			} else {
-				if(elevator.isItemValidForSlot(16, copy)) {
-					if(!this.mergeItemStack(stack, 16, 17, false)) return null;
-				} else if(elevator.isItemValidForSlot(17, copy)) {
-					if(!this.mergeItemStack(stack, 17, 21, false)) return null;
-				} else if(!this.mergeItemStack(stack, 0, 8, false)) {
+				if(elevator.isItemValidForSlot(32, copy)) {
+					if(!this.mergeItemStack(stack, 32, 33, false)) return null;
+				} else if(!this.mergeItemStack(stack, 0, 16, false)) {
 					return null;
 				}
 			}

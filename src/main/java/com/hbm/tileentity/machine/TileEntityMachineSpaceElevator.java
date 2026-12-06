@@ -7,16 +7,12 @@ import com.hbm.dim.CelestialBody;
 import com.hbm.dim.CelestialRegistry;
 import com.hbm.dim.orbit.OrbitalStation;
 import com.hbm.inventory.container.ContainerMachineSpaceElevator;
-import com.hbm.inventory.fluid.Fluids;
-import com.hbm.inventory.fluid.tank.FluidTank;
 import com.hbm.inventory.gui.GUIMachineSpaceElevator;
 import com.hbm.interfaces.IControlReceiver;
 import com.hbm.items.ModItems;
-import com.hbm.items.machine.IItemFluidIdentifier;
 import com.hbm.lib.Library;
 import com.hbm.main.MainRegistry;
 import com.hbm.main.NTMSounds;
-import com.hbm.module.portmanager.ModulePortManFluidAdaptive;
 import com.hbm.module.portmanager.ModulePortManPower;
 import com.hbm.saveddata.SpaceElevatorSavedData;
 import com.hbm.tileentity.IGUIProvider;
@@ -28,7 +24,6 @@ import com.hbm.util.InventoryUtil;
 
 import api.hbm.energymk2.IBatteryItem;
 import api.hbm.energymk2.IEnergyReceiverMK2;
-import api.hbm.fluidmk2.IFluidStandardTransceiverMK2;
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
 import io.netty.buffer.ByteBuf;
@@ -47,7 +42,7 @@ import net.minecraft.world.World;
 import net.minecraftforge.common.DimensionManager;
 import net.minecraftforge.common.util.ForgeDirection;
 
-public class TileEntityMachineSpaceElevator extends TileEntityMachineBase implements IEnergyReceiverMK2, IFluidStandardTransceiverMK2, IGUIProvider, IControlReceiver {
+public class TileEntityMachineSpaceElevator extends TileEntityMachineBase implements IEnergyReceiverMK2, IGUIProvider, IControlReceiver {
 
 	private static final long MAX_POWER = 100_000_000L;
 	private static final long SHOT_BASE = 100_000L;
@@ -64,34 +59,13 @@ public class TileEntityMachineSpaceElevator extends TileEntityMachineBase implem
 	private boolean lastSent = false;
 	public String name = "Space Elevator";
 
-	public FluidTank[] sendTanks;
-	public FluidTank[] recvTanks;
-	private FluidTank[] capsuleTanks;
-	public ItemStack[] capsuleItems = new ItemStack[8];
+	public ItemStack[] capsuleItems = new ItemStack[16];
 
-	private final FluidTank[] allTanks;
-
-	protected ModulePortManFluidAdaptive moduleFluidPorts;
 	protected ModulePortManPower modulePowerPorts;
 
 	public TileEntityMachineSpaceElevator() {
-		super(37);
+		super(33);
 
-		sendTanks = new FluidTank[4];
-		recvTanks = new FluidTank[4];
-		capsuleTanks = new FluidTank[4];
-
-		for(int i = 0; i < 4; i++) {
-			sendTanks[i] = new FluidTank(Fluids.NONE, 128_000);
-			recvTanks[i] = new FluidTank(Fluids.NONE, 128_000);
-			capsuleTanks[i] = new FluidTank(Fluids.NONE, 128_000);
-		}
-
-		allTanks = new FluidTank[8];
-		System.arraycopy(sendTanks, 0, allTanks, 0, 4);
-		System.arraycopy(recvTanks, 0, allTanks, 4, 4);
-
-		moduleFluidPorts = new ModulePortManFluidAdaptive(this).setInputTanks(sendTanks).setOutputTanks(recvTanks);
 		modulePowerPorts = new ModulePortManPower(this).onlyInput();
 	}
 
@@ -102,28 +76,24 @@ public class TileEntityMachineSpaceElevator extends TileEntityMachineBase implem
 
 	@Override
 	public boolean isItemValidForSlot(int slot, ItemStack stack) {
-		if(slot <= 7) return true;
-		if(slot <= 15) return false;
-		if(slot == 16) return stack != null && (stack.getItem() instanceof IBatteryItem || stack.getItem() == ModItems.battery_creative);
-		if(slot <= 20) return stack != null && stack.getItem() instanceof IItemFluidIdentifier;
-		if(slot <= 24) return true;
-		if(slot <= 28) return false;
-		return slot <= 32;
+		if(slot < 16) return true;
+		if(slot < 32) return false;
+		return slot == 32 && stack != null && (stack.getItem() instanceof IBatteryItem || stack.getItem() == ModItems.battery_creative);
 	}
 
 	@Override
 	public int[] getAccessibleSlotsFromSide(int side) {
-		return new int[] { 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15 };
+		return new int[] { 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31 };
 	}
 
 	@Override
 	public boolean canInsertItem(int slot, ItemStack stack, int side) {
-		return slot <= 7;
+		return slot < 16;
 	}
 
 	@Override
 	public boolean canExtractItem(int slot, ItemStack stack, int side) {
-		return slot >= 8 && slot <= 15;
+		return slot >= 16 && slot < 32;
 	}
 
 	@Override
@@ -134,15 +104,8 @@ public class TileEntityMachineSpaceElevator extends TileEntityMachineBase implem
 		}
 
 		modulePowerPorts.update(getPorts());
-		moduleFluidPorts.update(getPorts());
 
-		power = Library.chargeTEFromItems(slots, 16, power, MAX_POWER);
-
-		for(int k = 0; k < 4; k++) {
-			sendTanks[k].setType(17 + k, 17 + k, slots);
-			sendTanks[k].loadTank(21 + k, 25 + k, slots);
-			recvTanks[k].unloadTank(29 + k, 33 + k, slots);
-		}
+		power = Library.chargeTEFromItems(slots, 32, power, MAX_POWER);
 
 		int dim = worldObj.provider.dimensionId;
 		shotCost = shotCost(currentCargoMass(), escapeVelocity(dim));
@@ -210,16 +173,9 @@ public class TileEntityMachineSpaceElevator extends TileEntityMachineBase implem
 	private void launch(TileEntityMachineSpaceElevator partner) {
 		power -= shotCost;
 
-		for(int i = 0; i < 8; i++) {
+		for(int i = 0; i < 16; i++) {
 			capsuleItems[i] = slots[i];
 			slots[i] = null;
-		}
-
-		for(int k = 0; k < 4; k++) {
-			FluidTank tank = sendTanks[k];
-			capsuleTanks[k].setTankType(tank.getTankType());
-			capsuleTanks[k].setFill(tank.getFill());
-			tank.setFill(0);
 		}
 
 		flight = 0;
@@ -255,11 +211,8 @@ public class TileEntityMachineSpaceElevator extends TileEntityMachineBase implem
 	}
 
 	private boolean isSendEmpty() {
-		for(int i = 0; i < 8; i++) {
+		for(int i = 0; i < 16; i++) {
 			if(slots[i] != null) return false;
-		}
-		for(int k = 0; k < 4; k++) {
-			if(sendTanks[k].getFill() > 0) return false;
 		}
 		return true;
 	}
@@ -267,11 +220,8 @@ public class TileEntityMachineSpaceElevator extends TileEntityMachineBase implem
 	private double currentCargoMass() {
 		double mass = 0;
 
-		for(int i = 0; i < 8; i++) {
+		for(int i = 0; i < 16; i++) {
 			if(slots[i] != null) mass += slots[i].stackSize;
-		}
-		for(int k = 0; k < 4; k++) {
-			mass += sendTanks[k].getFill() / 1000.0D;
 		}
 
 		return mass;
@@ -284,18 +234,7 @@ public class TileEntityMachineSpaceElevator extends TileEntityMachineBase implem
 	}
 
 	private boolean fits(TileEntityMachineSpaceElevator target) {
-		if(!InventoryUtil.doesArrayHaveSpace(target.slots, 8, 15, Arrays.copyOf(slots, 8))) return false;
-
-		for(int k = 0; k < 4; k++) {
-			int fill = sendTanks[k].getFill();
-			if(fill <= 0) continue;
-
-			FluidTank dst = target.recvTanks[k];
-			if(dst.getFill() > 0 && dst.getTankType() != sendTanks[k].getTankType()) return false;
-			if(dst.getMaxFill() - dst.getFill() < fill) return false;
-		}
-
-		return true;
+		return InventoryUtil.doesArrayHaveSpace(target.slots, 16, 31, Arrays.copyOf(slots, 16));
 	}
 
 	private boolean deliver(TileEntityMachineSpaceElevator target) {
@@ -309,29 +248,8 @@ public class TileEntityMachineSpaceElevator extends TileEntityMachineBase implem
 				continue;
 			}
 
-			capsuleItems[i] = InventoryUtil.tryAddItemToInventory(target.slots, 8, 15, item);
+			capsuleItems[i] = InventoryUtil.tryAddItemToInventory(target.slots, 16, 31, item);
 			if(capsuleItems[i] != null) empty = false;
-		}
-
-		for(int k = 0; k < 4; k++) {
-			FluidTank source = capsuleTanks[k];
-			int remaining = source.getFill();
-			if(remaining <= 0) continue;
-
-			FluidTank dst = target.recvTanks[k];
-			if(dst.getFill() > 0 && dst.getTankType() != source.getTankType()) {
-				empty = false;
-				continue;
-			}
-
-			if(dst.getFill() == 0) dst.setTankType(source.getTankType());
-
-			int add = Math.min(dst.getMaxFill() - dst.getFill(), remaining);
-			dst.setFill(dst.getFill() + add);
-			remaining -= add;
-
-			source.setFill(remaining);
-			if(remaining > 0) empty = false;
 		}
 
 		target.markDirty();
@@ -427,9 +345,6 @@ public class TileEntityMachineSpaceElevator extends TileEntityMachineBase implem
 		buf.writeInt(flight);
 		buf.writeInt(arriveIn);
 		BufferUtil.writeString(buf, name);
-
-		for(int k = 0; k < 4; k++) sendTanks[k].serialize(buf);
-		for(int k = 0; k < 4; k++) recvTanks[k].serialize(buf);
 	}
 
 	@Override
@@ -439,9 +354,6 @@ public class TileEntityMachineSpaceElevator extends TileEntityMachineBase implem
 		flight = buf.readInt();
 		arriveIn = buf.readInt();
 		name = BufferUtil.readString(buf);
-
-		for(int k = 0; k < 4; k++) sendTanks[k].deserialize(buf);
-		for(int k = 0; k < 4; k++) recvTanks[k].deserialize(buf);
 	}
 
 	@Override
@@ -450,16 +362,12 @@ public class TileEntityMachineSpaceElevator extends TileEntityMachineBase implem
 
 		power = nbt.getLong("power");
 
-		for(int k = 0; k < 4; k++) sendTanks[k].readFromNBT(nbt, "s" + k);
-		for(int k = 0; k < 4; k++) recvTanks[k].readFromNBT(nbt, "r" + k);
-		for(int k = 0; k < 4; k++) capsuleTanks[k].readFromNBT(nbt, "c" + k);
-
-		for(int i = 0; i < 8; i++) capsuleItems[i] = null;
+		for(int i = 0; i < 16; i++) capsuleItems[i] = null;
 		NBTTagList list = nbt.getTagList("capsuleItems", 10);
 		for(int i = 0; i < list.tagCount(); i++) {
 			NBTTagCompound tag = list.getCompoundTagAt(i);
 			int slot = tag.getByte("slot");
-			if(slot >= 0 && slot < 8) capsuleItems[slot] = ItemStack.loadItemStackFromNBT(tag);
+			if(slot >= 0 && slot < 16) capsuleItems[slot] = ItemStack.loadItemStackFromNBT(tag);
 		}
 
 		flight = nbt.getInteger("flight");
@@ -474,12 +382,8 @@ public class TileEntityMachineSpaceElevator extends TileEntityMachineBase implem
 
 		nbt.setLong("power", power);
 
-		for(int k = 0; k < 4; k++) sendTanks[k].writeToNBT(nbt, "s" + k);
-		for(int k = 0; k < 4; k++) recvTanks[k].writeToNBT(nbt, "r" + k);
-		for(int k = 0; k < 4; k++) capsuleTanks[k].writeToNBT(nbt, "c" + k);
-
 		NBTTagList list = new NBTTagList();
-		for(int i = 0; i < 8; i++) {
+		for(int i = 0; i < 16; i++) {
 			if(capsuleItems[i] != null) {
 				NBTTagCompound tag = new NBTTagCompound();
 				tag.setByte("slot", (byte) i);
@@ -499,14 +403,12 @@ public class TileEntityMachineSpaceElevator extends TileEntityMachineBase implem
 	public void onChunkUnload() {
 		super.onChunkUnload();
 		this.modulePowerPorts.destroy();
-		this.moduleFluidPorts.destroy();
 	}
 
 	@Override
 	public void invalidate() {
 		super.invalidate();
 		this.modulePowerPorts.destroy();
-		this.moduleFluidPorts.destroy();
 	}
 
 	@Override
@@ -532,21 +434,6 @@ public class TileEntityMachineSpaceElevator extends TileEntityMachineBase implem
 	@Override
 	public Object provideGUI(int ID, EntityPlayer player, World world, int x, int y, int z) {
 		return new GUIMachineSpaceElevator(player.inventory, this);
-	}
-
-	@Override
-	public FluidTank[] getReceivingTanks() {
-		return sendTanks;
-	}
-
-	@Override
-	public FluidTank[] getSendingTanks() {
-		return recvTanks;
-	}
-
-	@Override
-	public FluidTank[] getAllTanks() {
-		return allTanks;
 	}
 
 	protected PortDef[] cachedPorts;

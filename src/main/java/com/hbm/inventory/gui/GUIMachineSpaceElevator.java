@@ -26,8 +26,8 @@ public class GUIMachineSpaceElevator extends GuiInfoContainer {
 		super(new ContainerMachineSpaceElevator(invPlayer, elevator));
 		this.elevator = elevator;
 
-		this.xSize = 304;
-		this.ySize = 243;
+		this.xSize = 216;
+		this.ySize = 237;
 	}
 
 	@Override
@@ -35,7 +35,7 @@ public class GUIMachineSpaceElevator extends GuiInfoContainer {
 		super.initGui();
 		Keyboard.enableRepeatEvents(true);
 
-		this.nameField = new GuiTextField(this.fontRendererObj, guiLeft + 78, guiTop + 9, 148, 12);
+		this.nameField = new GuiTextField(this.fontRendererObj, guiLeft + 34, guiTop + 9, 148, 12);
 		this.nameField.setTextColor(0x00ff00);
 		this.nameField.setEnableBackgroundDrawing(false);
 		this.nameField.setMaxStringLength(32);
@@ -69,31 +69,21 @@ public class GUIMachineSpaceElevator extends GuiInfoContainer {
 	public void drawScreen(int mouseX, int mouseY, float interp) {
 		super.drawScreen(mouseX, mouseY, interp);
 
-		for(int k = 0; k < 4; k++) {
-			elevator.sendTanks[k].renderTankInfo(this, mouseX, mouseY, guiLeft + 9 + 18 * k, guiTop + 56, 16, 40);
-			elevator.recvTanks[k].renderTankInfo(this, mouseX, mouseY, guiLeft + 181 + 18 * k, guiTop + 56, 16, 40);
-		}
-
-		this.drawCustomInfoStat(mouseX, mouseY, guiLeft + 144, guiTop + 49, 16, 62, mouseX, mouseY, BobMathUtil.getShortNumber(elevator.power) + "/" + BobMathUtil.getShortNumber(elevator.getMaxPower()) + "HE");
+		this.drawCustomInfoStat(mouseX, mouseY, guiLeft + 100, guiTop + 47, 16, 62, mouseX, mouseY, BobMathUtil.getShortNumber(elevator.power) + "/" + BobMathUtil.getShortNumber(elevator.getMaxPower()) + "HE");
 	}
 
 	@Override
 	protected void drawGuiContainerForegroundLayer(int i, int j) {
-		this.fontRendererObj.drawString(I18nUtil.resolveKey("container.inventory"), 73, 150, 4210752);
+		this.fontRendererObj.drawString(I18nUtil.resolveKey("container.inventory"), 29, 144, 4210752);
 	}
 
 	@Override
 	protected void drawGuiContainerBackgroundLayer(float interp, int x, int y) {
 		Minecraft.getMinecraft().getTextureManager().bindTexture(texture);
-		func_146110_a(guiLeft, guiTop, 0, 0, 304, 243, 512, 256);
+		func_146110_a(guiLeft, guiTop, 0, 0, 216, 237, 512, 256);
 
 		int p = (int) (elevator.power * 62 / elevator.getMaxPower());
-		func_146110_a(guiLeft + 144, guiTop + 49 + 62 - p, 320, 62 - p, 16, p, 512, 256);
-
-		for(int k = 0; k < 4; k++) {
-			elevator.sendTanks[k].renderTank(guiLeft + 9 + 18 * k, guiTop + 96, this.zLevel, 16, 40);
-			elevator.recvTanks[k].renderTank(guiLeft + 181 + 18 * k, guiTop + 96, this.zLevel, 16, 40);
-		}
+		func_146110_a(guiLeft + 100, guiTop + 47 + 62 - p, 320, 62 - p, 16, p, 512, 256);
 
 		this.nameField.drawTextBox();
 	}
