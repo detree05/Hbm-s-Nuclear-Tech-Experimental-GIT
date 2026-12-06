@@ -224,6 +224,7 @@ public class MainRegistry {
 	public static Achievement achStar;
 	public static Achievement achMun;
 	public static Achievement achBitumen;
+	public static Achievement achTerraform;
 	public static Achievement achStation;
 	public static Achievement achFtlCore;
 	public static Achievement achFtlJump;
@@ -477,6 +478,7 @@ public class MainRegistry {
 		achGerald = new Achievement("achievement.gerald", "gerald", 25, 12, ModItems.sat_gerald, achCrystal).initIndependentStat().registerStat();
 		achMun = new Achievement("achievement.mun", "mun", 25, 9, ModItems.missile_apollo, achLaunch).initIndependentStat().setSpecial().registerStat();
 		achBitumen = new Achievement("achievement.bitumen", "bitumen", 26, 10, new ItemStack(ModBlocks.moon_regolith_bitumen), achMun).initIndependentStat().registerStat();
+		achTerraform = new Achievement("achievement.terraform", "terraform", 27, 11, new ItemStack(ModBlocks.machine_terraformer), achMun).initIndependentStat().setSpecial().registerStat();
 		achGroundLaser = new Achievement("achievement.groundLaser", "groundLaser", 27, 9, new ItemStack(ModBlocks.machine_ground_laser), achMun).initIndependentStat().setSpecial().registerStat();
 		achFtlJump = new Achievement("achievement.ftlJump", "ftlJump", 29, 9, new ItemStack(ModBlocks.machine_ftl_warp_thruster), achGroundLaser).initIndependentStat().setSpecial().registerStat();
 		achOsmiridium = new Achievement("achievement.osmiridium", "osmiridium", 31, 9, ModItems.ingot_osmiridium, achFtlJump).initIndependentStat().registerStat();
@@ -555,6 +557,7 @@ public class MainRegistry {
 			achGerald,
 			achMun,
 			achBitumen,
+			achTerraform,
 			achGroundLaser,
 			achFtlJump,
 			achOsmiridium,

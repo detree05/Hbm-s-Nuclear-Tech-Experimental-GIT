@@ -22,6 +22,7 @@ import com.hbm.dim.state.SolarSystemSavedData;
 import com.hbm.dim.trait.CBT_Atmosphere;
 import com.hbm.dim.trait.CBT_Lights;
 import com.hbm.dim.trait.CBT_Temperature;
+import com.hbm.dim.trait.CBT_Terraform;
 import com.hbm.dim.trait.CBT_Weather;
 import com.hbm.config.GeneralConfig;
 import com.hbm.config.MobConfig;
@@ -1079,6 +1080,10 @@ public class ModEventHandler {
 
 		if(!player.worldObj.isRemote && event.phase == TickEvent.Phase.END && player.ticksExisted % 20 == 0) {
 			AchievementHandler.checkInventory(player);
+
+			if(player.worldObj.provider.dimensionId == SpaceConfig.moonDimension && CBT_Terraform.progressOf(player.worldObj) >= 1.0F && CBT_Terraform.waterOf(player.worldObj) >= 1.0F) {
+				player.triggerAchievement(MainRegistry.achTerraform);
+			}
 		}
 
 		if(!player.worldObj.isRemote && event.phase == TickEvent.Phase.START) {
