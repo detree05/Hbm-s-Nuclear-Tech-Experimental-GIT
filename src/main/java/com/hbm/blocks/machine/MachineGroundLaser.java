@@ -36,7 +36,12 @@ public class MachineGroundLaser extends BlockDummyable {
 
 	@Override
 	protected boolean checkRequirement(World world, int x, int y, int z, ForgeDirection dir, int o) {
-		for(int[] dim : this.getAllDimensions()) if(!MultiblockHandlerXR.checkSpace(world, x + dir.offsetX * o, y + dir.offsetY * o, z + dir.offsetZ * o, dim, x, y, z, dir)) return false;
+		int cx = x + dir.offsetX * o;
+		int cy = y + dir.offsetY * o;
+		int cz = z + dir.offsetZ * o;
+		if(cy + 48 > 255) return false;
+
+		for(int[] dim : this.getAllDimensions()) if(!MultiblockHandlerXR.checkSpace(world, cx, cy, cz, dim, x, y, z, dir)) return false;
 		return true;
 	}
 
