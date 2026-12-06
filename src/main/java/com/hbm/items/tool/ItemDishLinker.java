@@ -1,7 +1,5 @@
 package com.hbm.items.tool;
 
-import java.util.List;
-
 import com.hbm.saveddata.TriangulationSavedData;
 import com.hbm.saveddata.TriangulationSavedData.Job;
 import com.hbm.tileentity.machine.TileEntityDishController;
@@ -9,10 +7,7 @@ import com.hbm.tileentity.machine.TileEntityHubbleTerminal;
 import com.hbm.tileentity.machine.TileEntityWidebandDish;
 import com.hbm.util.Compat;
 import com.hbm.util.CompatExternal;
-import com.hbm.util.i18n.I18nUtil;
 
-import cpw.mods.fml.relauncher.Side;
-import cpw.mods.fml.relauncher.SideOnly;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
@@ -129,19 +124,5 @@ public class ItemDishLinker extends Item {
 			stack.setTagCompound(null);
 		}
 		return stack;
-	}
-
-	@Override
-	@SideOnly(Side.CLIENT)
-	public void addInformation(ItemStack stack, EntityPlayer player, List list, boolean bool) {
-		if(stack.hasTagCompound() && stack.stackTagCompound.hasKey("ctrlX")) {
-			int x = stack.stackTagCompound.getInteger("ctrlX");
-			int y = stack.stackTagCompound.getInteger("ctrlY");
-			int z = stack.stackTagCompound.getInteger("ctrlZ");
-			String key = stack.stackTagCompound.getBoolean("terminal") ? "item.dish_linker.desc_terminal" : "item.dish_linker.desc";
-			list.add(I18nUtil.resolveKey(key, x, y, z));
-		} else {
-			for(String line : I18nUtil.resolveKeyArray("item.dish_linker.desc_empty")) list.add(line);
-		}
 	}
 }
