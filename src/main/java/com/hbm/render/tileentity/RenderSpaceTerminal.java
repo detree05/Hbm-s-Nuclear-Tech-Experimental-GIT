@@ -26,8 +26,10 @@ import com.hbm.lib.RefStrings;
 import com.hbm.main.ResourceManager;
 import com.hbm.render.item.ItemRenderBase;
 import com.hbm.render.util.CelestialBodyIconRenderer;
+import com.hbm.render.util.HubHoopRenderer;
 import com.hbm.render.world.RenderCelestialSky;
 import com.hbm.tileentity.machine.TileEntitySpaceTerminal;
+import com.hbm.util.Clock;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.OpenGlHelper;
@@ -117,6 +119,8 @@ public class RenderSpaceTerminal extends TileEntitySpecialRenderer implements II
 
 		Set<String> diskBodies = new HashSet<String>(PlanetaryData.getDiskBodies(te.disk));
 		diskBodies.add(root.body.id);
+		// the body the terminal is at is always known, like in the GUI
+		if(body != null && body.getStar() == star) diskBodies.add(body.id);
 
 		GL11.glDisable(GL11.GL_LIGHTING);
 		GL11.glEnable(GL11.GL_BLEND);
@@ -127,7 +131,7 @@ public class RenderSpaceTerminal extends TileEntitySpecialRenderer implements II
 
 		drawLightColumn(holo.holoY, flicker);
 		drawOrbits(root, holo.holoY, holo.v, ticks, scratch, diskBodies);
-		drawBodies(root, root, flicker, holo.holoY, diskBodies);
+		drawBodies(root, root, flicker, holo.holoY, diskBodies, ticks);
 		drawRings(root, root, flicker, holo.holoY, diskBodies);
 
 		OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, lastBrightnessX, lastBrightnessY);
@@ -260,8 +264,9 @@ public class RenderSpaceTerminal extends TileEntitySpecialRenderer implements II
 			double dx = node.x * scale - mapX;
 			double dy = node.z * scale - mapY;
 			double distSq = dx * dx + dy * dy;
-			if(distSq <= radius * radius && distSq < result.distSq) {
+			if(distSq <= radius * radius && (node.y > result.y || (node.y == result.y && distSq < result.distSq))) {
 				result.distSq = distSq;
+				result.y = node.y;
 				result.body = node.body;
 			}
 		}
@@ -547,8 +552,8 @@ public class RenderSpaceTerminal extends TileEntitySpecialRenderer implements II
 		GL11.glEnable(GL11.GL_TEXTURE_2D);
 		if(hasRing) drawBodyRing(node, size, x, y, true, alpha);
 		// a translucent ghost gets an opaque dark silhouette under it so the route line and the back ring half do not show through
-		if(silhouette) CelestialBodyIconRenderer.drawBodyIcon(node.body, x - size / 2D, y - size / 2D, size, 0.02F, 0.03F, 0.04F, 1F);
-		CelestialBodyIconRenderer.drawBodyIcon(node.body, x - size / 2D, y - size / 2D, size, 1F, 1F, 1F, alpha);
+		if(silhouette) CelestialBodyIconRenderer.drawTerminalBodyIcon(node.body, x - size / 2D, y - size / 2D, size, 0.02F, 0.03F, 0.04F, 1F);
+		CelestialBodyIconRenderer.drawTerminalBodyIcon(node.body, x - size / 2D, y - size / 2D, size, 1F, 1F, 1F, alpha);
 		if(hasRing) drawBodyRing(node, size, x, y, false, alpha);
 		GL11.glDisable(GL11.GL_TEXTURE_2D);
 	}
@@ -825,14 +830,28 @@ public class RenderSpaceTerminal extends TileEntitySpecialRenderer implements II
 	}
 
 	private static void drawBodyIcons(Node node, double scale, Set<String> visibleBodies, double innerPeriapsis) {
-		if(visibleBodies.contains(node.body.id)) {
-			double size = mapIconSize(node, scale, innerPeriapsis);
-			drawIconWithRing(node, size, node.x * scale, node.z * scale, 1F, false);
+		List<Node> icons = new ArrayList<Node>();
+		collectBodyIcons(node, scale, visibleBodies, innerPeriapsis, icons);
+
+		Collections.sort(icons, new Comparator<Node>() {
+			@Override
+			public int compare(Node a, Node b) {
+				return Double.compare(a.y, b.y);
+			}
+		});
+
+		for(Node icon : icons) {
+			double size = mapIconSize(icon, scale, innerPeriapsis);
+			drawIconWithRing(icon, size, icon.x * scale, icon.z * scale, 1F, false);
 		}
+	}
+
+	private static void collectBodyIcons(Node node, double scale, Set<String> visibleBodies, double innerPeriapsis, List<Node> icons) {
+		if(visibleBodies.contains(node.body.id)) icons.add(node);
 
 		for(Node child : node.children) {
 			if(child.moon && !isMoonVisible(node, child, scale, innerPeriapsis)) continue;
-			drawBodyIcons(child, scale, visibleBodies, innerPeriapsis);
+			collectBodyIcons(child, scale, visibleBodies, innerPeriapsis, icons);
 		}
 	}
 
@@ -942,7 +961,7 @@ public class RenderSpaceTerminal extends TileEntitySpecialRenderer implements II
 		}
 	}
 
-	private void drawBodies(Node node, Node root, float flicker, double holoY, Set<String> diskBodies) {
+	private void drawBodies(Node node, Node root, float flicker, double holoY, Set<String> diskBodies, double ticks) {
 		if(diskBodies.contains(node.body.id)) {
 			GL11.glPushMatrix();
 			GL11.glTranslated(node.x, holoY + node.y, node.z);
@@ -951,6 +970,10 @@ public class RenderSpaceTerminal extends TileEntitySpecialRenderer implements II
 
 			if(node == root && node.body.blackHole) {
 				drawBlackHole(spin, flicker);
+			} else if(node.body.universe) {
+				GL11.glRotatef((float) (spin % 360D), 0F, 1F, 0F);
+				GL11.glRotatef(20F, 1F, 0F, 0F);
+				drawTesseractWireframe(node.radius * 0.8D, 0.6F, 0.9F, 1F, flicker);
 			} else {
 				GL11.glEnable(GL11.GL_TEXTURE_2D);
 				GL11.glEnable(GL11.GL_CULL_FACE);
@@ -965,9 +988,17 @@ public class RenderSpaceTerminal extends TileEntitySpecialRenderer implements II
 			}
 
 			GL11.glPopMatrix();
+
+			if("thehub".equals(node.body.id)) {
+				// Own matrix so the hoops keep their own motion and are not squashed by the cube scale
+				GL11.glPushMatrix();
+				GL11.glTranslated(node.x, holoY + node.y, node.z);
+				HubHoopRenderer.render(holoTexture("thehub_hoop"), node.radius * 0.8D, ticks, false, 1F, 1F, 1F, flicker);
+				GL11.glPopMatrix();
+			}
 		}
 
-		for(Node child : node.children) drawBodies(child, root, flicker, holoY, diskBodies);
+		for(Node child : node.children) drawBodies(child, root, flicker, holoY, diskBodies, ticks);
 	}
 
 	private void drawBlackHole(double spin, float flicker) {
@@ -1004,6 +1035,51 @@ public class RenderSpaceTerminal extends TileEntitySpecialRenderer implements II
 
 				GL11.glVertex3d(a * half, b * half, -half);
 				GL11.glVertex3d(a * half, b * half, half);
+			}
+		}
+		GL11.glEnd();
+	}
+
+	public static void drawTesseractWireframe(double half, float red, float green, float blue, float alpha) {
+		double angle = (Clock.get_ms() % 8000L) / 8000D * Math.PI * 2D;
+		GL11.glDisable(GL11.GL_TEXTURE_2D);
+		GL11.glLineWidth(2F);
+
+		double cos = Math.cos(angle);
+		double sin = Math.sin(angle);
+		double sqrt2 = Math.sqrt(2D);
+		// 0.63 is the largest projected coordinate of the unit tesseract with the viewer at w = 3, so the result fits within ±half
+		double scale = half / 0.63D;
+
+		double[][] points = new double[16][3];
+		float[] alphas = new float[16];
+
+		for(int i = 0; i < 16; i++) {
+			double x = (i & 1) == 0 ? -1D : 1D;
+			double y = (i & 2) == 0 ? -1D : 1D;
+			double z = (i & 4) == 0 ? -1D : 1D;
+			double w = (i & 8) == 0 ? -1D : 1D;
+
+			double rx = x * cos - w * sin;
+			double rw = x * sin + w * cos;
+			double f = scale / (3D - rw);
+
+			points[i][0] = rx * f;
+			points[i][1] = y * f;
+			points[i][2] = z * f;
+			alphas[i] = (float) (alpha * (0.4D + 0.6D * (rw + sqrt2) / (2D * sqrt2)));
+		}
+
+		GL11.glBegin(GL11.GL_LINES);
+		for(int a = 0; a < 16; a++) {
+			for(int bit = 1; bit < 16; bit <<= 1) {
+				int b = a ^ bit;
+				if(b < a) continue;
+
+				GL11.glColor4f(red, green, blue, alphas[a]);
+				GL11.glVertex3d(points[a][0], points[a][1], points[a][2]);
+				GL11.glColor4f(red, green, blue, alphas[b]);
+				GL11.glVertex3d(points[b][0], points[b][1], points[b][2]);
 			}
 		}
 		GL11.glEnd();
@@ -1101,7 +1177,7 @@ public class RenderSpaceTerminal extends TileEntitySpecialRenderer implements II
 		double ringRadius = ringR(body, radius);
 		Node node = new Node(body, radius, ringRadius, moon);
 
-		double edge = Math.max(radius, ringRadius * 0.92D);
+		double edge = Math.max(Math.max(radius, ringRadius * 0.92D), hoopExtent(body, radius));
 		double gap = 0.006D;
 
 		List<CelestialBody> satellites = new ArrayList<CelestialBody>(body.satellites);
@@ -1152,6 +1228,8 @@ public class RenderSpaceTerminal extends TileEntitySpecialRenderer implements II
 
 		for(Node node : root.children) {
 			double r = bodyR(node.body, false);
+			// compression never shrinks a body below its own size, hoops included
+			r = Math.max(r, hoopExtent(node.body, r));
 			double ext = r + (node.extent - r) * q;
 			double lane = edge + 0.030D + ext;
 			edge = lane + ext;
@@ -1188,7 +1266,7 @@ public class RenderSpaceTerminal extends TileEntitySpecialRenderer implements II
 
 	// how far this body (with its moons) can get below its parent's position
 	private static double depthBelow(Node node, double v, AstroPosition scratch) {
-		double own = Math.max(node.radius * 0.8D, node.ringRadius * Math.abs(Math.sin(Math.toRadians(node.body.ringTilt))));
+		double own = Math.max(Math.max(node.radius * 0.8D, node.ringRadius * Math.abs(Math.sin(Math.toRadians(node.body.ringTilt)))), hoopExtent(node.body, node.radius));
 		for(Node child : node.children) own = Math.max(own, depthBelow(child, v, scratch));
 		return -orbitMinZ(node, scratch) * v + own;
 	}
@@ -1208,6 +1286,11 @@ public class RenderSpaceTerminal extends TileEntitySpecialRenderer implements II
 
 	private static double ringR(CelestialBody body, double radius) {
 		return body.hasRings ? Math.min(radius * body.ringSize, radius * 1.6D) : 0D;
+	}
+
+	// The Hub's hoops are drawn at 0.8*radius; their outermost ring reaches RADII[last] + THICKNESS times that
+	private static double hoopExtent(CelestialBody body, double radius) {
+		return "thehub".equals(body.id) ? HubHoopRenderer.extent(radius * 0.8D) : 0D;
 	}
 
 	private static double dispE(CelestialBody body, boolean moon) {
@@ -1294,6 +1377,7 @@ public class RenderSpaceTerminal extends TileEntitySpecialRenderer implements II
 	private static class PickResult {
 		CelestialBody body;
 		double distSq = Double.MAX_VALUE;
+		double y = Double.NEGATIVE_INFINITY;
 	}
 
 	private static class Route {

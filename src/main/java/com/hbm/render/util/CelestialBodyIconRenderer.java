@@ -5,6 +5,7 @@ import org.lwjgl.opengl.GL11;
 import com.hbm.dim.CelestialBody;
 import com.hbm.dim.SolarSystem;
 import com.hbm.lib.RefStrings;
+import com.hbm.render.tileentity.RenderSpaceTerminal;
 import com.hbm.util.Clock;
 
 import cpw.mods.fml.relauncher.Side;
@@ -14,7 +15,7 @@ import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.util.ResourceLocation;
 
 /**
- * Draws the icon of a celestial body, shared by the QMAW and NEI screens. Planets and moons are animated, stars are static, and Kerr shows the unknown icon.
+ * Draws the icon of a celestial body, shared by the QMAW and NEI screens. Planets and moons are animated, stars are static, Kerr shows the unknown icon, and The All is a tesseract (the Space Terminal GUI draws it and The Hub as the unknown icon instead).
  */
 @SideOnly(Side.CLIENT)
 public final class CelestialBodyIconRenderer {
@@ -38,6 +39,22 @@ public final class CelestialBodyIconRenderer {
 		if(body == SolarSystem.kerr) {
 			Minecraft.getMinecraft().getTextureManager().bindTexture(KERR_ICON);
 			drawQuad(x, y, size, 0D, 0D, 1D, 1D);
+		} else if(body.universe) {
+			boolean wasDepth = GL11.glIsEnabled(GL11.GL_DEPTH_TEST);
+			// the 3D wireframe has negative z and would fail the depth test against the GUI background
+			GL11.glDisable(GL11.GL_DEPTH_TEST);
+
+			GL11.glPushMatrix();
+			GL11.glTranslated(x + size / 2D, y + size / 2D, 0D);
+			GL11.glScaled(size / 2D, size / 2D, size / 2D);
+			GL11.glRotatef(20F, 1F, 0F, 0F);
+			GL11.glRotatef((float) ((Clock.get_ms() % 12000L) / 12000D * 360D), 0F, 1F, 0F);
+			RenderSpaceTerminal.drawTesseractWireframe(0.9D, 0.75F * red, 0.9F * green, 1F * blue, alpha);
+			GL11.glPopMatrix();
+
+			GL11.glEnable(GL11.GL_TEXTURE_2D);
+			GL11.glLineWidth(1F);
+			if(wasDepth) GL11.glEnable(GL11.GL_DEPTH_TEST);
 		} else {
 			Minecraft.getMinecraft().getTextureManager().bindTexture(body.texture);
 
@@ -67,6 +84,12 @@ public final class CelestialBodyIconRenderer {
 		}
 
 		if(!wasBlend) GL11.glDisable(GL11.GL_BLEND);
+	}
+
+	/** Space Terminal GUI icon: The All and The Hub are unknown there and show Kerr's question mark. */
+	public static void drawTerminalBodyIcon(CelestialBody body, double x, double y, double size, float red, float green, float blue, float alpha) {
+		boolean unknown = body.universe || "thehub".equals(body.id);
+		drawBodyIcon(unknown ? SolarSystem.kerr : body, x, y, size, red, green, blue, alpha);
 	}
 
 	private static void drawQuad(double x, double y, double size, double u0, double v0, double u1, double v1) {

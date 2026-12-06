@@ -24,6 +24,7 @@ import com.hbm.main.ModEventHandlerClient;
 import com.hbm.main.ModEventHandlerRenderer;
 import com.hbm.render.shader.Shader;
 import com.hbm.render.util.AtmosphereRenderUtil;
+import com.hbm.render.util.HubHoopRenderer;
 import com.hbm.render.util.MunTerraformOverlay;
 import com.hbm.render.world.sky.MeteorRenderer;
 import com.hbm.render.world.sky.SkyTargets;
@@ -80,6 +81,7 @@ public class RenderCelestialSky extends IRenderHandler {
 	private static final Shader NIGHT_LIGHTS_SHADER = new Shader(new ResourceLocation(RefStrings.MODID, "shaders/nightlights.frag"));
 	private static final Shader LIGHTNING_SHADER = new Shader(new ResourceLocation(RefStrings.MODID, "shaders/lightning.frag"));
 	private static final Shader BLACK_HOLE_SHADER = new Shader(new ResourceLocation(RefStrings.MODID, "shaders/blackhole.frag"));
+	private static final Shader UNIVERSE_SHADER = new Shader(new ResourceLocation(RefStrings.MODID, "shaders/theall.frag"));
 	private static final Shader NUKE_SHADER = new Shader(new ResourceLocation(RefStrings.MODID, "shaders/nuke.frag"));
 	private static final Shader SWARM_SHADER = new Shader(new ResourceLocation(RefStrings.MODID, "shaders/swarm.vert"), new ResourceLocation(RefStrings.MODID, "shaders/swarm.frag"));
 	// Tilt of the relay rings away from face-on
@@ -425,7 +427,7 @@ public class RenderCelestialSky extends IRenderHandler {
 			CelestialBody body = metric.body;
 			float reportedVisibility = 0F;
 			boolean orbitingThis = body == orbiting;
-			double uvOffset = orbitingThis ? 1 - (((celestialTime) / 1024) % 1) : 0.0D;
+			double uvOffset = orbitingThis && !body.universe && !"thehub".equals(body.id) ? 1 - (((celestialTime) / 1024) % 1) : 0.0D;
 			double patternOffset = orbitingThis ? -(((celestialTime) / 1024.0D)) : 0.0D;
 			float axialTilt = orbitingThis ? 0.0F : (float) body.axialTilt;
 			double size = MathHelper.clamp_double(metric.apparentSize, 0, maxSize);
@@ -460,26 +462,36 @@ public class RenderCelestialSky extends IRenderHandler {
 
 					double drawSize = SolarSystem.SKY_DISTANCE * Math.tan(Math.toRadians(radiusDeg));
 
+					double shadow = metric.inShadow;
 					// Back half of the ring, obscured by the body
 					if(body.hasRings) renderRings(tessellator, mc, body, metric, drawSize, true, bodyVisibility);
 
 					renderAtmosphereGlow(tessellator, body, atmosphere, drawSize, bodyVisibility);
 
-					double shadow = metric.inShadow;
 					// Always blend so the texture's transparent pixels stay transparent
 					GL11.glEnable(GL11.GL_BLEND);
 					OpenGlHelper.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
 					GL11.glColor4f((float) ((1.0D - 0.5D * shadow) * resolve), (float) ((1.0D - 0.75D * shadow) * resolve), (float) ((1.0D - 0.875D * shadow) * resolve), 1.0F);
-					mc.renderEngine.bindTexture(body.texture);
-					drawPlanetQuad(tessellator, drawSize, uvOffset);
-					if(MunTerraformOverlay.begin(body)) {
+					if(body.universe) {
+						if(UNIVERSE_SHADER.isLoaded()) {
+							UNIVERSE_SHADER.use();
+							// Wrapped every hour: the shader's noise loses float precision at large times
+							UNIVERSE_SHADER.setUniform1f("iTime", (float) ((totalWorldTicks % 72000D) / 20D));
+							drawPlanetQuad(tessellator, drawSize, uvOffset);
+							UNIVERSE_SHADER.stop();
+						}
+					} else {
+						mc.renderEngine.bindTexture(body.texture);
 						drawPlanetQuad(tessellator, drawSize, uvOffset);
-						MunTerraformOverlay.end(body);
+						if(MunTerraformOverlay.begin(body)) {
+							drawPlanetQuad(tessellator, drawSize, uvOffset);
+							MunTerraformOverlay.end(body);
+						}
 					}
 
 					float stormDarkness = AtmosphereRenderUtil.getCloudStormDarkness(weather, totalWorldTicks);
 					renderAtmosphereSurface(tessellator, body, atmosphere, uvOffset, patternOffset, drawSize, atmosphereTime, stormDarkness, nukeShocks, totalWorldTicks);
-					renderCrescentShadow(tessellator, phase, lightDirection[0], lightDirection[1], uvOffset, drawSize);
+					if(!body.universe) renderCrescentShadow(tessellator, phase, lightDirection[0], lightDirection[1], uvOffset, drawSize);
 
 					// Additive city lights must fade with the daytime sky like the disk does
 					float lightsVisibility = (float) (visibility * diskVisibility * resolve);
@@ -496,19 +508,28 @@ public class RenderCelestialSky extends IRenderHandler {
 
 					// Blend the body with the sky/atmosphere on top; RGB from the tint, alpha masked by the body texture
 					GL11.glColor4d(planetTint.xCoord, planetTint.yCoord, planetTint.zCoord, 1.0D - bodyVisibility);
-					GL11.glEnable(GL11.GL_TEXTURE_2D);
-					mc.renderEngine.bindTexture(body.texture);
-					GL11.glTexEnvi(GL11.GL_TEXTURE_ENV, GL11.GL_TEXTURE_ENV_MODE, GL13.GL_COMBINE);
-					GL11.glTexEnvi(GL11.GL_TEXTURE_ENV, GL13.GL_COMBINE_RGB, GL11.GL_REPLACE);
-					GL11.glTexEnvi(GL11.GL_TEXTURE_ENV, GL13.GL_SOURCE0_RGB, GL13.GL_PRIMARY_COLOR);
-					GL11.glTexEnvi(GL11.GL_TEXTURE_ENV, GL13.GL_COMBINE_ALPHA, GL11.GL_MODULATE);
-					GL11.glTexEnvi(GL11.GL_TEXTURE_ENV, GL13.GL_SOURCE0_ALPHA, GL11.GL_TEXTURE);
-					GL11.glTexEnvi(GL11.GL_TEXTURE_ENV, GL13.GL_SOURCE1_ALPHA, GL13.GL_PRIMARY_COLOR);
-					drawPlanetQuad(tessellator, drawSize, uvOffset);
-					GL11.glTexEnvi(GL11.GL_TEXTURE_ENV, GL11.GL_TEXTURE_ENV_MODE, GL11.GL_MODULATE);
+					if(body.universe) {
+						if(UNIVERSE_SHADER.isLoaded()) {
+							GL11.glDisable(GL11.GL_TEXTURE_2D);
+							drawPlanetQuad(tessellator, drawSize, uvOffset);
+							GL11.glEnable(GL11.GL_TEXTURE_2D);
+						}
+					} else {
+						GL11.glEnable(GL11.GL_TEXTURE_2D);
+						mc.renderEngine.bindTexture(body.texture);
+						GL11.glTexEnvi(GL11.GL_TEXTURE_ENV, GL11.GL_TEXTURE_ENV_MODE, GL13.GL_COMBINE);
+						GL11.glTexEnvi(GL11.GL_TEXTURE_ENV, GL13.GL_COMBINE_RGB, GL11.GL_REPLACE);
+						GL11.glTexEnvi(GL11.GL_TEXTURE_ENV, GL13.GL_SOURCE0_RGB, GL13.GL_PRIMARY_COLOR);
+						GL11.glTexEnvi(GL11.GL_TEXTURE_ENV, GL13.GL_COMBINE_ALPHA, GL11.GL_MODULATE);
+						GL11.glTexEnvi(GL11.GL_TEXTURE_ENV, GL13.GL_SOURCE0_ALPHA, GL11.GL_TEXTURE);
+						GL11.glTexEnvi(GL11.GL_TEXTURE_ENV, GL13.GL_SOURCE1_ALPHA, GL13.GL_PRIMARY_COLOR);
+						drawPlanetQuad(tessellator, drawSize, uvOffset);
+						GL11.glTexEnvi(GL11.GL_TEXTURE_ENV, GL11.GL_TEXTURE_ENV_MODE, GL11.GL_MODULATE);
+					}
 
 					// Front half of the ring, unobscured
 					if(body.hasRings) renderRings(tessellator, mc, body, metric, drawSize, false, bodyVisibility);
+					if("thehub".equals(body.id)) renderHubHoops(drawSize, celestialTime, shadow, resolve, bodyVisibility, planetTint, orbitingThis);
 
 					renderNukeShockOverlay(tessellator, drawSize, phase, lightDirection[0], lightDirection[1], nukeShocks, totalWorldTicks);
 
@@ -754,6 +775,58 @@ public class RenderCelestialSky extends IRenderHandler {
 			tessellator.draw();
 
 			GL11.glEnable(GL11.GL_CULL_FACE);
+		}
+		GL11.glPopMatrix();
+	}
+
+	private void renderHubHoops(double drawSize, double ticks, double shadow, double resolve, float visibility, Vec3 planetTint, boolean orbit) {
+		// The disk quad is at distance 100 with half-size drawSize, so its silhouette is the body's apparent radius
+		double half = 100.0D * drawSize / Math.sqrt(100.0D * 100.0D + drawSize * drawSize);
+
+		GL11.glPushMatrix();
+		{
+			GL11.glEnable(GL11.GL_BLEND);
+			OpenGlHelper.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
+			// Uniform scale about the camera keeps the far side of the hoops inside the far plane; perspective is unchanged
+			GL11.glScalef(0.25F, 0.25F, 0.25F);
+			// The disk quad lies in the XZ plane at y=100 with the viewer at the origin, so this
+			// turns the helper's +Z (toward the viewer) into the sky's -Y
+			GL11.glTranslatef(0.0F, 100.0F, 0.0F);
+			GL11.glRotatef(90.0F, 1.0F, 0.0F, 0.0F);
+
+			boolean depth = GL11.glIsEnabled(GL11.GL_DEPTH_TEST);
+			GL11.glEnable(GL11.GL_DEPTH_TEST);
+			GL11.glDepthFunc(GL11.GL_LEQUAL);
+			GL11.glDepthMask(true);
+			GL11.glClear(GL11.GL_DEPTH_BUFFER_BIT);
+
+			// A depth-only quad at the disk plane hides the hoop parts behind the body per pixel
+			Tessellator tessellator = Tessellator.instance;
+			GL11.glColorMask(false, false, false, false);
+			GL11.glDisable(GL11.GL_TEXTURE_2D);
+			tessellator.startDrawingQuads();
+			tessellator.addVertex(-drawSize, -drawSize, 0.0D);
+			tessellator.addVertex(drawSize, -drawSize, 0.0D);
+			tessellator.addVertex(drawSize, drawSize, 0.0D);
+			tessellator.addVertex(-drawSize, drawSize, 0.0D);
+			tessellator.draw();
+			GL11.glColorMask(true, true, true, true);
+			GL11.glEnable(GL11.GL_TEXTURE_2D);
+
+			// The hoops draw opaque; mix in the sky tint on the CPU so they fade with the daytime sky like the disk
+			double sky = 1.0D - visibility;
+			HubHoopRenderer.render(HubHoopRenderer.TEXTURE, half, ticks, orbit,
+				(float) ((1.0D - 0.5D * shadow) * resolve * visibility + planetTint.xCoord * sky),
+				(float) ((1.0D - 0.75D * shadow) * resolve * visibility + planetTint.yCoord * sky),
+				(float) ((1.0D - 0.875D * shadow) * resolve * visibility + planetTint.zCoord * sky),
+				1F);
+
+			GL11.glClear(GL11.GL_DEPTH_BUFFER_BIT);
+			GL11.glDepthMask(false);
+			if(!depth) GL11.glDisable(GL11.GL_DEPTH_TEST);
+
+			// The passes that follow expect the additive blend function
+			OpenGlHelper.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ONE, GL11.GL_ZERO);
 		}
 		GL11.glPopMatrix();
 	}

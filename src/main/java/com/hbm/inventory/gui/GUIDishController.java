@@ -219,6 +219,9 @@ public class GUIDishController extends GuiInfoContainer {
 			if(body.blackHole) {
 				GL11.glRotatef(planetSpin, 0F, 1F, 0F);
 				RenderSpaceTerminal.drawBlackHoleWireframe(18F, 0.45F, 1F, 0.55F, flicker);
+			} else if(body.universe) {
+				GL11.glRotatef(planetSpin, 0F, 1F, 0F);
+				RenderSpaceTerminal.drawTesseractWireframe(18D, 0.45F, 1F, 0.55F, flicker);
 			} else {
 				GL11.glEnable(GL11.GL_CULL_FACE);
 				GL11.glEnable(GL11.GL_TEXTURE_2D);

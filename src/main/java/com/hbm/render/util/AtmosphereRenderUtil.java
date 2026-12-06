@@ -103,6 +103,10 @@ public final class AtmosphereRenderUtil {
 			return 0.0F;
 		}
 
+		if(body.universe) {
+			return 0.5F;
+		}
+
 		if(body.gasGiant) {
 			return 0.35F;
 		}
@@ -165,6 +169,11 @@ public final class AtmosphereRenderUtil {
 
 	/** Full brightness atmosphere colour: tinting gases blended with a sky blue by the neutral share. Freshly allocated. */
 	public static float[] getBodyAtmosphereColor(CelestialBody body, CBT_Atmosphere atmosphere) {
+		if(body != null && body.universe) {
+			// The All shines by itself
+			return new float[] { 0.42F, 0.72F, 0.80F };
+		}
+
 		if(atmosphere == null) {
 			return new float[] { 1.0F, 1.0F, 1.0F };
 		}

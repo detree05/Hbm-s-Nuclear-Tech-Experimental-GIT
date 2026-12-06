@@ -435,7 +435,8 @@ public class SolarSystem {
 					.orbitalParameters(4_487_936D, 0.1D, 0.0D, 210.0D, 180.0D)
 					.rotationalPeriod(999D)
 					.color(0.0F, 0.046F, 0.158F)
-					.albedo(0.05D),
+					.albedo(0.05D)
+					.universe(),
 
 				CelestialBody.builder("thehub") // artificial sphere
 					.massRadius(4.761e23D, 1_800D)

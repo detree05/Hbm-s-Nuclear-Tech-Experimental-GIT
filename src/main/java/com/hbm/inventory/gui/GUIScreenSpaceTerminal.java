@@ -836,7 +836,7 @@ public class GUIScreenSpaceTerminal extends GuiInfoContainer {
 			int iconX = leftX + 8 + depth * 8;
 
 			if(row.body != null) {
-				CelestialBodyIconRenderer.drawBodyIcon(row.body, iconX, y + 2, 8);
+				CelestialBodyIconRenderer.drawTerminalBodyIcon(row.body, iconX, y + 2, 8, 1F, 1F, 1F, 1F);
 			} else {
 				drawTargetIcon(row.target, iconX, y + 1);
 			}
