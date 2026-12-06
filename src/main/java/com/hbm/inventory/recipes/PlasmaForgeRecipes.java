@@ -338,6 +338,23 @@ public class PlasmaForgeRecipes extends GenericRecipes<PlasmaForgeRecipe> {
 						new ComparableStack(ModItems.circuit, 64, EnumCircuitType.CONTROLLER_QUANTUM),
 						new ComparableStack(ModItems.item_expensive, 16, EnumExpensiveType.COMPUTER)));
 
+		this.register((PlasmaForgeRecipe) new PlasmaForgeRecipe("plsm.spaceelevator").setInputEnergy(25_000_000).setup(12_000, 50_000_000).outputItems(new ItemStack(ModBlocks.machine_space_elevator, 1))
+				.inputItems(new OreDictStack(SBD.wireDense(), 64),
+						new OreDictStack(SBD.wireDense(), 64),
+						new ComparableStack(ModItems.motor_bismuth, 64),
+						new OreDictStack(ANY_RESISTANTALLOY.plateWelded(), 64),
+						new OreDictStack(ANY_HARDPLASTIC.ingot(), 64),
+						new ComparableStack(ModItems.circuit, 32, EnumCircuitType.AEROSPACE),
+						new ComparableStack(ModItems.circuit, 8, EnumCircuitType.CONTROLLER_QUANTUM))
+				.inputItemsEx(new OreDictStack(SBD.wireDense(), 64),
+						new OreDictStack(SBD.wireDense(), 64),
+						new ComparableStack(ModItems.item_expensive, 64, EnumExpensiveType.CMB_TUBES),
+						new ComparableStack(ModItems.item_expensive, 32, EnumExpensiveType.HEAVY_FRAME),
+						new ComparableStack(ModItems.item_expensive, 64, EnumExpensiveType.PLASTIC),
+						new ComparableStack(ModItems.motor_bismuth, 64),
+						new ComparableStack(ModItems.circuit, 64, EnumCircuitType.AEROSPACE),
+						new ComparableStack(ModItems.item_expensive, 16, EnumExpensiveType.COMPUTER)));
+
 		// really, really boring fucking temp recipes
 		this.register((PlasmaForgeRecipe) new PlasmaForgeRecipe("plsm.dfccore").setInputEnergy(50_000_000).setup(12_000, 100_000_000).outputItems(new ItemStack(ModBlocks.dfc_core)).inputFluids(new FluidStack(Fluids.STELLAR_FLUX, 12_000))
 				.inputItems(new OreDictStack(OSMIRIDIUM.plateWelded(), 16), new OreDictStack(DNT.wireDense(), 16), new ComparableStack(ModItems.circuit, 12, EnumCircuitType.CONTROLLER_QUANTUM), new ComparableStack(ModItems.singularity, 1, EnumSingularityType.SPARK), new ComparableStack(ModItems.powder_chlorophyte, 64)));

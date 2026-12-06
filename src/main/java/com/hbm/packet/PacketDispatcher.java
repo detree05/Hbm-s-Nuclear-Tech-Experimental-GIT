@@ -68,6 +68,8 @@ public class PacketDispatcher {
 		wrapper.registerMessage(ContainerNBTCommsPacket.Handler.class, ContainerNBTCommsPacket.class, i++, Side.SERVER);
 		//Syncs mutable celestial body state to clients
 		wrapper.registerMessage(CelestialSyncPacket.Handler.class, CelestialSyncPacket.class, i++, Side.CLIENT);
+		//Opens the space elevator linker GUI with the saved elevators
+		wrapper.registerMessage(SpaceElevatorLinkerPacket.Handler.class, SpaceElevatorLinkerPacket.class, i++, Side.CLIENT);
 	}
 
 }

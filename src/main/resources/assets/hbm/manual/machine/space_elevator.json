@@ -1,0 +1,13 @@
+{
+	"name": "Space Elevator",
+	"icon": ["hbm:tile.machine_space_elevator", 1, 0],
+	"trigger": [["hbm:tile.machine_space_elevator"]],
+	"title": {
+		"en_US": "Space Elevator",
+		"ru_RU": "Космический лифт"
+	},
+	"content": {
+		"en_US": "The space elevator moves cargo between the bodies of one star system: it shoots capsules of items and fluids to a linked space elevator on another planet, moon or [[orbital station|Orbital Station Module]]; each elevator sends its own cargo the same way. Two elevators are paired with the space elevator linker. A capsule only travels when it carries cargo and never returns to the elevator that launched it. Space elevators do not work in the Nether or the End.<br><br>Every shot costs at least 100,000 HE, paid by the elevator that sends it. Heavier cargo costs more, and so does launching from a heavier body: shots from the Mun are cheap, from Kerbin expensive, and from an orbital station almost free.<br><br>See also:<br>[[Orbital Station Module]]",
+		"ru_RU": "Космический лифт перевозит грузы между телами одной звёздной системы: он стреляет капсулами с предметами и жидкостями в связанный космический лифт на другой планете, луне или [[орбитальной станции|Orbital Station Module]]; каждый лифт так же отправляет свой груз. Два лифта связываются линкером космического лифта. Капсула летит только с грузом и никогда не возвращается к запустившему её лифту. В Нижнем мире и Крае космические лифты не работают.<br><br>Каждый выстрел стоит не меньше 100 000 HE, платит лифт-отправитель. Чем тяжелее груз и чем тяжелее тело, с которого он улетает, тем дороже выстрел: с Муны дёшево, с Кербина дорого, а с орбитальной станции почти бесплатно.<br><br>См. также:<br>[[Модуль орбитальной станции|Orbital Station Module]]"
+	}
+}

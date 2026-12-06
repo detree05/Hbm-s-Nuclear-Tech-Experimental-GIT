@@ -73,6 +73,7 @@ public class NTMSounds {
 	public static final String GUN_LASER_PISTOL_FIRE = "hbm:weapon.fire.laserPistol";
 	public static final String GUN_LASER_RIFLE_FIRE = "hbm:weapon.fire.laser";
 	public static final String GUN_COIL_FIRE = "hbm:weapon.coilgunShoot";
+	public static final String GUN_SPINLAUNCHER_FIRE = "hbm:misc.spinshot";
 	public static final String GUN_TAU_FIRE = "hbm:weapon.fire.tau";
 	public static final String GUN_TAU_STOPFIRE = "hbm:weapon.fire.tauRelease"; // spark sound when tau cannon fire stops
 	public static final String GUN_TAU_LOOP = "hbm:weapon.fire.tauLoop";
@@ -156,6 +157,7 @@ public class NTMSounds {
 	public static final String CRATE_OPEN = "hbm:block.crateOpen";
 	public static final String CRATE_CLOSE = "hbm:block.crateClose";
 	public static final String PADLOCK = "hbm:block.lockHang";
+	public static final String SPACE_ELEVATOR_ARRIVE = "hbm:block.vaultThudNew";
 	public static final String SPRAY_CAN = "hbm:item.spray";
 	public static final String REPAIR = "hbm:item.repair";
 	public static final String GAVEL = "hbm:weapon.whack";

@@ -87,6 +87,8 @@ public class ResourceManager {
 	public static final IModelCustom thermal_regulator = new HFRWavefrontObject(new ResourceLocation(RefStrings.MODID, "models/machines/thermal_regulator.obj")).asVBO();
 	public static final IModelCustom thermal_well = new HFRWavefrontObject(new ResourceLocation(RefStrings.MODID, "models/machines/thermal_well.obj")).asVBO();
 	public static final IModelCustom ground_laser = new HFRWavefrontObject(new ResourceLocation(RefStrings.MODID, "models/machines/ground_laser.obj")).asVBO();
+	public static final IModelCustom space_elevator = new HFRWavefrontObject(new ResourceLocation(RefStrings.MODID, "models/machines/space_elevator.obj")).asVBO();
+	public static final IModelCustom space_elevator_capsule = new HFRWavefrontObject(new ResourceLocation(RefStrings.MODID, "models/machines/space_elevator_capsule.obj")).asVBO();
 	public static final IModelCustom coker = new HFRWavefrontObject(new ResourceLocation(RefStrings.MODID, "models/machines/coker.obj")).asVBO();
 	public static final IModelCustom pyrooven = new HFRWavefrontObject(new ResourceLocation(RefStrings.MODID, "models/machines/pyrooven.obj")).asVBO();
 
@@ -707,6 +709,10 @@ public class ResourceManager {
 	public static final ResourceLocation ground_laser_tex = new ResourceLocation(RefStrings.MODID, "textures/models/machines/ground_laser.png");
 	public static final ResourceLocation ground_laser_glow_tex = new ResourceLocation(RefStrings.MODID, "textures/models/machines/ground_laser_glow.png");
 	public static final ResourceLocation ground_laser_ring_tex = new ResourceLocation(RefStrings.MODID, "textures/models/machines/ground_laser_ring.png");
+	public static final ResourceLocation space_elevator_tex = new ResourceLocation(RefStrings.MODID, "textures/models/machines/space_elevator.png");
+	public static final ResourceLocation space_elevator_glow_tex = new ResourceLocation(RefStrings.MODID, "textures/models/machines/space_elevator_glow.png");
+	public static final ResourceLocation space_elevator_light_tex = new ResourceLocation(RefStrings.MODID, "textures/models/machines/space_elevator_light.png");
+	public static final ResourceLocation space_elevator_capsule_tex = new ResourceLocation(RefStrings.MODID, "textures/models/machines/space_elevator_capsule.png");
 
 	//Albion Particle Accelerator
 	public static final ResourceLocation pa_source_tex = new ResourceLocation(RefStrings.MODID, "textures/models/particleaccelerator/source.png");

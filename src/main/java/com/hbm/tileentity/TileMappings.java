@@ -379,6 +379,7 @@ public class TileMappings {
 		put(TileEntityMachineRefinery.class, "tileentity_refinery");
 		put(TileEntityMachineVacuumDistill.class, "tileentity_vacuuum_distill");
 		put(TileEntityMachineGroundLaser.class, "tileentity_ground_laser");
+		put(TileEntityMachineSpaceElevator.class, "tileentity_space_elevator");
 		put(TileEntityMachineFractionTower.class, "tileentity_fraction_tower");
 		put(TileEntitySpacer.class, "tileentity_fraction_spacer");
 		put(TileEntityMachineCatalyticCracker.class, "tileentity_catalytic_cracker");

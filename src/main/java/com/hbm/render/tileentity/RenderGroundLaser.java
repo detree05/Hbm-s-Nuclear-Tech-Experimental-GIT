@@ -9,6 +9,7 @@ import com.hbm.render.item.ItemRenderBase;
 import com.hbm.tileentity.machine.TileEntityMachineGroundLaser;
 import com.hbm.util.Clock;
 
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.OpenGlHelper;
 import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.client.renderer.tileentity.TileEntitySpecialRenderer;
@@ -90,7 +91,7 @@ public class RenderGroundLaser extends TileEntitySpecialRenderer implements IIte
 		GL11.glPopMatrix();
 	}
 
-	private void drawGlowPass(ResourceLocation tex, Runnable draw) {
+	static void drawGlowPass(ResourceLocation tex, Runnable draw) {
 		GL11.glEnable(GL11.GL_BLEND);
 		GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE);
 		GL11.glAlphaFunc(GL11.GL_GREATER, 0F);
@@ -98,7 +99,7 @@ public class RenderGroundLaser extends TileEntitySpecialRenderer implements IIte
 		GL11.glDepthFunc(GL11.GL_LEQUAL);
 
 		RenderArcFurnace.fullbright(true);
-		bindTexture(tex);
+		Minecraft.getMinecraft().getTextureManager().bindTexture(tex);
 		draw.run();
 		RenderArcFurnace.fullbright(false);
 

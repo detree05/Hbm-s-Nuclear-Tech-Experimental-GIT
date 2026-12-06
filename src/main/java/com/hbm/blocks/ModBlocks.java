@@ -1047,6 +1047,7 @@ public class ModBlocks {
 
 	public static Block orbital_station;
 	public static Block machine_ground_laser;
+	public static Block machine_space_elevator;
 	public static Block orbital_station_computer;
 
 	public static Block press_preheater;
@@ -2293,6 +2294,7 @@ public class ModBlocks {
 		machine_turbinegas = new MachineTurbineGas(Material.iron).setBlockName("machine_turbinegas").setHardness(5.0F).setResistance(10.0F).setCreativeTab(MainRegistry.machineTab).setBlockTextureName(RefStrings.MODID + ":block_steel");
 		orbital_station = new BlockOrbitalStation(Material.iron).setBlockName("orbital_station").setBlockUnbreakable().setResistance(Float.POSITIVE_INFINITY).setCreativeTab(null).setBlockTextureName(RefStrings.MODID + ":block_steel");
 		machine_ground_laser = new MachineGroundLaser(Material.iron).setBlockName("machine_ground_laser").setHardness(5.0F).setResistance(20.0F).setCreativeTab(MainRegistry.machineTab).setBlockTextureName(RefStrings.MODID + ":block_steel");
+		machine_space_elevator = new MachineSpaceElevator(Material.iron).setBlockName("machine_space_elevator").setHardness(5.0F).setResistance(20.0F).setCreativeTab(MainRegistry.machineTab).setBlockTextureName(RefStrings.MODID + ":block_steel");
 		orbital_station_computer = new BlockOrbitalStationComputer(Material.iron).setBlockName("orbital_station_computer").setHardness(1.0F).setCreativeTab(MainRegistry.machineTab).setBlockTextureName(RefStrings.MODID + ":block_steel");
 		propulsion_creative = new BlockStationPropulsionCreative(Material.iron).setBlockName("propulsion_creative").setHardness(1.0F).setCreativeTab(MainRegistry.machineTab).setBlockTextureName(RefStrings.MODID + ":block_steel");
 		machine_ftl_warp_thruster = new MachineFtlWarpThruster(Material.iron).setBlockName("machine_ftl_warp_thruster").setHardness(5.0F).setResistance(100.0F).setCreativeTab(MainRegistry.machineTab).setBlockTextureName(RefStrings.MODID + ":block_steel");
@@ -3421,6 +3423,7 @@ public class ModBlocks {
 		register(machine_turbinegas);
 		register(orbital_station);
 		register(machine_ground_laser);
+		register(machine_space_elevator);
 		register(orbital_station_computer);
 		register(propulsion_creative);
 		register(machine_ftl_warp_thruster);
