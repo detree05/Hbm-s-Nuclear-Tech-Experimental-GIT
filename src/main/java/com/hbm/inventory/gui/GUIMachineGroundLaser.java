@@ -23,7 +23,7 @@ public class GUIMachineGroundLaser extends GuiInfoContainer {
 		super(new ContainerMachineGroundLaser(invPlayer, laser));
 		this.laser = laser;
 		
-		this.xSize = 248;
+		this.xSize = 237;
 		this.ySize = 208;
 	}
 	
@@ -31,60 +31,60 @@ public class GUIMachineGroundLaser extends GuiInfoContainer {
 	public void drawScreen(int mouseX, int mouseY, float interp) {
 		super.drawScreen(mouseX, mouseY, interp);
 		
-		this.drawElectricityInfo(this, mouseX, mouseY, guiLeft + 8, guiTop + 18, 16, 62, laser.power, laser.getMaxPower());
-		laser.coolantTanks[0].renderTankInfo(this, mouseX, mouseY, guiLeft + 206, guiTop + 46, 16, 52);
-		laser.coolantTanks[1].renderTankInfo(this, mouseX, mouseY, guiLeft + 224, guiTop + 46, 16, 52);
+		this.drawElectricityInfo(this, mouseX, mouseY, guiLeft + 26, guiTop + 18, 16, 62, laser.power, laser.getMaxPower());
+		laser.coolantTanks[0].renderTankInfo(this, mouseX, mouseY, guiLeft + 196, guiTop + 46, 16, 52);
+		laser.coolantTanks[1].renderTankInfo(this, mouseX, mouseY, guiLeft + 214, guiTop + 46, 16, 52);
 		
-		drawCustomInfoStat(mouseX, mouseY, guiLeft + 102, guiTop + 81, 18, 18, mouseX, mouseY, EnumChatFormatting.GREEN + "-> " + EnumChatFormatting.RESET + BobMathUtil.getShortNumber(laser.plasmaEnergySync) + "TU / " + BobMathUtil.getShortNumber(TileEntityMachineGroundLaser.PLASMA_REQUIRED) + "TU");
+		drawCustomInfoStat(mouseX, mouseY, guiLeft + 96, guiTop + 81, 18, 18, mouseX, mouseY, EnumChatFormatting.GREEN + "-> " + EnumChatFormatting.RESET + BobMathUtil.getShortNumber(laser.plasmaEnergySync) + "TU / " + BobMathUtil.getShortNumber(TileEntityMachineGroundLaser.PLASMA_REQUIRED) + "TU");
 	}
 
 	@Override
 	protected void drawGuiContainerForegroundLayer(int i, int j) {
 		String name = I18nUtil.resolveKey(this.laser.getInventoryName());
-		this.fontRendererObj.drawString(name, 115 - this.fontRendererObj.getStringWidth(name) / 2, 5, 4210752);
-		this.fontRendererObj.drawString(I18nUtil.resolveKey("container.inventory"), 45, this.ySize - 93, 4210752);
+		this.fontRendererObj.drawString(name, 119 - this.fontRendererObj.getStringWidth(name) / 2, 5, 4210752);
+		this.fontRendererObj.drawString(I18nUtil.resolveKey("container.inventory"), 39, this.ySize - 93, 4210752);
 
 		int y = 20;
-		List<String> status = this.fontRendererObj.listFormattedStringToWidth(I18nUtil.resolveKey("gui.groundLaser.status." + laser.indicator), 134);
+		List<String> status = this.fontRendererObj.listFormattedStringToWidth(I18nUtil.resolveKey("gui.groundLaser.status." + laser.indicator), 106);
 		int statusColor = laser.isRunning() ? 0x00FF00 : 0xFF5050;
 		for(int k = 0; k < status.size() && k < 2; k++) {
-			this.fontRendererObj.drawString(status.get(k), 48, y, statusColor);
+			this.fontRendererObj.drawString(status.get(k), 66, y, statusColor);
 			y += 11;
 		}
 
 		String freq = laser.chipFreq == -1 ? I18nUtil.resolveKey("gui.groundLaser.noChip") : I18nUtil.resolveKey("gui.groundLaser.frequency", laser.chipFreq);
-		this.fontRendererObj.drawString(freq, 48, y, 0x80FF80);
+		this.fontRendererObj.drawString(freq, 66, y, 0x80FF80);
 
-		this.fontRendererObj.drawString(EnumChatFormatting.AQUA + "/123K", 208, 32, 4210752);
+		this.fontRendererObj.drawString(EnumChatFormatting.AQUA + "/123K", 198, 32, 4210752);
 		int heat = (int) Math.ceil(laser.temperature);
 		String label = (laser.isCool() ? EnumChatFormatting.AQUA : EnumChatFormatting.RED) + "" + heat + "K";
-		this.fontRendererObj.drawString(label, 238 - this.fontRendererObj.getStringWidth(label), 22, 4210752);
+		this.fontRendererObj.drawString(label, 228 - this.fontRendererObj.getStringWidth(label), 22, 4210752);
 	}
 
 	@Override
 	protected void drawGuiContainerBackgroundLayer(float interp, int x, int y) {
 		Minecraft.getMinecraft().getTextureManager().bindTexture(texture);
-		drawTexturedModalRect(guiLeft, guiTop, 0, 0, 248, 106);
-		drawTexturedModalRect(guiLeft + 37, guiTop + 108, 37, 108, 174, 100);
+		drawTexturedModalRect(guiLeft + 18, guiTop, 18, 0, 220, 106);
+		drawTexturedModalRect(guiLeft + 31, guiTop + 108, 31, 108, 175, 100);
 		
 		int p = (int) (laser.power * 62 / laser.getMaxPower());
-		drawTexturedModalRect(guiLeft + 8, guiTop + 80 - p, 0, 110 + 62 - p, 16, p);
+		drawTexturedModalRect(guiLeft + 26, guiTop + 80 - p, 0, 110 + 62 - p, 16, p);
 		
 		// power LED
-		if(laser.power >= TileEntityMachineGroundLaser.CONSUMPTION) drawTexturedModalRect(guiLeft + 150, guiTop + 81, 18, 110, 8, 8);
+		if(laser.power >= TileEntityMachineGroundLaser.CONSUMPTION) drawTexturedModalRect(guiLeft + 140, guiTop + 81, 18, 110, 8, 8);
 		// coolant LED
-		if(laser.isCool()) drawTexturedModalRect(guiLeft + 160, guiTop + 81, 18, 110, 8, 8);
+		if(laser.isCool()) drawTexturedModalRect(guiLeft + 150, guiTop + 81, 18, 110, 8, 8);
 		// sky LED
-		if(laser.sky) drawTexturedModalRect(guiLeft + 170, guiTop + 81, 18, 110, 8, 8);
+		if(laser.sky) drawTexturedModalRect(guiLeft + 160, guiTop + 81, 18, 110, 8, 8);
 		// plasma LED
-		if(laser.plasmaEnergySync >= TileEntityMachineGroundLaser.PLASMA_REQUIRED) drawTexturedModalRect(guiLeft + 180, guiTop + 81, 18, 110, 8, 8);
+		if(laser.plasmaEnergySync >= TileEntityMachineGroundLaser.PLASMA_REQUIRED) drawTexturedModalRect(guiLeft + 170, guiTop + 81, 18, 110, 8, 8);
 		
 		double plasmaGauge = Math.min((double) laser.plasmaEnergySync / (double) TileEntityMachineGroundLaser.PLASMA_REQUIRED, 1.5D) / 1.5D;
 		
 		// plasma
-		GUIElements.drawSmoothGauge(guiLeft + 111, guiTop + 90, this.zLevel, plasmaGauge, 5, 2, 1, 0xA00000);
+		GUIElements.drawSmoothGauge(guiLeft + 105, guiTop + 90, this.zLevel, plasmaGauge, 5, 2, 1, 0xA00000);
 		
-		laser.coolantTanks[0].renderTank(guiLeft + 206, guiTop + 98, this.zLevel, 16, 52);
-		laser.coolantTanks[1].renderTank(guiLeft + 224, guiTop + 98, this.zLevel, 16, 52);
+		laser.coolantTanks[0].renderTank(guiLeft + 196, guiTop + 98, this.zLevel, 16, 52);
+		laser.coolantTanks[1].renderTank(guiLeft + 214, guiTop + 98, this.zLevel, 16, 52);
 	}
 }

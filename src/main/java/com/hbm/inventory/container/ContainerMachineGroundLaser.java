@@ -16,17 +16,17 @@ public class ContainerMachineGroundLaser extends Container {
 	public ContainerMachineGroundLaser(InventoryPlayer invPlayer, TileEntityMachineGroundLaser tedf) {
 		this.laser = tedf;
 
-		this.addSlotToContainer(new SlotNonRetarded(laser, 0, 43, 82));
-		this.addSlotToContainer(new SlotNonRetarded(laser, 1, 8, 82));
+		this.addSlotToContainer(new SlotNonRetarded(laser, 0, 61, 82));
+		this.addSlotToContainer(new SlotNonRetarded(laser, 1, 26, 82));
 		
 		for(int i = 0; i < 3; i++) {
 			for(int j = 0; j < 9; j++) {
-				this.addSlotToContainer(new Slot(invPlayer, j + i * 9 + 9, 45 + j * 18, 126 + i * 18));
+				this.addSlotToContainer(new Slot(invPlayer, j + i * 9 + 9, 39 + j * 18, 126 + i * 18));
 			}
 		}
 
 		for(int i = 0; i < 9; i++) {
-			this.addSlotToContainer(new Slot(invPlayer, i, 45 + i * 18, 184));
+			this.addSlotToContainer(new Slot(invPlayer, i, 39 + i * 18, 184));
 		}
 	}
 	
