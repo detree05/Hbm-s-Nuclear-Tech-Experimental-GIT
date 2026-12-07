@@ -16,6 +16,7 @@ import net.minecraft.server.management.ServerConfigurationManager;
 import net.minecraft.util.MathHelper;
 import net.minecraft.world.Teleporter;
 import net.minecraft.world.WorldServer;
+import net.minecraftforge.common.DimensionManager;
 
 public class OrbitTeleporter extends Teleporter {
 
@@ -104,13 +105,11 @@ public class OrbitTeleporter extends Teleporter {
 	public static void runQueuedTeleport() {
 		int count = queue.size();
 		for(int i = 0; i < count; i++) {
-			OrbitTeleporter teleporter = queue.poll();
-			if(teleporter == null) break;
-			if(teleporter.entity.isDead) continue;
-			if(teleporter.entity.worldObj != teleporter.sourceServer) continue;
+			Runnable task = queue.poll();
+			if(task == null) break;
 
 			try {
-				teleporter.runTeleport();
+				task.run();
 			} catch(Exception ex) {
 				MainRegistry.logger.error("Failed to run queued orbit teleport", ex);
 			}
@@ -118,18 +117,22 @@ public class OrbitTeleporter extends Teleporter {
 	}
 
 	// Drained on the Server thread, where no world is ticking, so entities are never moved between two ticking worlds.
-	private static Queue<OrbitTeleporter> queue = new ConcurrentLinkedQueue<OrbitTeleporter>();
+	private static Queue<Runnable> queue = new ConcurrentLinkedQueue<Runnable>();
 
 	public static void teleport(Entity entity, int dim, double x, double y, double z, boolean grounded) {
 		if(entity.dimension == dim) return; // ignore if we're teleporting to the same place
 
-		MinecraftServer mcServer = MinecraftServer.getServer();
 		Side sidex = FMLCommonHandler.instance().getEffectiveSide();
 		if(sidex == Side.SERVER) {
-			WorldServer sourceServer = mcServer.worldServerForDimension(entity.dimension);
-			WorldServer targetServer = mcServer.worldServerForDimension(dim);
+			int sourceDim = entity.dimension;
 
-			queue.add(new OrbitTeleporter(sourceServer, targetServer, entity, x, y, z, grounded));
+			queue.add(() -> {
+				WorldServer sourceServer = DimensionManager.getWorld(sourceDim);
+				if(entity.isDead || entity.worldObj != sourceServer) return;
+
+				WorldServer targetServer = MinecraftServer.getServer().worldServerForDimension(dim);
+				new OrbitTeleporter(sourceServer, targetServer, entity, x, y, z, grounded).runTeleport();
+			});
 		}
 	}
 
