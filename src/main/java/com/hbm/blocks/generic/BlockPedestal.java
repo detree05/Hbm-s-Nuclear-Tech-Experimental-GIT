@@ -1,8 +1,8 @@
 package com.hbm.blocks.generic;
 
-import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CopyOnWriteArrayList;
 
 import com.hbm.entity.mob.EntityMass;
 import com.hbm.extprop.HbmPlayerProps;
@@ -255,19 +255,14 @@ public class BlockPedestal extends BlockContainer {
 		}
 	}
 	
-	public static HashMap<Integer, List<PedestalEntry>> pedestalEntries = new HashMap();
+	// copy-on-write lists so TE pushes can overlap world tick reads/removes under Spool
+	public static ConcurrentHashMap<Integer, List<PedestalEntry>> pedestalEntries = new ConcurrentHashMap();
 	
 	public static void pushPedestalEntry(World world, PedestalEntryType type, int x, int y, int z) {
 		PedestalEntry entry = new PedestalEntry(type, x, y, z, world.getTotalWorldTime());
 		
 		int dim = world.provider.dimensionId;
-		List<PedestalEntry> entries = pedestalEntries.get(dim);
-		
-		if(entries == null) {
-			entries = new ArrayList();
-			pedestalEntries.put(dim, entries);
-		}
-		entries.add(entry);
+		pedestalEntries.computeIfAbsent(dim, k -> new CopyOnWriteArrayList<>()).add(entry);
 	}
 	
 	public static final int timeout = 60; //3 seconds
