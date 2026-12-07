@@ -1,7 +1,7 @@
 package api.hbm.tile;
 
-import java.util.HashMap;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 import com.hbm.util.Compat;
 import com.hbm.util.Tuple.Quartet;
@@ -17,7 +17,7 @@ public interface ILoadedTile {
 	// should we gunk this into the API? no, but i don't care
 	public static class TileAccessCache {
 		
-		public static Map<Quartet, TileAccessCache> cache = new HashMap();
+		public static Map<Quartet, TileAccessCache> cache = new ConcurrentHashMap();
 
 		public static int NULL_CACHE = 20;
 		public static int NONNULL_CACHE = 60;
@@ -37,15 +37,15 @@ public interface ILoadedTile {
 			return false;
 		}
 		
-		public static Quartet publicCumRag = new Quartet(0, 0, 0, 0);
 		public static TileEntity getTileOrCache(World world, int x, int y, int z) {
-			publicCumRag.mangle(x, y, z, world.provider.dimensionId);
-			TileAccessCache cache = TileAccessCache.cache.get(publicCumRag);
+			// fresh key per call so threads cannot overwrite each other's lookup position under Spool
+			Quartet key = new Quartet(x, y, z, world.provider.dimensionId);
+			TileAccessCache cache = TileAccessCache.cache.get(key);
 			
 			if(cache == null || cache.hasExpired(world.getTotalWorldTime())) {
 				TileEntity tile = Compat.getTileStandard(world, x, y, z);
 				cache = new TileAccessCache(tile, world.getTotalWorldTime() + (tile == null ? NULL_CACHE : NONNULL_CACHE));
-				TileAccessCache.cache.put(publicCumRag.clone(), cache);
+				TileAccessCache.cache.put(key, cache);
 				return tile;
 			} else {
 				return cache.tile;
