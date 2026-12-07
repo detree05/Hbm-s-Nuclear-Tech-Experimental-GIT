@@ -142,21 +142,23 @@ public class TileEntityAtmosphericCompressor extends TileEntityMachineBase imple
 
 		if(atmosphere == null || atmosphere.fluids.isEmpty()) return;
 
-		atmosphere.sortDescending();
+		// Sort a copy, the published atmosphere is shared with other threads
+		CBT_Atmosphere sorted = atmosphere.copy();
+		sorted.sortDescending();
 
 		FluidType currentFluid = tank.getTankType();
 		int targetIndex = 0;
 
-		for(int i = 0; i < atmosphere.fluids.size(); i++) {
-			if(atmosphere.fluids.get(i).fluid == currentFluid) {
+		for(int i = 0; i < sorted.fluids.size(); i++) {
+			if(sorted.fluids.get(i).fluid == currentFluid) {
 				targetIndex = i + 1;
 				break;
 			}
 		}
 
-		if(targetIndex >= atmosphere.fluids.size() || atmosphere.fluids.get(targetIndex).pressure <= 0.0001) targetIndex = 0;
+		if(targetIndex >= sorted.fluids.size() || sorted.fluids.get(targetIndex).pressure <= 0.0001) targetIndex = 0;
 
-		setGasType(atmosphere.fluids.get(targetIndex).fluid);
+		setGasType(sorted.fluids.get(targetIndex).fluid);
 	}
 
 	public boolean switchGas(FluidType targetFluid) {

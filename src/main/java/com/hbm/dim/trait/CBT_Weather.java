@@ -106,15 +106,18 @@ public class CBT_Weather extends CelestialBodyTrait {
 			final float severity = getLightningSeverity((CBT_Atmosphere) traits.get(CBT_Atmosphere.class));
 
 			if(weather == null) {
-				CelestialState.edit(world, body, CBT_Weather.class, w -> w.start(time, rand, body, severity));
+				final boolean canSpawnLightning = sampleCanSpawnLightning(body);
+				CelestialState.edit(world, body, CBT_Weather.class, w -> w.start(time, rand, severity, canSpawnLightning));
 			} else if(time >= weather.rainUntil || time >= weather.thunderUntil) {
-				CelestialState.edit(world, body, CBT_Weather.class, w -> w.advance(time, rand, body, severity));
+				// Biomes don't change, so it's enough to look whenever a storm could start
+				final boolean canSpawnLightning = time >= weather.thunderUntil && sampleCanSpawnLightning(body);
+				CelestialState.edit(world, body, CBT_Weather.class, w -> w.advance(time, rand, severity, canSpawnLightning));
 			}
 		}
 	}
 
-	private void start(long time, Random rand, CelestialBody body, float severity) {
-		canSpawnLightning = sampleCanSpawnLightning(body);
+	private void start(long time, Random rand, float severity, boolean canSpawnLightning) {
+		this.canSpawnLightning = canSpawnLightning;
 		raining = false;
 		thundering = false;
 		rainFrom = 0.0F;
@@ -125,10 +128,9 @@ public class CBT_Weather extends CelestialBodyTrait {
 		thunderUntil = time + getThunderClearDuration(rand, severity);
 	}
 
-	private void advance(long time, Random rand, CelestialBody body, float severity) {
+	private void advance(long time, Random rand, float severity, boolean canSpawnLightning) {
 		if(time >= thunderUntil) {
-			// Biomes don't change, so it's enough to look whenever a storm could start
-			canSpawnLightning = sampleCanSpawnLightning(body);
+			this.canSpawnLightning = canSpawnLightning;
 			setThundering(!thundering && canSpawnLightning, time);
 			thunderUntil = time + (thundering ? getStormDuration(rand, severity) : getThunderClearDuration(rand, severity));
 		}

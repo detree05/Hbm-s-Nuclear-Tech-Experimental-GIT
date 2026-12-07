@@ -146,12 +146,14 @@ public class CBT_Atmosphere extends CelestialBodyTrait {
 		return false;
 	}
 
-	// Get the highest pressure fluid
+	// Get the highest pressure fluid. This must not mutate the entry list, it may be published
 	public FluidType getMainFluid() {
-		if(fluids.isEmpty()) return Fluids.NONE;
-		sortDescending();
-		FluidEntry first = fluids.get(0);
-		return first.fluid != null ? first.fluid : Fluids.NONE;
+		FluidEntry main = null;
+		for(FluidEntry entry : fluids) {
+			if(main == null || entry.pressure > main.pressure) main = entry;
+		}
+
+		return main != null && main.fluid != null ? main.fluid : Fluids.NONE;
 	}
 
 	public void sortDescending() {
