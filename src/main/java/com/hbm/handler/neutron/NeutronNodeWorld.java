@@ -1,20 +1,25 @@
 package com.hbm.handler.neutron;
 
+import com.hbm.util.Compat;
 import com.hbm.util.fauxpointtwelve.BlockPos;
 import net.minecraft.world.World;
+import net.minecraftforge.common.DimensionManager;
 
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Queue;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ConcurrentLinkedQueue;
 
 public class NeutronNodeWorld {
 
 	// List of all stream worlds.
-	public static HashMap<World, StreamWorld> streamWorlds = new HashMap<>();
+	public static Map<World, StreamWorld> streamWorlds = new ConcurrentHashMap<>();
 
 	public static NeutronNode getNode(World world, BlockPos pos) {
 		StreamWorld streamWorld = streamWorlds.get(world);
-		return streamWorld != null ? streamWorld.nodeCache.get(pos) : null;
+		return streamWorld != null ? streamWorld.getNode(pos) : null;
 	}
 
 	public static void removeNode(World world, BlockPos pos) {
@@ -26,8 +31,9 @@ public class NeutronNodeWorld {
 	public static StreamWorld getOrAddWorld(World world) {
 		StreamWorld streamWorld = streamWorlds.get(world);
 		if(streamWorld == null) {
-			streamWorld = new StreamWorld();
-			streamWorlds.put(world, streamWorld);
+			// A late call after the world's unload must not re-add the unloaded world under Spool.
+			if(DimensionManager.getWorld(world.provider.dimensionId) != world) return new StreamWorld();
+			streamWorld = streamWorlds.computeIfAbsent(world, k -> new StreamWorld());
 		}
 		return streamWorld;
 	}
@@ -44,15 +50,16 @@ public class NeutronNodeWorld {
 
 	public static class StreamWorld {
 
-		private List<NeutronStream> streams;
-		private HashMap<BlockPos, NeutronNode> nodeCache = new HashMap<>();
+		private Queue<NeutronStream> streams;
+		private ConcurrentHashMap<BlockPos, NeutronNode> nodeCache = new ConcurrentHashMap<>();
 
 		public StreamWorld() {
-			streams = new ArrayList<>();
+			streams = new ConcurrentLinkedQueue<>();
 		}
 
 		public void runStreamInteractions(World world) {
-			for(NeutronStream stream : streams) {
+			NeutronStream stream;
+			while((stream = streams.poll()) != null) {
 				stream.runStreamInteraction(world, this);
 			}
 		}
@@ -68,6 +75,11 @@ public class NeutronNodeWorld {
 		public void cleanNodes() {
 			List<BlockPos> toRemove = new ArrayList<>();
 			for(NeutronNode cachedNode : nodeCache.values()) {
+				// Drop nodes whose TE moved, invalidated, or was re-added after its chunk unloaded.
+				if(Compat.getTileStandard(cachedNode.tile.getWorldObj(), cachedNode.pos.getX(), cachedNode.pos.getY(), cachedNode.pos.getZ()) != cachedNode.tile) {
+					toRemove.add(cachedNode.pos);
+					continue;
+				}
 				if(cachedNode.type == NeutronStream.NeutronType.RBMK) {
 					RBMKNeutronHandler.RBMKNeutronNode node = (RBMKNeutronHandler.RBMKNeutronNode) cachedNode;
 					toRemove.addAll(node.checkNode(this));
@@ -85,8 +97,20 @@ public class NeutronNodeWorld {
 			}
 		}
 
+		private boolean isStale(NeutronNode node) {
+			return node.tile.isInvalid()
+					|| node.tile.xCoord != node.pos.getX()
+					|| node.tile.yCoord != node.pos.getY()
+					|| node.tile.zCoord != node.pos.getZ();
+		}
+
 		public NeutronNode getNode(BlockPos pos) {
-			return nodeCache.get(pos);
+			NeutronNode node = nodeCache.get(pos);
+			if(node != null && isStale(node)) {
+				nodeCache.remove(pos, node);
+				return null;
+			}
+			return node;
 		}
 
 		public void addNode(NeutronNode node) {

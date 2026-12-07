@@ -42,7 +42,6 @@ public class NeutronHandler {
 			RBMKNeutronHandler.fluxRange = RBMKDials.getFluxRange(world.getKey());
 
 			world.getValue().runStreamInteractions(world.getKey());
-			world.getValue().removeAllStreams();
 
 			if(cacheClear) world.getValue().cleanNodes();
 		}
