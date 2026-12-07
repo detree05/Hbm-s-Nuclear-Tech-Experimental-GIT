@@ -7,6 +7,7 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
 
@@ -70,7 +71,7 @@ public class NBTStructure {
 	protected static Map<Integer, List<SpawnCondition>> spawnMap = new HashMap<>();
 	protected static Map<Integer, List<SpawnCondition>> customSpawnMap = new HashMap<>();
 
-	private static Map<Integer, Map<Integer, WeightedSpawnList>> validBiomeCache = new HashMap<>();
+	private static Map<Integer, Map<Integer, WeightedSpawnList>> validBiomeCache = new ConcurrentHashMap<>();
 
 	private String name;
 
@@ -1370,7 +1371,7 @@ public class NBTStructure {
 		}
 
 		private SpawnCondition findSpawn(BiomeGenBase biome) {
-			Map<Integer, WeightedSpawnList> dimensionCache = validBiomeCache.computeIfAbsent(worldObj.provider.dimensionId, integer -> new HashMap<>());
+			Map<Integer, WeightedSpawnList> dimensionCache = validBiomeCache.computeIfAbsent(worldObj.provider.dimensionId, integer -> new ConcurrentHashMap<>());
 
 			WeightedSpawnList filteredList;
 			if(!dimensionCache.containsKey(biome.biomeID)) {
