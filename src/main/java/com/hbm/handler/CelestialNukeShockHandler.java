@@ -40,6 +40,7 @@ public class CelestialNukeShockHandler {
 		}
 	}
 
+	// Server-side state, guarded for multithreaded ticking under Spool
 	private static final HashMap<CelestialBody, List<ShockStatus>> serverStatuses = new HashMap<CelestialBody, List<ShockStatus>>();
 	private static volatile Map<CelestialBody, List<ShockStatus>> clientStatuses = new HashMap<CelestialBody, List<ShockStatus>>();
 
@@ -69,7 +70,9 @@ public class CelestialNukeShockHandler {
 			return;
 		}
 
-		cleanup(serverStatuses, overworld.getTotalWorldTime());
+		synchronized(serverStatuses) {
+			cleanup(serverStatuses, overworld.getTotalWorldTime());
+		}
 	}
 
 	@SubscribeEvent
@@ -85,7 +88,9 @@ public class CelestialNukeShockHandler {
 
 		// Only the overworld unload means the server is stopping; other entries expire by age so observers on other bodies still see the shock
 		if(event.world.provider.dimensionId == 0) {
-			serverStatuses.clear();
+			synchronized(serverStatuses) {
+				serverStatuses.clear();
+			}
 		}
 	}
 
@@ -105,16 +110,18 @@ public class CelestialNukeShockHandler {
 		float centerY = quantizeCenter(rawY);
 		float strength = MathHelper.clamp_float(blastRadius / 140.0F, 0.35F, 1.0F);
 
-		List<ShockStatus> statuses = serverStatuses.get(body);
-		if(statuses == null) {
-			statuses = new ArrayList<ShockStatus>();
-			serverStatuses.put(body, statuses);
-		}
+		synchronized(serverStatuses) {
+			List<ShockStatus> statuses = serverStatuses.get(body);
+			if(statuses == null) {
+				statuses = new ArrayList<ShockStatus>();
+				serverStatuses.put(body, statuses);
+			}
 
-		pruneStatuses(statuses, world.getTotalWorldTime());
-		statuses.add(new ShockStatus(world.getTotalWorldTime(), centerX, centerY, strength));
-		while(statuses.size() > MAX_ACTIVE_SHOCKS) {
-			statuses.remove(0);
+			pruneStatuses(statuses, world.getTotalWorldTime());
+			statuses.add(new ShockStatus(world.getTotalWorldTime(), centerX, centerY, strength));
+			while(statuses.size() > MAX_ACTIVE_SHOCKS) {
+				statuses.remove(0);
+			}
 		}
 	}
 
@@ -128,30 +135,32 @@ public class CelestialNukeShockHandler {
 	}
 
 	public static void writeSync(ByteBuf buf, World world) {
-		cleanup(serverStatuses, world.getTotalWorldTime());
+		synchronized(serverStatuses) {
+			cleanup(serverStatuses, world.getTotalWorldTime());
 
-		int count = 0;
-		for(CelestialBody body : serverStatuses.keySet()) {
-			if(CelestialRegistry.netIdOf(body) != -1) {
-				count++;
-			}
-		}
-
-		buf.writeShort(count);
-		for(Map.Entry<CelestialBody, List<ShockStatus>> entry : serverStatuses.entrySet()) {
-			int netId = CelestialRegistry.netIdOf(entry.getKey());
-			if(netId == -1) {
-				continue;
+			int count = 0;
+			for(CelestialBody body : serverStatuses.keySet()) {
+				if(CelestialRegistry.netIdOf(body) != -1) {
+					count++;
+				}
 			}
 
-			List<ShockStatus> statuses = entry.getValue();
-			buf.writeInt(netId);
-			buf.writeByte(statuses.size());
-			for(ShockStatus status : statuses) {
-				buf.writeLong(status.time);
-				buf.writeFloat(status.centerX);
-				buf.writeFloat(status.centerY);
-				buf.writeFloat(status.strength);
+			buf.writeShort(count);
+			for(Map.Entry<CelestialBody, List<ShockStatus>> entry : serverStatuses.entrySet()) {
+				int netId = CelestialRegistry.netIdOf(entry.getKey());
+				if(netId == -1) {
+					continue;
+				}
+
+				List<ShockStatus> statuses = entry.getValue();
+				buf.writeInt(netId);
+				buf.writeByte(statuses.size());
+				for(ShockStatus status : statuses) {
+					buf.writeLong(status.time);
+					buf.writeFloat(status.centerX);
+					buf.writeFloat(status.centerY);
+					buf.writeFloat(status.strength);
+				}
 			}
 		}
 	}
