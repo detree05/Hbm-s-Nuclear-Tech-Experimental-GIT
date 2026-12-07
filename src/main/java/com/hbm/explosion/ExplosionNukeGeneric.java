@@ -40,6 +40,33 @@ public class ExplosionNukeGeneric {
 
 	private final static Random random = new Random();
 
+	private static final int SHIELD = 8;
+
+	public static int walkColumn(World world, int x, int z, int startY, int dir, int limitY) {
+		if(dir > 0 ? startY >= limitY : startY <= limitY) return limitY;
+
+		int y = startY;
+		int run = 0;
+
+		while(true) {
+			Block b = world.getBlock(x, y, z);
+
+			if(b.isNormalCube()) run++;
+			else run = 0;
+
+			if(run >= SHIELD) return y;
+			if(y == limitY) return y;
+
+			int next = y + dir;
+			if(next < 0 || next > 255) return y;
+			y = next;
+		}
+	}
+
+	public static boolean isVented(World world, int x, int y, int z) {
+		return walkColumn(world, x, z, y, 1, 255) == 255;
+	}
+
 	public static void empBlast(World world, int x, int y, int z, int bombStartStrength) {
 		int r = bombStartStrength;
 		int r2 = r * r;
@@ -435,6 +462,8 @@ public class ExplosionNukeGeneric {
 		int y0 = (int) Math.floor(y);
 		int z0 = (int) Math.floor(z);
 
+		boolean vented = isVented(world, x0, y0, z0);
+
 		Random rand = world.rand;
 		double tau = Math.PI * 2D;
 
@@ -477,40 +506,71 @@ public class ExplosionNukeGeneric {
 				if(t >= 1D) continue;
 				if(t >= 0.8D && rand.nextDouble() >= (1D - t) / 0.2D) continue;
 
-				int surface = world.getHeightValue(X, Z);
-				if(Math.abs(surface - y0) > radius) continue;
-
 				boolean inner = t < 0.5D + (rand.nextFloat() - 0.5F) * 0.2F;
+				int lowest = Integer.MAX_VALUE;
 
-				int top = world.getChunkFromBlockCoords(X, Z).getTopFilledSegment() + 15;
-				int startY = Math.min(y0 + radius, top);
+				if(vented) {
+					int surface = world.getHeightValue(X, Z);
+					if(Math.abs(surface - y0) <= radius) {
+						int top = world.getChunkFromBlockCoords(X, Z).getTopFilledSegment() + 15;
+						int startY = Math.min(y0 + radius, top);
 
-				for(int Y = startY; Y >= y0 - radius && Y > 0; Y--) {
+						for(int Y = startY; Y >= y0 - radius && Y > 0; Y--) {
+							lowest = Y;
+							Block b = world.getBlock(X, Y, Z);
+							if(b == Blocks.air) continue;
+
+							if(scorchPlant(world, X, Y, Z, b, inner)) continue;
+
+							if(b instanceof BlockGrass) world.setBlock(X, Y, Z, ModBlocks.waste_earth, 0, 2);
+							else if(inner && b == Blocks.mycelium) world.setBlock(X, Y, Z, ModBlocks.waste_mycelium, 0, 2);
+							break;
+						}
+					}
+				}
+
+				int capTop = Math.min(255, Math.min(y0 + radius, lowest - 1));
+				int capBottom = Math.max(1, y0 - radius);
+
+				int bandTop = walkColumn(world, X, Z, y0, 1, capTop);
+				int bandBottom = walkColumn(world, X, Z, Math.min(y0, capTop), -1, capBottom);
+
+				if(bandTop < bandBottom) continue;
+
+				for(int Y = bandTop; Y >= bandBottom; Y--) {
 					Block b = world.getBlock(X, Y, Z);
 					if(b == Blocks.air) continue;
 
-					if(b.isWood(world, X, Y, Z)) {
-						if(inner) world.setBlock(X, Y, Z, ModBlocks.waste_log, 0, 2);
-						continue;
-					}
+					if(scorchPlant(world, X, Y, Z, b, inner)) continue;
 
-					if(b.getMaterial() == Material.leaves) {
-						if(inner) world.setBlock(X, Y, Z, Blocks.air, 0, 2);
-						else if(b != ModBlocks.waste_leaves) world.setBlock(X, Y, Z, ModBlocks.waste_leaves, 0, 2);
-						continue;
+					if(b instanceof BlockGrass) {
+						if(!world.getBlock(X, Y + 1, Z).isNormalCube()) world.setBlock(X, Y, Z, ModBlocks.waste_earth, 0, 2);
+					} else if(b == Blocks.mycelium) {
+						if(inner && !world.getBlock(X, Y + 1, Z).isNormalCube()) world.setBlock(X, Y, Z, ModBlocks.waste_mycelium, 0, 2);
 					}
-
-					if(b.getMaterial() == Material.plants || b.getMaterial() == Material.vine || b.getMaterial() == ModBlocks.thick_foliage || b == ModBlocks.moss_block || b == ModBlocks.moss_carpet) {
-						world.setBlock(X, Y, Z, Blocks.air, 0, 2);
-						continue;
-					}
-
-					if(b instanceof BlockGrass) world.setBlock(X, Y, Z, ModBlocks.waste_earth, 0, 2);
-					else if(inner && b == Blocks.mycelium) world.setBlock(X, Y, Z, ModBlocks.waste_mycelium, 0, 2);
-					break;
 				}
 			}
 		}
+	}
+
+	private static boolean scorchPlant(World world, int X, int Y, int Z, Block b, boolean inner) {
+		if(b.isWood(world, X, Y, Z)) {
+			if(inner) world.setBlock(X, Y, Z, ModBlocks.waste_log, 0, 2);
+			return true;
+		}
+
+		if(b.getMaterial() == Material.leaves) {
+			if(inner) world.setBlock(X, Y, Z, Blocks.air, 0, 2);
+			else if(b != ModBlocks.waste_leaves) world.setBlock(X, Y, Z, ModBlocks.waste_leaves, 0, 2);
+			return true;
+		}
+
+		if(b.getMaterial() == Material.plants || b.getMaterial() == Material.vine || b.getMaterial() == ModBlocks.thick_foliage || b == ModBlocks.moss_block || b == ModBlocks.moss_carpet) {
+			world.setBlock(X, Y, Z, Blocks.air, 0, 2);
+			return true;
+		}
+
+		return false;
 	}
 
 	public static void emp(World world, int x, int y, int z) {

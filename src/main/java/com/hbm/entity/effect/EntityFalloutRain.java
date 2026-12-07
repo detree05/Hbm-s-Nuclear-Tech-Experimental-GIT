@@ -2,12 +2,14 @@ package com.hbm.entity.effect;
 
 import com.hbm.blocks.BlockDummyable;
 import com.hbm.blocks.ModBlocks;
+import com.hbm.blocks.generic.BlockSellafieldOre;
 import com.hbm.config.BombConfig;
 import com.hbm.config.FalloutConfigJSON;
 import com.hbm.config.FalloutConfigJSON.FalloutEntry;
 import com.hbm.config.WorldConfig;
 import com.hbm.entity.item.EntityFallingBlockNT;
 import com.hbm.entity.logic.EntityExplosionChunkloading;
+import com.hbm.explosion.ExplosionNukeGeneric;
 import com.hbm.inventory.RecipesCommon.MetaBlock;
 import com.hbm.world.WorldUtil;
 import com.hbm.world.biome.BiomeGenCraterBase;
@@ -27,7 +29,10 @@ import java.util.*;
 
 public class EntityFalloutRain extends EntityExplosionChunkloading {
 	
+	private static final ForgeDirection[] HORIZONTALS = { ForgeDirection.NORTH, ForgeDirection.SOUTH, ForgeDirection.EAST, ForgeDirection.WEST };
+
 	private boolean firstTick = true; // Of course Vanilla has it private in Entity...
+	private boolean vented;
 
 	public EntityFalloutRain(World p_i1582_1_) {
 		super(p_i1582_1_);
@@ -49,6 +54,8 @@ public class EntityFalloutRain extends EntityExplosionChunkloading {
 			
 			if(firstTick) {
 				if(chunksToProcess.isEmpty() && outerChunksToProcess.isEmpty() && biomeChunksToProcess.isEmpty()) gatherChunks();
+				vented = ExplosionNukeGeneric.isVented(worldObj, (int) Math.floor(posX), (int) Math.floor(posY), (int) Math.floor(posZ));
+				if(!vented) biomeChunksToProcess.clear();
 				firstTick = false;
 			}
 
@@ -65,7 +72,7 @@ public class EntityFalloutRain extends EntityExplosionChunkloading {
 					for(int x = chunkPosX << 4; x < (chunkPosX << 4) + 16; x++) {
 						for(int z = chunkPosZ << 4; z < (chunkPosZ << 4) + 16; z++) {
 							double percent = Math.hypot(x - posX, z - posZ) * 100 / getScale();
-							stomp(x, z, percent, topY);
+							stompColumn(x, z, percent, topY);
 						}
 					}
 					
@@ -79,7 +86,7 @@ public class EntityFalloutRain extends EntityExplosionChunkloading {
 							double distance = Math.hypot(x - posX, z - posZ);
 							if(distance <= getScale()) {
 								double percent = distance * 100 / getScale();
-								stomp(x, z, percent, topY);
+								stompColumn(x, z, percent, topY);
 							}
 						}
 					}
@@ -189,13 +196,13 @@ public class EntityFalloutRain extends EntityExplosionChunkloading {
 		return Math.hypot((chunkX(chunkPos) << 4) + 8 - posX, (chunkZ(chunkPos) << 4) + 8 - posZ);
 	}
 	
-	private void stomp(int x, int z, double dist, int topY) {
+	private int stomp(int x, int z, double dist, int topY) {
 
 		int depth = 0;
 
 		for(int y = topY; y >= 0; y--) {
 			
-			if(depth >= 3) return;
+			if(depth >= 3) return y + 1;
 
 			Block b = worldObj.getBlock(x, y, z);
 
@@ -262,6 +269,120 @@ public class EntityFalloutRain extends EntityExplosionChunkloading {
 			
 			if(!eval && b.isNormalCube()) {
 				depth++;
+			}
+		}
+
+		return 0;
+	}
+
+	private void stompColumn(int x, int z, double dist, int topY) {
+		int y0 = (int) Math.floor(posY);
+		int lowest = Integer.MAX_VALUE;
+
+		if(vented) lowest = stomp(x, z, dist, topY);
+
+		int capTop = Math.min(255, Math.min(y0 + 96, lowest - 1));
+		int capBottom = Math.max(1, y0 - 96);
+
+		int bandTop = ExplosionNukeGeneric.walkColumn(worldObj, x, z, y0, 1, capTop);
+		int bandBottom = ExplosionNukeGeneric.walkColumn(worldObj, x, z, Math.min(y0, capTop), -1, capBottom);
+
+		if(bandTop < bandBottom) return;
+
+		falloutBand(x, z, dist, bandTop, bandBottom);
+	}
+
+	private void falloutBand(int x, int z, double dist, int bandTop, int bandBottom) {
+		Block above = bandTop < 255 ? worldObj.getBlock(x, bandTop + 1, z) : Blocks.air;
+		int depth = above.isNormalCube() ? 3 : 0;
+
+		for(int y = bandTop; y >= bandBottom; y--) {
+
+			Block b = worldObj.getBlock(x, y, z);
+
+			if(b.getMaterial() == Material.air || b == ModBlocks.fallout || !b.isNormalCube()) {
+				convertWalls(x, y, z, dist);
+			}
+
+			if(b.getMaterial() == Material.air || b == ModBlocks.fallout) {
+				depth = 0;
+				continue;
+			}
+
+			if(!b.isNormalCube()) depth = 0;
+
+			boolean ceiling = depth >= 3 && b.isNormalCube() && !worldObj.getBlock(x, y - 1, z).isNormalCube();
+
+			if(depth >= 3 && !ceiling) continue;
+
+			if(b == ModBlocks.volcano_core) {
+				worldObj.setBlock(x, y, z, ModBlocks.volcano_rad_core, worldObj.getBlockMetadata(x, y, z), 3);
+				continue;
+			}
+
+			int meta = worldObj.getBlockMetadata(x, y, z);
+
+			FalloutEntry converted = convertBlock(x, y, z, b, meta, dist);
+
+			boolean eval = converted != null;
+			if(eval && converted.isSolid()) depth++;
+
+			boolean removed = eval && worldObj.getBlock(x, y, z).getMaterial() == Material.air;
+
+			if(removed) continue;
+
+			if(!ceiling) {
+				Block ab = worldObj.getBlock(x, y + 1, z);
+
+				if(depth == 0 && b != ModBlocks.fallout && (ab == Blocks.air || (ab.isReplaceable(worldObj, x, y + 1, z) && !ab.getMaterial().isLiquid()))) {
+
+					double d = dist / 100;
+
+					double chance = 0.1 - Math.pow((d - 0.7) * 1.0, 2);
+
+					if(chance >= rand.nextDouble() && ModBlocks.fallout.canPlaceBlockAt(worldObj, x, y + 1, z))
+						setBlock(x, y + 1, z, ModBlocks.fallout);
+				}
+
+				if(dist < 65 && b.isFlammable(worldObj, x, y, z, ForgeDirection.UP)) {
+					if(rand.nextInt(5) == 0 && worldObj.getBlock(x, y + 1, z).isAir(worldObj, x, y + 1, z))
+						setBlock(x, y + 1, z, Blocks.fire);
+				}
+			}
+
+			if(!eval && b.isNormalCube()) {
+				depth++;
+			}
+		}
+	}
+
+	// Applies the first matching FalloutConfigJSON entry to the block and returns it, or null when nothing matches.
+	// A face can be reached from several openings, so ores this rain already made are left alone (Material.rock would slake them).
+	private FalloutEntry convertBlock(int x, int y, int z, Block b, int meta, double dist) {
+		if(b instanceof BlockSellafieldOre) return null;
+		for(FalloutEntry entry : FalloutConfigJSON.getEntriesFor(b)) {
+
+			MetaBlock conversion = entry.eval(worldObj, y, b, meta, dist);
+			if(conversion != null) {
+				setBlock(x, y, z, conversion.block, conversion.meta);
+				return entry;
+			}
+		}
+		return null;
+	}
+
+	// Converts normal-cube blocks exposed by an opening to the four horizontal directions, without fallout, fire or depth changes.
+	private void convertWalls(int x, int y, int z, double dist) {
+		for(ForgeDirection dir : HORIZONTALS) {
+
+			int nx = x + dir.offsetX;
+			int nz = z + dir.offsetZ;
+
+			if(!worldObj.getChunkProvider().chunkExists(nx >> 4, nz >> 4)) continue;
+
+			Block nb = worldObj.getBlock(nx, y, nz);
+			if(nb.isNormalCube()) {
+				convertBlock(nx, y, nz, nb, worldObj.getBlockMetadata(nx, y, nz), dist);
 			}
 		}
 	}

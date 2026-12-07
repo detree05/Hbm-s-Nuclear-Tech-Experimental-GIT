@@ -9,6 +9,7 @@ import com.hbm.blocks.ModBlocks;
 import com.hbm.config.RadiationConfig;
 import com.hbm.main.MainRegistry;
 
+import net.minecraft.block.Block;
 import net.minecraft.block.BlockGrass;
 import net.minecraft.block.material.Material;
 import net.minecraft.init.Blocks;
@@ -232,26 +233,48 @@ public class ChunkRadiationHandlerSimple extends ChunkRadiationHandler {
 
 								int x = coords.getCenterXPos() - 8 + a;
 								int z = coords.getCenterZPosition() - 8 + b;
-								int y = world.getHeightValue(x, z) - world.rand.nextInt(2);
+								int surface = world.getHeightValue(x, z);
+								int y = surface - world.rand.nextInt(2);
 
-								if(world.getBlock(x, y, z) instanceof BlockGrass) {
-									world.setBlock(x, y, z, ModBlocks.waste_earth);
+								decay(world, x, y, z);
 
-								} else if(world.getBlock(x, y, z) == Blocks.tallgrass) {
-									world.setBlock(x, y, z, Blocks.air);
+								if(world.rand.nextInt(4) == 0) {
+									if(surface >= 3) {
 
-								} else if(world.getBlock(x, y, z).getMaterial() == Material.leaves && !(world.getBlock(x, y, z) == ModBlocks.waste_leaves)) {
+										int uy = 1 + world.rand.nextInt(surface - 2);
 
-									if(world.rand.nextInt(7) <= 5) {
-										world.setBlock(x, y, z, ModBlocks.waste_leaves);
-									} else {
-										world.setBlock(x, y, z, Blocks.air);
+										for(int k = 0; k < 16 && uy >= 0; k++, uy--) {
+											if(world.getBlock(x, uy, z) != Blocks.air && world.getBlock(x, uy + 1, z) == Blocks.air) {
+												decay(world, x, uy, z);
+												break;
+											}
+										}
 									}
 								}
 							}
 						}
 					}
 				}
+			}
+		}
+	}
+
+	private void decay(World world, int x, int y, int z) {
+
+		Block block = world.getBlock(x, y, z);
+
+		if(block instanceof BlockGrass) {
+			world.setBlock(x, y, z, ModBlocks.waste_earth);
+
+		} else if(block == Blocks.tallgrass) {
+			world.setBlock(x, y, z, Blocks.air);
+
+		} else if(block.getMaterial() == Material.leaves && block != ModBlocks.waste_leaves) {
+
+			if(world.rand.nextInt(7) <= 5) {
+				world.setBlock(x, y, z, ModBlocks.waste_leaves);
+			} else {
+				world.setBlock(x, y, z, Blocks.air);
 			}
 		}
 	}
