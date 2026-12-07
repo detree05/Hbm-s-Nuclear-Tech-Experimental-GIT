@@ -358,7 +358,7 @@ public class TileEntityFtlWarpThruster extends TileEntityMachineBase implements 
 
 	@Override
 	public AxisAlignedBB getRenderBoundingBox() {
-		if(bb == null) bb = AxisAlignedBB.getBoundingBox(xCoord - 11, yCoord - 2, zCoord - 11, xCoord + 12, yCoord + 7, zCoord + 12);
+		if(bb == null) bb = AxisAlignedBB.getBoundingBox(xCoord - 23, yCoord - 2, zCoord - 23, xCoord + 24, yCoord + 7, zCoord + 24);
 		return bb;
 	}
 
