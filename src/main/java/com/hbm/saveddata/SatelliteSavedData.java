@@ -203,12 +203,6 @@ public class SatelliteSavedData extends WorldSavedData {
 	}
 	
 	public static SatelliteSavedData getData(World worldObj) {
-		SatelliteSavedData data = (SatelliteSavedData) worldObj.perWorldStorage.loadData(SatelliteSavedData.class, "satellites");
-		if(data == null) {
-			worldObj.perWorldStorage.setData("satellites", new SatelliteSavedData());
-
-			data = (SatelliteSavedData) worldObj.perWorldStorage.loadData(SatelliteSavedData.class, "satellites");
-		}
-		return data;
+		return SavedDataUtil.getOrCreate(worldObj.perWorldStorage, SatelliteSavedData.class, "satellites", SatelliteSavedData::new);
 	}
 }

@@ -67,12 +67,7 @@ public class AnnihilatorSavedData extends WorldSavedData {
 	}
 	
 	public static AnnihilatorSavedData getData(World worldObj) {
-		AnnihilatorSavedData data = (AnnihilatorSavedData) worldObj.perWorldStorage.loadData(AnnihilatorSavedData.class, KEY);
-		if(data == null) {
-			worldObj.perWorldStorage.setData(KEY, new AnnihilatorSavedData());
-			data = (AnnihilatorSavedData) worldObj.perWorldStorage.loadData(AnnihilatorSavedData.class, KEY);
-		}
-		return data;
+		return SavedDataUtil.getOrCreate(worldObj.perWorldStorage, AnnihilatorSavedData.class, KEY, AnnihilatorSavedData::new);
 	}
 	
 	public AnnihilatorPool grabPool(String pool) {
