@@ -22,7 +22,6 @@ import com.hbm.explosion.vanillant.standard.EntityProcessorCrossSmooth;
 import com.hbm.explosion.vanillant.standard.ExplosionEffectTiny;
 import com.hbm.explosion.vanillant.standard.ExplosionEffectWeapon;
 import com.hbm.explosion.vanillant.standard.PlayerProcessorStandard;
-import com.hbm.handler.radiation.ChunkRadiationManager;
 import com.hbm.handler.threading.PacketThreading;
 import com.hbm.items.ItemEnumMulti;
 import com.hbm.items.weapon.grenade.ItemGrenadeShell.EnumGrenadeShell;
@@ -210,7 +209,8 @@ public class ItemGrenadeFilling extends ItemEnumMulti {
 		vnt.setPlayerProcessor(new PlayerProcessorStandard());
 		vnt.explode();
 
-		XFactoryCatapult.incrementRad(grenade.worldObj, grenade.posX, grenade.posY, grenade.posZ, 1F);
+		ExplosionNukeGeneric.scorchVegetation(grenade.worldObj, grenade.posX, grenade.posY, grenade.posZ, 24);
+		XFactoryCatapult.incrementRad(grenade.worldObj, grenade.posX, grenade.posY, grenade.posZ, 0.18F); //centre chunk 9 RAD stays under the 10 RAD chunk destruction threshold
 		spawnMush(grenade);
 	};
 
@@ -222,7 +222,8 @@ public class ItemGrenadeFilling extends ItemEnumMulti {
 		vnt.setPlayerProcessor(new PlayerProcessorStandard());
 		vnt.explode();
 
-		XFactoryCatapult.incrementRad(grenade.worldObj, grenade.posX, grenade.posY, grenade.posZ, 1.5F);
+		ExplosionNukeGeneric.scorchVegetation(grenade.worldObj, grenade.posX, grenade.posY, grenade.posZ, 28);
+		XFactoryCatapult.incrementRad(grenade.worldObj, grenade.posX, grenade.posY, grenade.posZ, 0.18F); //centre chunk 9 RAD stays under the 10 RAD chunk destruction threshold
 		spawnMush(grenade);
 	};
 	
@@ -236,15 +237,6 @@ public class ItemGrenadeFilling extends ItemEnumMulti {
 			grenade.worldObj.spawnEntityInWorld(cloud);
 		}
 	};
-
-	public static void incrementRad(World world, double posX, double posY, double posZ, float mult) {
-		for(int i = -2; i <= 2; i++) { for(int j = -2; j <= 2; j++) {
-				if(Math.abs(i) + Math.abs(j) < 4) {
-					ChunkRadiationManager.proxy.incrementRad(world, (int) Math.floor(posX + i * 16), (int) Math.floor(posY), (int) Math.floor(posZ + j * 16), 50F / (Math.abs(i) + Math.abs(j) + 1) * mult);
-				}
-			}
-		}
-	}
 
 	public static void spawnMush(EntityGrenadeUniversal grenade) {
 		SatelliteDetector.reportEvent(grenade.worldObj, SatelliteDetector.DURATION_LOW, BurstIntensity.LOW, grenade.posX, grenade.posZ);

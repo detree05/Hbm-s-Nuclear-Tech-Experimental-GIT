@@ -5,6 +5,7 @@ import java.util.Random;
 import com.hbm.blocks.ModBlocks;
 import com.hbm.config.ServerConfig;
 import com.hbm.explosion.ExplosionLarge;
+import com.hbm.explosion.ExplosionNukeGeneric;
 import com.hbm.explosion.vanillant.ExplosionVNT;
 import com.hbm.explosion.vanillant.standard.*;
 import com.hbm.interfaces.IBomb;
@@ -202,7 +203,8 @@ public class Landmine extends BlockContainer implements IBomb {
 				vnt.setPlayerProcessor(new PlayerProcessorStandard());
 				vnt.explode();
 
-				XFactoryCatapult.incrementRad(world, x, y, z, 1.5F);
+				ExplosionNukeGeneric.scorchVegetation(world, x + 0.5, y + 0.5, z + 0.5, 28);
+				XFactoryCatapult.incrementRad(world, x, y, z, 0.18F);
 				NBTTagCompound data = new NBTTagCompound();
 				data.setString("type", "muke");
 				data.setBoolean("balefire", MainRegistry.polaroidID == 11 || world.rand.nextInt(100) == 0);
