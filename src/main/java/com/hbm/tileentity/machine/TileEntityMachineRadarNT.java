@@ -597,11 +597,14 @@ public class TileEntityMachineRadarNT extends TileEntityMachineBase implements I
 		matchingEntities.clear();
 
 		for(WorldServer world : MinecraftServer.getServer().worldServers) {
-			for(Object entity : world.loadedEntityList) {
-				for(Class clazz : classes) {
-					if(clazz.isAssignableFrom(entity.getClass())) {
-						matchingEntities.add((Entity) entity);
-						break;
+			// Spool ticks dimensions in parallel; scan while holding the list's monitor
+			synchronized(world.loadedEntityList) {
+				for(Object entity : world.loadedEntityList) {
+					for(Class clazz : classes) {
+						if(clazz.isAssignableFrom(entity.getClass())) {
+							matchingEntities.add((Entity) entity);
+							break;
+						}
 					}
 				}
 			}
