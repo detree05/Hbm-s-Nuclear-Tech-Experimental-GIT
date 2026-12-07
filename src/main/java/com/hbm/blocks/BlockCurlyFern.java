@@ -24,8 +24,6 @@ public class BlockCurlyFern extends Block {
 	@SideOnly(Side.CLIENT)
 	private IIcon iconTop;
 
-	private boolean breaking;
-
 	public BlockCurlyFern() {
 		super(Material.plants);
 		this.setStepSound(Block.soundTypeGrass);
@@ -112,20 +110,15 @@ public class BlockCurlyFern extends Block {
 
 	@Override
 	public void breakBlock(World world, int x, int y, int z, Block block, int meta) {
-		if(!breaking) {
-			breaking = true;
-
-			if((meta & 8) == 0) {
-				if(world.getBlock(x, y + 1, z) == this && (world.getBlockMetadata(x, y + 1, z) & 8) != 0) {
-					world.setBlockToAir(x, y + 1, z);
-				}
-			} else {
-				if(world.getBlock(x, y - 1, z) == this && (world.getBlockMetadata(x, y - 1, z) & 8) == 0) {
-					world.setBlockToAir(x, y - 1, z);
-				}
+		// The replacing block is already written, so the other half's breakBlock finds this half gone and does not recurse.
+		if((meta & 8) == 0) {
+			if(world.getBlock(x, y + 1, z) == this && (world.getBlockMetadata(x, y + 1, z) & 8) != 0) {
+				world.setBlockToAir(x, y + 1, z);
 			}
-
-			breaking = false;
+		} else {
+			if(world.getBlock(x, y - 1, z) == this && (world.getBlockMetadata(x, y - 1, z) & 8) == 0) {
+				world.setBlockToAir(x, y - 1, z);
+			}
 		}
 
 		super.breakBlock(world, x, y, z, block, meta);
