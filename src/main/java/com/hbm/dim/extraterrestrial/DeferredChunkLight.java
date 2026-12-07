@@ -1,9 +1,9 @@
 package com.hbm.dim.extraterrestrial;
 
-import java.util.HashMap;
 import java.util.Iterator;
-import java.util.LinkedHashSet;
 import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 import cpw.mods.fml.common.gameevent.TickEvent;
@@ -29,7 +29,7 @@ import net.minecraftforge.event.world.WorldEvent;
  */
 public class DeferredChunkLight {
 
-	private static final Map<Integer, LinkedHashSet<Long>> pending = new HashMap<Integer, LinkedHashSet<Long>>();
+	private static final Map<Integer, Set<Long>> pending = new ConcurrentHashMap<Integer, Set<Long>>();
 
 	public static void afterPopulate(World world, int cx, int cz) {
 		Chunk chunk = world.getChunkFromChunkCoords(cx, cz);
@@ -43,12 +43,7 @@ public class DeferredChunkLight {
 
 	private static void queue(World world, int cx, int cz) {
 		int dim = world.provider.dimensionId;
-		LinkedHashSet<Long> set = pending.get(dim);
-		if(set == null) {
-			set = new LinkedHashSet<Long>();
-			pending.put(dim, set);
-		}
-		set.add(ChunkCoordIntPair.chunkXZ2Int(cx, cz));
+		pending.computeIfAbsent(dim, k -> ConcurrentHashMap.newKeySet()).add(ChunkCoordIntPair.chunkXZ2Int(cx, cz));
 	}
 
 	@SubscribeEvent
@@ -69,7 +64,7 @@ public class DeferredChunkLight {
 
 	@SubscribeEvent
 	public void onChunkSave(ChunkDataEvent.Save event) {
-		LinkedHashSet<Long> set = pending.get(event.world.provider.dimensionId);
+		Set<Long> set = pending.get(event.world.provider.dimensionId);
 		if(set == null) return;
 
 		Chunk chunk = event.getChunk();
@@ -91,7 +86,7 @@ public class DeferredChunkLight {
 
 		WorldServer world = (WorldServer) event.world;
 
-		LinkedHashSet<Long> set = pending.get(world.provider.dimensionId);
+		Set<Long> set = pending.get(world.provider.dimensionId);
 		if(set == null || set.isEmpty()) return;
 
 		world.theProfiler.startSection("hbmDeferredLight");
