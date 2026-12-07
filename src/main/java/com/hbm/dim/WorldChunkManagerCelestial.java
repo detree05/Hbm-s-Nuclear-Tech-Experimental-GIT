@@ -31,7 +31,7 @@ public class WorldChunkManagerCelestial extends WorldChunkManager {
 	}
 
 	@Override
-	public float[] getRainfall(float[] values, int x, int z, int width, int length) {
+	public synchronized float[] getRainfall(float[] values, int x, int z, int width, int length) { // GenLayers keep per-manager scratch state; Spool ticks dimensions concurrently
 		IntCache.resetIntCache();
 
 		if(values == null || values.length < width * length) {
@@ -52,7 +52,7 @@ public class WorldChunkManagerCelestial extends WorldChunkManager {
 	}
 
 	@Override
-	public BiomeGenBase[] getBiomesForGeneration(BiomeGenBase[] biomes, int x, int z, int width, int length) {
+	public synchronized BiomeGenBase[] getBiomesForGeneration(BiomeGenBase[] biomes, int x, int z, int width, int length) {
 		IntCache.resetIntCache();
 
 		if(biomes == null || biomes.length < width * length) {
@@ -69,7 +69,7 @@ public class WorldChunkManagerCelestial extends WorldChunkManager {
 	}
 
 	@Override
-	public BiomeGenBase[] getBiomeGenAt(BiomeGenBase[] biomes, int x, int z, int width, int length, boolean flag) {
+	public synchronized BiomeGenBase[] getBiomeGenAt(BiomeGenBase[] biomes, int x, int z, int width, int length, boolean flag) {
 		IntCache.resetIntCache();
 
 		if(biomes == null || biomes.length < width * length) {
@@ -94,7 +94,7 @@ public class WorldChunkManagerCelestial extends WorldChunkManager {
 	// Used by structures, generally, to find if a given chunk contains any of the specified biomes
 	@SuppressWarnings("rawtypes")
 	@Override
-	public boolean areBiomesViable(int x, int z, int size, List biomes) {
+	public synchronized boolean areBiomesViable(int x, int z, int size, List biomes) {
 		IntCache.resetIntCache();
 
 		int l = x - size >> 2;
@@ -119,7 +119,7 @@ public class WorldChunkManagerCelestial extends WorldChunkManager {
 	// Finds a chunk in a given area that has one of the specified biomes
 	@SuppressWarnings("rawtypes")
 	@Override
-	public ChunkPosition findBiomePosition(int x, int z, int size, List biomes, Random rand) {
+	public synchronized ChunkPosition findBiomePosition(int x, int z, int size, List biomes, Random rand) {
 		IntCache.resetIntCache();
 
 		int l = x - size >> 2;
