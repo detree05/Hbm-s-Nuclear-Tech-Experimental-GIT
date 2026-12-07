@@ -1,13 +1,13 @@
 package com.hbm.handler.atmosphere;
 
 import java.lang.reflect.Field;
-import java.util.ArrayDeque;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.Iterator;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.Queue;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ConcurrentLinkedQueue;
 
 import com.hbm.blocks.ModBlocks;
 import com.hbm.config.GeneralConfig;
@@ -54,18 +54,21 @@ public class ChunkAtmosphereHandler {
 	// ah who feckin cares, for all you need to know, this is _magic_
 	// Breathe easy, bub
 
-	private HashMap<Integer, HashMap<IAtmosphereProvider, AtmosphereBlob>> worldBlobs = new HashMap<>();
+	// accessed from several dimension threads
+	private ConcurrentHashMap<Integer, ConcurrentHashMap<IAtmosphereProvider, AtmosphereBlob>> worldBlobs = new ConcurrentHashMap<>();
 	private final int MAX_BLOB_RADIUS = 256;
 
-	// The dead-world verdict is cached per dimension since it only needs to be recomputed periodically
-	private HashMap<Integer, Boolean> deadWorldCache = new HashMap<>();
-	private HashMap<Integer, Long> deadWorldCacheTime = new HashMap<>();
+	// The dead-world verdict is cached per dimension since it only needs to be recomputed periodically.
+	// Threads: the per-dimension world tick (isDeadWorld) and WorldEvent.Unload.
+	private ConcurrentHashMap<Integer, Boolean> deadWorldCache = new ConcurrentHashMap<>();
+	private ConcurrentHashMap<Integer, Long> deadWorldCacheTime = new ConcurrentHashMap<>();
 	private static final int SPAWN_CACHE_INTERVAL = 100;
 
 	// Spawn flags are cleared only for the span of WorldServer.tick(), so SpawnerAnimals skips the whole
 	// spawn pass on dead worlds without iterating chunks or constructing entities. They are restored at the
 	// end of every tick, so difficulty changes and server settings are never overwritten.
-	private HashMap<Integer, boolean[]> savedSpawnFlags = new HashMap<>();
+	// Threads: the per-dimension world tick (START and END phases) and WorldEvent.Unload.
+	private ConcurrentHashMap<Integer, boolean[]> savedSpawnFlags = new ConcurrentHashMap<>();
 
 	private static final Field spawnHostileMobs = ReflectionHelper.findField(World.class, "spawnHostileMobs", "field_72985_G");
 	private static final Field spawnPeacefulMobs = ReflectionHelper.findField(World.class, "spawnPeacefulMobs", "field_72992_H");
@@ -106,7 +109,7 @@ public class ChunkAtmosphereHandler {
 
 	public CBT_Atmosphere getAtmosphere(World world, int x, int y, int z, AtmosphereBlob excludeBlob) {
 		ThreeInts pos = new ThreeInts(x, y, z);
-		HashMap<IAtmosphereProvider, AtmosphereBlob> blobs = worldBlobs.get(world.provider.dimensionId);
+		ConcurrentHashMap<IAtmosphereProvider, AtmosphereBlob> blobs = worldBlobs.get(world.provider.dimensionId);
 		if(blobs == null) return null;
 
 		CBT_Atmosphere atmosphere = null;
@@ -163,7 +166,7 @@ public class ChunkAtmosphereHandler {
 		List<AtmosphereBlob> inBlobs = new ArrayList<AtmosphereBlob>();
 
 		ThreeInts pos = new ThreeInts(x, y, z);
-		HashMap<IAtmosphereProvider, AtmosphereBlob> blobs = worldBlobs.get(world.provider.dimensionId);
+		ConcurrentHashMap<IAtmosphereProvider, AtmosphereBlob> blobs = worldBlobs.get(world.provider.dimensionId);
 
 		if(blobs == null) return inBlobs;
 
@@ -178,7 +181,7 @@ public class ChunkAtmosphereHandler {
 
 	public boolean hasAtmosphere(World world, int x, int y, int z) {
 		ThreeInts pos = new ThreeInts(x, y, z);
-		HashMap<IAtmosphereProvider, AtmosphereBlob> blobs = worldBlobs.get(world.provider.dimensionId);
+		ConcurrentHashMap<IAtmosphereProvider, AtmosphereBlob> blobs = worldBlobs.get(world.provider.dimensionId);
 
 		if(blobs == null) return false;
 
@@ -195,7 +198,7 @@ public class ChunkAtmosphereHandler {
 	// client, where the blob system doesn't exist) - callers should fall back to celestial. Overlaps: coldest wins.
 	public float getRoomTemperature(World world, int x, int y, int z) {
 		ThreeInts pos = new ThreeInts(x, y, z);
-		HashMap<IAtmosphereProvider, AtmosphereBlob> blobs = worldBlobs.get(world.provider.dimensionId);
+		ConcurrentHashMap<IAtmosphereProvider, AtmosphereBlob> blobs = worldBlobs.get(world.provider.dimensionId);
 
 		if(blobs == null) return Float.NaN;
 
@@ -215,7 +218,7 @@ public class ChunkAtmosphereHandler {
 	}
 
 	protected List<AtmosphereBlob> getBlobsWithinRadius(World world, ThreeInts pos, int radius) {
-		HashMap<IAtmosphereProvider, AtmosphereBlob> blobs = worldBlobs.get(world.provider.dimensionId);
+		ConcurrentHashMap<IAtmosphereProvider, AtmosphereBlob> blobs = worldBlobs.get(world.provider.dimensionId);
 		List<AtmosphereBlob> list = new LinkedList<AtmosphereBlob>();
 
 		if(blobs == null) return list;
@@ -321,18 +324,21 @@ public class ChunkAtmosphereHandler {
 	 * Registration methods
 	 */
 	public void registerAtmosphere(IAtmosphereProvider handler) {
-		HashMap<IAtmosphereProvider, AtmosphereBlob> blobs = worldBlobs.get(handler.getWorld().provider.dimensionId);
+		ConcurrentHashMap<IAtmosphereProvider, AtmosphereBlob> blobs = worldBlobs.get(handler.getWorld().provider.dimensionId);
+		if(blobs == null) return;
+
 		AtmosphereBlob blob = blobs.get(handler);
 
 		if(blob == null) {
-			blob = new AtmosphereBlob(handler);
-			blob.addBlock(handler.getRootPosition());
-			blobs.put(handler, blob);
+			AtmosphereBlob created = new AtmosphereBlob(handler);
+			created.addBlock(handler.getRootPosition());
+			blobs.putIfAbsent(handler, created);
 		}
 	}
 
 	public void unregisterAtmosphere(IAtmosphereProvider handler) {
-		HashMap<IAtmosphereProvider, AtmosphereBlob> blobs = worldBlobs.get(handler.getWorld().provider.dimensionId);
+		ConcurrentHashMap<IAtmosphereProvider, AtmosphereBlob> blobs = worldBlobs.get(handler.getWorld().provider.dimensionId);
+		if(blobs == null) return;
 		blobs.remove(handler);
 	}
 
@@ -392,8 +398,8 @@ public class ChunkAtmosphereHandler {
 	 */
 	public void receiveWorldLoad(WorldEvent.Load event) {
 		if(event.world.isRemote) return;
-		worldBlobs.put(event.world.provider.dimensionId, new HashMap<>());
-		growthMap.put(event.world.provider.dimensionId, new ArrayDeque<>());
+		worldBlobs.put(event.world.provider.dimensionId, new ConcurrentHashMap<>());
+		growthMap.put(event.world.provider.dimensionId, new ConcurrentLinkedQueue<>());
 	}
 
 	public void receiveWorldUnload(WorldEvent.Unload event) {
@@ -447,7 +453,9 @@ public class ChunkAtmosphereHandler {
 
 		if(tick.world.getTotalWorldTime() % TEMPERATURE_INTERVAL != 0) return;
 
-		HashMap<IAtmosphereProvider, AtmosphereBlob> blobs = worldBlobs.get(tick.world.provider.dimensionId);
+		ConcurrentHashMap<IAtmosphereProvider, AtmosphereBlob> blobs = worldBlobs.get(tick.world.provider.dimensionId);
+		if(blobs == null) return;
+
 		double seconds = TEMPERATURE_INTERVAL / 20D;
 		for(AtmosphereBlob blob : blobs.values()) {
 			blob.checkGrowth();
@@ -491,7 +499,8 @@ public class ChunkAtmosphereHandler {
 	}
 
 	// Stores explosion events to execute unsealing after they complete, and the blocks that actually unseal from the explosion
-	private static List<Pair<ExplosionEvent.Detonate, List<ThreeInts>>> explosions = new ArrayList<>();
+	// Threads: appended from any dimension thread (receiveDetonate), drained by the Server thread (receiveServerTick).
+	private static Queue<Pair<ExplosionEvent.Detonate, List<ThreeInts>>> explosions = new ConcurrentLinkedQueue<>();
 
 	// For every affected blob, attempt addBlock once for the first valid position only
 	// This just stores the affected blocks, since the explosion hasn't actually occurred yet
@@ -509,14 +518,14 @@ public class ChunkAtmosphereHandler {
 	// If we stored any explosions, process them now
 	public void receiveServerTick(TickEvent.ServerTickEvent tick) {
 		if(tick.phase == Phase.END) return;
-		if(explosions.isEmpty()) return;
 
-		for(Pair<ExplosionEvent.Detonate, List<ThreeInts>> pair : explosions) {
-			ExplosionEvent.Detonate event = pair.key;
+		Pair<ExplosionEvent.Detonate, List<ThreeInts>> queued;
+		while((queued = explosions.poll()) != null) {
+			ExplosionEvent.Detonate event = queued.key;
 			ThreeInts explosion = new ThreeInts(MathHelper.floor_double(event.explosion.explosionX), MathHelper.floor_double(event.explosion.explosionY), MathHelper.floor_double(event.explosion.explosionZ));
 			List<AtmosphereBlob> nearbyBlobs = getBlobsWithinRadius(event.world, explosion, MAX_BLOB_RADIUS + MathHelper.ceiling_float_int(event.explosion.explosionSize));
 
-			for(ThreeInts pos : pair.value) {
+			for(ThreeInts pos : queued.value) {
 				if(nearbyBlobs.size() == 0) break;
 
 				Iterator<AtmosphereBlob> iterator = nearbyBlobs.iterator();
@@ -535,8 +544,6 @@ public class ChunkAtmosphereHandler {
 				}
 			}
 		}
-
-		explosions.clear();
 	}
 
 	public void trackPlant(World world, int x, int y, int z) {
@@ -550,10 +557,12 @@ public class ChunkAtmosphereHandler {
 		}
 	}
 
-	private static HashMap<Integer, Queue<Growth>> growthMap = new HashMap<>();
+	// accessed from several dimension threads
+	private static ConcurrentHashMap<Integer, Queue<Growth>> growthMap = new ConcurrentHashMap<>();
 
 	private void tickTerraforming(World world) {
 		Queue<Growth> growths = growthMap.get(world.provider.dimensionId);
+		if(growths == null) return;
 
 		for(int g = 0; g < 64; g++) {
 			Growth growth = growths.poll();
@@ -597,11 +606,13 @@ public class ChunkAtmosphereHandler {
 
 	public void addGrowth(World world, Block from, Block into, int x, int y, int z, int size) {
 		Queue<Growth> growths = growthMap.get(world.provider.dimensionId);
+		if(growths == null) return;
 		growths.add(new Growth(from, into, x, y, z, size));
 	}
 
 	public void addGrowth(World world, Block from, Block into, int x, int y, int z, int count, int size) {
 		Queue<Growth> growths = growthMap.get(world.provider.dimensionId);
+		if(growths == null) return;
 		for(int i = 0; i < count; i++) {
 			growths.add(new Growth(from, into, x, y, z, size));
 		}
