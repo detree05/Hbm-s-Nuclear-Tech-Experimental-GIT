@@ -39,12 +39,13 @@ public class CelestialSyncPacket implements IMessage {
 			if(state == null || state.body == null) continue;
 			if(CelestialRegistry.netIdOf(state.body) < 0) continue;
 
+			Map<Class<? extends CelestialBodyTrait>, CelestialBodyTrait> snapshot = state.overrides;
 			Map<Class<? extends CelestialBodyTrait>, CelestialBodyTrait> traits = null;
-			if(state.overrides != null) {
-				traits = new LinkedHashMap<Class<? extends CelestialBodyTrait>, CelestialBodyTrait>(state.overrides);
+			if(snapshot != null) {
+				traits = new LinkedHashMap<Class<? extends CelestialBodyTrait>, CelestialBodyTrait>(snapshot);
 			}
 
-			bodies.add(new BodyUpdate(state.body, state.revision, state.overrides != null, traits));
+			bodies.add(new BodyUpdate(state.body, state.revision, snapshot != null, traits));
 		}
 	}
 

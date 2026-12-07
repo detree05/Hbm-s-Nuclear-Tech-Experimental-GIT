@@ -1,6 +1,7 @@
 package com.hbm.dim;
 
 import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.function.Consumer;
 
@@ -45,7 +46,8 @@ public final class CelestialState {
 		SolarSystemSavedData data = SolarSystemSavedData.get();
 		if(data != null) {
 			BodyState state = data.getState(body);
-			if(state != null && state.overrides != null) return Collections.unmodifiableMap(state.overrides);
+			Map<Class<? extends CelestialBodyTrait>, CelestialBodyTrait> overrides = state != null ? state.overrides : null;
+			if(overrides != null) return Collections.unmodifiableMap(overrides);
 		}
 
 		return body.getDefaultTraits();
@@ -79,9 +81,12 @@ public final class CelestialState {
 		if(body == null || trait == null) throw new IllegalArgumentException("Celestial trait needs a body and a trait");
 
 		SolarSystemSavedData data = requireData();
-		BodyState state = data.getMutableState(body);
-		state.overrides.put(trait.getClass(), trait);
-		data.markChanged(state);
+		data.mutateState(body, state -> {
+			Map<Class<? extends CelestialBodyTrait>, CelestialBodyTrait> overrides = copyOverrides(state);
+			overrides.put(trait.getClass(), trait);
+			state.overrides = overrides;
+			return true;
+		});
 	}
 
 	public static void removeTrait(World world, CelestialBody body, Class<? extends CelestialBodyTrait> type) {
@@ -89,20 +94,21 @@ public final class CelestialState {
 		if(body == null || type == null) return;
 
 		SolarSystemSavedData data = requireData();
-		BodyState previous = data.getState(body);
-		boolean present = previous != null && previous.overrides != null
-			? previous.overrides.containsKey(type)
-			: body.getDefaultTraits().containsKey(type);
-		if(!present) return;
+		data.mutateState(body, state -> {
+			Map<Class<? extends CelestialBodyTrait>, CelestialBodyTrait> current =
+				state.overrides != null ? state.overrides : body.getDefaultTraits();
+			if(!current.containsKey(type)) return false;
 
-		BodyState state = data.getMutableState(body);
-		state.overrides.remove(type);
-		data.markChanged(state);
+			Map<Class<? extends CelestialBodyTrait>, CelestialBodyTrait> overrides = copyOverrides(state);
+			overrides.remove(type);
+			state.overrides = overrides;
+			return true;
+		});
 	}
 
 	/**
-	 * Creates the trait from the registry when the body does not have it yet, then hands it to
-	 * the consumer for mutation.
+	 * Creates the trait from the registry when the body does not have it yet, then hands a copy
+	 * to the consumer for mutation before publishing the new map.
 	 */
 	@SuppressWarnings("unchecked")
 	public static <T extends CelestialBodyTrait> void edit(World world, CelestialBody body, Class<T> type, Consumer<T> consumer) {
@@ -110,18 +116,24 @@ public final class CelestialState {
 		if(body == null || type == null || consumer == null) throw new IllegalArgumentException("Celestial trait edit needs a body, a type and a consumer");
 
 		SolarSystemSavedData data = requireData();
-		BodyState state = data.getMutableState(body);
+		data.mutateState(body, state -> {
+			Map<Class<? extends CelestialBodyTrait>, CelestialBodyTrait> overrides = copyOverrides(state);
 
-		T trait = (T) state.overrides.get(type);
-		if(trait == null) {
-			CelestialTraitRegistry.TraitEntry<T> entry = CelestialTraitRegistry.byClass(type);
-			if(entry == null) throw new IllegalArgumentException("Celestial trait " + type.getName() + " is not registered");
-			trait = entry.create();
-			state.overrides.put(type, trait);
-		}
+			T trait = (T) overrides.get(type);
+			if(trait == null) {
+				CelestialTraitRegistry.TraitEntry<T> entry = CelestialTraitRegistry.byClass(type);
+				if(entry == null) throw new IllegalArgumentException("Celestial trait " + type.getName() + " is not registered");
+				trait = entry.create();
+			} else {
+				// Never mutate a trait that may already be published to readers.
+				trait = (T) trait.copy();
+			}
 
-		consumer.accept(trait);
-		data.markChanged(state);
+			consumer.accept(trait);
+			overrides.put(type, trait);
+			state.overrides = overrides;
+			return true;
+		});
 	}
 
 	/** Drops all overrides for a body, returning it to its immutable defaults. */
@@ -130,11 +142,17 @@ public final class CelestialState {
 		if(body == null) return;
 
 		SolarSystemSavedData data = requireData();
-		BodyState state = data.getState(body);
-		if(state == null || state.overrides == null) return;
+		data.mutateState(body, state -> {
+			if(state.overrides == null) return false;
+			state.overrides = null;
+			return true;
+		});
+	}
 
-		state.overrides = null;
-		data.markChanged(state);
+	private static Map<Class<? extends CelestialBodyTrait>, CelestialBodyTrait> copyOverrides(BodyState state) {
+		return state.overrides != null
+			? new LinkedHashMap<Class<? extends CelestialBodyTrait>, CelestialBodyTrait>(state.overrides)
+			: state.body.copyDefaultTraits();
 	}
 
 	private static void requireServer(World world) {

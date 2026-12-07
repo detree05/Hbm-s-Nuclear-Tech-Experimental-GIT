@@ -1,6 +1,5 @@
 package com.hbm.dim.state;
 
-import java.util.ArrayList;
 import java.util.List;
 
 import com.hbm.packet.PacketDispatcher;
@@ -44,15 +43,10 @@ public class CelestialSyncHandler {
 		SolarSystemSavedData data = SolarSystemSavedData.get();
 		if(data == null) return;
 
-		List<BodyState> dirty = new ArrayList<BodyState>();
-		for(BodyState state : data.getStates()) {
-			if(state.dirty) dirty.add(state);
-		}
-
+		List<BodyState> dirty = data.clearDirty();
 		if(dirty.isEmpty()) return;
 
 		PacketDispatcher.wrapper.sendToAll(new CelestialSyncPacket(false, dirty));
-		data.clearDirty();
 	}
 
 	private static void sendFullSync(EntityPlayer player) {

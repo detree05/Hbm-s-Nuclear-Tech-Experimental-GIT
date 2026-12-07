@@ -1,10 +1,12 @@
 package com.hbm.dim.state;
 
+import java.util.ArrayList;
 import java.util.Collection;
-import java.util.Collections;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Predicate;
 
 import com.hbm.dim.CelestialBody;
 import com.hbm.dim.CelestialRegistry;
@@ -38,6 +40,13 @@ public class SolarSystemSavedData extends WorldSavedData {
 
 	private final Map<String, BodyState> bodyStates = new LinkedHashMap<String, BodyState>();
 
+	/**
+	 * Guards bodyStates. Dimensions tick on separate threads under Spool and share this one
+	 * instance, so the map must never be touched without the lock. Trait maps use copy-on-write
+	 * so readers do not need it.
+	 */
+	private final Object lock = new Object();
+
 	public long celestialTicks = -1;
 
 	public SolarSystemSavedData() {
@@ -62,62 +71,85 @@ public class SolarSystemSavedData extends WorldSavedData {
 	}
 
 	public BodyState getState(CelestialBody body) {
-		return body != null ? bodyStates.get(body.id) : null;
+		if(body == null) return null;
+		synchronized(lock) {
+			return bodyStates.get(body.id);
+		}
 	}
 
 	/**
-	 * Returns the mutable state for a body, copying its default traits the first time it is
-	 * touched. The returned map is always a complete trait set.
+	 * Runs a mutation of one body's state under the lock. The mutation must return true when it
+	 * changed the state; only then is the body marked dirty and its revision bumped.
 	 */
-	public BodyState getMutableState(CelestialBody body) {
+	public void mutateState(CelestialBody body, Predicate<BodyState> mutation) {
 		if(body == null) throw new IllegalArgumentException("Cannot mutate the state of a null body");
 
-		BodyState state = bodyStates.get(body.id);
-		if(state == null) {
-			state = new BodyState(body);
-			bodyStates.put(body.id, state);
+		synchronized(lock) {
+			BodyState state = bodyStates.get(body.id);
+			boolean created = state == null;
+			if(created) {
+				state = new BodyState(body);
+				bodyStates.put(body.id, state);
+			}
+
+			if(!mutation.test(state)) {
+				if(created) bodyStates.remove(body.id);
+				return;
+			}
+
+			state.revision++;
+			state.dirty = true;
+			markDirty();
 		}
-
-		if(state.overrides == null) {
-			state.overrides = body.copyDefaultTraits();
-		}
-
-		return state;
-	}
-
-	/** Bumps the revision of a body and makes sure it is written and synced. */
-	public void markChanged(BodyState state) {
-		state.revision++;
-		state.dirty = true;
-		markDirty();
 	}
 
 	/** Stores the pollution-made CO2 for a body and makes sure the save data is rewritten. */
 	public void setPollutionCO2(CelestialBody body, double amount) {
-		BodyState state = bodyStates.get(body.id);
-		if(state == null) {
-			if(amount == 0D) return;
-			state = new BodyState(body);
-			bodyStates.put(body.id, state);
-		}
+		synchronized(lock) {
+			BodyState state = bodyStates.get(body.id);
+			if(state == null) {
+				if(amount == 0D) return;
+				state = new BodyState(body);
+				bodyStates.put(body.id, state);
+			}
 
-		if(state.pollutionCO2 == amount) return;
-		state.pollutionCO2 = amount;
-		markDirty();
+			if(state.pollutionCO2 == amount) return;
+			state.pollutionCO2 = amount;
+			markDirty();
+		}
 	}
 
 	public Collection<BodyState> getStates() {
-		return Collections.unmodifiableCollection(bodyStates.values());
+		synchronized(lock) {
+			return new ArrayList<BodyState>(bodyStates.values());
+		}
 	}
 
-	public void clearDirty() {
-		for(BodyState state : bodyStates.values()) {
-			state.dirty = false;
+	/**
+	 * Collects the states that need syncing and clears their dirty flag in one locked step, so
+	 * a change made while the packet is built is not lost.
+	 */
+	public List<BodyState> clearDirty() {
+		synchronized(lock) {
+			List<BodyState> dirty = new ArrayList<BodyState>();
+			for(BodyState state : bodyStates.values()) {
+				if(state.dirty) {
+					dirty.add(state);
+					state.dirty = false;
+				}
+			}
+			return dirty;
 		}
 	}
 
 	@Override
 	public void readFromNBT(NBTTagCompound nbt) {
+		synchronized(lock) {
+			readFromNBTLocked(nbt);
+		}
+	}
+
+	private void readFromNBTLocked(NBTTagCompound nbt) {
 		bodyStates.clear();
 		celestialTicks = nbt.hasKey("celestialTicks") ? nbt.getLong("celestialTicks") : -1;
 
@@ -181,6 +213,12 @@ public class SolarSystemSavedData extends WorldSavedData {
 
 	@Override
 	public void writeToNBT(NBTTagCompound nbt) {
+		synchronized(lock) {
+			writeToNBTLocked(nbt);
+		}
+	}
+
+	private void writeToNBTLocked(NBTTagCompound nbt) {
 		nbt.setInteger(TAG_VERSION, VERSION);
 		nbt.setLong("celestialTicks", celestialTicks);
 
