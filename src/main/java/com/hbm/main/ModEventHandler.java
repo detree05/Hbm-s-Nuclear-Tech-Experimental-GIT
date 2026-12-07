@@ -1201,9 +1201,8 @@ public class ModEventHandler {
 			TileEntityMachineRadarNT.updateSystem();
 			// Networks! All of them!
 			UniNodespace.updateNodespace();
-			// Queued cross-world tasks, then orbit teleports, drained on the Server thread while no world is ticking
+			// Queued cross-world tasks and orbit teleports, drained here while no world is ticking
 			ServerTasks.run();
-			OrbitTeleporter.runQueuedTeleport();
 		}
 
 		// There is an issue here somewhere...

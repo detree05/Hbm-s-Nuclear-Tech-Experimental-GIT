@@ -206,9 +206,8 @@ public class TileEntityMachineSpaceElevator extends TileEntityMachineBase implem
 		if(getElevator(new int[] { worldObj.provider.dimensionId, xCoord, yCoord, zCoord }) != this) return;
 
 		int[] partnerPos = SpaceElevatorSavedData.get().getPartner(worldObj.provider.dimensionId, xCoord, yCoord, zCoord);
-		TileEntityMachineSpaceElevator partner = getElevator(partnerPos);
+		TileEntityMachineSpaceElevator target = getElevator(partnerPos);
 
-		TileEntityMachineSpaceElevator target = partner;
 		if(target == null && partnerPos != null) {
 			World world = DimensionManager.getWorld(partnerPos[0]);
 			if(world == null || !world.getChunkProvider().chunkExists(partnerPos[1] >> 4, partnerPos[3] >> 4)) return;

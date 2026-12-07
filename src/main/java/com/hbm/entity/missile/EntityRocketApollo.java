@@ -120,7 +120,7 @@ public class EntityRocketApollo extends EntityRocketBase implements EntityCrewSe
 
 		long launchTick = RouteLaunch.nowTick(worldObj);
 
-		// only release the seats once the module exists, otherwise the setDead after this puts the riders on the ground exit
+		// only release the seats once the transit is queued, otherwise the setDead after this puts the riders on the ground exit
 		if(EntityApolloModule.startTransit(crew, routePlate, launchTick, payload, getPadRotation())) {
 			for(EntityCrewSeat seat : seats) {
 				if(seat != null && !seat.isDead) seat.release();

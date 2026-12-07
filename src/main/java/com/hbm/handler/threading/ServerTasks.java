@@ -15,11 +15,7 @@ public class ServerTasks {
 	}
 
 	public static void run() {
-		int count = queue.size();
-		for(int i = 0; i < count; i++) {
-			Runnable task = queue.poll();
-			if(task == null) break;
-
+		for(Runnable task; (task = queue.poll()) != null;) {
 			try {
 				task.run();
 			} catch(Exception ex) {
