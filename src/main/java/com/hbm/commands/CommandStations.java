@@ -121,7 +121,7 @@ public class CommandStations extends CommandBase {
 		}
 		case "list": {
 			boolean hasAnyStations = false;
-			for(OrbitalStation station : data.getStations().values()) {
+			for(OrbitalStation station : data.getStations()) {
 				if(!station.hasStation) continue;
 
 				String messageText = getStationId(station);
@@ -247,7 +247,7 @@ public class CommandStations extends CommandBase {
 	}
 
 	private static OrbitalStation findStation(OrbitalStationSavedData data, String toMatch) {
-		for(OrbitalStation station : data.getStations().values()) {
+		for(OrbitalStation station : data.getStations()) {
 			if(!station.hasStation) continue;
 
 			if(station.name.trim().equalsIgnoreCase(toMatch) || getStationId(station).equalsIgnoreCase(toMatch)) {
@@ -300,7 +300,7 @@ public class CommandStations extends CommandBase {
 			if(data == null) return Collections.emptyList();
 
 			List<String> options = new ArrayList<String>();
-			for(OrbitalStation station : data.getStations().values()) {
+			for(OrbitalStation station : data.getStations()) {
 				if(!station.hasStation) continue;
 				options.add(getStationId(station));
 				if(!station.name.trim().isEmpty() && station.name.indexOf(' ') < 0) options.add(station.name);

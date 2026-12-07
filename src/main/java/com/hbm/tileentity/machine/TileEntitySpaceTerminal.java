@@ -101,7 +101,7 @@ public class TileEntitySpaceTerminal extends TileEntity implements IControlRecei
 
 		OrbitalStationSavedData stationData = OrbitalStationSavedData.get();
 		if(stationData != null) {
-			for(OrbitalStation station : stationData.getStations().values()) {
+			for(OrbitalStation station : stationData.getStations()) {
 				if(!station.hasStation || !satIds.contains(station.freq)) continue;
 
 				NBTTagCompound tag = new NBTTagCompound();

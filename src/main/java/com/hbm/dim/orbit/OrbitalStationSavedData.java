@@ -26,7 +26,10 @@ public class OrbitalStationSavedData extends WorldSavedData {
 	private static final String DATA_NAME = "hbm_orbital_stations";
 
 	private final Random rand = new Random();
+	// Stations map. Written by world threads (add/remove) and the server thread (save), read by world and command threads.
 	private final HashMap<ChunkCoordIntPair, OrbitalStation> stations = new HashMap<ChunkCoordIntPair, OrbitalStation>();
+	// Held for every read or write of stations so those cross-thread map operations stay atomic.
+	private final Object stationsLock = new Object();
 	public static volatile List<Long> clientStations = new ArrayList<Long>();
 
 	public OrbitalStationSavedData() {
@@ -52,39 +55,41 @@ public class OrbitalStationSavedData extends WorldSavedData {
 
 	@Override
 	public void readFromNBT(NBTTagCompound nbt) {
-		stations.clear();
+		synchronized(stationsLock) {
+			stations.clear();
 
-		NBTTagList stationList = nbt.getTagList("stations", NBT.TAG_COMPOUND);
-		for(int i = 0; i < stationList.tagCount(); i++) {
-			NBTTagCompound stationTag = stationList.getCompoundTagAt(i);
-			int x = stationTag.getInteger("x");
-			int z = stationTag.getInteger("z");
-			CelestialBody orbiting = readBody(stationTag, "orbiting");
-			CelestialBody target = readBody(stationTag, "target");
-			StationState state = StationState.values()[stationTag.getInteger("state")];
-			int stateTimer = stationTag.getInteger("stateTimer");
-			int maxStateTimer = stationTag.getInteger("maxStateTimer");
-			boolean hasStation = stationTag.getBoolean("hasStation");
-			String name = stationTag.getString("name");
-			float gravityMultiplier = stationTag.hasKey("gravity") ? stationTag.getFloat("gravity") : 1;
-			int freq = stationTag.getInteger("freq");
-			boolean dockOccupied = stationTag.getBoolean("dockOccupied");
-			boolean moduleDocked = stationTag.getBoolean("moduleDocked");
+			NBTTagList stationList = nbt.getTagList("stations", NBT.TAG_COMPOUND);
+			for(int i = 0; i < stationList.tagCount(); i++) {
+				NBTTagCompound stationTag = stationList.getCompoundTagAt(i);
+				int x = stationTag.getInteger("x");
+				int z = stationTag.getInteger("z");
+				CelestialBody orbiting = readBody(stationTag, "orbiting");
+				CelestialBody target = readBody(stationTag, "target");
+				StationState state = StationState.values()[stationTag.getInteger("state")];
+				int stateTimer = stationTag.getInteger("stateTimer");
+				int maxStateTimer = stationTag.getInteger("maxStateTimer");
+				boolean hasStation = stationTag.getBoolean("hasStation");
+				String name = stationTag.getString("name");
+				float gravityMultiplier = stationTag.hasKey("gravity") ? stationTag.getFloat("gravity") : 1;
+				int freq = stationTag.getInteger("freq");
+				boolean dockOccupied = stationTag.getBoolean("dockOccupied");
+				boolean moduleDocked = stationTag.getBoolean("moduleDocked");
 
-			ChunkCoordIntPair pos = new ChunkCoordIntPair(x, z);
-			OrbitalStation station = new OrbitalStation(orbiting, x, z);
-			station.target = target;
-			station.state = state;
-			station.stateTimer = stateTimer;
-			station.maxStateTimer = maxStateTimer;
-			station.hasStation = hasStation;
-			station.name = name;
-			station.gravityMultiplier = gravityMultiplier;
-			station.freq = freq;
-			station.dockOccupied = dockOccupied;
-			station.moduleDocked = moduleDocked;
+				ChunkCoordIntPair pos = new ChunkCoordIntPair(x, z);
+				OrbitalStation station = new OrbitalStation(orbiting, x, z);
+				station.target = target;
+				station.state = state;
+				station.stateTimer = stateTimer;
+				station.maxStateTimer = maxStateTimer;
+				station.hasStation = hasStation;
+				station.name = name;
+				station.gravityMultiplier = gravityMultiplier;
+				station.freq = freq;
+				station.dockOccupied = dockOccupied;
+				station.moduleDocked = moduleDocked;
 
-			stations.put(pos, station);
+				stations.put(pos, station);
+			}
 		}
 	}
 
@@ -101,7 +106,7 @@ public class OrbitalStationSavedData extends WorldSavedData {
 	@Override
 	public void writeToNBT(NBTTagCompound nbt) {
 		NBTTagList stationList = new NBTTagList();
-		for(OrbitalStation station : stations.values()) {
+		for(OrbitalStation station : getStations()) {
 			NBTTagCompound stationTag = new NBTTagCompound();
 			stationTag.setInteger("x", station.dX);
 			stationTag.setInteger("z", station.dZ);
@@ -127,22 +132,29 @@ public class OrbitalStationSavedData extends WorldSavedData {
 		return (int) (key ^ (key >>> 32));
 	}
 
-	public HashMap<ChunkCoordIntPair, OrbitalStation> getStations() {
-		return stations;
+	/** Returns a copy of the current stations so callers can iterate safely. */
+	public List<OrbitalStation> getStations() {
+		synchronized(stationsLock) {
+			return new ArrayList<OrbitalStation>(stations.values());
+		}
 	}
 
 	public OrbitalStation getStationFromPosition(int x, int z) {
 		// yeah they aren't exactly chunks but this is a nice little hashable that already exists
 		ChunkCoordIntPair pos = new ChunkCoordIntPair(MathHelper.floor_float((float)x / OrbitalStation.STATION_SIZE), MathHelper.floor_float((float)z / OrbitalStation.STATION_SIZE));
-		return stations.get(pos);
+		synchronized(stationsLock) {
+			return stations.get(pos);
+		}
 	}
 
 	/** Looks a station up by its grid coordinates ({@link OrbitalStation#dX}, {@link OrbitalStation#dZ}). */
 	public OrbitalStation getStationAt(int dX, int dZ) {
-		return stations.get(new ChunkCoordIntPair(dX, dZ));
+		synchronized(stationsLock) {
+			return stations.get(new ChunkCoordIntPair(dX, dZ));
+		}
 	}
 
-	public ChunkCoordIntPair findFreeSpace() {
+	private ChunkCoordIntPair findFreeSpace() {
 		int size = SpaceConfig.maxStationDistance / OrbitalStation.STATION_SIZE;
 
 		// First half of the loop will attempt to find a completely empty station spot
@@ -159,9 +171,10 @@ public class OrbitalStationSavedData extends WorldSavedData {
 
 	// Finds an unoccupied space and adds a new station
 	public OrbitalStation addStation(CelestialBody orbiting) {
-		ChunkCoordIntPair pos = findFreeSpace();
-
-		return addStation(pos.chunkXPos, pos.chunkZPos, orbiting);
+		synchronized(stationsLock) {
+			ChunkCoordIntPair pos = findFreeSpace();
+			return addStation(pos.chunkXPos, pos.chunkZPos, orbiting);
+		}
 	}
 
 	// Adds a station at a given set of coordinates (used for debug stations)
@@ -169,16 +182,18 @@ public class OrbitalStationSavedData extends WorldSavedData {
 	public OrbitalStation addStation(int x, int z, CelestialBody orbiting) {
 		ChunkCoordIntPair pos = new ChunkCoordIntPair(x, z);
 
-		OrbitalStation station = stations.get(pos);
+		synchronized(stationsLock) {
+			OrbitalStation station = stations.get(pos);
 
-		if(station == null) {
-			station = new OrbitalStation(orbiting, x, z);
-			stations.put(pos, station);
+			if(station == null) {
+				station = new OrbitalStation(orbiting, x, z);
+				stations.put(pos, station);
+			}
+
+			markDirty();
+
+			return station;
 		}
-
-		markDirty();
-
-		return station;
 	}
 
 	public void removeStation(OrbitalStation station) {
@@ -188,12 +203,14 @@ public class OrbitalStationSavedData extends WorldSavedData {
 	public void removeStation(int x, int z) {
 		ChunkCoordIntPair pos = new ChunkCoordIntPair(x, z);
 
-		// Don't remove stations with launched cores, only temporary stations!
-		OrbitalStation station = stations.get(pos);
-		if(station == null || station.hasStation) return;
+		synchronized(stationsLock) {
+			// Don't remove stations with launched cores, only temporary stations!
+			OrbitalStation station = stations.get(pos);
+			if(station == null || station.hasStation) return;
 
-		stations.remove(pos);
-		markDirty();
+			stations.remove(pos);
+			markDirty();
+		}
 	}
 
 }

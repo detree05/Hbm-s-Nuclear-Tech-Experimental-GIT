@@ -117,7 +117,7 @@ public class PermaSyncHandler {
 			List<OrbitalStation> stations = new ArrayList<OrbitalStation>();
 			if(stationData != null) {
 				CelestialBody body = CelestialRegistry.getBody(world);
-				for(OrbitalStation station : stationData.getStations().values()) {
+				for(OrbitalStation station : stationData.getStations()) {
 					if(station.orbits(body)) stations.add(station);
 				}
 			}

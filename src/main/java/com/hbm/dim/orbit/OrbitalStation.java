@@ -1,8 +1,9 @@
 package com.hbm.dim.orbit;
 
 import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
 import com.hbm.blocks.BlockDummyable;
 import com.hbm.blocks.ModBlocks;
@@ -49,7 +50,8 @@ public class OrbitalStation {
 	public int dZ;
 
 	public boolean hasEngines = true;
-	public List<ThreeInts> errorsAt = new ArrayList<ThreeInts>();
+	// Replaced by engine/update threads, read by render and overlay threads; volatile so readers see a complete list.
+	public volatile List<ThreeInts> errorsAt = new ArrayList<ThreeInts>();
 	public int errorTimer;
 
 	public float gravityMultiplier = 1;
@@ -69,7 +71,8 @@ public class OrbitalStation {
 		CANNOT_TRAVEL,
 	}
 
-	private HashSet<IPropulsion> engines = new HashSet<IPropulsion>();
+	// Changed by engine tile entities from world threads, iterated by station updates and jumps.
+	private final Set<IPropulsion> engines = ConcurrentHashMap.newKeySet();
 
 	public static OrbitalStation clientStation = new OrbitalStation(CelestialRegistry.kerbin());
 	public static List<OrbitalStation> orbitingStations = new ArrayList<OrbitalStation>();
@@ -162,7 +165,7 @@ public class OrbitalStation {
 		if(totalThrust <= 0) return false; // no FTL engine, no jump
 
 		boolean canTravel = true;
-		errorsAt = new ArrayList<ThreeInts>();
+		List<ThreeInts> errors = new ArrayList<ThreeInts>();
 
 		for(IPropulsion engine : engines) {
 			if(!engine.isFtlCapable()) continue; // only FTL engines take part in a jump
@@ -171,10 +174,12 @@ public class OrbitalStation {
 			if(!engine.canPerformBurn(Math.round(shipMass * massPortion))) {
 				TileEntity te = engine.getTileEntity();
 				canTravel = false;
-				errorsAt.add(new ThreeInts(te.xCoord, te.yCoord, te.zCoord));
+				errors.add(new ThreeInts(te.xCoord, te.yCoord, te.zCoord));
 				errorTimer = 100;
 			}
 		}
+
+		errorsAt = errors;
 
 		return canTravel;
 	}
@@ -312,8 +317,9 @@ public class OrbitalStation {
 
 		BufferUtil.writeString(buf, name);
 
-		buf.writeInt(errorsAt.size());
-		for(ThreeInts error : errorsAt) {
+		List<ThreeInts> errors = errorsAt;
+		buf.writeInt(errors.size());
+		for(ThreeInts error : errors) {
 			buf.writeInt(error.x);
 			buf.writeInt(error.y);
 			buf.writeInt(error.z);
@@ -334,15 +340,16 @@ public class OrbitalStation {
 
 		station.name = BufferUtil.readString(buf);
 
-		station.errorsAt = new ArrayList<ThreeInts>();
 		int count = buf.readInt();
+		List<ThreeInts> errors = new ArrayList<ThreeInts>();
 		for(int i = 0; i < count; i++) {
 			int x = buf.readInt();
 			int y = buf.readInt();
 			int z = buf.readInt();
 
-			station.errorsAt.add(new ThreeInts(x, y, z));
+			errors.add(new ThreeInts(x, y, z));
 		}
+		station.errorsAt = errors;
 		return station;
 	}
 

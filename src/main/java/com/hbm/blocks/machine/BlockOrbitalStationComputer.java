@@ -110,10 +110,11 @@ public class BlockOrbitalStationComputer extends BlockDummyable implements ILook
 			text.add(EnumChatFormatting.RED + I18nUtil.resolveKey("station.jump.cannot"));
 		}
 
+		List<ThreeInts> errorsAt = station.errorsAt;
 		if(!station.hasEngines) {
 			text.add(EnumChatFormatting.RED + "No engines available");
-		} else if(station.errorsAt.size() > 0) {
-			for(ThreeInts errorAt : station.errorsAt) {
+		} else if(errorsAt.size() > 0) {
+			for(ThreeInts errorAt : errorsAt) {
 				TileEntity error = world.getTileEntity(errorAt.x, errorAt.y, errorAt.z);
 				if(error == null || !(error instanceof IPropulsion)) continue;
 
