@@ -3,6 +3,8 @@ package com.hbm.world.gen;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Random;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
 import com.hbm.blocks.ModBlocks;
 import com.hbm.config.StructureConfig;
@@ -373,24 +375,39 @@ public class NTMWorldGenerator implements IWorldGenerator {
 		}});
 	}
 
-	private NBTStructure.GenStructure nbtGen = new NBTStructure.GenStructure();
+	/** Structure generator per dimension: under Spool several dimensions populate concurrently, so each needs its own MapGenStructure and must not share structure starts. */
+	private final Map<Integer, NBTStructure.GenStructure> nbtGen = new ConcurrentHashMap<>();
 
-	private final Random rand = new Random(); //A central random, used to cleanly generate our stuff without affecting vanilla or modded seeds.
+	private NBTStructure.GenStructure createNbtGen() {
+		return (NBTStructure.GenStructure) TerrainGen.getModdedMapGen(new NBTStructure.GenStructure(), EventType.CUSTOM);
+	}
 
-	/** Inits all MapGen upon the loading of a new world. Hopefully clears out structureMaps and structureData when a different world is loaded. */
+	/** Drops the dimension's MapGen and population flag when its world loads or unloads; the next population creates a fresh one. */
 	@SubscribeEvent
 	public void onLoad(WorldEvent.Load event) {
-		nbtGen = (NBTStructure.GenStructure) TerrainGen.getModdedMapGen(new NBTStructure.GenStructure(), EventType.CUSTOM);
+		forget(event.world);
+	}
 
-		hasPopulationEvent = false;
+	@SubscribeEvent
+	public void onUnload(WorldEvent.Unload event) {
+		forget(event.world);
+	}
+
+	private void forget(World world) {
+		if(world.isRemote) return;
+
+		nbtGen.remove(world.provider.dimensionId);
+		hasPopulationEvent.remove(world.provider.dimensionId);
 	}
 
 	/** Called upon the initial population of a chunk. Called in the pre-population event first; called again if pre-population didn't occur (flatland) */
-	private void setRandomSeed(World world, int chunkX, int chunkZ) {
+	private Random setRandomSeed(World world, int chunkX, int chunkZ) {
+		Random rand = new Random();
 		rand.setSeed(world.getSeed() + world.provider.dimensionId);
 		final long i = rand.nextLong() / 2L * 2L + 1L;
 		final long j = rand.nextLong() / 2L * 2L + 1L;
 		rand.setSeed((long)chunkX * i + (long)chunkZ * j ^ world.getSeed());
+		return rand;
 	}
 
 	/*
@@ -398,18 +415,20 @@ public class NTMWorldGenerator implements IWorldGenerator {
 	 * Used to generate structures without unnecessary intrusion by biome decoration, like trees.
 	 */
 
-	private boolean hasPopulationEvent = false; // Does the given chunkGenerator have a population event? If not (flatlands), default to using generate.
+	/** Dimensions whose chunkGenerator has a population event. If not (flatlands), default to using generate. Per dimension because dimensions populate concurrently under Spool. */
+	private final Set<Integer> hasPopulationEvent = ConcurrentHashMap.newKeySet();
 
 	@SubscribeEvent
 	public void generateStructures(PopulateChunkEvent.Pre event) {
-		hasPopulationEvent = true;
+		int dimensionId = event.world.provider.dimensionId;
+		hasPopulationEvent.add(dimensionId);
 
 		if(StructureConfig.enableStructures == 0) return;
 		if(StructureConfig.enableStructures == 2 && !event.world.getWorldInfo().isMapFeaturesEnabled()) return;
 
-		setRandomSeed(event.world, event.chunkX, event.chunkZ); //Set random for population down the line.
+		Random rand = setRandomSeed(event.world, event.chunkX, event.chunkZ); //Set random for population down the line.
 
-		nbtGen.generateStructures(event.world, rand, event.chunkProvider, event.chunkX, event.chunkZ);
+		nbtGen.computeIfAbsent(dimensionId, k -> createNbtGen()).generateStructures(event.world, rand, event.chunkProvider, event.chunkX, event.chunkZ);
 	}
 
 	/*
@@ -419,23 +438,23 @@ public class NTMWorldGenerator implements IWorldGenerator {
 
 	@Override
 	public void generate(Random unusedRandom, int chunkX, int chunkZ, World world, IChunkProvider chunkGenerator, IChunkProvider chunkProvider) {
-		if(hasPopulationEvent) return; //If we've failed to generate any structures (flatlands)
+		int dimensionId = world.provider.dimensionId;
+
+		if(hasPopulationEvent.contains(dimensionId)) return; //If we've failed to generate any structures (flatlands)
 
 		if(StructureConfig.enableStructures == 0) return;
 		if(StructureConfig.enableStructures == 2 && !world.getWorldInfo().isMapFeaturesEnabled()) return;
 
-		setRandomSeed(world, chunkX, chunkZ); //Reset the random seed to compensate
+		Random rand = setRandomSeed(world, chunkX, chunkZ); //Reset the random seed to compensate
 
-		nbtGen.generateStructures(world, rand, chunkProvider, chunkX, chunkZ);
+		nbtGen.computeIfAbsent(dimensionId, k -> createNbtGen()).generateStructures(world, rand, chunkProvider, chunkX, chunkZ);
 	}
 
 	public SpawnCondition getStructureAt(World world, int chunkX, int chunkZ) {
 		if(StructureConfig.enableStructures == 0) return null;
 		if(StructureConfig.enableStructures == 2 && !world.getWorldInfo().isMapFeaturesEnabled()) return null;
 
-		setRandomSeed(world, chunkX, chunkZ);
-
-		return nbtGen.getStructureAt(world, chunkX, chunkZ);
+		return nbtGen.computeIfAbsent(world.provider.dimensionId, k -> createNbtGen()).getStructureAt(world, chunkX, chunkZ);
 	}
 
 }
