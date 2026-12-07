@@ -32,13 +32,7 @@ public class SatelliteConstellationIndex extends WorldSavedData {
 	public static SatelliteConstellationIndex get() {
 		WorldServer overworld = MinecraftServer.getServer().worldServerForDimension(0);
 
-		SatelliteConstellationIndex data = (SatelliteConstellationIndex) overworld.mapStorage.loadData(SatelliteConstellationIndex.class, DATA_NAME);
-		if(data == null) {
-			data = new SatelliteConstellationIndex(DATA_NAME);
-			overworld.mapStorage.setData(DATA_NAME, data);
-		}
-
-		return data;
+		return SavedDataUtil.getOrCreate(overworld, SatelliteConstellationIndex.class, DATA_NAME, () -> new SatelliteConstellationIndex(DATA_NAME));
 	}
 
 	/** Rebuilds the entry of the given (loaded, server) world. Dimensions that are not loaded are never touched and keep their last entry. */

@@ -10,6 +10,7 @@ import com.hbm.dim.CelestialBody;
 import com.hbm.dim.CelestialRegistry;
 import com.hbm.dim.orbit.OrbitalStation.StationState;
 import com.hbm.main.MainRegistry;
+import com.hbm.saveddata.SavedDataUtil;
 
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
@@ -46,13 +47,7 @@ public class OrbitalStationSavedData extends WorldSavedData {
 			return null;
 		}
 
-		OrbitalStationSavedData data = (OrbitalStationSavedData) overworld.mapStorage.loadData(OrbitalStationSavedData.class, DATA_NAME);
-		if(data == null) {
-			data = new OrbitalStationSavedData(DATA_NAME);
-			overworld.mapStorage.setData(DATA_NAME, data);
-		}
-
-		return data;
+		return SavedDataUtil.getOrCreate(overworld, OrbitalStationSavedData.class, DATA_NAME, () -> new OrbitalStationSavedData(DATA_NAME));
 	}
 
 	@Override

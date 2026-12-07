@@ -35,13 +35,7 @@ public class SpaceElevatorSavedData extends WorldSavedData {
 	public static SpaceElevatorSavedData get() {
 		WorldServer overworld = MinecraftServer.getServer().worldServerForDimension(0);
 
-		SpaceElevatorSavedData data = (SpaceElevatorSavedData) overworld.mapStorage.loadData(SpaceElevatorSavedData.class, DATA_NAME);
-		if(data == null) {
-			data = new SpaceElevatorSavedData(DATA_NAME);
-			overworld.mapStorage.setData(DATA_NAME, data);
-		}
-
-		return data;
+		return SavedDataUtil.getOrCreate(overworld, SpaceElevatorSavedData.class, DATA_NAME, () -> new SpaceElevatorSavedData(DATA_NAME));
 	}
 
 	private static String key(int dim, int x, int y, int z) {

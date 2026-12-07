@@ -29,13 +29,7 @@ public class TriangulationSavedData extends WorldSavedData {
 	public static TriangulationSavedData get() {
 		WorldServer overworld = MinecraftServer.getServer().worldServerForDimension(0);
 
-		TriangulationSavedData data = (TriangulationSavedData) overworld.mapStorage.loadData(TriangulationSavedData.class, DATA_NAME);
-		if(data == null) {
-			data = new TriangulationSavedData(DATA_NAME);
-			overworld.mapStorage.setData(DATA_NAME, data);
-		}
-
-		return data;
+		return SavedDataUtil.getOrCreate(overworld, TriangulationSavedData.class, DATA_NAME, () -> new TriangulationSavedData(DATA_NAME));
 	}
 
 	public void startJob(String key, String bodyId, int[][] dishes) {

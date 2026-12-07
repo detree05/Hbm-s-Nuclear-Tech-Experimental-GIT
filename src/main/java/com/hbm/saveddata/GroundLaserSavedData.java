@@ -33,13 +33,7 @@ public class GroundLaserSavedData extends WorldSavedData {
 	public static GroundLaserSavedData get() {
 		WorldServer overworld = MinecraftServer.getServer().worldServerForDimension(0);
 
-		GroundLaserSavedData data = (GroundLaserSavedData) overworld.mapStorage.loadData(GroundLaserSavedData.class, DATA_NAME);
-		if(data == null) {
-			data = new GroundLaserSavedData(DATA_NAME);
-			overworld.mapStorage.setData(DATA_NAME, data);
-		}
-
-		return data;
+		return SavedDataUtil.getOrCreate(overworld, GroundLaserSavedData.class, DATA_NAME, () -> new GroundLaserSavedData(DATA_NAME));
 	}
 
 	private static long now() {

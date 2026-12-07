@@ -28,13 +28,7 @@ public class RouteTransitSavedData extends WorldSavedData {
 	public static RouteTransitSavedData get() {
 		WorldServer overworld = MinecraftServer.getServer().worldServerForDimension(0);
 
-		RouteTransitSavedData data = (RouteTransitSavedData) overworld.mapStorage.loadData(RouteTransitSavedData.class, DATA_NAME);
-		if(data == null) {
-			data = new RouteTransitSavedData(DATA_NAME);
-			overworld.mapStorage.setData(DATA_NAME, data);
-		}
-
-		return data;
+		return SavedDataUtil.getOrCreate(overworld, RouteTransitSavedData.class, DATA_NAME, () -> new RouteTransitSavedData(DATA_NAME));
 	}
 
 	public List<Flight> flights() {

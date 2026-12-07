@@ -12,6 +12,7 @@ import com.hbm.dim.trait.CBT_Liquid;
 import com.hbm.dim.trait.CelestialBodyTrait;
 import com.hbm.dim.trait.CelestialTraitRegistry;
 import com.hbm.main.MainRegistry;
+import com.hbm.saveddata.SavedDataUtil;
 
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.server.MinecraftServer;
@@ -57,13 +58,7 @@ public class SolarSystemSavedData extends WorldSavedData {
 			return null;
 		}
 
-		SolarSystemSavedData data = (SolarSystemSavedData) overworld.mapStorage.loadData(SolarSystemSavedData.class, DATA_NAME);
-		if(data == null) {
-			data = new SolarSystemSavedData(DATA_NAME);
-			overworld.mapStorage.setData(DATA_NAME, data);
-		}
-
-		return data;
+		return SavedDataUtil.getOrCreate(overworld, SolarSystemSavedData.class, DATA_NAME, () -> new SolarSystemSavedData(DATA_NAME));
 	}
 
 	public BodyState getState(CelestialBody body) {

@@ -27,13 +27,7 @@ public class LagrangeLaserSavedData extends WorldSavedData {
 	public static LagrangeLaserSavedData get() {
 		WorldServer overworld = MinecraftServer.getServer().worldServerForDimension(0);
 
-		LagrangeLaserSavedData data = (LagrangeLaserSavedData) overworld.mapStorage.loadData(LagrangeLaserSavedData.class, DATA_NAME);
-		if(data == null) {
-			data = new LagrangeLaserSavedData(DATA_NAME);
-			overworld.mapStorage.setData(DATA_NAME, data);
-		}
-
-		return data;
+		return SavedDataUtil.getOrCreate(overworld, LagrangeLaserSavedData.class, DATA_NAME, () -> new LagrangeLaserSavedData(DATA_NAME));
 	}
 
 	public static boolean isPoint(String point) {

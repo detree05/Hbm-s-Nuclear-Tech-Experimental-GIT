@@ -30,14 +30,7 @@ public class CrewRescueSavedData extends WorldSavedData {
 		if(server == null) return null;
 
 		WorldServer overworld = server.worldServerForDimension(0);
-		CrewRescueSavedData data = (CrewRescueSavedData) overworld.mapStorage.loadData(CrewRescueSavedData.class, DATA_NAME);
-
-		if(data == null) {
-			data = new CrewRescueSavedData(DATA_NAME);
-			overworld.mapStorage.setData(DATA_NAME, data);
-		}
-
-		return data;
+		return SavedDataUtil.getOrCreate(overworld, CrewRescueSavedData.class, DATA_NAME, () -> new CrewRescueSavedData(DATA_NAME));
 	}
 
 	/** Server side only: stores a login spot, doing nothing when there is no server yet. */
