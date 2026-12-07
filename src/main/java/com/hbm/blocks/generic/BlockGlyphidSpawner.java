@@ -113,10 +113,13 @@ public class BlockGlyphidSpawner extends BlockContainer implements IBlockMulti {
 					initialSpawn = false;
 					int count = 0;
 
-					for(Object e : worldObj.loadedEntityList) {
-						if(e instanceof EntityGlyphid) {
-							count++;
-							if(count >= MobConfig.spawnMax) return;
+					// Spool ticks dimensions in parallel; count while holding the list's monitor
+					synchronized(worldObj.loadedEntityList) {
+						for(Object e : worldObj.loadedEntityList) {
+							if(e instanceof EntityGlyphid) {
+								count++;
+								if(count >= MobConfig.spawnMax) return;
+							}
 						}
 					}
 
