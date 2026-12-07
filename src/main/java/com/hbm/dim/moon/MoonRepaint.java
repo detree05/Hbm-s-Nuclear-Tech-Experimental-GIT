@@ -1,12 +1,13 @@
 package com.hbm.dim.moon;
 
-import java.util.HashMap;
+import java.util.Collections;
 import java.util.Iterator;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
+import java.util.Set;
 import java.util.WeakHashMap;
+import java.util.concurrent.ConcurrentHashMap;
 
 import com.hbm.blocks.ModBlocks;
 import com.hbm.dim.extraterrestrial.DeferredChunkLight;
@@ -41,12 +42,12 @@ public class MoonRepaint {
 	private static final String LAKE_NBT_KEY = "hbmTerraformLakes";
 	private static final long BUDGET = 5000000L;
 
-	private static final Map<Integer, LinkedHashSet<Long>> pending = new HashMap<Integer, LinkedHashSet<Long>>();
-	private static final Map<Integer, Float> lastProgress = new HashMap<Integer, Float>();
-	private static final Map<Integer, Float> lastWater = new HashMap<Integer, Float>();
+	private static final Map<Integer, Set<Long>> pending = new ConcurrentHashMap<Integer, Set<Long>>();
+	private static final Map<Integer, Float> lastProgress = new ConcurrentHashMap<Integer, Float>();
+	private static final Map<Integer, Float> lastWater = new ConcurrentHashMap<Integer, Float>();
 	// Chunk identity equality. Never dropped on Unload: it fires before the unload save.
-	private static final Map<Chunk, Float> marks = new WeakHashMap<Chunk, Float>();
-	private static final Map<Chunk, Float> lakeMarks = new WeakHashMap<Chunk, Float>();
+	private static final Map<Chunk, Float> marks = Collections.synchronizedMap(new WeakHashMap<Chunk, Float>());
+	private static final Map<Chunk, Float> lakeMarks = Collections.synchronizedMap(new WeakHashMap<Chunk, Float>());
 
 	@SubscribeEvent
 	public void onChunkDataLoad(ChunkDataEvent.Load event) {
@@ -81,8 +82,9 @@ public class MoonRepaint {
 
 		if(mark == null) {
 			// Not read from disk, so it was just generated with the current progress and water already applied.
-			marks.put(chunk, progress);
+			// Lake mark first: a visible mark must never lack its lake mark.
 			lakeMarks.put(chunk, water >= 1.0F ? progress : -1.0F);
+			marks.put(chunk, progress);
 			return;
 		}
 
@@ -118,7 +120,7 @@ public class MoonRepaint {
 		boolean waterArrived = water >= 1.0F && (lastWaterValue == null || lastWaterValue < 1.0F);
 		if(last != null && (progress > last || waterArrived)) queueLoaded(world, progress, water);
 
-		LinkedHashSet<Long> set = pending.get(dim);
+		Set<Long> set = pending.get(dim);
 		if(set == null || set.isEmpty()) return;
 
 		world.theProfiler.startSection("hbmMoonRepaint");
@@ -160,13 +162,7 @@ public class MoonRepaint {
 
 	private static void queue(World world, int cx, int cz) {
 		int dim = world.provider.dimensionId;
-		LinkedHashSet<Long> set = pending.get(dim);
-
-		if(set == null) {
-			set = new LinkedHashSet<Long>();
-			pending.put(dim, set);
-		}
-
+		Set<Long> set = pending.computeIfAbsent(dim, k -> ConcurrentHashMap.newKeySet());
 		set.add(ChunkCoordIntPair.chunkXZ2Int(cx, cz));
 	}
 
