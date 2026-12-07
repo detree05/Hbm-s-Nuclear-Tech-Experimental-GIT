@@ -208,6 +208,8 @@ public class BossSpawnHandler {
 	}
 
 	public static int meteorShower = 0;
+	// meteorUpdate runs from every dimension's world tick, which Spool runs in parallel
+	private static final Object meteorShowerLock = new Object();
 	private static void meteorUpdate(World world) {
 
 		if(meteorRand.nextInt(meteorShower > 0 ? WorldConfig.meteorShowerChance : WorldConfig.meteorStrikeChance) == 0) {
@@ -255,14 +257,18 @@ public class BossSpawnHandler {
 			}
 		}
 
-		if(meteorShower > 0) {
-			meteorShower--;
-			if(meteorShower == 0 && GeneralConfig.enableDebugMode)
-				MainRegistry.logger.info("Ended meteor shower.");
+		synchronized(meteorShowerLock) {
+			if(meteorShower > 0) {
+				meteorShower--;
+				if(meteorShower == 0 && GeneralConfig.enableDebugMode)
+					MainRegistry.logger.info("Ended meteor shower.");
+			}
 		}
 
 		if(meteorRand.nextInt(WorldConfig.meteorStrikeChance * 100) == 0 && WorldConfig.enableMeteorShowers) {
-			meteorShower = (int)(WorldConfig.meteorShowerDuration * 0.75 + WorldConfig.meteorShowerDuration * 0.25 * meteorRand.nextFloat());
+			synchronized(meteorShowerLock) {
+				meteorShower = (int)(WorldConfig.meteorShowerDuration * 0.75 + WorldConfig.meteorShowerDuration * 0.25 * meteorRand.nextFloat());
+			}
 
 			if(GeneralConfig.enableDebugMode)
 				MainRegistry.logger.info("Started meteor shower! Duration: " + meteorShower);
