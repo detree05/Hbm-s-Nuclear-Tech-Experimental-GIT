@@ -63,14 +63,14 @@ public class PollutionHandler {
 	/**
 	 * CO2 released into the celestial body's atmosphere per unit of soot, in atm.
 	 *
-	 * <p>Balanced around a typical industrial base: 10 diesel generators plus 5
+	 * Balanced around a typical industrial base: 10 diesel generators plus 5
 	 * furnace-equivalent machines. A diesel generator emits one {@link #SOOT_PER_SECOND}
 	 * per second, the same as a furnace, so the base emits 15 * SOOT_PER_SECOND soot/s.
 	 * Over 20 hours (72,000 s) that is 15 * (1/25) * 72,000 = 43,200 soot, which should
-	 * add about 0.005 atm: 0.005 / 43,200 = 1.157e-7 atm per soot.</p>
+	 * add about 0.005 atm: 0.005 / 43,200 = 1.157e-7 atm per soot.
 	 *
-	 * <p>Chimneys that reduce soot therefore also reduce CO2. This is intentional:
-	 * cleaner machines produce less of both pollutants.</p>
+	 * Chimneys that reduce soot therefore also reduce CO2. This is intentional:
+	 * cleaner machines produce less of both pollutants.
 	 */
 	public static final double CO2_PER_SOOT = 0.005D / (15D * SOOT_PER_SECOND * 20D * 60D * 60D);
 	/**
@@ -90,9 +90,9 @@ public class PollutionHandler {
 	 * Fraction of the tracked pollution-made CO2 removed per flush, from
 	 * {@code 1 - 0.5^(60 s / half-life)}. Natural or terraformed CO2 is never touched.
 	 *
-	 * <p>With continuous emission {@code r}, tracked pollution CO2 settles at
+	 * With continuous emission {@code r}, tracked pollution CO2 settles at
 	 * {@code r * half-life / ln 2}. The reference base on Kerbin settles at about
-	 * +0.0036 atm.</p>
+	 * +0.0036 atm.
 	 */
 	private static final double CO2_ABSORPTION_PER_FLUSH = 1D - Math.pow(0.5D, CO2_FLUSH_INTERVAL_SECONDS / CO2_HALF_LIFE);
 	/** Emission and absorption changes below this pressure do not trigger an atmosphere edit, in atm. */

@@ -16,8 +16,8 @@ import net.minecraft.world.World;
 /**
  * Registry of all defined celestial bodies.
  *
- * <p>Bodies are ordered by registration (depth first, starting at the star), and the index in
- * that order is the body's network id. New bodies may only be appended in later stages.</p>
+ * Bodies are ordered by registration (depth first, starting at the star), and the index in
+ * that order is the body's network id. New bodies may only be appended in later stages.
  */
 public class CelestialRegistry {
 

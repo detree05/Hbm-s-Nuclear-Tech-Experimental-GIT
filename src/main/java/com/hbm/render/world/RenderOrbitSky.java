@@ -39,7 +39,7 @@ import net.minecraft.util.Vec3;
  * Sky of the orbit dimension: stars, the sun with its corona and the celestial bodies as seen from a
  * station, drawn with the shared celestial sky passes. There is no sky dome, sunset, ground or void.
  *
- * <p>All data comes from {@link SkyFrameState}, which fills the frame from the client's station.</p>
+ * All data comes from {@link SkyFrameState}, which fills the frame from the client's station.
  */
 @SideOnly(Side.CLIENT)
 public class RenderOrbitSky extends RenderCelestialSky {

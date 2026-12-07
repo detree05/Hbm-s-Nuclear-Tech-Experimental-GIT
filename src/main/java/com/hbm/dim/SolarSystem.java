@@ -14,9 +14,9 @@ import net.minecraft.util.ResourceLocation;
 /**
  * The Kerbol system and the Kerr black hole system, defined in code.
  *
- * <p>All orbital values are pulled directly from KSP and converted to Minecraft friendly units
+ * All orbital values are pulled directly from KSP and converted to Minecraft friendly units
  * where needed. Only atmosphere, temperature, liquid and impact traits exist in this stage;
- * processing levels, block textures and rendering shaders are intentionally absent.</p>
+ * processing levels, block textures and rendering shaders are intentionally absent.
  */
 public class SolarSystem {
 

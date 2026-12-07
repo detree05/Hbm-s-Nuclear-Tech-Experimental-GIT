@@ -19,7 +19,7 @@ import net.minecraft.world.World;
  * flying module) at a fixed offset. Both sides place the seat from the owner every tick, so the owner can
  * move or change without the seat needing position packets. A locked seat takes its rider back when they
  * dismount; an unlocked one dies and puts the rider back where they boarded.
- * <p>
+ *
  * Seats are not saved with chunks, but a rider's file can still contain one as its mount. Such a restored
  * seat keeps its lock state and logout exit and moves its rider to safety on its first tick. Teleports
  * out of a seat are guarded: they only happen for a living entity in the seat's world when an exit was set.

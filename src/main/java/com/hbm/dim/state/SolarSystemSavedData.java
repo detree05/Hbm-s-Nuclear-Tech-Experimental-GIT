@@ -21,9 +21,9 @@ import net.minecraft.world.WorldServer;
 /**
  * Server-side storage for all mutable celestial body state.
  *
- * <p>The data always lives in the overworld map storage so that it is shared by every
+ * The data always lives in the overworld map storage so that it is shared by every
  * dimension and survives restarts. It must never be looked up through
- * {@code DimensionManager.getWorlds()[0]}, which is not reliable while the server starts.</p>
+ * {@code DimensionManager.getWorlds()[0]}, which is not reliable while the server starts.
  */
 public class SolarSystemSavedData extends WorldSavedData {
 

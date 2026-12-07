@@ -15,8 +15,8 @@ import net.minecraft.util.ResourceLocation;
  * spin about their own axes, so the texture slides along each band. The geometry is generated on
  * the CPU and is deliberately low poly to match the rest of the mod.
  *
- * <p>Draws around the origin of the current GL matrix with +Z toward the viewer and the planet
- * axis along Y. The caller scales the body with {@code half}.</p>
+ * Draws around the origin of the current GL matrix with +Z toward the viewer and the planet
+ * axis along Y. The caller scales the body with {@code half}.
  */
 @SideOnly(Side.CLIENT)
 public final class HubHoopRenderer {

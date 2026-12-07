@@ -86,10 +86,10 @@ public class ChunkAtmosphereHandler {
 	/**
 	 * CO2 absorbed by each leaf block per second, in blob units.
 	 *
-	 * <p>A furnace-equivalent emits 0.04 blob units of CO2 per second
+	 * A furnace-equivalent emits 0.04 blob units of CO2 per second
 	 * ({@link com.hbm.handler.pollution.PollutionHandler#SOOT_PER_SECOND} *
 	 * {@link com.hbm.handler.pollution.PollutionHandler#BLOB_CO2_PER_SOOT}), so about
-	 * 40 leaves (roughly one small oak) offset a single furnace.</p>
+	 * 40 leaves (roughly one small oak) offset a single furnace.
 	 */
 	public static final double LEAF_CO2_PER_SECOND = 0.001D;
 

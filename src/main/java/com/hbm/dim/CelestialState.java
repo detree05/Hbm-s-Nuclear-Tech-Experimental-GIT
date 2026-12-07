@@ -15,9 +15,9 @@ import net.minecraft.world.World;
 /**
  * Read/write facade for mutable celestial body state.
  *
- * <p>Reads pick the client mirror on a remote world and the overworld save data on the
+ * Reads pick the client mirror on a remote world and the overworld save data on the
  * server. Mutators only work on the server and bump the body's revision so the sync handler
- * can send the change to clients.</p>
+ * can send the change to clients.
  */
 public final class CelestialState {
 

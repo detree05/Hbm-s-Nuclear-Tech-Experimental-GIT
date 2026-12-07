@@ -24,9 +24,9 @@ import net.minecraft.util.Vec3;
 /**
  * Atmosphere rendering helpers shared by the celestial sky renderer.
  *
- * <p>Every function that needs an atmosphere receives the already fetched {@link CBT_Atmosphere}
+ * Every function that needs an atmosphere receives the already fetched {@link CBT_Atmosphere}
  * (possibly {@code null}) so a body's trait is only looked up once per frame. Tint colours are
- * resolved through {@link AtmosphereColors}, gas giants use their {@link CelestialBody#gasGiant} flag.</p>
+ * resolved through {@link AtmosphereColors}, gas giants use their {@link CelestialBody#gasGiant} flag.
  */
 @SideOnly(Side.CLIENT)
 public final class AtmosphereRenderUtil {

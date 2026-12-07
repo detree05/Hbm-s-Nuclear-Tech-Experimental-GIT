@@ -24,9 +24,9 @@ import net.minecraft.world.World;
 /**
  * Lists the sky objects a telescope can aim at for the current client frame.
  *
- * <p>The transform chains mirror the ones used by the celestial sky renderer, so a direction here
+ * The transform chains mirror the ones used by the celestial sky renderer, so a direction here
  * points exactly where the renderer draws the object. Only surface objects at or above the horizon
- * are returned; virtual orbit targets are not culled.</p>
+ * are returned; virtual orbit targets are not culled.
  */
 @SideOnly(Side.CLIENT)
 public final class SkyTargets {

@@ -22,8 +22,8 @@ import net.minecraftforge.client.event.EntityViewRenderEvent.FogDensity;
 /**
  * Base world provider for celestial bodies.
  *
- * <p>Holds the client-side sky logic and the trait-driven weather cycle. Worlds with no registered body fall back to the
- * vanilla overworld sky.</p>
+ * Holds the client-side sky logic and the trait-driven weather cycle. Worlds with no registered body fall back to the
+ * vanilla overworld sky.
  */
 public abstract class WorldProviderCelestial extends WorldProviderSurface {
 

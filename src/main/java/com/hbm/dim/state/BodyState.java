@@ -8,9 +8,9 @@ import com.hbm.dim.trait.CelestialBodyTrait;
 /**
  * Mutable, per-world state of a single celestial body.
  *
- * <p>{@link #overrides} is {@code null} while the body still uses its immutable defaults.
+ * {@link #overrides} is {@code null} while the body still uses its immutable defaults.
  * The first mutation copies the defaults with {@link CelestialBody#copyDefaultTraits()} and
- * stores the complete trait set here, so a body never observes a half copied default map.</p>
+ * stores the complete trait set here, so a body never observes a half copied default map.
  */
 public class BodyState {
 

@@ -51,9 +51,9 @@ import net.minecraftforge.client.IRenderHandler;
 /**
  * Celestial sky renderer for the overworld.
  *
- * <p>Draws the sky dome, sunset, star sphere, lode star, the Kerr black hole and the sun. Celestial bodies
+ * Draws the sky dome, sunset, star sphere, lode star, the Kerr black hole and the sun. Celestial bodies
  * (planets, moons, rings and their atmospheres) are drawn by the planet pass in the same frame
- * state.</p>
+ * state.
  */
 @SideOnly(Side.CLIENT)
 public class RenderCelestialSky extends IRenderHandler {

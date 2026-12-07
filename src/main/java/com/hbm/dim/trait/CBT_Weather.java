@@ -18,10 +18,10 @@ import net.minecraftforge.common.DimensionManager;
  * Rain and thunder cycle of a body. Bodies get it automatically while they have a thick enough
  * atmosphere and a liquid ({@link CBT_Liquid}) to rain, and lose it again when they stop qualifying.
  *
- * <p>All times are absolute total world ticks, which every dimension shares with the overworld on
+ * All times are absolute total world ticks, which every dimension shares with the overworld on
  * both sides. The state only changes when rain or thunder flip, so the trait is edited (and synced)
  * a handful of times per in-game day instead of every tick; rain and thunder strength are derived
- * from the time since the last flip, ramping by {@link #STRENGTH_STEP} per tick like vanilla.</p>
+ * from the time since the last flip, ramping by {@link #STRENGTH_STEP} per tick like vanilla.
  */
 public class CBT_Weather extends CelestialBodyTrait {
 

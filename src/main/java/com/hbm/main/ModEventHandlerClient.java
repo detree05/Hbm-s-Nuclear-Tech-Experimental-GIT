@@ -1438,7 +1438,7 @@ public class ModEventHandlerClient {
 			}
 		}
 
-		if(event.phase == Phase.START && GeneralConfig.enableSkyboxes) {
+		if(event.phase == Phase.START) {
 
 			World world = mc.theWorld;
 			if(world == null) return;

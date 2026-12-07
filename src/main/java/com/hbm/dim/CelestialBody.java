@@ -18,8 +18,8 @@ import net.minecraft.world.World;
 /**
  * Immutable definition of a celestial body.
  *
- * <p>Everything needed to describe a body lives here and never changes at runtime. Mutable
- * per-world state (atmospheres, impacts, ...) belongs to {@code com.hbm.dim.state} instead.</p>
+ * Everything needed to describe a body lives here and never changes at runtime. Mutable
+ * per-world state (atmospheres, impacts, ...) belongs to {@code com.hbm.dim.state} instead.
  */
 public class CelestialBody {
 

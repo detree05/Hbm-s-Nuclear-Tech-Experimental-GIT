@@ -1,102 +1,62 @@
-# HBM's Nuclear Tech Mod for Minecraft 1.7.10
+# HBM's NTM: Experimental
 
-[NTM on Modrinth](https://modrinth.com/mod/ntm)
+A fork of [HBM's Nuclear Tech Mod](https://github.com/HbmMods/Hbm-s-Nuclear-Tech-GIT) for Minecraft 1.7.10, built around space travel: the Kerbol system (Kerbin, the Mun, Grav), orbital stations, rockets and the machines needed to get there.
 
-[NTM on CurseForge](https://www.curseforge.com/minecraft/mc-mods/hbms-nuclear-tech-mod)
+This is a separate mod. Its worlds are not compatible with the original NTM, other forks or older builds of this fork: switching to it, or updating it, means starting a new world.
 
-[Official NTM Wiki](https://nucleartech.wiki/wiki/Main_Page)
+[Official NTM Wiki](https://nucleartech.wiki/wiki/Main_Page) - describes the original mod. Things this fork added or changed are covered by the in-game manual.
 
 [Bobcat's Blog (the blag)](https://hbmmods.github.io/), you can find lengthy yapping, upcoming features and some secrets here.
 
 ## Downloading pre-compiled versions from GitHub
 
-Simply navigate to "Releases" on the right side of the page, download links for the compiled JAR as well as the corresponding source code are under the "Assets" category below the changelog. Make sure to review all changelogs when updating!
+Simply navigate to "Releases" on the right side of the page, download links for the compiled JAR as well as the corresponding source code are under the "Assets" category below the changelog. `HBM-NTM-Experimental-<version>.jar` is the mod file, the `-dev` and `-src` jars are only needed for development. Make sure to review all changelogs when updating!
 
 ## Using in your project
 
-To include the mod as a dependency in a project of your own, you can adjust your Gradle buildscript according to the following example:
+This fork has no Maven repository. Instead, every release carries a deobfuscated `-dev` jar for use in a ForgeGradle workspace and a `-src` jar with the matching sources. Download both into the `libs` folder of your project and reference them in your Gradle buildscript:
 
 ```groovy
-repositories {
-		maven {
-				name "NTM Releases"
-				url "https://maven.ntmr.dev/releases"
-		}
-}
-
 dependencies {
-		def ntmBuildNumber = "5687" // Change this value according to the release you wish to use
+	def ntmVersion = "1.0.27_X5902" // Change this value according to the release you wish to use
 
-		implementation "com.hbm:HBM-NTM:1.0.27_X${ntmBuildNumber}:dev"
-		compileOnly "com.hbm:HBM-NTM:1.0.27_X${ntmBuildNumber}:src"
+	implementation files("libs/HBM-NTM-Experimental-${ntmVersion}-dev.jar")
 }
 ```
+
+Attach the `-src` jar to the dev jar in your IDE to browse the sources.
 
 ## Building from source
 
-Tired of waiting until the next version comes out? Here is a tutorial on how to compile the very newest version yourself:
-Please note that these installation instructions are assuming you're running Microsoft Windows operating system. Linux users should know what to do by looking at the same guide.
+Tired of waiting until the next version comes out? Here is how to compile the very newest version yourself:
 
- 1. Make sure you have JDK8 installed. If not, download it from [adoptium.net](https://adoptium.net/temurin/releases?version=8)
- 2. If you don't have git installed, download&install it from [here](https://git-scm.com/downloads).
- 3. Open up "Git Bash":
-    * Press Windows Button, type "Git Bash" and press ENTER
- 4. Enter the directory where you would like the sources to be (advanced users can use any directory)
+ 1. Make sure you have JDK 8 installed. If not, download it from [adoptium.net](https://adoptium.net/temurin/releases?version=8). Newer JDKs will not work: if you have several installed, point `JAVA_HOME` to JDK 8.
+ 2. If you don't have git installed, download and install it from [here](https://git-scm.com/downloads). On Windows, run the commands below in "Git Bash".
+ 3. Download the source code and build the mod:
  ```bash
-     cd $HOME/Downloads
- ```
- 5. Download the source code:
- ```bash
-     git clone https://github.com/HbmMods/Hbm-s-Nuclear-Tech-GIT.git
- ```
- 4. Enter the source code directory
- ```bash
-     cd Hbm-s-Nuclear-Tech-GIT
- ```
- 5. Build the mod
- ```bash
+     git clone https://github.com/detree05/Hbm-s-Nuclear-Tech-Experimental-GIT.git
+     cd Hbm-s-Nuclear-Tech-Experimental-GIT
      ./gradlew build
  ```
- 6. Locate the mod file.
-    1. Open up your file explorer.
-    2. Navigate to the location where you downloaded the sources.
-       * If you exactly followed step 1, it should be `C:/Users/%USER%/Downloads`.
-    3. Enter the downloaded source tree.
-    4. Navigate to `build/libs`.
-    5. Grab the "HBM-NTM-<version>.jar" one.
-        * This is your mod file. You can install it like any other mod by putting it into your mods directory.
+ 4. The mod file is `build/libs/HBM-NTM-[<version>].jar`. You can install it like any other mod by putting it into your mods directory.
 
 ## Contributing
 If you want to make some changes to the mod, follow this guide:
-1. Follow steps 1-2 from *Building from source* section
-2. Create a directory where the repository will reside, using a name that is not "Hbm-s-Nuclear-Tech-GIT"
-3. Download the forge src from [here](https://files.minecraftforge.net/net/minecraftforge/forge/index_1.7.10.html) and extract it into the directory.
-4. Download the source code:
-  * Using Git Bash, enter wherever your directory is located:
-```bash
-    cd $HOME/Downloads
-```
-   * Download the source code:
-```bash
-    git clone https://github.com/HbmMods/Hbm-s-Nuclear-Tech-GIT.git
- ```
-   * Move or copy every file within the new folder into your directory, making sure to overwrite any files.
-   * Feel free to delete the remaining folder and rename your directory (such as "Hbm-s-Nuclear-Tech-GIT")
-5. Enter the source directory
-```bash
-    cd Hbm-s-Nuclear-Tech-GIT
-```
-6. Setup forge decompilation workspace
+1. Follow steps 1-3 from the *Building from source* section (the build itself is optional).
+2. Set up the Forge decompilation workspace once:
 ```bash
     ./gradlew setupDecompWorkspace
 ```
+3. Run the game straight from the sources: `./gradlew runClient` starts a client and `./gradlew runServer` a dedicated server, both using the `eclipse` folder as their game directory.
+4. Read [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request. Every change has to be tested on both a client and a dedicated server.
+
 ### Necessary for Eclipse users
-7. Generate eclipse files
+1. Generate eclipse files
 ```bash
     ./gradlew eclipse
 ```
-8. Switch to the **eclipse** folder inside your directory as a workspace.
-9. If necessary, make sure that Eclipse is using the JDK8.
+2. Switch to the **eclipse** folder inside your directory as a workspace.
+3. If necessary, make sure that Eclipse is using the JDK8.
    * On Linux, enter Windows>Preferences>Java>Installed JREs.
       * Click search to navigate to /usr/lib/jvm and open it. Select the Java 8 JDK (e.g., java-8-openjdk).
       * Afterwards, enter Execution Environment, select JavaSE-1.8, and select the jre listed as a **[perfect match]**
@@ -106,7 +66,7 @@ If you want to make some changes to the mod, follow this guide:
       * Enter **JAVA_HOME** under Variable Name and enter the path to your JDK 8 under Variable Value (e.g., C:\Program-Files\Java\jdk1.8.0_102).
       * In Eclipse, now enter Windows>Preferences>Java>Installed JREs.
       * Click **Add Standard VM**; in the JRE home, navigate to the directory where the JDK is installed, then click finish and select it.
-10. Code!
+4. Code!
 
 ## Contributing animations
 Weapon animations in NTM are stored in JSON files, which are used alongside OBJ models to produce high quality animations with reasonable filesizes. Import/Export Blender addons are available for versions 2.79, 3.2, and 4.0 in `tools`, and they should function reasonably well in newer versions as well. See the comments in the header of the export scripts for usage instructions.
@@ -131,11 +91,19 @@ In older versions, Angelica caused issues regarding model rendering, often times
 * Often times when making a new world, all items appear as white squares. Somehow, scrolling though the NEI pages fixes this permanently
 * Reeds will render weirdly, this is an incompatibility with the "Compact Vertex Format" feature. Disabling it will make reeds look normal. Alternatively, reed rendering can be disabled by using `/ntmclient set RENDER_REEDS false`, which works around the issue by not rendering the underwater portion of reeds at all.
 
-### Skybox chainloader
-NTM adds a few small things to the skybox using a custom skybox renderer. Minecraft can only have a single skybox renderer loaded, so setting the skybox to the NTM custom one would break compatibility with other mods' skyboxes. To mend this, NTM employs a **chainloader**. This chainloader will detect if a different skybox is loaded, save a reference to that skybox and then use NTM's skybox, which when used will also make sure to run the previous modded skybox renderer. In the event that NTM's skybox were to cause trouble, it can be disabled with the config option `1.31_enableSkyboxes`.
+### Celestial sky
+The overworld (Kerbin), the Mun, Grav and orbit all use NTM's own sky renderer. It draws the sun and the other bodies of the Kerbol system where their orbits actually put them, along with orbital stations and satellites, and it takes the sky colour from the composition of the atmosphere and darkens it during eclipses. Unlike in the original mod, the sky is not a cosmetic extra here: it shows the same orbital and atmospheric state that the rest of the space content runs on, and a vanilla sky would show a sun and moon that match none of it. For that reason, the sky can't be turned off: the old `1.31_enableSkyboxes` option has been removed.
+
+Minecraft can only have one sky renderer per dimension. A mod that installs its own renderer on one of these dimensions takes priority over NTM's and replaces the celestial sky there.
 
 ### Custom world provider
-A world provider is a piece of code that minecraft can load to determine certain aspects of how the world should be handled, like light levels, sky color, day/night cycle, etc. In order for the Tom impact effects to work, NTM employs such a world provider, although this is known to cause issues with Hardcore Darkness. The world provider can be disabled with the config option `1.32_enableImpactWorldProvider`.
+A world provider is a piece of code that minecraft can load to determine certain aspects of how the world should be handled, like light levels, sky color, day/night cycle, etc. The overworld is Kerbin in this fork, so NTM always replaces the overworld's world provider with its own. Unlike in the original mod, this can't be disabled (the `1.32_enableImpactWorldProvider` option is gone). Mods that replace the overworld's world provider themselves, such as Hardcore Darkness, are likely to conflict with it.
+
+### Dimension and biome IDs
+The Mun, Grav and orbit are separate dimensions with the IDs `413015`, `413026` and `-413`. If they clash with another mod's dimensions, they can be changed in the `19_dimensions` category of the config. The celestial biomes use the fixed biome IDs 111 to 125. By default, the game crashes on start if another mod uses one of them, which can be disabled with the config option `1.94_crashOnBiomeConflict` (the other mod's biome with that ID is then overwritten by NTM's).
+
+### Chunk loading
+Machines never keep chunks loaded by themselves, use a chunk loading mod to keep a base running while nobody is around. Entities that fly across the world, such as missiles, still load chunks along their path while they are in flight.
 
 ### Stat re-registering
 An often overlooked aspect of Minecraft is its stats, the game keeps track of how many of an item were crafted, placed, broken, etc. By default, Minecraft can only handle vanilla items, modded items would not show up in the stats window. Forge does little to fix this, and since NTM has to keep track of certain things (such as the use of an acidizer for spawning Mask Man) it will run its own code which re-registers all stats for all modded items. In the event that re-registering causes issues, or another mod already does this better already, this behavior can be disabled with the config option `1.33_enableStatReRegistering`.

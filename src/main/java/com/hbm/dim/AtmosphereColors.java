@@ -11,14 +11,14 @@ import com.hbm.inventory.fluid.Fluids;
 /**
  * Single lookup table for atmosphere tint colours.
  *
- * <p>Gases come in two kinds. <b>Neutral</b> gases (Rayleigh-clear: nitrogen, oxygen, noble gases,
+ * Gases come in two kinds. <b>Neutral</b> gases (Rayleigh-clear: nitrogen, oxygen, noble gases,
  * hydrogen, helium) render as the vanilla sky and have no colour of their own. <b>Tinting</b> gases
- * each have an RGB, with {@link FluidType#getColor()} as fallback for gases without an explicit entry.</p>
+ * each have an RGB, with {@link FluidType#getColor()} as fallback for gases without an explicit entry.
  *
- * <p>Colour model: the tint of an atmosphere is the pressure-weighted average colour of its tinting gases,
+ * Colour model: the tint of an atmosphere is the pressure-weighted average colour of its tinting gases,
  * its strength is the tinting share of the total pressure and the remainder (the neutral share) is filled
  * with the vanilla colour by the caller. A body with an {@link CelestialBody#atmosphereTint} override
- * is treated as fully tinted by that override.</p>
+ * is treated as fully tinted by that override.
  */
 public final class AtmosphereColors {
 

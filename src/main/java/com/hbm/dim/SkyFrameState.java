@@ -22,16 +22,16 @@ import net.minecraft.world.World;
 /**
  * Per-frame memoised celestial sky data.
  *
- * <p>The sky renderer and the world provider both need the same orbital calculations several
+ * The sky renderer and the world provider both need the same orbital calculations several
  * times per frame. Everything is computed once for a given (world, total world time, partial
  * ticks) key and reused until that key changes. The metric list is kept allocated and refilled,
- * so steady-state rendering does not create per-body objects.</p>
+ * so steady-state rendering does not create per-body objects.
  *
- * <p>Inside the orbit dimension ({@link WorldProviderOrbit}) the frame is filled from
+ * Inside the orbit dimension ({@link WorldProviderOrbit}) the frame is filled from
  * {@link OrbitalStation#clientStation} instead of the dimension's body. This class is the single
  * source of truth for that: it never calls {@code world.getCelestialAngle}, and the orbit
  * provider only mirrors {@link #getSolarAngle()} / {@link #getEclipseAmount()} into its own memo
- * (see {@code WorldProviderOrbit#updateSky}), so there is no recursion.</p>
+ * (see {@code WorldProviderOrbit#updateSky}), so there is no recursion.
  */
 @SideOnly(Side.CLIENT)
 public final class SkyFrameState {

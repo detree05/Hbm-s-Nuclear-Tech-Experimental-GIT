@@ -8,9 +8,9 @@ import com.hbm.util.AstronomyUtil;
  * Shared orbital maths for rocket routes: body states, a universal-variable Lambert
  * solver and the Hohmann/hyperbolic helpers the planner builds on.
  *
- * <p>All vectors are plain {@code double[3]} in metres, velocities in m/s and times in
+ * All vectors are plain {@code double[3]} in metres, velocities in m/s and times in
  * seconds unless a method says otherwise. Only celestial ticks are used as the clock.
- * The class is deliberately free of anything client side so it can run on either side.</p>
+ * The class is deliberately free of anything client side so it can run on either side.
  */
 public final class RouteMath {
 

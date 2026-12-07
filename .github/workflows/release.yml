@@ -1,0 +1,99 @@
+# Builds the mod and publishes it as a GitHub Release, tagged with the build version.
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      title:
+        description: 'Release name (defaults to the version tag)'
+        required: false
+        type: string
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        fetch-depth: 0
+
+    - name: Set up JDK 8
+      uses: actions/setup-java@v4
+      with:
+        java-version: '8'
+        distribution: 'temurin'
+
+    # Calculate days since 10/10/10
+    - name: Calculate days since 10/10/10
+      id: calculate_days
+      run: |
+        start_date="2010-10-10"
+        current_date=$(date +%Y-%m-%d)
+        days_since=$(( ($(date -d "$current_date" +%s) - $(date -d "$start_date" +%s)) / 86400 ))
+        echo "days=$days_since" >> $GITHUB_OUTPUT
+
+    # Update version files with proper sed syntax
+    - name: Update version files
+      run: |
+        days=${{ steps.calculate_days.outputs.days }}
+        # Use proper sed syntax for Linux runners
+        sed -i "s/public static final String VERSION = \".*\";/public static final String VERSION = \"1.0.27 BETA ($days)\";/" src/main/java/com/hbm/lib/RefStrings.java
+        sed -i "s/mod_build_number=.*/mod_build_number=$days/" gradle.properties
+
+    - name: Compute release version
+      id: version
+      run: |
+        mod_version=$(grep '^mod_version=' gradle.properties | cut -d= -f2)
+        version="${mod_version}_X${{ steps.calculate_days.outputs.days }}"
+        echo "version=$version" >> $GITHUB_OUTPUT
+
+    - name: Fail if tag already exists
+      run: |
+        version="${{ steps.version.outputs.version }}"
+        if git ls-remote --tags origin "refs/tags/$version" | grep -q .; then
+          echo "::error::Tag $version already exists, refusing to release it again."
+          exit 1
+        fi
+
+    # Configure Gradle for optimal use in GitHub Actions, including caching of downloaded dependencies.
+    # See: https://github.com/gradle/actions/blob/main/setup-gradle/README.md
+    - name: Setup Gradle
+      uses: gradle/actions/setup-gradle@af1da67850ed9a4cedd57bfd976089dd991e2582 # v4.0.0
+
+    - name: Build with Gradle Wrapper
+      run: ./gradlew build sourceJar devJar
+
+    - name: Collect release artifacts
+      run: |
+        version="${{ steps.version.outputs.version }}"
+        mkdir -p dist
+        cp "build/libs/HBM-NTM-[${version}].jar" "dist/HBM-NTM-Experimental-${version}.jar"
+        cp "build/libs/HBM-NTM-[${version}]-dev.jar" "dist/HBM-NTM-Experimental-${version}-dev.jar"
+        cp "build/libs/HBM-NTM-[${version}]-src.jar" "dist/HBM-NTM-Experimental-${version}-src.jar"
+
+    - name: Generate release notes
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        prev_tag=$(gh release list --limit 1 --json tagName -q '.[0].tagName')
+        if [ -n "$prev_tag" ]; then
+          {
+            echo "## Changes"
+            echo
+            git log --first-parent --no-merges --format='* %s' "${prev_tag}..HEAD"
+          } > notes.md
+        else
+          echo "First release of HBM's NTM: Experimental." > notes.md
+        fi
+
+    - name: Create GitHub Release
+      env:
+        GH_TOKEN: ${{ github.token }}
+        TITLE: ${{ github.event.inputs.title }}
+      run: |
+        version="${{ steps.version.outputs.version }}"
+        title="${TITLE:-$version}"
+        gh release create "$version" dist/* --target "$GITHUB_SHA" --title "$title" --notes-file notes.md

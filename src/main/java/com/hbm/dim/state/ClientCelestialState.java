@@ -11,12 +11,12 @@ import com.hbm.dim.trait.CelestialBodyTrait;
 /**
  * Client-side mirror of the mutable celestial body state.
  *
- * <p>This is a plain data holder on purpose: it has no client-only imports and is not
+ * This is a plain data holder on purpose: it has no client-only imports and is not
  * {@code @SideOnly}, so common code can safely reference it. A body without an entry uses
- * its immutable defaults.</p>
+ * its immutable defaults.
  *
- * <p>The override map is copy-on-write: writers replace the whole map with a new
- * unmodifiable one, so readers on other threads only ever see fully built snapshots.</p>
+ * The override map is copy-on-write: writers replace the whole map with a new
+ * unmodifiable one, so readers on other threads only ever see fully built snapshots.
  */
 public class ClientCelestialState {
 
