@@ -1,10 +1,10 @@
 package com.hbm.world.feature;
 
-import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Random;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 import net.minecraft.block.Block;
@@ -36,7 +36,8 @@ public class OreLayer3D {
 	int meta;
 	int dim = 0;
 
-	Map<Integer, Set<ChunkCoordIntPair>> alreadyDecorated = new HashMap<>();
+	// concurrent: decoration hooks of all dimensions fill this map at once under Spool
+	Map<Integer, Set<ChunkCoordIntPair>> alreadyDecorated = new ConcurrentHashMap<>();
 
 	public OreLayer3D(Block block, int meta) {
 		this.block = block;
