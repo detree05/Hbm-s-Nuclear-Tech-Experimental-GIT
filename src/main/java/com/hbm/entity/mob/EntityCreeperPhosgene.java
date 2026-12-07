@@ -3,11 +3,10 @@ package com.hbm.entity.mob;
 import com.hbm.entity.effect.EntityMist;
 import com.hbm.inventory.fluid.Fluids;
 
-import net.minecraft.entity.monster.EntityCreeper;
 import net.minecraft.util.DamageSource;
 import net.minecraft.world.World;
 
-public class EntityCreeperPhosgene extends EntityCreeper {
+public class EntityCreeperPhosgene extends EntityCreeperNT {
 
 	public EntityCreeperPhosgene(World world) {
 		super(world);

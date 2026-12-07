@@ -6,12 +6,11 @@ import com.hbm.config.ServerConfig;
 import api.hbm.entity.IRadiationImmune;
 import net.minecraft.block.Block;
 import net.minecraft.entity.SharedMonsterAttributes;
-import net.minecraft.entity.monster.EntityCreeper;
 import net.minecraft.init.Blocks;
 import net.minecraft.item.Item;
 import net.minecraft.world.World;
 
-public class EntityCreeperTainted extends EntityCreeper implements IRadiationImmune {
+public class EntityCreeperTainted extends EntityCreeperNT implements IRadiationImmune {
 
 	public EntityCreeperTainted(World world) {
 		super(world);

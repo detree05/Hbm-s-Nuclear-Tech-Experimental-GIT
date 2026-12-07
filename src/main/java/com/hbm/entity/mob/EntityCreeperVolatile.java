@@ -5,11 +5,10 @@ import com.hbm.explosion.vanillant.ExplosionVNT;
 import com.hbm.explosion.vanillant.standard.*;
 import com.hbm.items.ModItems;
 
-import net.minecraft.entity.monster.EntityCreeper;
 import net.minecraft.item.ItemStack;
 import net.minecraft.world.World;
 
-public class EntityCreeperVolatile extends EntityCreeper {
+public class EntityCreeperVolatile extends EntityCreeperNT {
 
 	public EntityCreeperVolatile(World world) {
 		super(world);
