@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map.Entry;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 
 import com.hbm.config.MobConfig;
 import com.hbm.config.RadiationConfig;
@@ -52,7 +53,7 @@ import net.minecraftforge.event.world.WorldEvent;
 public class PollutionHandler {
 	
 	public static final String fileName = "hbmpollution.dat";
-	public static HashMap<World, PollutionPerWorld> perWorld = new HashMap();
+	public static ConcurrentHashMap<World, PollutionPerWorld> perWorld = new ConcurrentHashMap();
 	
 	/** Baserate of soot generation for a furnace-equivalent machine per second */
 	public static final float SOOT_PER_SECOND = 1F / 25F;
@@ -102,7 +103,7 @@ public class PollutionHandler {
 	/** Upper bound for the body-radius emission multiplier. */
 	private static final double CO2_SIZE_SCALE_MAX = 4.0D;
 	/** Accumulated CO2 per body, flushed to the atmosphere once every 60 seconds. */
-	public static HashMap<CelestialBody, Double> pendingCO2 = new HashMap();
+	public static ConcurrentHashMap<CelestialBody, Double> pendingCO2 = new ConcurrentHashMap();
 	/** Un-applied absorption carried between flushes, so sub-threshold decay is not lost. */
 	public static HashMap<CelestialBody, Double> pendingCO2Absorption = new HashMap();
 	public static Vec3 targetCoords;
@@ -129,7 +130,9 @@ public class PollutionHandler {
 			AtmosphereBlob blob = getBlobAt(world, x, y, z);
 
 			if(blob != null) {
-				blob.addCO2(amount * BLOB_CO2_PER_SOOT);
+				synchronized(blob) {
+					blob.addCO2(amount * BLOB_CO2_PER_SOOT);
+				}
 			} else {
 				CelestialBody body = CelestialRegistry.getBody(world);
 				if(body != null) pendingCO2.merge(body, amount * CO2_PER_SOOT, Double::sum);
@@ -139,12 +142,11 @@ public class PollutionHandler {
 		PollutionPerWorld ppw = perWorld.get(world);
 		if(ppw == null) return;
 		ChunkCoordIntPair pos = new ChunkCoordIntPair(x >> 6, z >> 6);
-		PollutionData data = ppw.pollution.get(pos);
-		if(data == null) {
-			data = new PollutionData();
-			ppw.pollution.put(pos, data);
+		// Writes arrive from TE/entity ticks of several threads under Spool
+		synchronized(ppw) {
+			PollutionData data = ppw.pollution.computeIfAbsent(pos, k -> new PollutionData());
+			data.pollution[type.ordinal()] = MathHelper.clamp_float((float) (data.pollution[type.ordinal()] + amount * MobConfig.pollutionMult), 0F, 10_000F);
 		}
-		data.pollution[type.ordinal()] = MathHelper.clamp_float((float) (data.pollution[type.ordinal()] + amount * MobConfig.pollutionMult), 0F, 10_000F);
 	}
 	
 	public static void decrementPollution(World world, int x, int y, int z, PollutionType type, float amount) {
@@ -158,12 +160,10 @@ public class PollutionHandler {
 		PollutionPerWorld ppw = perWorld.get(world);
 		if(ppw == null) return;
 		ChunkCoordIntPair pos = new ChunkCoordIntPair(x >> 6, z >> 6);
-		PollutionData data = ppw.pollution.get(pos);
-		if(data == null) {
-			data = new PollutionData();
-			ppw.pollution.put(pos, data);
+		synchronized(ppw) {
+			PollutionData data = ppw.pollution.computeIfAbsent(pos, k -> new PollutionData());
+			data.pollution[type.ordinal()] = amount;
 		}
-		data.pollution[type.ordinal()] = amount;
 	}
 	
 	public static float getPollution(World world, int x, int y, int z, PollutionType type) {
@@ -279,64 +279,67 @@ public class PollutionHandler {
 			eggTimer = 0;
 			
 			for(Entry<World, PollutionPerWorld> entry : perWorld.entrySet()) {
-				HashMap<ChunkCoordIntPair, PollutionData> newPollution = new HashMap();
-				
-				for(Entry<ChunkCoordIntPair, PollutionData> chunk : entry.getValue().pollution.entrySet()) {
-					int x = chunk.getKey().chunkXPos;
-					int z = chunk.getKey().chunkZPos;
-					PollutionData data = chunk.getValue();
+				// Recompute and swap under the per-world monitor so increments are not lost
+				synchronized(entry.getValue()) {
+					HashMap<ChunkCoordIntPair, PollutionData> newPollution = new HashMap();
 					
-					float[] pollutionForNeightbors = new float[PollutionType.values().length];
-					int S = PollutionType.SOOT.ordinal();
-					int H = PollutionType.HEAVYMETAL.ordinal();
-					int P = PollutionType.POISON.ordinal();
-					
-					/* CALCULATION */
-					if(data.pollution[S] > 10) {
-						pollutionForNeightbors[S] = (float) (data.pollution[S] * 0.05F);
-						data.pollution[S] *= 0.8F;
-					}
-
-					data.pollution[S] *= 0.99F;
-					data.pollution[H] *= 0.9995F;
-					
-					if(data.pollution[P] > 10) {
-						pollutionForNeightbors[P] = data.pollution[P] * 0.025F;
-						data.pollution[P] *= 0.9F;
-					} else {
-						data.pollution[P] *= 0.995F;
-					}
-
-					/* SPREADING */
-					//apply new data to self
-					PollutionData newData = newPollution.get(chunk.getKey());
-					if(newData == null) newData = new PollutionData();
-					
-					boolean shouldPut = false;
-					for(int i = 0; i < newData.pollution.length; i++) {
-						newData.pollution[i] += data.pollution[i];
-						if(newData.pollution[i] > 0) shouldPut = true;
-					}
-					if(shouldPut) newPollution.put(chunk.getKey(), newData);
-					
-					//apply neighbor data to neighboring chunks
-					int[][] offsets = new int[][] {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
-					for(int[] offset : offsets) {
-						ChunkCoordIntPair offPos = new ChunkCoordIntPair(x + offset[0], z + offset[1]);
-						PollutionData offsetData = newPollution.get(offPos);
-						if(offsetData == null) offsetData = new PollutionData();
+					for(Entry<ChunkCoordIntPair, PollutionData> chunk : entry.getValue().pollution.entrySet()) {
+						int x = chunk.getKey().chunkXPos;
+						int z = chunk.getKey().chunkZPos;
+						PollutionData data = chunk.getValue();
 						
-						shouldPut = false;
-						for(int i = 0; i < offsetData.pollution.length; i++) {
-							offsetData.pollution[i] += pollutionForNeightbors[i];
-							if(offsetData.pollution[i] > 0) shouldPut = true;
+						float[] pollutionForNeightbors = new float[PollutionType.values().length];
+						int S = PollutionType.SOOT.ordinal();
+						int H = PollutionType.HEAVYMETAL.ordinal();
+						int P = PollutionType.POISON.ordinal();
+						
+						/* CALCULATION */
+						if(data.pollution[S] > 10) {
+							pollutionForNeightbors[S] = (float) (data.pollution[S] * 0.05F);
+							data.pollution[S] *= 0.8F;
 						}
-						if(shouldPut) newPollution.put(offPos, offsetData);
+
+						data.pollution[S] *= 0.99F;
+						data.pollution[H] *= 0.9995F;
+						
+						if(data.pollution[P] > 10) {
+							pollutionForNeightbors[P] = data.pollution[P] * 0.025F;
+							data.pollution[P] *= 0.9F;
+						} else {
+							data.pollution[P] *= 0.995F;
+						}
+
+						/* SPREADING */
+						//apply new data to self
+						PollutionData newData = newPollution.get(chunk.getKey());
+						if(newData == null) newData = new PollutionData();
+						
+						boolean shouldPut = false;
+						for(int i = 0; i < newData.pollution.length; i++) {
+							newData.pollution[i] += data.pollution[i];
+							if(newData.pollution[i] > 0) shouldPut = true;
+						}
+						if(shouldPut) newPollution.put(chunk.getKey(), newData);
+						
+						//apply neighbor data to neighboring chunks
+						int[][] offsets = new int[][] {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
+						for(int[] offset : offsets) {
+							ChunkCoordIntPair offPos = new ChunkCoordIntPair(x + offset[0], z + offset[1]);
+							PollutionData offsetData = newPollution.get(offPos);
+							if(offsetData == null) offsetData = new PollutionData();
+							
+							shouldPut = false;
+							for(int i = 0; i < offsetData.pollution.length; i++) {
+								offsetData.pollution[i] += pollutionForNeightbors[i];
+								if(offsetData.pollution[i] > 0) shouldPut = true;
+							}
+							if(shouldPut) newPollution.put(offPos, offsetData);
+						}
 					}
+					
+					entry.getValue().pollution.clear();
+					entry.getValue().pollution.putAll(newPollution);
 				}
-				
-				entry.getValue().pollution.clear();
-				entry.getValue().pollution.putAll(newPollution);
 			}
 		}
 	}
@@ -476,7 +479,7 @@ public class PollutionHandler {
 	/// DATA STRUCTURE ///
 	//////////////////////
 	public static class PollutionPerWorld {
-		public HashMap<ChunkCoordIntPair, PollutionData> pollution = new HashMap();
+		public ConcurrentHashMap<ChunkCoordIntPair, PollutionData> pollution = new ConcurrentHashMap();
 		
 		public PollutionPerWorld() { }
 		
