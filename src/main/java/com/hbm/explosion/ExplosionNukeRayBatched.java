@@ -240,6 +240,8 @@ public class ExplosionNukeRayBatched implements IExplosionRay {
 				this.handleTip(pos.getX(), pos.getY(), pos.getZ());
 			} else {
 				world.setBlock(pos.getX(), pos.getY(), pos.getZ(), Blocks.air, 0, 2);
+				if(ExplosionNukeGeneric.isUnsupportedSnowAbove(world, pos.getX(), pos.getY(), pos.getZ()))
+					world.setBlock(pos.getX(), pos.getY() + 1, pos.getZ(), Blocks.air, 0, 2);
 			}
 		}
 

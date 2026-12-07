@@ -232,7 +232,10 @@ public class EntityFalloutRain extends EntityExplosionChunkloading {
 				}
 			}
 			
-			if(removed) continue;
+			if(removed) {
+				if(ExplosionNukeGeneric.isUnsupportedSnowAbove(worldObj, x, y, z)) setBlock(x, y + 1, z, Blocks.air);
+				continue;
+			}
 
 			Block ab = worldObj.getBlock(x, y + 1, z);
 			if(depth == 0 && b != ModBlocks.fallout && (ab == Blocks.air || (ab.isReplaceable(worldObj, x, y + 1, z) && !ab.getMaterial().isLiquid()))) {
@@ -329,7 +332,10 @@ public class EntityFalloutRain extends EntityExplosionChunkloading {
 
 			boolean removed = eval && worldObj.getBlock(x, y, z).getMaterial() == Material.air;
 
-			if(removed) continue;
+			if(removed) {
+				if(ExplosionNukeGeneric.isUnsupportedSnowAbove(worldObj, x, y, z)) setBlock(x, y + 1, z, Blocks.air);
+				continue;
+			}
 
 			if(!ceiling) {
 				Block ab = worldObj.getBlock(x, y + 1, z);

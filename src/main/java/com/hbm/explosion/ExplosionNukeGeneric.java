@@ -67,6 +67,11 @@ public class ExplosionNukeGeneric {
 		return walkColumn(world, x, z, y, 1, 255) == 255;
 	}
 
+	// True when the snow layer above has lost its support because the block below is being removed without neighbour updates.
+	public static boolean isUnsupportedSnowAbove(World world, int x, int y, int z) {
+		return world.getBlock(x, y + 1, z) == Blocks.snow_layer && !Blocks.snow_layer.canPlaceBlockAt(world, x, y + 1, z);
+	}
+
 	public static void empBlast(World world, int x, int y, int z, int bombStartStrength) {
 		int r = bombStartStrength;
 		int r2 = r * r;
@@ -560,13 +565,17 @@ public class ExplosionNukeGeneric {
 		}
 
 		if(b.getMaterial() == Material.leaves) {
-			if(inner) world.setBlock(X, Y, Z, Blocks.air, 0, 2);
+			if(inner) {
+				world.setBlock(X, Y, Z, Blocks.air, 0, 2);
+				if(isUnsupportedSnowAbove(world, X, Y, Z)) world.setBlock(X, Y + 1, Z, Blocks.air, 0, 2);
+			}
 			else if(b != ModBlocks.waste_leaves) world.setBlock(X, Y, Z, ModBlocks.waste_leaves, 0, 2);
 			return true;
 		}
 
 		if(b.getMaterial() == Material.plants || b.getMaterial() == Material.vine || b.getMaterial() == ModBlocks.thick_foliage || b == ModBlocks.moss_block || b == ModBlocks.moss_carpet) {
 			world.setBlock(X, Y, Z, Blocks.air, 0, 2);
+			if(isUnsupportedSnowAbove(world, X, Y, Z)) world.setBlock(X, Y + 1, Z, Blocks.air, 0, 2);
 			return true;
 		}
 
