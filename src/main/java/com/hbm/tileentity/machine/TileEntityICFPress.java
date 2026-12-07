@@ -159,7 +159,7 @@ public class TileEntityICFPress extends TileEntityMachineBase implements IFluidS
 		this.markChanged();
 	}
 
-	public static boolean[] usedFluid = new boolean[2];
+	private final boolean[] usedFluid = new boolean[2];
 	
 	public EnumICFFuel getFuel(FluidTank tank, ItemStack slot, int index) {
 		usedFluid[index] = false;

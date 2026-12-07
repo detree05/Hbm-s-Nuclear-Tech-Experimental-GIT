@@ -64,7 +64,7 @@ public class ItemICFPellet extends Item {
 	public static HashMap<FluidType, EnumICFFuel> fluidMap = new HashMap();
 	public static HashMap<NTMMaterial, EnumICFFuel> materialMap = new HashMap();
 	
-	public static void init() {
+	public static synchronized void init() {
 		if(!fluidMap.isEmpty() && !materialMap.isEmpty()) return;
 		fluidMap.put(Fluids.HYDROGEN, EnumICFFuel.HYDROGEN);
 		fluidMap.put(Fluids.DEUTERIUM, EnumICFFuel.DEUTERIUM);
