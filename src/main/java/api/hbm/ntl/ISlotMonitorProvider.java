@@ -41,14 +41,18 @@ public interface ISlotMonitorProvider {
 	
 	/** Runs whenever a new stack cache user (i.e. an access point) joins the network in order to grab all the stack monitors */
 	public default void onNewCacheHasJoined(StackCache stackCache, PneumaticNetwork network) {
-		for(SlotMonitor monitor : getMonitors()) {
-			if(!stackCache.hasExpired && isAvailableToCache(stackCache)) {
-				stackCache.addToCache(monitor);
+		synchronized(StackCache.LOCK) {
+			for(SlotMonitor monitor : getMonitors()) {
+				if(!stackCache.hasExpired && isAvailableToCache(stackCache)) {
+					stackCache.addToCache(monitor);
+				}
 			}
 		}
 	}
 	
 	public default void updateMonitors() {
-		for(SlotMonitor monitor : getMonitors()) monitor.checkUpdate();
+		synchronized(StackCache.LOCK) {
+			for(SlotMonitor monitor : getMonitors()) monitor.checkUpdate();
+		}
 	}
 }

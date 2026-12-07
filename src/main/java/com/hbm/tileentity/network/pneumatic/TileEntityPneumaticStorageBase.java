@@ -109,8 +109,10 @@ public abstract class TileEntityPneumaticStorageBase extends TileEntityMachineBa
 
 		if(!worldObj.isRemote) {
 
-			for(SlotMonitor monitor : this.monitors) {
-				for(CacheSlot cache : monitor.viewedBy) cache.removeMonitor(monitor);
+			synchronized(StackCache.LOCK) {
+				for(SlotMonitor monitor : this.monitors) {
+					for(CacheSlot cache : monitor.viewedBy) cache.removeMonitor(monitor);
+				}
 			}
 
 			if(this.node != null) {
@@ -129,8 +131,10 @@ public abstract class TileEntityPneumaticStorageBase extends TileEntityMachineBa
 	public void onChunkUnload() {
 		super.onChunkUnload();
 
-		for(SlotMonitor monitor : this.monitors) {
-			for(CacheSlot cache : monitor.viewedBy) cache.removeMonitor(monitor);
+		synchronized(StackCache.LOCK) {
+			for(SlotMonitor monitor : this.monitors) {
+				for(CacheSlot cache : monitor.viewedBy) cache.removeMonitor(monitor);
+			}
 		}
 
 		PneumaticNetwork net = node != null ? node.net : null;

@@ -7,6 +7,7 @@ import java.util.LinkedHashMap;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Map.Entry;
 
 import com.hbm.inventory.SlotNonRetarded;
@@ -138,14 +139,19 @@ public class ContainerPneumoStorageAccess extends Container implements ICustomPa
 	public void checkAndSyncCache() {
 		if(this.access.cache == null || this.access.cache.hasExpired) return;
 		
+		Map<Long, CacheSlot> slots;
+		synchronized(StackCache.LOCK) {
+			slots = new LinkedHashMap<>(this.access.cache.cacheSlots);
+		}
+		
 		for(Entry<Long, CacheSlotDummy> entry : this.cachedEntries.entrySet()) {
-			if(entry.getValue().stacksize != 0 && !this.access.cache.cacheSlots.containsKey(entry.getKey())) {
+			if(entry.getValue().stacksize != 0 && !slots.containsKey(entry.getKey())) {
 				this.updateCount(entry.getKey(), 0);
 				entry.getValue().stacksize = 0;
 			}
 		}
 		
-		for(Entry<Long, CacheSlot> entry : this.access.cache.cacheSlots.entrySet()) {
+		for(Entry<Long, CacheSlot> entry : slots.entrySet()) {
 			
 			Long hash = entry.getKey();
 			if(hash == StackCache.getNullIdentity()) continue;

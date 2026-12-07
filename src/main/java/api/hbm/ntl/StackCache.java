@@ -1,7 +1,11 @@
 package api.hbm.ntl;
 
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
 import java.util.Map.Entry;
 
 import javax.annotation.Nullable;
@@ -19,6 +23,14 @@ import net.minecraft.nbt.NBTTagCompound;
  */
 public class StackCache {
 	
+	/**
+	 * Guards every StackCache, CacheSlot and SlotMonitor (cache slot map, monitor sets, viewedBy, amounts, a monitor's type).
+	 * A leaf lock: only these objects and the storages' own slot reads run under it, never inventory changes.
+	 * Taken in dissolveCache, copyMonitors, ISlotMonitorProvider.updateMonitors/onNewCacheHasJoined,
+	 * the storages' viewedBy loops and the terminal container's copy; everything else expects the caller to hold it.
+	 */
+	public static final Object LOCK = new Object();
+	
 	public int x;
 	public int y;
 	public int z;
@@ -26,7 +38,7 @@ public class StackCache {
 	public boolean hasExpired = false;
 	
 	/** Maps an identity number to the actual cache slot */
-	public LinkedHashMap<Long, CacheSlot> cacheSlots = new LinkedHashMap();
+	public Map<Long, CacheSlot> cacheSlots = Collections.synchronizedMap(new LinkedHashMap<>());
 	
 	public StackCache(int x, int y, int z) {
 		this.x = x;
@@ -34,6 +46,7 @@ public class StackCache {
 		this.z = z;
 	}
 	
+	/** Callers hold StackCache.LOCK. */
 	public void addToCache(SlotMonitor monitor) {
 		long monitorIdentity = getStackIdentity(monitor.item, monitor.meta, monitor.nbt);
 		CacheSlot cache = cacheSlots.get(monitorIdentity);
@@ -62,7 +75,7 @@ public class StackCache {
 		if(cache == null) return 0;
 		long originalAmount = amount;
 		
-		for(SlotMonitor monitor : cache.monitors) {
+		for(SlotMonitor monitor : cache.copyMonitors()) {
 			ItemStack original = monitor.parent.getSlotAt(monitor.index);
 			long checkIdentity = getStackIdentity(original);
 			if(checkIdentity != stackIdentity) continue;
@@ -78,7 +91,7 @@ public class StackCache {
 		long stackIdentity = getStackIdentity(stack.getItem(), stack.getItemDamage(), stack.stackTagCompound);
 		CacheSlot cache = this.cacheSlots.get(stackIdentity);
 		
-		if(cache != null) for(SlotMonitor monitor : cache.monitors) {
+		if(cache != null) for(SlotMonitor monitor : cache.copyMonitors()) {
 			ItemStack original = monitor.parent.getSlotAt(monitor.index);
 			long checkIdentity = getStackIdentity(original);
 			if(checkIdentity != stackIdentity) continue;
@@ -89,7 +102,7 @@ public class StackCache {
 		if(amount > 0) {
 			CacheSlot nullCache = this.cacheSlots.get(getNullIdentity());
 			if(nullCache != null) { // quite ironic, isn't it?
-				for(SlotMonitor monitor : nullCache.monitors) {
+				for(SlotMonitor monitor : nullCache.copyMonitors()) {
 					if(!monitor.parent.allowTypeSetting()) continue;
 					if(monitor.parent.getSlotAt(monitor.index) != null) continue;
 					amount = monitor.parent.setupType(monitor.index, stack, amount);
@@ -102,17 +115,20 @@ public class StackCache {
 	}
 	
 	public void dissolveCache() {
-		for(Entry<Long, CacheSlot> cacheEntry : cacheSlots.entrySet()) {
-			cacheEntry.getValue().destroy();
+		synchronized(LOCK) {
+			for(Entry<Long, CacheSlot> cacheEntry : cacheSlots.entrySet()) {
+				cacheEntry.getValue().destroy();
+			}
+			this.cacheSlots.clear();
+			this.hasExpired = true;
 		}
-		this.cacheSlots.clear();
-		this.hasExpired = true;
 	}
 	
 	/**
 	 * A cache slot represents multiple accessible slots combined into one by type,
 	 * in essence it's a single slot with an uncapped max stack size, which references
 	 * multiple slot monitor instances in order to figure out how many items it has in total.
+	 * All methods that touch shared state expect the caller to hold StackCache.LOCK; copyMonitors takes it itself.
 	 * 
 	 * @author hbm
 	 */
@@ -145,6 +161,12 @@ public class StackCache {
 				this.itemId = 0;
 				this.meta = 0;
 				this.nbt = null;
+			}
+		}
+		
+		public List<SlotMonitor> copyMonitors() {
+			synchronized(LOCK) {
+				return new ArrayList<>(monitors);
 			}
 		}
 		

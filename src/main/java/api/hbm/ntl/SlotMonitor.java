@@ -61,6 +61,7 @@ public class SlotMonitor {
 		this.hasAvailabilityChanged = true;
 	}
 	
+	/** Callers hold StackCache.LOCK. */
 	public void checkUpdate() {
 		
 		PneumaticNetwork pneumoNet = this.parent.getRelevantNetwork();

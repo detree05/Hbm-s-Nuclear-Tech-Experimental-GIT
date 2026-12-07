@@ -9,6 +9,8 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map.Entry;
 import java.util.Random;
+import java.util.Set;
+import java.util.concurrent.CopyOnWriteArraySet;
 
 import com.hbm.tileentity.machine.TileEntityMachineAutocrafter;
 import com.hbm.tileentity.network.pneumatic.TileEntityPneumoTube;
@@ -43,7 +45,7 @@ public class PneumaticNetwork extends NodeNet {
 	// it can actually handle non-TileEntities just fine.
 	public HashMap<IInventory, Triplet<ForgeDirection, Long, TileEntityPneumoTube>> receivers = new HashMap();
 
-	public LinkedHashSet<StackCache> accessors = new LinkedHashSet();
+	public Set<StackCache> accessors = new CopyOnWriteArraySet<>();
 	public LinkedHashSet<ISlotMonitorProvider> storages = new LinkedHashSet();
 	
 	@Override
