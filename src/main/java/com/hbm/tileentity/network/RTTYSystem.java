@@ -1,7 +1,6 @@
 package com.hbm.tileentity.network;
 
 import java.util.HashMap;
-import java.util.Map.Entry;
 import java.util.concurrent.ConcurrentHashMap;
 
 import org.apache.commons.lang3.math.NumberUtils;
@@ -27,19 +26,16 @@ public class RTTYSystem {
 	public static void broadcast(World world, String channelName, Object signal) {
 		Pair identifier = new Pair(world, channelName);
 		
-		if(NumberUtils.isNumber("" + signal) && newMessages.containsKey(identifier)) {
-			Object existing = newMessages.get(identifier);
-			if(NumberUtils.isNumber("" + existing)) {
+		newMessages.merge(identifier, signal, (existing, s) -> {
+			if(NumberUtils.isNumber("" + s) && NumberUtils.isNumber("" + existing)) {
 				try {
-					long first = Long.parseLong("" + signal);
+					long first = Long.parseLong("" + s);
 					long second = Long.parseLong("" + existing);
-					newMessages.put(identifier, "" + (first + second));
-					return;
+					return "" + (first + second);
 				} catch(Exception ex) { }
 			}
-		}
-		
-		newMessages.put(identifier, signal);
+			return s;
+		});
 	}
 	
 	/** Returns the RTTY channel with that name, or null */
@@ -51,9 +47,8 @@ public class RTTYSystem {
 	/** Moves all new messages to the broadcast map, adding the appropriate timestamp and clearing the new message queue */
 	public static void updateBroadcastQueue() {
 		
-		for(Entry<Pair<World, String>, Object> worldEntry : newMessages.entrySet()) {
-			Pair<World, String> identifier = worldEntry.getKey();
-			Object lastSignal = worldEntry.getValue();
+		for(Pair<World, String> identifier : newMessages.keySet()) {
+			Object lastSignal = newMessages.remove(identifier);
 			
 			RTTYChannel channel = new RTTYChannel();
 			channel.timeStamp = identifier.getKey().getTotalWorldTime();
@@ -71,7 +66,6 @@ public class RTTYSystem {
 		}
 		
 		broadcast.putAll(toAdd);
-		newMessages.clear();
 	}
 	
 	@NotableComments
