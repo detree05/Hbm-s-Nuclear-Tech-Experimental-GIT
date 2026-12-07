@@ -70,20 +70,21 @@ public class ContaminationUtil {
 
 	public static HashSet<Class> immuneEntities = new HashSet();
 
+	// Filled once at class init so concurrent readers never see a partially filled set.
+	static {
+		immuneEntities.add(EntityCreeperNuclear.class);
+		immuneEntities.add(EntityMooshroom.class);
+		immuneEntities.add(EntityZombie.class);
+		immuneEntities.add(EntitySkeleton.class);
+		immuneEntities.add(EntityQuackos.class);
+		immuneEntities.add(EntityOcelot.class);
+		immuneEntities.add(IRadiationImmune.class);
+	}
+
 	public static boolean isRadImmune(Entity e) {
 
 		if(e instanceof EntityLivingBase && ((EntityLivingBase)e).isPotionActive(HbmPotion.mutation))
 			return true;
-
-		if(immuneEntities.isEmpty()) {
-			immuneEntities.add(EntityCreeperNuclear.class);
-			immuneEntities.add(EntityMooshroom.class);
-			immuneEntities.add(EntityZombie.class);
-			immuneEntities.add(EntitySkeleton.class);
-			immuneEntities.add(EntityQuackos.class);
-			immuneEntities.add(EntityOcelot.class);
-			immuneEntities.add(IRadiationImmune.class);
-		}
 
 		Class entityClass = e.getClass();
 
