@@ -14,6 +14,7 @@ import com.hbm.tileentity.IGUIProvider;
 import com.hbm.tileentity.TileEntityMachineBase;
 import com.hbm.tileentity.TilePort.PortDef;
 import com.hbm.uninos.GenNode;
+import com.hbm.uninos.NodeNet;
 import com.hbm.uninos.UniNodespace;
 import com.hbm.uninos.networkproviders.KlystronNetwork;
 import com.hbm.uninos.networkproviders.KlystronNetworkProvider;
@@ -182,7 +183,8 @@ public class TileEntityFusionKlystron extends TileEntityMachineBase implements I
 			}
 		}
 
-		if(klystronNode.net != null) klystronNode.net.addProvider(that);
+		NodeNet net = klystronNode.net;
+		if(net != null) net.addProvider(that);
 		
 		return klystronNode;
 	}
@@ -191,8 +193,8 @@ public class TileEntityFusionKlystron extends TileEntityMachineBase implements I
 	public static boolean provideKyU(GenNode klystronNode, long output) {
 		boolean connected = false;
 
-		if(klystronNode != null && klystronNode.net != null) {
-			KlystronNetwork net = (KlystronNetwork) klystronNode.net;
+		KlystronNetwork net = klystronNode != null ? (KlystronNetwork) klystronNode.net : null;
+		if(net != null) {
 
 			for(Object o : net.receiverEntries) {
 				if(o instanceof TileEntityFusionTorus) { // replace this with an interface should we ever get more acceptors

@@ -131,7 +131,8 @@ public class TilePort {
 		if(this.node == null) return;
 		
 		if(timeSinceNetworkChange < 2) {
-			if(this.node.net != null) this.node.net.addReceiver(owner);
+			NodeNet net = this.node.net;
+			if(net != null) net.addReceiver(owner);
 		}
 		
 		if(ServerConfig.DEBUG_PORT_VIEW.get() && this.type != null)
@@ -142,7 +143,8 @@ public class TilePort {
 		if(this.node == null) return;
 
 		if(timeSinceNetworkChange < 2) {
-			if(this.node.net != null) this.node.net.addProvider(owner);
+			NodeNet net = this.node.net;
+			if(net != null) net.addProvider(owner);
 		}
 		
 		if(ServerConfig.DEBUG_PORT_VIEW.get() && this.type != null)
@@ -182,8 +184,10 @@ public class TilePort {
 	}
 	
 	public NodeNet getNetwork() {
-		if(this.node == null || this.node.expired || this.node.net == null || !this.node.net.isValid()) return null;
-		return this.node.net;
+		if(this.node == null || this.node.expired) return null;
+		NodeNet net = this.node.net;
+		if(net == null || !net.isValid()) return null;
+		return net;
 	}
 	
 	public static class PortDef {

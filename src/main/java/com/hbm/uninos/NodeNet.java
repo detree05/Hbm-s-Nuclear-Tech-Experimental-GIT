@@ -52,7 +52,8 @@ public abstract class NodeNet<R, P, L extends GenNode> {
 
 	/** Adds the node as part of this network's links */
 	public NodeNet joinLink(L node) {
-		if(node.net != null) node.net.leaveLink(node);
+		NodeNet net = node.net;
+		if(net != null) net.leaveLink(node);
 		return forceJoinLink(node);
 	}
 

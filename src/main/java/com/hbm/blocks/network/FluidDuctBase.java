@@ -141,8 +141,8 @@ public class FluidDuctBase extends BlockContainer implements IBlockFluidDuct, IA
 
 				FluidNode node = (FluidNode) UniNodespace.getNode(world, x, y, z, type.getNetworkProvider());
 
-				if(node != null && node.net != null) {
-					FluidNetMK2 net = node.net;
+				FluidNetMK2 net = node != null ? node.net : null;
+				if(net != null) {
 
 					List<String> debug = new ArrayList();
 					debug.add("Links: " + net.links.size());

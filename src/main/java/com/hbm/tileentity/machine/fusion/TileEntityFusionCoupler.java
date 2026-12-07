@@ -2,6 +2,7 @@ package com.hbm.tileentity.machine.fusion;
 
 import com.hbm.tileentity.TileEntityLoadedBase;
 import com.hbm.uninos.GenNode;
+import com.hbm.uninos.NodeNet;
 import com.hbm.uninos.UniNodespace;
 import com.hbm.uninos.networkproviders.KlystronNetwork;
 import com.hbm.uninos.networkproviders.KlystronNetworkProvider;
@@ -52,8 +53,10 @@ public class TileEntityFusionCoupler extends TileEntityLoadedBase implements IFu
 				}
 			}
 			
-			if(klystronNode.net != null) klystronNode.net.addProvider(this);
-			if(plasmaNode.net != null) plasmaNode.net.addReceiver(this);
+			NodeNet klystronNet = klystronNode.net;
+			if(klystronNet != null) klystronNet.addProvider(this);
+			NodeNet plasmaNet = plasmaNode.net;
+			if(plasmaNet != null) plasmaNet.addReceiver(this);
 		}
 	}
 
@@ -63,8 +66,8 @@ public class TileEntityFusionCoupler extends TileEntityLoadedBase implements IFu
 	public void receiveFusionPower(long fusionPower, double neutronPower, float r, float g, float b) {
 		
 		// more copy pasted crap code ! ! !
-		if(klystronNode != null && klystronNode.net != null) {
-			KlystronNetwork net = (KlystronNetwork) klystronNode.net;
+		KlystronNetwork net = klystronNode != null ? (KlystronNetwork) klystronNode.net : null;
+		if(net != null) {
 			
 			for(Object o : net.receiverEntries) {
 				if(o instanceof TileEntityFusionTorus) {

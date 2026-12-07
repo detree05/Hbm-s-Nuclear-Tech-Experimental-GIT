@@ -124,9 +124,8 @@ public class BlockCableGauge extends BlockContainer implements IBlockMultiPass, 
 
 			if(!worldObj.isRemote) {
 
-				if(this.node != null && this.node.net != null) {
-
-					PowerNetMK2 net = this.node.net;
+				PowerNetMK2 net = this.node != null ? this.node.net : null;
+				if(net != null) {
 
 					this.deltaTick = net.energyTracker;
 					if(worldObj.getTotalWorldTime() % 20 == 0) {

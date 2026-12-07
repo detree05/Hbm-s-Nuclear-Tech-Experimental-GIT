@@ -236,14 +236,16 @@ public class BlockRebar extends BlockContainer implements ISBRHUniversal {
 		@Override
 		public long transferFluid(FluidType type, int pressure, long amount) {
 			if(type != Fluids.CONCRETE) return amount;
-			if(this.node == null || this.node.expired || !this.node.hasValidNet()) return amount;
+			if(this.node == null || this.node.expired) return amount;
+			RebarNetwork net = this.node.net;
+			if(net == null || !net.isValid()) return amount;
 			
 			List<TileEntityRebar> lowestLinks = new ArrayList();
 			int lowestY = 256;
 			int progress = 0;
 			int capacity = 0;
 			
-			for(Object o : this.node.net.links) {
+			for(Object o : net.links) {
 				RebarNode node = (RebarNode) o;
 				int y = node.positions[0].getY(); //rebar can only have one pos, there's no multiblock rebar
 				

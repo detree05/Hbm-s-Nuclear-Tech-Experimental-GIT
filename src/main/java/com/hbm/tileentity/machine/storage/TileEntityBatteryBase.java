@@ -17,6 +17,7 @@ import api.hbm.energymk2.IEnergyProviderMK2;
 import api.hbm.energymk2.IEnergyReceiverMK2;
 import api.hbm.energymk2.Nodespace;
 import api.hbm.energymk2.Nodespace.PowerNode;
+import api.hbm.energymk2.PowerNetMK2;
 import cpw.mods.fml.common.Optional;
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
@@ -70,11 +71,12 @@ public abstract class TileEntityBatteryBase extends TileEntityMachineBase implem
 				}
 			}
 
-			if(this.node != null && this.node.hasValidNet()) switch(this.getRelevantMode(false)) {
-			case mode_input: this.node.net.removeProvider(this); this.node.net.addReceiver(this); break;
-			case mode_output: this.node.net.addProvider(this); this.node.net.removeReceiver(this); break;
-			case mode_buffer: this.node.net.addProvider(this); this.node.net.addReceiver(this); break;
-			case mode_none: this.node.net.removeProvider(this); this.node.net.removeReceiver(this); break;
+			PowerNetMK2 net = this.node != null ? this.node.net : null;
+			if(net != null && net.isValid()) switch(this.getRelevantMode(false)) {
+			case mode_input: net.removeProvider(this); net.addReceiver(this); break;
+			case mode_output: net.addProvider(this); net.removeReceiver(this); break;
+			case mode_buffer: net.addProvider(this); net.addReceiver(this); break;
+			case mode_none: net.removeProvider(this); net.removeReceiver(this); break;
 			}
 
 			byte comp = this.getComparatorPower();

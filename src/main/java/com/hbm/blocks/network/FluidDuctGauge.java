@@ -127,9 +127,10 @@ public class FluidDuctGauge extends FluidDuctBase implements IBlockMultiPass, IN
 
 			if(!worldObj.isRemote) {
 
-				if(this.node != null && this.node.net != null && this.getType() != Fluids.NONE) {
+				FluidNetMK2 net = this.node != null ? (FluidNetMK2) this.node.net : null;
+				if(net != null && this.getType() != Fluids.NONE) {
 
-					this.deltaTick = ((FluidNetMK2) this.node.net).fluidTracker;
+					this.deltaTick = net.fluidTracker;
 					if(worldObj.getTotalWorldTime() % 20 == 0) {
 						this.deltaLastSecond = this.deltaSecond;
 						this.deltaSecond = 0;

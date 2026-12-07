@@ -106,7 +106,8 @@ public class UniNodespace {
 			}
 		}
 
-		if(node.net == null || !node.net.isValid()) provider.provideNetwork().joinLink(node);
+		NodeNet net = node.net;
+		if(net == null || !net.isValid()) provider.provideNetwork().joinLink(node);
 	}
 
 	/** Checks if the node can be connected to given the DirPos, skipSideCheck will ignore the DirPos' direction value */
@@ -122,16 +123,21 @@ public class UniNodespace {
 	/** Links two nodes with different or potentially no networks */
 	private static void connectToNode(GenNode origin, GenNode connection) {
 
-		if(origin.hasValidNet() && connection.hasValidNet()) { // both nodes have nets, but the nets are different (previous assumption), join networks
-			if(origin.net.links.size() > connection.net.links.size()) {
-				origin.net.joinNetworks(connection.net);
+		NodeNet originNet = origin.net;
+		NodeNet connectionNet = connection.net;
+		boolean originValid = originNet != null && originNet.isValid();
+		boolean connectionValid = connectionNet != null && connectionNet.isValid();
+
+		if(originValid && connectionValid) { // both nodes have nets, but the nets are different (previous assumption), join networks
+			if(originNet.links.size() > connectionNet.links.size()) {
+				originNet.joinNetworks(connectionNet);
 			} else {
-				connection.net.joinNetworks(origin.net);
+				connectionNet.joinNetworks(originNet);
 			}
-		} else if(!origin.hasValidNet() && connection.hasValidNet()) { // origin has no net, connection does, have origin join connection's net
-			connection.net.joinLink(origin);
-		} else if(origin.hasValidNet() && !connection.hasValidNet()) { // ...and vice versa
-			origin.net.joinLink(connection);
+		} else if(!originValid && connectionValid) { // origin has no net, connection does, have origin join connection's net
+			connectionNet.joinLink(origin);
+		} else if(originValid && !connectionValid) { // ...and vice versa
+			originNet.joinLink(connection);
 		}
 	}
 
@@ -148,7 +154,8 @@ public class UniNodespace {
 
 		/** Removes the specified node from all positions from nodespace */
 		public void popNode(GenNode node) {
-			if(node.net != null) node.net.destroy();
+			NodeNet net = node.net;
+			if(net != null) net.destroy();
 			for(BlockPos pos : node.positions) {
 				nodes.remove(new Pair(pos, node.networkProvider));
 			}

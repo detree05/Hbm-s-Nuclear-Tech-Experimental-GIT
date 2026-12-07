@@ -6,6 +6,7 @@ import com.hbm.tileentity.IGUIProvider;
 import com.hbm.tileentity.TileEntityLoadedBase;
 import com.hbm.tileentity.network.pneumatic.TileEntityPneumoTube.PneumaticNode;
 import com.hbm.uninos.UniNodespace;
+import com.hbm.uninos.networkproviders.PneumaticNetwork;
 import com.hbm.uninos.networkproviders.PneumaticNetworkProvider;
 import com.hbm.util.fauxpointtwelve.BlockPos;
 
@@ -40,8 +41,9 @@ public class TileEntityPneumoStorageAccess extends TileEntityLoadedBase implemen
 				this.cache = new StackCache(xCoord, yCoord, zCoord);
 			}
 			
-			if(this.node != null && this.node.hasValidNet()) {
-				this.node.net.addStackCache(cache);
+			PneumaticNetwork net = this.node != null ? this.node.net : null;
+			if(net != null && net.isValid()) {
+				net.addStackCache(cache);
 			}
 		}
 	}

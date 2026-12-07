@@ -21,6 +21,7 @@ import com.hbm.tileentity.TilePort.PortDef;
 import com.hbm.tileentity.machine.albion.TileEntityCooledBase;
 import com.hbm.uninos.GenNode;
 import com.hbm.uninos.INetworkProvider;
+import com.hbm.uninos.NodeNet;
 import com.hbm.uninos.UniNodespace;
 import com.hbm.uninos.networkproviders.KlystronNetworkProvider;
 import com.hbm.uninos.networkproviders.PlasmaNetworkProvider;
@@ -146,8 +147,10 @@ public class TileEntityFusionTorus extends TileEntityCooledBase implements IGUIP
 				if(klystronNodes[i] == null || klystronNodes[i].expired) klystronNodes[i] = createNode(KlystronNetworkProvider.THE_PROVIDER, ForgeDirection.getOrientation(i + 2));
 				if(plasmaNodes[i] == null || plasmaNodes[i].expired) plasmaNodes[i] = createNode(PlasmaNetworkProvider.THE_PROVIDER, ForgeDirection.getOrientation(i + 2));
 
-				if(klystronNodes[i].net != null) klystronNodes[i].net.addReceiver(this);
-				if(plasmaNodes[i].net != null) plasmaNodes[i].net.addProvider(this);
+				NodeNet klystronNet = klystronNodes[i].net;
+				if(klystronNet != null) klystronNet.addReceiver(this);
+				NodeNet plasmaNet = plasmaNodes[i].net;
+				if(plasmaNet != null) plasmaNet.addProvider(this);
 			}
 
 			this.temperature += this.temp_passive_heating;
@@ -173,12 +176,16 @@ public class TileEntityFusionTorus extends TileEntityCooledBase implements IGUIP
 
 			for(int i = 0; i < 4; i++) {
 				connections[i] = false;
-				if(klystronNodes[i] != null && klystronNodes[i].hasValidNet() && !klystronNodes[i].net.providerEntries.isEmpty()) connections[i] = true;
-				if(!connections[i] && plasmaNodes[i] != null && plasmaNodes[i].hasValidNet() && !plasmaNodes[i].net.receiverEntries.isEmpty()) connections[i] = true;
+				NodeNet klystronNet = klystronNodes[i] != null ? klystronNodes[i].net : null;
+				NodeNet plasmaNet = plasmaNodes[i] != null ? plasmaNodes[i].net : null;
+				boolean klystronValid = klystronNet != null && klystronNet.isValid();
+				boolean plasmaValid = plasmaNet != null && plasmaNet.isValid();
+				if(klystronValid && !klystronNet.providerEntries.isEmpty()) connections[i] = true;
+				if(!connections[i] && plasmaValid && !plasmaNet.receiverEntries.isEmpty()) connections[i] = true;
 
-				if(plasmaNodes[i] != null && plasmaNodes[i].hasValidNet() && !plasmaNodes[i].net.receiverEntries.isEmpty()) {
+				if(plasmaValid && !plasmaNet.receiverEntries.isEmpty()) {
 
-					for(Object thing : plasmaNodes[i].net.receiverEntries) {
+					for(Object thing : plasmaNet.receiverEntries) {
 						if(thing instanceof TileEntityLoadedBase && !((TileEntityLoadedBase) thing).isLoaded()) continue;
 						if(thing instanceof IFusionPowerReceiver && ((IFusionPowerReceiver) thing).receivesFusionPower()) receiverCount++;
 						if(thing instanceof TileEntityFusionCollector) collectors++;
@@ -224,9 +231,10 @@ public class TileEntityFusionTorus extends TileEntityCooledBase implements IGUIP
 
 			if(this.plasmaEnergy > 0) for(int i = 0; i < 4; i++) {
 
-				if(plasmaNodes[i] != null && plasmaNodes[i].hasValidNet() && !plasmaNodes[i].net.receiverEntries.isEmpty()) {
+				NodeNet plasmaNet = plasmaNodes[i] != null ? plasmaNodes[i].net : null;
+				if(plasmaNet != null && plasmaNet.isValid() && !plasmaNet.receiverEntries.isEmpty()) {
 
-					for(Object o : plasmaNodes[i].net.receiverEntries) {
+					for(Object o : plasmaNet.receiverEntries) {
 
 						if(o instanceof IFusionPowerReceiver) {
 							long powerReceived = (long) Math.ceil(this.plasmaEnergy * outputIntensity);

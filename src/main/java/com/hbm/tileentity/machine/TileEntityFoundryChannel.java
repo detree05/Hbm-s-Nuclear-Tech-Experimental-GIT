@@ -10,6 +10,7 @@ import com.hbm.inventory.material.MaterialShapes;
 import com.hbm.inventory.material.Mats.MaterialStack;
 import com.hbm.lib.Library;
 import com.hbm.uninos.UniNodespace;
+import com.hbm.uninos.networkproviders.FoundryNetwork;
 import com.hbm.uninos.networkproviders.FoundryNetworkProvider;
 import com.hbm.util.fauxpointtwelve.BlockPos;
 import com.hbm.util.fauxpointtwelve.DirPos;
@@ -179,8 +180,10 @@ public class TileEntityFoundryChannel extends TileEntityFoundryBase {
 
 	@Override
 	public boolean canAcceptPartialPour(World world, int x, int y, int z, double dX, double dY, double dZ, ForgeDirection side, MaterialStack stack) {
-		if(this.node == null || !this.node.hasValidNet()) return false;
-		for(Object o : this.node.net.links) {
+		if(this.node == null) return false;
+		FoundryNetwork net = this.node.net;
+		if(net == null || !net.isValid()) return false;
+		for(Object o : net.links) {
 			FoundryNode node = (FoundryNode) o;
 			if(node.type != null && node.type != stack.material) {
 				return false;

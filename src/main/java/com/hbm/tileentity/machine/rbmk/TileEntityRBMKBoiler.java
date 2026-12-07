@@ -1,6 +1,7 @@
 package com.hbm.tileentity.machine.rbmk;
 
 import api.hbm.fluidmk2.FluidNode;
+import api.hbm.fluidmk2.FluidNetMK2;
 import api.hbm.fluidmk2.IFluidStandardTransceiverMK2;
 import api.hbm.redstoneoverradio.IRORValueProvider;
 import api.hbm.tile.IInfoProviderEC;
@@ -208,8 +209,9 @@ public class TileEntityRBMKBoiler extends TileEntityRBMKSlottedBase implements I
 		if(RBMKDials.getOverpressure(worldObj) && ports.outPorts != null) {
 			for(TilePort port : ports.outPorts) if(port != null) for(DirPos con : port.connections) {
 				FluidNode node = (FluidNode) UniNodespace.getNode(worldObj, con.getX(), con.getY(), con.getZ(), steam.getTankType().getNetworkProvider());
-				if(node != null && node.hasValidNet()) {
-					this.pipes.add(node.net);
+				FluidNetMK2 net = node != null ? node.net : null;
+				if(net != null && net.isValid()) {
+					this.pipes.add(net);
 				}
 			}
 		}

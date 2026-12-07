@@ -48,9 +48,9 @@ public class ItemPowerNetTool extends Item {
 		if((te instanceof IEnergyConductorMK2)) {
 			PowerNode node = Nodespace.getNode(world, x, y, z);
 
-			if(node != null && node.hasValidNet()) {
+			PowerNetMK2 net = node != null ? node.net : null;
+			if(net != null && net.isValid()) {
 
-				PowerNetMK2 net = node.net;
 				String id = Integer.toHexString(net.hashCode());
 				player.addChatComponentMessage(ChatBuilder.start("Start of diagnostic for network " + id).color(EnumChatFormatting.GOLD).flush());
 				player.addChatComponentMessage(ChatBuilder.start("Links: " + net.links.size()).color(EnumChatFormatting.YELLOW).flush());

@@ -84,8 +84,9 @@ public abstract class TileEntityPneumaticStorageBase extends TileEntityMachineBa
 				}
 			}
 
-			if(node != null && !node.expired && node.hasValidNet()) {
-				this.node.net.addStorage(this);
+			PneumaticNetwork net = node != null && !node.expired ? node.net : null;
+			if(net != null && net.isValid()) {
+				net.addStorage(this);
 			}
 
 			if(this.compair.getFill() > 0) {
@@ -114,8 +115,9 @@ public abstract class TileEntityPneumaticStorageBase extends TileEntityMachineBa
 
 			if(this.node != null) {
 
-				if(node.hasValidNet()) {
-					this.node.net.storages.remove(this);
+				PneumaticNetwork net = node.net;
+				if(net != null && net.isValid()) {
+					net.storages.remove(this);
 				}
 
 				UniNodespace.destroyNode(worldObj, xCoord, yCoord, zCoord, PneumaticNetworkProvider.THE_PROVIDER);
@@ -131,8 +133,9 @@ public abstract class TileEntityPneumaticStorageBase extends TileEntityMachineBa
 			for(CacheSlot cache : monitor.viewedBy) cache.removeMonitor(monitor);
 		}
 
-		if(node != null && node.hasValidNet()) {
-			this.node.net.storages.remove(this);
+		PneumaticNetwork net = node != null ? node.net : null;
+		if(net != null && net.isValid()) {
+			net.storages.remove(this);
 		}
 	}
 
@@ -170,8 +173,10 @@ public abstract class TileEntityPneumaticStorageBase extends TileEntityMachineBa
 
 	@Override
 	public PneumaticNetwork getRelevantNetwork() {
-		if(this.node == null || this.node.expired || !this.node.hasValidNet()) return null;
-		return this.node.net;
+		if(this.node == null || this.node.expired) return null;
+		PneumaticNetwork net = this.node.net;
+		if(net == null || !net.isValid()) return null;
+		return net;
 	}
 
 	@Override

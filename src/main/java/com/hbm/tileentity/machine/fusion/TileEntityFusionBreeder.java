@@ -15,6 +15,7 @@ import com.hbm.tileentity.IGUIProvider;
 import com.hbm.tileentity.TileEntityMachineBase;
 import com.hbm.tileentity.TilePort.PortDef;
 import com.hbm.uninos.GenNode;
+import com.hbm.uninos.NodeNet;
 import com.hbm.uninos.UniNodespace;
 import com.hbm.uninos.networkproviders.PlasmaNetworkProvider;
 import com.hbm.util.Tuple.Pair;
@@ -112,7 +113,8 @@ public class TileEntityFusionBreeder extends TileEntityMachineBase implements IF
 				}
 			}
 
-			if(plasmaNode != null && plasmaNode.hasValidNet()) plasmaNode.net.addReceiver(this);
+			NodeNet net = plasmaNode != null ? plasmaNode.net : null;
+			if(net != null && net.isValid()) net.addReceiver(this);
 
 			this.networkPackNT(25);
 

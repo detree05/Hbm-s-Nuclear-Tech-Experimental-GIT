@@ -19,6 +19,7 @@ import com.hbm.tileentity.TilePort.PortDef;
 import com.hbm.tileentity.machine.albion.TileEntityCooledBase;
 import com.hbm.tileentity.machine.fusion.IFusionPowerReceiver;
 import com.hbm.uninos.GenNode;
+import com.hbm.uninos.NodeNet;
 import com.hbm.uninos.UniNodespace;
 import com.hbm.uninos.networkproviders.PlasmaNetworkProvider;
 import com.hbm.util.AchievementHandler;
@@ -207,7 +208,8 @@ public class TileEntityMachineGroundLaser extends TileEntityCooledBase implement
 				}
 			}
 
-			if(plasmaNode != null && plasmaNode.hasValidNet()) plasmaNode.net.addReceiver(this);
+			NodeNet net = plasmaNode != null ? plasmaNode.net : null;
+			if(net != null && net.isValid()) net.addReceiver(this);
 
 			ItemStack chip = slots[0];
 			boolean hasChip = chip != null && chip.getItem() instanceof ISatChip;

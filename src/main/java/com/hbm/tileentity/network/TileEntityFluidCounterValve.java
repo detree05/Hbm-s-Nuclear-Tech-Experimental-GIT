@@ -3,6 +3,7 @@ package com.hbm.tileentity.network;
 import api.hbm.redstoneoverradio.IRORInteractive;
 import api.hbm.redstoneoverradio.IRORValueProvider;
 import com.hbm.handler.CompatHandler;
+import api.hbm.fluidmk2.FluidNetMK2;
 import com.hbm.inventory.fluid.Fluids;
 import com.hbm.uninos.UniNodespace;
 import cpw.mods.fml.common.Optional;
@@ -31,21 +32,24 @@ public class TileEntityFluidCounterValve extends TileEntityPipeBaseNT implements
 	}
 
 	private void updateCounter() {
-		if(hasPendingCounterUpdate()) {
-			counter += node.net.fluidTracker;
+		FluidNetMK2 net = getPendingCounterNet();
+		if(net != null) {
+			counter += net.fluidTracker;
 			lastCounterUpdate = worldObj.getTotalWorldTime();
 		}
 	}
 
 	private long getCurrentCounter() {
-		if(hasPendingCounterUpdate()) {
-			return counter + node.net.fluidTracker;
+		FluidNetMK2 net = getPendingCounterNet();
+		if(net != null) {
+			return counter + net.fluidTracker;
 		}
 		return counter;
 	}
 
-	private boolean hasPendingCounterUpdate() {
-		return node != null && node.net != null && getType() != Fluids.NONE && lastCounterUpdate != worldObj.getTotalWorldTime();
+	private FluidNetMK2 getPendingCounterNet() {
+		FluidNetMK2 net = node != null ? node.net : null;
+		return net != null && getType() != Fluids.NONE && lastCounterUpdate != worldObj.getTotalWorldTime() ? net : null;
 	}
 
 	@Override

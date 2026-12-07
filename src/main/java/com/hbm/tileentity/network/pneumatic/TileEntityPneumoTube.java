@@ -114,13 +114,12 @@ public class TileEntityPneumoTube extends TileEntityMachineBase implements IGUIP
 				
 				int randTime = Math.abs((int) (worldObj.getTotalWorldTime() + this.getIdentifier(xCoord, yCoord, zCoord)));
 								
-				if(randTime % 5 == 0 && this.node != null && !this.node.expired && this.node.net != null && this.compair.getFill() >= 50) {
+				PneumaticNetwork sendNet = this.node != null && !this.node.expired ? this.node.net : null;
+				if(randTime % 5 == 0 && sendNet != null && this.compair.getFill() >= 50) {
 					TileEntity sendFrom = Compat.getTileStandard(worldObj, xCoord + insertionDir.offsetX, yCoord + insertionDir.offsetY, zCoord + insertionDir.offsetZ);
 					
 					if(sendFrom instanceof IInventory) {
-						PneumaticNetwork net = node.net;
-						
-						if(net.send((IInventory) sendFrom, this, this.insertionDir.getOpposite(), sendOrder, receiveOrder, getRangeFromPressure(compair.getPressure()), sendCounter)) {
+						if(sendNet.send((IInventory) sendFrom, this, this.insertionDir.getOpposite(), sendOrder, receiveOrder, getRangeFromPressure(compair.getPressure()), sendCounter)) {
 							this.compair.setFill(this.compair.getFill() - 50);
 							
 							if(this.soundDelay <= 0 && !this.muffled) {
@@ -134,9 +133,10 @@ public class TileEntityPneumoTube extends TileEntityMachineBase implements IGUIP
 				}
 			}
 			
-			if(this.isEndpoint() && this.node != null && this.node.net != null && worldObj.getTotalWorldTime() % 10 == 0) {
+			PneumaticNetwork ejectNet = this.node != null ? this.node.net : null;
+			if(this.isEndpoint() && ejectNet != null && worldObj.getTotalWorldTime() % 10 == 0) {
 				TileEntity tile = Compat.getTileStandard(worldObj, xCoord + this.ejectionDir.offsetX, yCoord + this.ejectionDir.offsetY, zCoord + this.ejectionDir.offsetZ);
-				if(tile instanceof IInventory) this.node.net.addReceiver((IInventory) tile, this.ejectionDir, this);
+				if(tile instanceof IInventory) ejectNet.addReceiver((IInventory) tile, this.ejectionDir, this);
 			}
 
 			this.networkPackNT(15);

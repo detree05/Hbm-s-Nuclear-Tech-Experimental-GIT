@@ -24,6 +24,7 @@ import com.hbm.tileentity.TileEntityMachineBase;
 import com.hbm.tileentity.TilePort.PortDef;
 import com.hbm.uninos.GenNode;
 import com.hbm.uninos.INetworkProvider;
+import com.hbm.uninos.NodeNet;
 import com.hbm.uninos.UniNodespace;
 import com.hbm.uninos.networkproviders.PlasmaNetworkProvider;
 import com.hbm.util.BobMathUtil;
@@ -156,8 +157,10 @@ public class TileEntityFusionPlasmaForge extends TileEntityMachineBase implement
 			if(receiverNode == null || receiverNode.expired) receiverNode = this.createNode(PlasmaNetworkProvider.THE_PROVIDER, rot);
 			if(providerNode == null || providerNode.expired) providerNode = this.createNode(PlasmaNetworkProvider.THE_PROVIDER, rot.getOpposite());
 
-			if(receiverNode != null && receiverNode.hasValidNet()) receiverNode.net.addReceiver(this);
-			if(providerNode != null && providerNode.hasValidNet()) providerNode.net.addProvider(this); // technically unused, but good to have when we do something else with the plasma nets
+			NodeNet receiverNet = receiverNode != null ? receiverNode.net : null;
+			if(receiverNet != null && receiverNet.isValid()) receiverNet.addReceiver(this);
+			NodeNet providerNet = providerNode != null ? providerNode.net : null;
+			if(providerNet != null && providerNet.isValid()) providerNet.addProvider(this); // technically unused, but good to have when we do something else with the plasma nets
 			
 			PlasmaForgeRecipe recipe = (PlasmaForgeRecipe) plasmaModule.getRecipe();
 			if(recipe != null) this.maxPower = recipe.power * 100;
@@ -177,11 +180,13 @@ public class TileEntityFusionPlasmaForge extends TileEntityMachineBase implement
 			long powerReceived = (long) Math.ceil(this.plasmaEnergySync * 0.75);
 			
 			this.connected = false;
-			if(providerNode != null && providerNode.hasValidNet() && !providerNode.net.receiverEntries.isEmpty()) connected = true;
+			NodeNet plasmaNet = providerNode != null ? providerNode.net : null;
+			boolean plasmaValid = plasmaNet != null && plasmaNet.isValid();
+			if(plasmaValid && !plasmaNet.receiverEntries.isEmpty()) connected = true;
 			
-			if(providerNode != null && providerNode.hasValidNet()) {
+			if(plasmaValid) {
 
-				for(Object o : providerNode.net.receiverEntries) {
+				for(Object o : plasmaNet.receiverEntries) {
 					if(o instanceof IFusionPowerReceiver) {
 						if(powerReceived > 0) ((IFusionPowerReceiver) o).receiveFusionPower(powerReceived, this.neutronEnergy, plasmaRed, plasmaGreen, plasmaBlue);
 					}

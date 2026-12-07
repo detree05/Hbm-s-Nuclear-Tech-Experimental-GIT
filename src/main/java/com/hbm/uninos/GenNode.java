@@ -45,7 +45,8 @@ public class GenNode<N extends NodeNet> {
 	}
 	
 	public boolean hasValidNet() {
-		return this.net != null && this.net.isValid();
+		N net = this.net;
+		return net != null && net.isValid();
 	}
 	
 	public void setNet(N net) {
