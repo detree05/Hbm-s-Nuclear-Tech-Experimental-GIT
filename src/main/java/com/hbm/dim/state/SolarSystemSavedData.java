@@ -47,7 +47,7 @@ public class SolarSystemSavedData extends WorldSavedData {
 	 */
 	private final Object lock = new Object();
 
-	public long celestialTicks = -1;
+	public volatile long celestialTicks = -1;
 
 	public SolarSystemSavedData() {
 		super(DATA_NAME);

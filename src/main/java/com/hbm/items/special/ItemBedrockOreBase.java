@@ -87,12 +87,15 @@ public class ItemBedrockOreBase extends Item {
 	}
 
 	private static NoiseGeneratorPerlin[] ores = new NoiseGeneratorPerlin[CelestialBedrockOre.getAllTypes().size()];
+	// Filled once at class init so the array is safely published to every server thread.
+	static {
+		for(int i = 0; i < ores.length; i++) ores[i] = new NoiseGeneratorPerlin(new Random(2082127 + i), 4);
+	}
 	// ConcurrentHashMap + computeIfAbsent: levels is lazily filled from multiple server threads.
 	private static Map<String, NoiseGeneratorPerlin> levels = new ConcurrentHashMap<String, NoiseGeneratorPerlin>();
 	
 	public static double getOreLevel(int x, int z, CelestialBedrockOreType type) {
 		NoiseGeneratorPerlin level = levels.computeIfAbsent(type.bodyId, bodyId -> new NoiseGeneratorPerlin(new Random(2114043 + bodyId.hashCode()), 4));
-		if(ores[type.index] == null) ores[type.index] = new NoiseGeneratorPerlin(new Random(2082127 + type.index), 4);
 		
 		double scale = 0.01D;
 

@@ -25,8 +25,8 @@ public class AstronomyUtil {
 
 	public static final float KM_IN_AU = 13_599_840F; // Kerbin orbit is 1 AU
 
-	// How quickly time moves, for testing celestial mechanics (final: the debug wand is not ported)
-	public static long TIME_MULTIPLIER = 1;
+	// How quickly time moves, for testing celestial mechanics; set by the time wand, read by every world thread
+	public static volatile long TIME_MULTIPLIER = 1;
 
 	// Conversion rate from millibuckets to atmospheres
 	// 1 atmosphere is 1 gigabucket
