@@ -4,6 +4,8 @@ A fork of [HBM's Nuclear Tech Mod](https://github.com/HbmMods/Hbm-s-Nuclear-Tech
 
 This is a separate mod. Its worlds are not compatible with the original NTM, other forks or older builds of this fork: switching to it, or updating it, means starting a new world.
 
+[HBM's NTM: Experimental Discord](https://discord.gg/3Du6QZksaV)
+
 [Official NTM Wiki](https://nucleartech.wiki/wiki/Main_Page) - describes the original mod. Things this fork added or changed are covered by the in-game manual.
 
 [Bobcat's Blog (the blag)](https://hbmmods.github.io/), you can find lengthy yapping, upcoming features and some secrets here.
