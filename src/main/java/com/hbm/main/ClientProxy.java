@@ -80,6 +80,8 @@ import com.hbm.render.util.RenderOverhead;
 import com.hbm.render.util.RenderOverhead.Marker;
 import com.hbm.render.world.MunFootprints;
 import com.hbm.render.world.RenderSkyEffects;
+import com.hbm.render.world.weather.WeatherAtlas;
+import com.hbm.render.world.weather.WeatherParticles;
 import com.hbm.sound.AudioWrapper;
 import com.hbm.sound.AudioWrapperClient;
 import com.hbm.sound.LoopedSoundManager;
@@ -171,6 +173,7 @@ public class ClientProxy extends ServerProxy {
 		registerClientEventHandler(new BlockTags());
 		registerClientEventHandler(RenderSkyEffects.RENDER_INSTANCE);
 		registerClientEventHandler(MunFootprints.INSTANCE);
+		registerClientEventHandler(WeatherParticles.INSTANCE);
 		registerClientEventHandler(theInfoSystem);
 		registerClientEventHandler(LoopedSoundManager.getInstance());
 
@@ -184,6 +187,7 @@ public class ClientProxy extends ServerProxy {
 		IReloadableResourceManager resourceMan = (IReloadableResourceManager) Minecraft.getMinecraft().getResourceManager();
 		resourceMan.registerReloadListener(new QMAWLoader());
 		resourceMan.registerReloadListener(new HFRModelReloader());
+		resourceMan.registerReloadListener(WeatherAtlas.INSTANCE);
 
 		if(GeneralConfig.enableSoundExtension) {
 			SoundSystemConfig.setNumberNormalChannels(GeneralConfig.normalSoundChannels);

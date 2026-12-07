@@ -6,6 +6,7 @@ import org.lwjgl.opengl.GL11;
 
 import com.hbm.entity.effect.EntityFalloutRain;
 import com.hbm.lib.RefStrings;
+import com.hbm.render.world.weather.WeatherParticles;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.WorldClient;
@@ -34,6 +35,9 @@ public class RenderFallout extends Render {
 	}
 
 	public void render(EntityFalloutRain entity, double x, double y, double z, float f0, float f1) {
+
+		// particle weather draws the ash itself
+		if(WeatherParticles.isActive(entity.worldObj)) return;
 
 		Minecraft mc = Minecraft.getMinecraft();
 

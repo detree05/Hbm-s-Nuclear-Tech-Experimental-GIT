@@ -1,5 +1,6 @@
 package com.hbm.dim;
 
+import com.hbm.config.ClientConfig;
 import com.hbm.dim.trait.CBT_Atmosphere;
 import com.hbm.dim.trait.CBT_Atmosphere.FluidEntry;
 import com.hbm.dim.trait.CBT_Liquid;
@@ -7,6 +8,7 @@ import com.hbm.dim.trait.CBT_Weather;
 import com.hbm.inventory.FluidStack;
 import com.hbm.inventory.fluid.Fluids;
 import com.hbm.render.world.RenderCelestialSky;
+import com.hbm.render.world.weather.WeatherParticles;
 import com.hbm.util.AstronomyUtil;
 
 import cpw.mods.fml.relauncher.Side;
@@ -131,14 +133,17 @@ public abstract class WorldProviderCelestial extends WorldProviderSurface {
 	}
 
 	@SideOnly(Side.CLIENT)
-	public Vec3 getSnowColor() {
+	public boolean hasForeignRainLiquid() {
 		CelestialBody body = CelestialRegistry.getBody(worldObj);
-		if(body == null) return Vec3.createVectorHelper(1.0D, 1.0D, 1.0D);
+		if(body == null) return false;
 
 		CBT_Liquid liquid = CelestialState.getTrait(worldObj, body, CBT_Liquid.class);
-		if(liquid == null || liquid.fluid == null || liquid.fluid == Fluids.WATER) {
-			return Vec3.createVectorHelper(1.0D, 1.0D, 1.0D);
-		}
+		return liquid != null && liquid.fluid != null && liquid.fluid != Fluids.WATER;
+	}
+
+	@SideOnly(Side.CLIENT)
+	public Vec3 getSnowColor() {
+		if(!hasForeignRainLiquid()) return Vec3.createVectorHelper(1.0D, 1.0D, 1.0D);
 
 		return getWeatherColor();
 	}
@@ -146,11 +151,8 @@ public abstract class WorldProviderCelestial extends WorldProviderSurface {
 	@Override
 	@SideOnly(Side.CLIENT)
 	public IRenderHandler getWeatherRenderer() {
-		CelestialBody body = CelestialRegistry.getBody(worldObj);
-		if(body == null) return null;
-
-		CBT_Liquid liquid = CelestialState.getTrait(worldObj, body, CBT_Liquid.class);
-		if(liquid == null || liquid.fluid == null || liquid.fluid == Fluids.WATER) return null;
+		if(ClientConfig.WEATHER_PARTICLES.get()) return WeatherParticles.RENDER_HANDLER;
+		if(!hasForeignRainLiquid()) return null;
 
 		if(weatherRenderer == null) weatherRenderer = new WeatherProviderCelestial();
 		return weatherRenderer;
@@ -216,7 +218,8 @@ public abstract class WorldProviderCelestial extends WorldProviderSurface {
 			color.zCoord *= 1 - eclipseAmount * 0.5D;
 		}
 
-		return color;
+		// snowfall and dust storms wash the sky out to the colour of their fog
+		return WeatherParticles.INSTANCE.fog.tint(worldObj, partialTicks, color.xCoord, color.yCoord, color.zCoord);
 	}
 
 	@Override

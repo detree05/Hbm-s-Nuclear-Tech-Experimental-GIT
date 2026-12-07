@@ -32,6 +32,12 @@ public class ClientConfig extends RunningConfig {
 	public static ConfigWrapper<Boolean> RENDER_REEDS =						new ConfigWrapper(!Compat.isModLoaded(Compat.MOD_ANG));
 	public static ConfigWrapper<Boolean> NEI_HIDE_SECRETS =					new ConfigWrapper(true);
 	public static ConfigWrapper<Boolean> COOLING_TOWER_PARTICLES =			new ConfigWrapper(true);
+	/** Particle weather: rain, snow, dust storms, ground and distance fog, fallout ash and their sounds, instead of the vanilla rain columns */
+	public static ConfigWrapper<Boolean> WEATHER_PARTICLES =					new ConfigWrapper(true);
+	public static ConfigWrapper<Integer> WEATHER_PARTICLE_AMOUNT =			new ConfigWrapper(1500);
+	public static ConfigWrapper<Integer> WEATHER_PARTICLE_DISTANCE =			new ConfigWrapper(16);
+	public static ConfigWrapper<Integer> WEATHER_SURFACE_RANGE =				new ConfigWrapper(64);
+	public static ConfigWrapper<Boolean> WEATHER_FOG =							new ConfigWrapper(true);
 	public static ConfigWrapper<Boolean> RENDER_REBAR_SIMPLE =				new ConfigWrapper(false);
 	public static ConfigWrapper<Integer> RENDER_HELIOSTAT_BEAM_LIMIT =		new ConfigWrapper(250);
 	public static ConfigWrapper<Integer> RENDER_REBAR_LIMIT =				new ConfigWrapper(250);
@@ -63,6 +69,11 @@ public class ClientConfig extends RunningConfig {
 		configMap.put("RENDER_REEDS", RENDER_REEDS);
 		configMap.put("NEI_HIDE_SECRETS", NEI_HIDE_SECRETS);
 		configMap.put("COOLING_TOWER_PARTICLES", COOLING_TOWER_PARTICLES);
+		configMap.put("WEATHER_PARTICLES", WEATHER_PARTICLES);
+		configMap.put("WEATHER_PARTICLE_AMOUNT", WEATHER_PARTICLE_AMOUNT);
+		configMap.put("WEATHER_PARTICLE_DISTANCE", WEATHER_PARTICLE_DISTANCE);
+		configMap.put("WEATHER_SURFACE_RANGE", WEATHER_SURFACE_RANGE);
+		configMap.put("WEATHER_FOG", WEATHER_FOG);
 		configMap.put("RENDER_REBAR_SIMPLE", RENDER_REBAR_SIMPLE);
 		configMap.put("RENDER_HELIOSTAT_BEAM_LIMIT", RENDER_HELIOSTAT_BEAM_LIMIT);
 		configMap.put("RENDER_REBAR_LIMIT", RENDER_REBAR_LIMIT);

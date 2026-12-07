@@ -10,17 +10,12 @@ import com.hbm.blocks.ILookOverlay;
 import com.hbm.blocks.machine.BlockOrbitalStation;
 import com.hbm.config.ClientConfig;
 import com.hbm.config.RadiationConfig;
-import com.hbm.dim.CelestialBody;
-import com.hbm.dim.CelestialRegistry;
-import com.hbm.dim.CelestialState;
 import com.hbm.dim.WorldProviderCelestial;
-import com.hbm.dim.trait.CBT_Liquid;
 import com.hbm.entity.missile.EntityApolloHatch;
 import com.hbm.entity.missile.EntityCrewSeat;
 import com.hbm.entity.missile.EntityDropPod;
 import com.hbm.extprop.HbmLivingProps;
 import com.hbm.handler.pollution.PollutionHandler.PollutionType;
-import com.hbm.inventory.fluid.Fluids;
 import com.hbm.items.IAnimatedItem;
 import com.hbm.items.ModItems;
 import com.hbm.items.armor.IArmorDisableModel;
@@ -32,6 +27,9 @@ import com.hbm.packet.PermaSyncHandler;
 import com.hbm.render.item.weapon.sedna.ItemRenderWeaponBase;
 import com.hbm.render.model.ModelMan;
 import com.hbm.render.util.RenderScreenOverlay;
+import com.hbm.render.world.weather.WeatherAtlas;
+import com.hbm.render.world.weather.WeatherFog;
+import com.hbm.render.world.weather.WeatherParticles;
 import com.hbm.util.ArmorUtil;
 import com.hbm.util.Clock;
 import com.hbm.util.i18n.I18nUtil;
@@ -81,6 +79,7 @@ import net.minecraftforge.client.MinecraftForgeClient;
 import net.minecraftforge.client.event.DrawBlockHighlightEvent;
 import net.minecraftforge.client.event.EntityViewRenderEvent.FogColors;
 import net.minecraftforge.client.event.EntityViewRenderEvent.FogDensity;
+import net.minecraftforge.client.event.EntityViewRenderEvent.RenderFogEvent;
 import net.minecraftforge.client.event.RenderGameOverlayEvent;
 import net.minecraftforge.client.event.RenderGameOverlayEvent.ElementType;
 import net.minecraftforge.client.event.RenderHandEvent;
@@ -166,20 +165,23 @@ public class ModEventHandlerRenderer {
 	private static Field dropMaterialField;
 	private static boolean weatherFieldsResolved = false;
 
-	/** Recolours rain splashes and drips on bodies whose liquid is not water. Once per tick, after particles have moved. */
+	/**
+	 * Recolours water drips and the splashes they make to match HBM's particle weather, removing vanilla rain
+	 * splashes under particle weather. Runs once per tick, after particles have moved.
+	 */
 	@SubscribeEvent
-	public void onClientTickTintWeather(ClientTickEvent event) {
+	public void onClientTickWeatherParticles(ClientTickEvent event) {
 		if(event.phase != Phase.END) return;
 
 		Minecraft mc = Minecraft.getMinecraft();
 		if(mc == null || mc.theWorld == null || mc.effectRenderer == null) return;
-		if(!(mc.theWorld.provider instanceof WorldProviderCelestial)) return;
-		if(mc.theWorld.getRainStrength(1.0F) <= 0.0F) return;
 
-		CelestialBody body = CelestialRegistry.getBody(mc.theWorld);
-		if(body == null) return;
-		CBT_Liquid liquid = CelestialState.getTrait(mc.theWorld, body, CBT_Liquid.class);
-		if(liquid == null || liquid.fluid == null || liquid.fluid == Fluids.WATER) return;
+		World world = mc.theWorld;
+		boolean particleWeather = WeatherParticles.isActive(world);
+		boolean raining = world.getRainStrength(1.0F) > 0.0F;
+		Vec3 foreign = WeatherParticles.getForeignRainColor(world);
+
+		if(!particleWeather && (!raining || foreign == null)) return;
 
 		resolveWeatherFields();
 		if(fxLayersField == null || dropMaterialField == null) return;
@@ -194,22 +196,36 @@ public class ModEventHandlerRenderer {
 		if(fxLayers == null || fxLayers.length == 0 || fxLayers[0] == null) return;
 
 		List layer = fxLayers[0];
-		Vec3 color = ((WorldProviderCelestial) mc.theWorld.provider).getWeatherColor();
-		float r = (float) color.xCoord;
-		float g = (float) color.yCoord;
-		float b = (float) color.zCoord;
 
-		for(int i = 0; i < layer.size(); i++) {
+		for(int i = layer.size() - 1; i >= 0; i--) {
 			Object particle = layer.get(i);
+
+			// vanilla weather splashes are exactly EntityRainFX; EntitySplashFX (fishing, mobs) is a subclass and is kept
+			if(particleWeather && particle.getClass() == EntityRainFX.class) {
+				layer.remove(i);
+				continue;
+			}
+
 			if(particle instanceof EntityRainFX) {
 				EntityRainFX rain = (EntityRainFX) particle;
+				Vec3 c = particleWeather ? (foreign != null ? foreign : WeatherAtlas.INSTANCE.getWaterRainColor(world, MathHelper.floor_double(rain.posX), MathHelper.floor_double(rain.posZ))) : foreign;
+
 				if(!(rain instanceof EntitySplashFX)) {
 					rain.setParticleTextureIndex(Math.abs(rain.getEntityId()) % 3);
 				}
-				rain.setRBGColorF(r, g, b);
-			} else if(shouldTintWaterDropParticle(particle)) {
-				((EntityDropParticleFX) particle).setRBGColorF(r, g, b);
+				rain.setRBGColorF((float) c.xCoord, (float) c.yCoord, (float) c.zCoord);
+				continue;
 			}
+
+			if(!(particle instanceof EntityDropParticleFX)) continue;
+
+			EntityDropParticleFX drop = (EntityDropParticleFX) particle;
+			if(!isWaterDropParticle(drop)) continue;
+
+			Vec3 c = foreign != null && !hasWaterSourceAbove(drop) ? foreign
+				: (particleWeather ? WeatherAtlas.INSTANCE.getWaterRainColor(world, MathHelper.floor_double(drop.posX), MathHelper.floor_double(drop.posZ)) : null);
+			if(c == null) continue;
+			drop.setRBGColorF((float) c.xCoord, (float) c.yCoord, (float) c.zCoord);
 		}
 	}
 
@@ -226,17 +242,12 @@ public class ModEventHandlerRenderer {
 		}
 	}
 
-	private boolean shouldTintWaterDropParticle(Object particle) {
-		if(!(particle instanceof EntityDropParticleFX)) return false;
-
-		EntityDropParticleFX drop = (EntityDropParticleFX) particle;
-		Material material;
+	private boolean isWaterDropParticle(EntityDropParticleFX drop) {
 		try {
-			material = (Material) dropMaterialField.get(drop);
+			return dropMaterialField.get(drop) == Material.water;
 		} catch(Exception ex) {
 			return false;
 		}
-		return material == Material.water && !hasWaterSourceAbove(drop);
 	}
 
 	/** Drips falling from a real water block stay untinted. */
@@ -752,6 +763,10 @@ public class ModEventHandlerRenderer {
 					GL11.glFogi(34138, 34139);
 				}
 				GL11.glFogi(GL11.GL_FOG_MODE, GL11.GL_EXP);
+				// snowfall or dust storm on top of the atmosphere fog: exponential fog 95% thick at the visibility distance
+				float partialTicks = (float) event.renderPartialTicks;
+				WeatherFog weatherFog = WeatherParticles.INSTANCE.fog;
+				lastFogDensity += weatherFog.amount(partialTicks) * 3F / weatherFog.visibility(event.entity.worldObj, partialTicks);
 				event.density = lastFogDensity;
 				event.setCanceled(true);
 				return;
@@ -775,6 +790,29 @@ public class ModEventHandlerRenderer {
 		}
 	}
 
+	/**
+	 * Pulls vanilla's linear fog in to the visibility of snowfall and dust storms. Vanilla posts this only for its
+	 * normal fog, not under water, in lava, with blindness or when thickenFog cancelled.
+	 */
+	@SubscribeEvent(priority = EventPriority.LOW)
+	public void weatherFog(RenderFogEvent event) {
+		if(event.entity == null) return;
+
+		float partialTicks = (float) event.renderPartialTicks;
+		WeatherFog weatherFog = WeatherParticles.INSTANCE.fog;
+		float amount = weatherFog.amount(partialTicks);
+		if(amount <= 0F) return;
+
+		float far = event.farPlaneDistance;
+		// blend fog density (1 / distance), not distance, so a partial amount already thickens the fog noticeably
+		float end = 1F / ((1F - amount) / far + amount / Math.min(far, weatherFog.visibility(event.entity.worldObj, partialTicks)));
+		// vanilla's start is 0 (sky) or 0.75 of the end; it slides to 0 as the weather fog thickens
+		float start = end * (event.fogMode < 0 ? 0F : 0.75F) * (1F - amount);
+
+		GL11.glFogf(GL11.GL_FOG_START, start);
+		GL11.glFogf(GL11.GL_FOG_END, end);
+	}
+
 	@SubscribeEvent(priority = EventPriority.LOW)
 	public void tintFog(FogColors event) {
 
@@ -796,6 +834,14 @@ public class ModEventHandlerRenderer {
 			event.red = event.red * (1 - interp) + sootColor * interp;
 			event.green = event.green * (1 - interp) + sootColor * interp;
 			event.blue = event.blue * (1 - interp) + sootColor * interp;
+		}
+
+		// snowfall and dust storms whiten the fog or give it the colour of the sand
+		if(event.block == null || !event.block.getMaterial().isLiquid()) {
+			Vec3 weather = WeatherParticles.INSTANCE.fog.tint(player.worldObj, (float) event.renderPartialTicks, event.red, event.green, event.blue);
+			event.red = (float) weather.xCoord;
+			event.green = (float) weather.yCoord;
+			event.blue = (float) weather.zCoord;
 		}
 	}
 

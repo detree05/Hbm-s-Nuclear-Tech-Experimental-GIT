@@ -67,6 +67,7 @@ import com.hbm.render.util.RenderOverhead;
 import com.hbm.render.util.RenderScreenOverlay;
 import com.hbm.render.util.SoyuzPronter;
 import com.hbm.render.world.RenderNTMSkyboxChainloader;
+import com.hbm.render.world.weather.WeatherParticles;
 import com.hbm.sound.AudioDynamic;
 import com.hbm.sound.AudioWrapper;
 import com.hbm.sound.MovingSoundChopper;
@@ -801,6 +802,12 @@ public class ModEventHandlerClient {
 		Minecraft mc = Minecraft.getMinecraft();
 		ResourceLocation r = e.sound.getPositionedSoundLocation();
 		WorldClient wc = mc.theWorld;
+
+		// particle weather plays its own rain sound (hbm:weather.rain) where the drops land
+		if(wc != null && "minecraft".equals(r.getResourceDomain()) && "ambient.weather.rain".equals(r.getResourcePath()) && WeatherParticles.isActive(wc)) {
+			e.result = null;
+			return;
+		}
 
 		// While the Kerr station track is playing, or on the orbit / other planets, take over the vanilla background music
 		if(e.category == SoundCategory.MUSIC && isVanillaMusicMuted(mc.theWorld)) {
