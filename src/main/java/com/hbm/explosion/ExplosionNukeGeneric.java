@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.Random;
 
 import net.minecraft.block.Block;
+import net.minecraft.block.BlockGrass;
 import net.minecraft.block.BlockLiquid;
 import net.minecraft.block.material.Material;
 import net.minecraft.entity.Entity;
@@ -243,7 +244,7 @@ public class ExplosionNukeGeneric {
 				world.setBlock(x, y, z, Blocks.air,0,2);
 			}
 
-			else if (b == Blocks.grass) {
+			else if (b instanceof BlockGrass) {
 				world.setBlock(x, y, z, ModBlocks.waste_earth);
 			}
 
@@ -365,7 +366,7 @@ public class ExplosionNukeGeneric {
 				world.setBlock(x, y, z, Blocks.air);
 			}
 
-			else if (world.getBlock(x, y, z) == Blocks.grass) {
+			else if (world.getBlock(x, y, z) instanceof BlockGrass) {
 				world.setBlock(x, y, z, ModBlocks.waste_earth);
 			}
 
@@ -499,12 +500,12 @@ public class ExplosionNukeGeneric {
 						continue;
 					}
 
-					if(b.getMaterial() == Material.plants || b.getMaterial() == Material.vine) {
+					if(b.getMaterial() == Material.plants || b.getMaterial() == Material.vine || b.getMaterial() == ModBlocks.thick_foliage || b == ModBlocks.moss_block || b == ModBlocks.moss_carpet) {
 						world.setBlock(X, Y, Z, Blocks.air, 0, 2);
 						continue;
 					}
 
-					if(b == Blocks.grass) world.setBlock(X, Y, Z, ModBlocks.waste_earth, 0, 2);
+					if(b instanceof BlockGrass) world.setBlock(X, Y, Z, ModBlocks.waste_earth, 0, 2);
 					else if(inner && b == Blocks.mycelium) world.setBlock(X, Y, Z, ModBlocks.waste_mycelium, 0, 2);
 					break;
 				}

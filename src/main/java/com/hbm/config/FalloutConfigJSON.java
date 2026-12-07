@@ -73,6 +73,8 @@ public class FalloutConfigJSON {
 		/* petrify all wooden things possible */
 		entries.add(new FalloutEntry()	.mB(Blocks.log)							.prim(new Triplet(ModBlocks.waste_log, 0, 1))		.max(woodEffectRange));
 		entries.add(new FalloutEntry()	.mB(Blocks.log2)						.prim(new Triplet(ModBlocks.waste_log, 0, 1))		.max(woodEffectRange));
+		entries.add(new FalloutEntry()	.mB(ModBlocks.extraterrestrial_stem)	.prim(new Triplet(ModBlocks.waste_log, 0, 1))		.max(woodEffectRange));
+		entries.add(new FalloutEntry()	.mB(ModBlocks.extraterrestrial_glowing_stem)	.prim(new Triplet(ModBlocks.waste_log, 0, 1))		.max(woodEffectRange));
 		entries.add(new FalloutEntry()	.mB(Blocks.red_mushroom_block).mM(10)	.prim(new Triplet(ModBlocks.waste_log, 0, 1))		.max(woodEffectRange));
 		entries.add(new FalloutEntry()	.mB(Blocks.brown_mushroom_block).mM(10)	.prim(new Triplet(ModBlocks.waste_log, 0, 1))		.max(woodEffectRange));
 		entries.add(new FalloutEntry()	.mB(Blocks.red_mushroom_block)			.prim(new Triplet(Blocks.air, 0, 1))				.max(woodEffectRange));
@@ -88,6 +90,12 @@ public class FalloutConfigJSON {
 		entries.add(new FalloutEntry()	.mB(ModBlocks.waste_leaves)	.prim(new Triplet(Blocks.air, 0, 1))				.max(woodEffectRange));
 		entries.add(new FalloutEntry()	.mB(Blocks.leaves)			.prim(new Triplet(ModBlocks.waste_leaves, 0, 1))	.min(woodEffectRange - 5D));
 		entries.add(new FalloutEntry()	.mB(Blocks.leaves2)			.prim(new Triplet(ModBlocks.waste_leaves, 0, 1))	.min(woodEffectRange - 5D));
+		entries.add(new FalloutEntry()	.mB(ModBlocks.extraterrestrial_leaves)	.prim(new Triplet(ModBlocks.waste_leaves, 0, 1))	.min(woodEffectRange - 5D));
+		entries.add(new FalloutEntry()	.mB(ModBlocks.ancient_leaves)	.prim(new Triplet(ModBlocks.waste_leaves, 0, 1))	.min(woodEffectRange - 5D));
+		entries.add(new FalloutEntry()	.mB(ModBlocks.moss_block)				.prim(new Triplet(Blocks.air, 0, 1))				.max(woodEffectRange));
+		entries.add(new FalloutEntry()	.mB(ModBlocks.moss_carpet)				.prim(new Triplet(Blocks.air, 0, 1))				.max(woodEffectRange));
+		entries.add(new FalloutEntry()	.mB(ModBlocks.extraterrestrial_vine_glowing)	.prim(new Triplet(Blocks.air, 0, 1))			.max(woodEffectRange));
+		entries.add(new FalloutEntry()	.mB(ModBlocks.vine_phosphor)			.prim(new Triplet(Blocks.air, 0, 1))				.max(woodEffectRange));
 		
 		entries.add(new FalloutEntry()	.mB(ModBlocks.glyphid_base)		.prim(new Triplet(ModBlocks.glyphid_base, 2, 1)));
 		entries.add(new FalloutEntry()	.mB(ModBlocks.glyphid_spawner)	.prim(new Triplet(ModBlocks.glyphid_spawner, 2, 1)));
@@ -122,6 +130,12 @@ public class FalloutConfigJSON {
 		entries.add(new FalloutEntry()
 				.mB(Blocks.mycelium)
 				.prim(new Triplet(ModBlocks.waste_mycelium, 0, 1)));
+		entries.add(new FalloutEntry()
+				.mB(ModBlocks.grav_grass)
+				.prim(new Triplet(ModBlocks.waste_earth, 0, 1)));
+		entries.add(new FalloutEntry()
+				.mB(ModBlocks.grav_cave_loam_grass)
+				.prim(new Triplet(ModBlocks.waste_earth, 0, 1)));
 		entries.add(new FalloutEntry()
 				.mB(Blocks.sand).mM(0)
 				.prim(new Triplet(ModBlocks.waste_trinitite, 0, 1))

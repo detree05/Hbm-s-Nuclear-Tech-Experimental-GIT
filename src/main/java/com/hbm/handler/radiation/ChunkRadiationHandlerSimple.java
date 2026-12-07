@@ -9,6 +9,7 @@ import com.hbm.blocks.ModBlocks;
 import com.hbm.config.RadiationConfig;
 import com.hbm.main.MainRegistry;
 
+import net.minecraft.block.BlockGrass;
 import net.minecraft.block.material.Material;
 import net.minecraft.init.Blocks;
 import net.minecraft.nbt.NBTTagCompound;
@@ -233,7 +234,7 @@ public class ChunkRadiationHandlerSimple extends ChunkRadiationHandler {
 								int z = coords.getCenterZPosition() - 8 + b;
 								int y = world.getHeightValue(x, z) - world.rand.nextInt(2);
 
-								if(world.getBlock(x, y, z) == Blocks.grass) {
+								if(world.getBlock(x, y, z) instanceof BlockGrass) {
 									world.setBlock(x, y, z, ModBlocks.waste_earth);
 
 								} else if(world.getBlock(x, y, z) == Blocks.tallgrass) {
