@@ -2,6 +2,7 @@ package com.hbm.saveddata.satellites;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
 
 import com.hbm.items.ModItems;
 import com.hbm.items.special.ItemSatellite.EnumSatType;
@@ -34,7 +35,7 @@ public class SatelliteDetector extends SatelliteBase {
 	}
 	
 	@Override
-	public void onCommandImpl(World world, String... cmd) {
+	public synchronized void onCommandImpl(World world, String... cmd) {
 		if(cmd.length <= 0) return;
 		
 		if(cmd[0].equals(CMD_SURVEY)) {
@@ -71,7 +72,7 @@ public class SatelliteDetector extends SatelliteBase {
 		return cachedResults.get(index);
 	}
 	
-	public static List<RadiationBurst> bursts = new ArrayList();
+	public static List<RadiationBurst> bursts = new CopyOnWriteArrayList();
 
 	public static final int DURATION_LOW = 15 * 20;
 	public static final int DURATION_MEDIUM = 20 / 2;

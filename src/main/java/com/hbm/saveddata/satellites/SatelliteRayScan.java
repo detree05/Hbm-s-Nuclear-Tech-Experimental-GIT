@@ -39,42 +39,44 @@ public class SatelliteRayScan extends SatelliteBase {
 	
 	@Override
 	public void onCommandImpl(World world, String... cmd) {
-		if(cmd.length <= 0) return;
-		
-		if(cmd[0].equals(CMD_SURVEY)) {
-			this.cachedResults.clear();
+		synchronized(rayEvent) {
+			if(cmd.length <= 0) return;
 			
-			for(Entry<DimPos, RayEvent> entry : rayEvent.entrySet()) {
-				DimPos pos = entry.getKey();
-				RayEvent event = entry.getValue();
-				if(pos.getDim() != world.provider.dimensionId) continue;
-				int dX = pos.getX() - this.targetX;
-				int dZ = pos.getZ() - this.targetZ;
+			if(cmd[0].equals(CMD_SURVEY)) {
+				this.cachedResults.clear();
 				
-				if(dX * dX + dZ * dZ <= MAX_SCAN_RANGE * MAX_SCAN_RANGE) {
-					this.cachedResults.add(event);
+				for(Entry<DimPos, RayEvent> entry : rayEvent.entrySet()) {
+					DimPos pos = entry.getKey();
+					RayEvent event = entry.getValue();
+					if(pos.getDim() != world.provider.dimensionId) continue;
+					int dX = pos.getX() - this.targetX;
+					int dZ = pos.getZ() - this.targetZ;
+					
+					if(dX * dX + dZ * dZ <= MAX_SCAN_RANGE * MAX_SCAN_RANGE) {
+						this.cachedResults.add(event);
+					}
 				}
+				return;
 			}
-			return;
-		}
-		
-		if(cmd[0].equals(CMD_COUNT)) {
-			this.tx = "" + cachedResults.size();
-			return;
-		}
-		
-		if(cmd[0].equals(CMD_GETINFO) && cmd.length == 2) {
-			RayEvent event = getEventFromIndex(cmd[1]);
-			if(event == null) { this.tx = ""; return; }
-			this.tx = "" + event.info;
-			return;
-		}
-		
-		if(cmd[0].equals(CMD_GETPOSITION) && cmd.length == 2) {
-			RayEvent event = getEventFromIndex(cmd[1]);
-			if(event == null) { this.tx = ""; return; }
-			this.tx = event.x + ";" + event.z;
-			return;
+			
+			if(cmd[0].equals(CMD_COUNT)) {
+				this.tx = "" + cachedResults.size();
+				return;
+			}
+			
+			if(cmd[0].equals(CMD_GETINFO) && cmd.length == 2) {
+				RayEvent event = getEventFromIndex(cmd[1]);
+				if(event == null) { this.tx = ""; return; }
+				this.tx = "" + event.info;
+				return;
+			}
+			
+			if(cmd[0].equals(CMD_GETPOSITION) && cmd.length == 2) {
+				RayEvent event = getEventFromIndex(cmd[1]);
+				if(event == null) { this.tx = ""; return; }
+				this.tx = event.x + ";" + event.z;
+				return;
+			}
 		}
 	}
 	
@@ -84,18 +86,22 @@ public class SatelliteRayScan extends SatelliteBase {
 		return cachedResults.get(index);
 	}
 	
-	public static LinkedHashMap<DimPos, RayEvent> rayEvent = new LinkedHashMap();
+	public static final LinkedHashMap<DimPos, RayEvent> rayEvent = new LinkedHashMap();
 	
 	public static void reportEvent(World world, int x, int y, int z, String info, int lifetime) {
-		rayEvent.put(new DimPos(x, y, z, world.provider.dimensionId), new RayEvent(world, lifetime, x, z, info));
+		synchronized(rayEvent) {
+			rayEvent.put(new DimPos(x, y, z, world.provider.dimensionId), new RayEvent(world, lifetime, x, z, info));
+		}
 	}
 	
 	// only once per second
 	public static void updateSystem(World world) {
 		
-		rayEvent.entrySet().removeIf(entry -> {
-			return world.provider.dimensionId == entry.getKey().getDim() && world.getTotalWorldTime() > entry.getValue().expiresOn;
-		});
+		synchronized(rayEvent) {
+			rayEvent.entrySet().removeIf(entry -> {
+				return world.provider.dimensionId == entry.getKey().getDim() && world.getTotalWorldTime() > entry.getValue().expiresOn;
+			});
+		}
 	}
 	
 	public static class RayEvent {
