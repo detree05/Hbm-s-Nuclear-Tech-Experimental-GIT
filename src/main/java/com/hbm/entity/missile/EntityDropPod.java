@@ -13,6 +13,7 @@ import com.hbm.dim.orbit.OrbitTeleporter;
 import com.hbm.dim.orbit.OrbitalStation;
 import com.hbm.dim.orbit.OrbitalStationSavedData;
 import com.hbm.explosion.ExplosionLarge;
+import com.hbm.handler.threading.ServerTasks;
 import com.hbm.items.ModItems;
 import com.hbm.main.MainRegistry;
 import com.hbm.sound.AudioWrapper;
@@ -588,31 +589,41 @@ public class EntityDropPod extends Entity implements EntityCrewSeat.SlotOwner, E
 		CelestialBody body = CelestialRegistry.getBody(dim);
 		if(body == null) body = CelestialRegistry.kerbin();
 
-		WorldServer targetWorld = getWorld(body.dimensionId);
-		if(targetWorld == null) {
-			setDead();
-			return;
-		}
-
 		releaseSeats();
-		spawnLanding(targetWorld, body, x, z, this.payload, this.crew, this.getBrakes(), home);
+
+		ApolloCrew crew = new ApolloCrew();
+		crew.addAll(this.crew);
+		ItemStack[] payload = this.payload;
+		boolean brakes = getBrakes();
+		CelestialBody target = body;
+
+		ServerTasks.add(() -> {
+			WorldServer targetWorld = getWorld(target.dimensionId);
+			if(targetWorld != null) spawnLanding(targetWorld, target, x, z, payload, crew, brakes, home);
+		});
 	}
 
 	/** Sends a transit crew down to a random point on the target body, or on Kerbin when the body has no world. */
 	public static void landFromTransit(CelestialBody target, ItemStack[] payload, ApolloCrew crew) {
-		if(target == null || target.dimensionId == CelestialBody.NO_DIMENSION) target = CelestialRegistry.kerbin();
+		ApolloCrew snapshot = new ApolloCrew();
+		snapshot.addAll(crew);
 
-		WorldServer targetWorld = getWorld(target.dimensionId);
+		ServerTasks.add(() -> {
+			CelestialBody body = target;
+			if(body == null || body.dimensionId == CelestialBody.NO_DIMENSION) body = CelestialRegistry.kerbin();
 
-		if(targetWorld == null) {
-			target = CelestialRegistry.kerbin();
-			targetWorld = getWorld(target.dimensionId);
-		}
+			WorldServer targetWorld = getWorld(body.dimensionId);
 
-		if(targetWorld == null) return;
+			if(targetWorld == null) {
+				body = CelestialRegistry.kerbin();
+				targetWorld = getWorld(body.dimensionId);
+			}
 
-		int[] point = randomLandingPoint(targetWorld.rand);
-		spawnLanding(targetWorld, target, point[0], point[1], payload, crew, false, null);
+			if(targetWorld == null) return;
+
+			int[] point = randomLandingPoint(targetWorld.rand);
+			spawnLanding(targetWorld, body, point[0], point[1], payload, snapshot, false, null);
+		});
 	}
 
 	/** Spawns the pod that carries the payload and crew down to the given landing point. */
@@ -680,9 +691,8 @@ public class EntityDropPod extends Entity implements EntityCrewSeat.SlotOwner, E
 		if(posY < LAUNCH_EXIT_Y) return;
 
 		OrbitalStation station = getHomeStation();
-		WorldServer orbitWorld = getWorld(SpaceConfig.orbitDimension);
 
-		if(station == null || !station.orbits(CelestialRegistry.getBody(worldObj)) || orbitWorld == null) {
+		if(station == null || !station.orbits(CelestialRegistry.getBody(worldObj))) {
 			clearReservation(station);
 			beginSurfaceDescent(MathHelper.floor_double(posX), MathHelper.floor_double(posZ), worldObj.provider.dimensionId, null);
 			setDead();
@@ -690,7 +700,7 @@ public class EntityDropPod extends Entity implements EntityCrewSeat.SlotOwner, E
 		}
 
 		releaseSeats();
-		dockFromTransit(station, orbitWorld, this.payload, this.crew);
+		dockFromTransit(station, this.payload, this.crew);
 
 		this.handedOver = true;
 		setDead();
@@ -722,13 +732,20 @@ public class EntityDropPod extends Entity implements EntityCrewSeat.SlotOwner, E
 	}
 
 	/** Arrives from transit as the docking pod itself, with the payload, and moves the crew over once. */
-	public static void dockFromTransit(OrbitalStation target, WorldServer orbitWorld, ItemStack[] payload, ApolloCrew crew) {
-		EntityDropPod pod = new EntityDropPod(orbitWorld);
-		pod.setPayload(payload);
-		pod.crew.addAll(crew);
+	public static void dockFromTransit(OrbitalStation target, ItemStack[] payload, ApolloCrew crew) {
+		ApolloCrew snapshot = new ApolloCrew();
+		snapshot.addAll(crew);
 
-		spawnDocking(pod, target, orbitWorld);
-		moveCrew(crew, orbitWorld.provider.dimensionId, pod.posX, pod.posY, pod.posZ);
+		ServerTasks.add(() -> {
+			WorldServer orbitWorld = getWorld(SpaceConfig.orbitDimension);
+
+			EntityDropPod pod = new EntityDropPod(orbitWorld);
+			pod.setPayload(payload);
+			pod.crew.addAll(snapshot);
+
+			spawnDocking(pod, target, orbitWorld);
+			moveCrew(snapshot, orbitWorld.provider.dimensionId, pod.posX, pod.posY, pod.posZ);
+		});
 	}
 
 	private void updateDocking() {

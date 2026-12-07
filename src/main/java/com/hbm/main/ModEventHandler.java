@@ -53,6 +53,7 @@ import com.hbm.handler.neutron.NeutronNodeWorld;
 import com.hbm.handler.pollution.PollutionHandler;
 import com.hbm.handler.pollution.PollutionHandler.PollutionType;
 import com.hbm.handler.threading.PacketThreading;
+import com.hbm.handler.threading.ServerTasks;
 import com.hbm.items.IEquipReceiver;
 import com.hbm.items.IStatTrack;
 import com.hbm.items.ModItems;
@@ -1200,7 +1201,8 @@ public class ModEventHandler {
 			TileEntityMachineRadarNT.updateSystem();
 			// Networks! All of them!
 			UniNodespace.updateNodespace();
-			// Orbit teleports, drained on the Server thread while no world is ticking
+			// Queued cross-world tasks, then orbit teleports, drained on the Server thread while no world is ticking
+			ServerTasks.run();
 			OrbitTeleporter.runQueuedTeleport();
 		}
 

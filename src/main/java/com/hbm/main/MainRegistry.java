@@ -29,6 +29,7 @@ import com.hbm.handler.microblocks.MicroBlocksCompatHandler;
 import com.hbm.handler.neutron.NeutronHandler;
 import com.hbm.handler.pollution.PollutionHandler;
 import com.hbm.handler.radiation.ChunkRadiationManager;
+import com.hbm.handler.threading.ServerTasks;
 import com.hbm.hazard.HazardRegistry;
 import com.hbm.inventory.FluidContainerRegistry;
 import com.hbm.inventory.OreDictManager;
@@ -797,6 +798,7 @@ public class MainRegistry {
 	public void serverStopping(FMLServerStoppingEvent event) {
 		PollutionHandler.pendingCO2.clear();
 		PollutionHandler.pendingCO2Absorption.clear();
+		ServerTasks.clear();
 	}
 
 	private void loadConfig(FMLPreInitializationEvent event) {

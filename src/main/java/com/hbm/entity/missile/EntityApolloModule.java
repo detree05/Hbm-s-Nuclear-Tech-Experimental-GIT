@@ -12,6 +12,7 @@ import com.hbm.dim.orbit.OrbitalStation;
 import com.hbm.dim.orbit.OrbitalStationSavedData;
 import com.hbm.dim.route.RouteLaunch;
 import com.hbm.dim.route.TransitFlight;
+import com.hbm.handler.threading.ServerTasks;
 import com.hbm.items.machine.ItemRoutePlate;
 import com.hbm.lib.Library;
 import com.hbm.main.MainRegistry;
@@ -343,14 +344,13 @@ public class EntityApolloModule extends Entity implements EntityCrewSeat.SlotOwn
 	private void arrive() {
 		if(stationTarget) {
 			OrbitalStation station = findStation();
-			WorldServer orbitWorld = EntityDropPod.getWorld(SpaceConfig.orbitDimension);
 
-			if(station != null && orbitWorld != null) {
-				beginDocking(station, orbitWorld);
+			if(station != null) {
+				beginDocking(station);
 				return;
 			}
 
-			// the station is gone or its dimension cannot be loaded: land on the target body instead
+			// the station is gone: land on the target body instead
 			clearStationReservation();
 		}
 
@@ -369,10 +369,10 @@ public class EntityApolloModule extends Entity implements EntityCrewSeat.SlotOwn
 	}
 
 	/** Arrives as a drop pod, which keeps the port reservation and carries the crew down to the port. */
-	private void beginDocking(OrbitalStation station, WorldServer orbitWorld) {
+	private void beginDocking(OrbitalStation station) {
 		releaseSeats();
 
-		EntityDropPod.dockFromTransit(station, orbitWorld, this.payload, this.crew);
+		EntityDropPod.dockFromTransit(station, this.payload, this.crew);
 
 		// the drop pod owns the port reservation now
 		this.stationTarget = false;
@@ -416,14 +416,22 @@ public class EntityApolloModule extends Entity implements EntityCrewSeat.SlotOwn
 
 	/**
 	 * Moves the stack into a temporary slot of the orbit dimension and seats the crew in it. Online members are
-	 * teleported along, offline ones get a login spot at their own seat so they rejoin after a restart. Returns
-	 * false without spawning anything when the orbit dimension or the station data is missing.
+	 * teleported along, offline ones get a login spot at their own seat so they rejoin after a restart. The module
+	 * is spawned by a Server-thread task next tick. Returns false when the station data is missing.
 	 */
 	public static boolean startTransit(ApolloCrew crew, ItemStack plate, long launchTick, ItemStack[] cargo, float rotation) {
-		WorldServer orbitWorld = EntityDropPod.getWorld(SpaceConfig.orbitDimension);
-
 		OrbitalStationSavedData stationData = OrbitalStationSavedData.get();
-		if(orbitWorld == null || stationData == null) return false;
+		if(stationData == null) return false;
+
+		ApolloCrew snapshot = new ApolloCrew();
+		snapshot.addAll(crew);
+
+		ServerTasks.add(() -> spawnTransit(stationData, snapshot, plate, launchTick, cargo, rotation));
+		return true;
+	}
+
+	private static void spawnTransit(OrbitalStationSavedData stationData, ApolloCrew crew, ItemStack plate, long launchTick, ItemStack[] cargo, float rotation) {
+		WorldServer orbitWorld = EntityDropPod.getWorld(SpaceConfig.orbitDimension);
 
 		// a temporary station slot reserves the spot until the module arrives or dies; never use far-off
 		// coordinates, vanilla kicks a player beyond |x|, |z| > 3.2e7 ("Illegal position")
@@ -471,8 +479,6 @@ public class EntityApolloModule extends Entity implements EntityCrewSeat.SlotOwn
 				CrewRescueSavedData.put(id, SpaceConfig.orbitDimension, seatX, seatY, seatZ);
 			}
 		}
-
-		return true;
 	}
 
 	private static String routeStringOf(ItemStack plate) {
