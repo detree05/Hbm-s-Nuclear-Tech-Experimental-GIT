@@ -6,6 +6,7 @@ import com.hbm.config.SpaceConfig;
 import com.hbm.dim.CelestialBody;
 import com.hbm.dim.CelestialRegistry;
 import com.hbm.dim.orbit.OrbitalStation;
+import com.hbm.handler.threading.ServerTasks;
 import com.hbm.inventory.container.ContainerMachineSpaceElevator;
 import com.hbm.inventory.gui.GUIMachineSpaceElevator;
 import com.hbm.interfaces.IControlReceiver;
@@ -119,13 +120,12 @@ public class TileEntityMachineSpaceElevator extends TileEntityMachineBase implem
 			}
 		}
 
-		int[] partnerPos = SpaceElevatorSavedData.get().getPartner(dim, xCoord, yCoord, zCoord);
-		TileEntityMachineSpaceElevator partner = getElevator(partnerPos);
-
-		if(flight == -1) {
-			idleTick(partnerPos, partner);
-		} else {
-			flyingTick(partnerPos, partner);
+		if(flight == -1 && !isSendEmpty() && power >= shotCost) {
+			ServerTasks.add(this::tryLaunch);
+		} else if(flight >= 0 && flight < FLIGHT) {
+			flight++;
+		} else if(flight >= FLIGHT) {
+			ServerTasks.add(this::tryDeliver);
 		}
 
 		networkPackNT(150);
@@ -165,7 +165,14 @@ public class TileEntityMachineSpaceElevator extends TileEntityMachineBase implem
 		}
 	}
 
-	private void idleTick(int[] partnerPos, TileEntityMachineSpaceElevator partner) {
+	private void tryLaunch() {
+		// partner access runs on the Server thread
+		if(flight != -1) return;
+		if(getElevator(new int[] { worldObj.provider.dimensionId, xCoord, yCoord, zCoord }) != this) return;
+
+		int[] partnerPos = SpaceElevatorSavedData.get().getPartner(worldObj.provider.dimensionId, xCoord, yCoord, zCoord);
+		TileEntityMachineSpaceElevator partner = getElevator(partnerPos);
+
 		if(partner == null || partner.flight >= 0 || checkRoute(worldObj.provider.dimensionId, xCoord, zCoord, partnerPos[0], partnerPos[1], partnerPos[3]) != null || isSendEmpty() || power < shotCost || !fits(partner) || (lastSent && partner.readyToSend(this))) return;
 
 		launch(partner);
@@ -194,11 +201,12 @@ public class TileEntityMachineSpaceElevator extends TileEntityMachineBase implem
 		worldObj.playSoundEffect(xCoord + 0.5, yCoord + 50, zCoord + 0.5, NTMSounds.GUN_SPINLAUNCHER_FIRE, 4F, 0.9F + worldObj.rand.nextFloat() * 0.3F);
 	}
 
-	private void flyingTick(int[] partnerPos, TileEntityMachineSpaceElevator partner) {
-		if(flight < FLIGHT) {
-			flight++;
-			return;
-		}
+	private void tryDeliver() {
+		if(flight < FLIGHT) return;
+		if(getElevator(new int[] { worldObj.provider.dimensionId, xCoord, yCoord, zCoord }) != this) return;
+
+		int[] partnerPos = SpaceElevatorSavedData.get().getPartner(worldObj.provider.dimensionId, xCoord, yCoord, zCoord);
+		TileEntityMachineSpaceElevator partner = getElevator(partnerPos);
 
 		TileEntityMachineSpaceElevator target = partner;
 		if(target == null && partnerPos != null) {
