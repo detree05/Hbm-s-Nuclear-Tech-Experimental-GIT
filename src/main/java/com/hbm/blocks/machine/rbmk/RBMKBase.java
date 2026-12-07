@@ -34,8 +34,8 @@ import net.minecraftforge.common.util.ForgeDirection;
 
 public abstract class RBMKBase extends BlockDummyable implements IToolable, ILookOverlay {
 
-	public static boolean dropLids = true;
-	public static boolean digamma = false;
+	public static final ThreadLocal<Boolean> dropLids = ThreadLocal.withInitial(() -> true);
+	public static final ThreadLocal<Boolean> digamma = ThreadLocal.withInitial(() -> false); //meltdowns can run on several threads at once under Spool
 
 	public static final int LID_NONE = 0;
 	public static final int LID_STANDARD = 1;
@@ -182,7 +182,7 @@ public abstract class RBMKBase extends BlockDummyable implements IToolable, ILoo
 	@Override
 	public void breakBlock(World world, int x, int y, int z, Block b, int i) {
 
-		if(!world.isRemote && dropLids) {
+		if(!world.isRemote && dropLids.get()) {
 
 			if(i == DIR_NORMAL_LID.ordinal() + offset) {
 				world.spawnEntityInWorld(new EntityItem(world, x + 0.5, y + 0.5 + RBMKDials.getColumnHeight(world), z + 0.5, new ItemStack(ModItems.rbmk_lid)));

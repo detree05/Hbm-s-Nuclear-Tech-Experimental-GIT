@@ -431,18 +431,17 @@ public abstract class TileEntityRBMKBase extends TileEntityLoadedBase {
 		worldObj.spawnEntityInWorld(debris);
 	}
 
-	public static HashSet<TileEntityRBMKBase> columns = new HashSet<>();
-	public static HashSet<FluidNetMK2> pipes = new HashSet<>();
+	public static final ThreadLocal<HashSet<FluidNetMK2>> pipes = ThreadLocal.withInitial(HashSet::new); //meltdowns can run on several threads at once under Spool
 
 	//assumes that !worldObj.isRemote
 	@SuppressWarnings("unchecked")
 	public void meltdown() {
 
-		RBMKBase.dropLids = false;
+		RBMKBase.dropLids.set(false);
 
-		columns.clear();
-		pipes.clear();
-		getFF(xCoord, yCoord, zCoord);
+		HashSet<TileEntityRBMKBase> columns = new HashSet<>();
+		pipes.get().clear();
+		getFF(xCoord, yCoord, zCoord, columns);
 
 		int minX = xCoord;
 		int maxX = xCoord;
@@ -486,7 +485,7 @@ public abstract class TileEntityRBMKBase extends TileEntityLoadedBase {
 
 							if(worldObj.rand.nextInt(3) == 0 && (b == ModBlocks.pribris || b == ModBlocks.pribris_burning)) {
 
-								if(RBMKBase.digamma)
+								if(RBMKBase.digamma.get())
 									worldObj.setBlock(x, y, z, ModBlocks.pribris_digamma);
 								else
 									worldObj.setBlock(x, y, z, ModBlocks.pribris_radiating);
@@ -498,12 +497,12 @@ public abstract class TileEntityRBMKBase extends TileEntityLoadedBase {
 		}
 
 		/* Hanlde overpressure event */
-		if(RBMKDials.getOverpressure(worldObj) && !pipes.isEmpty()) {
+		if(RBMKDials.getOverpressure(worldObj) && !pipes.get().isEmpty()) {
 			HashSet<FluidNode> pipeBlocks = new HashSet<>();
 			HashSet<IFluidReceiverMK2> pipeReceivers = new HashSet<>();
 
 			//unify all parts into single sets to prevent redundancy
-			pipes.forEach(x -> {
+			pipes.get().forEach(x -> {
 				pipeBlocks.addAll(x.links);
 				pipeReceivers.addAll(x.receiverEntries);
 			});
@@ -557,7 +556,7 @@ public abstract class TileEntityRBMKBase extends TileEntityLoadedBase {
 			player.triggerAchievement(MainRegistry.achRBMKBoom);
 		}
 
-		if(RBMKBase.digamma) {
+		if(RBMKBase.digamma.get()) {
 			EntitySpear spear = new EntitySpear(worldObj);
 			spear.posX = avgX + 0.5;
 			spear.posZ = avgZ + 0.5;
@@ -565,14 +564,13 @@ public abstract class TileEntityRBMKBase extends TileEntityLoadedBase {
 			worldObj.spawnEntityInWorld(spear);
 		}
 
-		RBMKBase.dropLids = true;
-		RBMKBase.digamma = false;
+		RBMKBase.dropLids.set(true);
+		RBMKBase.digamma.set(false);
 
-		columns.clear();
-		pipes.clear();
+		pipes.get().clear();
 	}
 
-	private void getFF(int x, int y, int z) {
+	private void getFF(int x, int y, int z, HashSet<TileEntityRBMKBase> columns) {
 
 		TileEntity te = Compat.getTileStandard(worldObj, x, y, z);
 
@@ -582,10 +580,10 @@ public abstract class TileEntityRBMKBase extends TileEntityLoadedBase {
 
 			if(!columns.contains(rbmk)) {
 				columns.add(rbmk);
-				getFF(x + 1, y, z);
-				getFF(x - 1, y, z);
-				getFF(x, y, z + 1);
-				getFF(x, y, z - 1);
+				getFF(x + 1, y, z, columns);
+				getFF(x - 1, y, z, columns);
+				getFF(x, y, z + 1, columns);
+				getFF(x, y, z - 1, columns);
 			}
 		}
 	}

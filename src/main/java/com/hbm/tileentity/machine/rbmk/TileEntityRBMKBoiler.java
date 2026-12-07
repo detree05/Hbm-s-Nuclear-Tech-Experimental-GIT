@@ -211,7 +211,7 @@ public class TileEntityRBMKBoiler extends TileEntityRBMKSlottedBase implements I
 				FluidNode node = (FluidNode) UniNodespace.getNode(worldObj, con.getX(), con.getY(), con.getZ(), steam.getTankType().getNetworkProvider());
 				FluidNetMK2 net = node != null ? node.net : null;
 				if(net != null && net.isValid()) {
-					this.pipes.add(net);
+					pipes.get().add(net);
 				}
 			}
 		}
