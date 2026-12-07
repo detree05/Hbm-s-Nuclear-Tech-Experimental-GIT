@@ -1,9 +1,9 @@
 package com.hbm.items.special;
 
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
+import java.util.concurrent.ConcurrentHashMap;
 
 import com.hbm.dim.CelestialRegistry;
 import com.hbm.items.ModItems;
@@ -87,14 +87,11 @@ public class ItemBedrockOreBase extends Item {
 	}
 
 	private static NoiseGeneratorPerlin[] ores = new NoiseGeneratorPerlin[CelestialBedrockOre.getAllTypes().size()];
-	private static Map<String, NoiseGeneratorPerlin> levels = new HashMap<String, NoiseGeneratorPerlin>();
+	// ConcurrentHashMap + computeIfAbsent: levels is lazily filled from multiple server threads.
+	private static Map<String, NoiseGeneratorPerlin> levels = new ConcurrentHashMap<String, NoiseGeneratorPerlin>();
 	
 	public static double getOreLevel(int x, int z, CelestialBedrockOreType type) {
-		NoiseGeneratorPerlin level = levels.get(type.bodyId);
-		if(level == null) {
-			level = new NoiseGeneratorPerlin(new Random(2114043 + type.bodyId.hashCode()), 4);
-			levels.put(type.bodyId, level);
-		}
+		NoiseGeneratorPerlin level = levels.computeIfAbsent(type.bodyId, bodyId -> new NoiseGeneratorPerlin(new Random(2114043 + bodyId.hashCode()), 4));
 		if(ores[type.index] == null) ores[type.index] = new NoiseGeneratorPerlin(new Random(2082127 + type.index), 4);
 		
 		double scale = 0.01D;
