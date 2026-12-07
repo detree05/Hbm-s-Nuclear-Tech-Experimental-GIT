@@ -1,7 +1,7 @@
 package com.hbm.world.generator;
 
-import java.util.ArrayList;
-import java.util.HashMap;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ConcurrentLinkedQueue;
 
 import com.hbm.interfaces.NotableComments;
 import com.hbm.interfaces.Spaghetti;
@@ -13,39 +13,32 @@ import net.minecraft.world.World;
 @Spaghetti("this class should be destroyed")
 public class TimedGenerator {
 	
-	private static final HashMap<Integer, ArrayList<ITimedJob>> operations = new HashMap();
+	// addOp runs from worldgen on any thread while automaton drains per-dimension queues under Spool
+	private static final ConcurrentHashMap<Integer, ConcurrentLinkedQueue<ITimedJob>> operations = new ConcurrentHashMap();
 	
 	public static void automaton(World world, int amount) {
 
-		ArrayList<ITimedJob> list = operations.get(world.provider.dimensionId);
+		ConcurrentLinkedQueue<ITimedJob> queue = operations.get(world.provider.dimensionId);
 		
-		if(list == null)
+		if(queue == null)
 			return;
 		
 		long start = System.currentTimeMillis();
 		
 		while(start + 10 > System.currentTimeMillis()) {
 			
-			if(list.isEmpty())
+			ITimedJob job = queue.poll();
+			
+			if(job == null)
 				return;
 			
-			ITimedJob entry = list.get(0);
-			list.remove(0);
-			
-			entry.work();
+			job.work();
 		}
 	}
 	
 	public static void addOp(World world, ITimedJob job) {
 		
-		ArrayList<ITimedJob> list = operations.get(world.provider.dimensionId);
-		
-		if(list == null) {
-			list = new ArrayList();
-			operations.put(world.provider.dimensionId, list);
-		}
-		
-		list.add(job);
+		operations.computeIfAbsent(world.provider.dimensionId, k -> new ConcurrentLinkedQueue<>()).add(job);
 	}
 	
 	//should i be doing this? probably not, but watch me go // no for the love of fucking god don't do this
