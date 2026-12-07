@@ -90,6 +90,9 @@ public class NBTStructure {
 	@Untested // i can't find a god damn factory
 	private static Map<String, BlockMigration> substitutions = new HashMap() {{
 		put("hbm:tile.ore_coal_oil", new BlockMigration("coal_ore"));
+		put("hbm:tile.machine_battery", new BlockMigration("hbm:tile.block_steel"));
+		put("hbm:tile.barrel_iron", new BlockMigration("hbm:tile.barrel_steel"));
+		put("hbm:tile.ladder_tungsten", new BlockMigration("hbm:tile.ladder_steel"));
 	}};
 	
 	public static class BlockMigration {
@@ -564,7 +567,7 @@ public class NBTStructure {
 
 					world.setBlock(rx, ry, rz, block, meta, 2);
 
-					if(state.nbt != null) {
+					if(state.nbt != null && block.hasTileEntity(meta)) {
 						TileEntity te = buildTileEntity(world, block, worldItemPalette, state.nbt, coordBaseMode, null);
 						world.setTileEntity(rx, ry, rz, te);
 					}
@@ -666,7 +669,7 @@ public class NBTStructure {
 
 					world.setBlock(rx, ry, rz, block, meta, 2);
 
-					if(state.nbt != null) {
+					if(state.nbt != null && block.hasTileEntity(meta)) {
 						TileEntity te = buildTileEntity(world, block, worldItemPalette, state.nbt, coordBaseMode, structureName);
 						world.setTileEntity(rx, ry, rz, te);
 					}
