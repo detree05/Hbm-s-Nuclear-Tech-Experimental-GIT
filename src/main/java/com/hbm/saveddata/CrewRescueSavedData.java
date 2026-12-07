@@ -48,7 +48,7 @@ public class CrewRescueSavedData extends WorldSavedData {
 	}
 
 	/** Stores a login spot, touching the data only when it actually changed. */
-	private void putSpot(UUID id, int dim, double x, double y, double z) {
+	private synchronized void putSpot(UUID id, int dim, double x, double y, double z) {
 		Spot old = spots.get(id);
 
 		if(old != null && old.dim == dim && old.x == x && old.y == y && old.z == z) return;
@@ -57,7 +57,7 @@ public class CrewRescueSavedData extends WorldSavedData {
 		markDirty();
 	}
 
-	private Spot takeSpot(UUID id) {
+	private synchronized Spot takeSpot(UUID id) {
 		Spot spot = spots.remove(id);
 		if(spot != null) markDirty();
 
@@ -65,7 +65,7 @@ public class CrewRescueSavedData extends WorldSavedData {
 	}
 
 	@Override
-	public void readFromNBT(NBTTagCompound nbt) {
+	public synchronized void readFromNBT(NBTTagCompound nbt) {
 		spots.clear();
 		NBTTagList list = nbt.getTagList("spots", 10);
 
@@ -80,7 +80,7 @@ public class CrewRescueSavedData extends WorldSavedData {
 	}
 
 	@Override
-	public void writeToNBT(NBTTagCompound nbt) {
+	public synchronized void writeToNBT(NBTTagCompound nbt) {
 		NBTTagList list = new NBTTagList();
 
 		for(Map.Entry<UUID, Spot> entry : spots.entrySet()) {

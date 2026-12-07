@@ -1,5 +1,6 @@
 package com.hbm.saveddata;
 
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -32,7 +33,7 @@ public class TriangulationSavedData extends WorldSavedData {
 		return SavedDataUtil.getOrCreate(overworld, TriangulationSavedData.class, DATA_NAME, () -> new TriangulationSavedData(DATA_NAME));
 	}
 
-	public void startJob(String key, String bodyId, int[][] dishes) {
+	public synchronized void startJob(String key, String bodyId, int[][] dishes) {
 		Job job = new Job();
 		job.body = bodyId;
 		job.progress = 0;
@@ -44,11 +45,11 @@ public class TriangulationSavedData extends WorldSavedData {
 		markDirty();
 	}
 
-	public Job getJob(String key) {
+	public synchronized Job getJob(String key) {
 		return jobs.get(key);
 	}
 
-	public void removeJob(String key) {
+	public synchronized void removeJob(String key) {
 		if(jobs.remove(key) != null) markDirty();
 	}
 
@@ -58,8 +59,8 @@ public class TriangulationSavedData extends WorldSavedData {
 		markDirty();
 	}
 
-	public Collection<Job> jobs() {
-		return jobs.values();
+	public synchronized Collection<Job> jobs() {
+		return new ArrayList<Job>(jobs.values());
 	}
 
 	public static boolean isRunning(Job job) {
@@ -82,7 +83,7 @@ public class TriangulationSavedData extends WorldSavedData {
 	}
 
 	@Override
-	public void readFromNBT(NBTTagCompound nbt) {
+	public synchronized void readFromNBT(NBTTagCompound nbt) {
 		jobs.clear();
 		NBTTagList list = nbt.getTagList("jobs", 10);
 
@@ -108,7 +109,7 @@ public class TriangulationSavedData extends WorldSavedData {
 	}
 
 	@Override
-	public void writeToNBT(NBTTagCompound nbt) {
+	public synchronized void writeToNBT(NBTTagCompound nbt) {
 		NBTTagList list = new NBTTagList();
 
 		for(Map.Entry<String, Job> entry : jobs.entrySet()) {

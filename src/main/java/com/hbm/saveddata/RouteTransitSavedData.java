@@ -31,11 +31,11 @@ public class RouteTransitSavedData extends WorldSavedData {
 		return SavedDataUtil.getOrCreate(overworld, RouteTransitSavedData.class, DATA_NAME, () -> new RouteTransitSavedData(DATA_NAME));
 	}
 
-	public List<Flight> flights() {
-		return flights;
+	public synchronized List<Flight> flights() {
+		return new ArrayList<Flight>(flights);
 	}
 
-	public void addFlight(List<ItemStack> satellites, ItemStack rocket, ItemStack plate, long launchTick, int launchDimension, String targetBody, long arrivalTick, double x, double y, double z) {
+	public synchronized void addFlight(List<ItemStack> satellites, ItemStack rocket, ItemStack plate, long launchTick, int launchDimension, String targetBody, long arrivalTick, double x, double y, double z) {
 		Flight flight = new Flight();
 		for(ItemStack satellite : satellites) {
 			flight.satellites.add(satellite.copy());
@@ -54,8 +54,12 @@ public class RouteTransitSavedData extends WorldSavedData {
 		markDirty();
 	}
 
+	public synchronized void removeFlight(Flight flight) {
+		if(flights.remove(flight)) markDirty();
+	}
+
 	@Override
-	public void readFromNBT(NBTTagCompound nbt) {
+	public synchronized void readFromNBT(NBTTagCompound nbt) {
 		flights.clear();
 		NBTTagList list = nbt.getTagList("flights", 10);
 
@@ -85,7 +89,7 @@ public class RouteTransitSavedData extends WorldSavedData {
 	}
 
 	@Override
-	public void writeToNBT(NBTTagCompound nbt) {
+	public synchronized void writeToNBT(NBTTagCompound nbt) {
 		NBTTagList list = new NBTTagList();
 
 		for(Flight flight : flights) {

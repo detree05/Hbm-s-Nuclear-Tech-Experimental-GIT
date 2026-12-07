@@ -1,7 +1,5 @@
 package com.hbm.handler;
 
-import java.util.Iterator;
-
 import com.hbm.dim.CelestialBody;
 import com.hbm.dim.CelestialRegistry;
 import com.hbm.dim.route.RouteLaunch;
@@ -28,10 +26,8 @@ public class RouteTransitHandler {
 
 		long now = RouteLaunch.nowTick(overworld);
 		RouteTransitSavedData data = RouteTransitSavedData.get();
-		Iterator<Flight> iterator = data.flights().iterator();
 
-		while(iterator.hasNext()) {
-			Flight flight = iterator.next();
+		for(Flight flight : data.flights()) {
 			if(now < flight.arrivalTick) continue;
 
 			CelestialBody target = CelestialRegistry.byId(flight.targetBody);
@@ -43,8 +39,7 @@ public class RouteTransitHandler {
 				}
 			}
 
-			iterator.remove();
-			data.markDirty();
+			data.removeFlight(flight);
 		}
 	}
 }

@@ -46,21 +46,31 @@ public class GroundLaserSavedData extends WorldSavedData {
 
 	public void beat(int frequency, String body) {
 		String key = key(frequency, body);
-		Station station = stations.get(key);
+		long now = now();
 
-		if(station == null) {
-			station = new Station();
-			station.frequency = frequency;
-			station.body = body;
-			stations.put(key, station);
+		synchronized(this) {
+			Station station = stations.get(key);
+
+			if(station == null) {
+				station = new Station();
+				station.frequency = frequency;
+				station.body = body;
+				stations.put(key, station);
+			}
+
+			station.last = now;
+			markDirty();
 		}
-
-		station.last = now();
-		markDirty();
 	}
 
 	public boolean isRunning(int frequency, String body) {
-		return running(stations.get(key(frequency, body)));
+		Station station;
+
+		synchronized(this) {
+			station = stations.get(key(frequency, body));
+		}
+
+		return running(station);
 	}
 
 	private static boolean running(Station station) {
@@ -154,12 +164,12 @@ public class GroundLaserSavedData extends WorldSavedData {
 		return dx * dx + dy * dy <= 5.5D * 5.5D;
 	}
 
-	public Collection<Station> stations() {
-		return stations.values();
+	public synchronized Collection<Station> stations() {
+		return new ArrayList<Station>(stations.values());
 	}
 
 	@Override
-	public void readFromNBT(NBTTagCompound nbt) {
+	public synchronized void readFromNBT(NBTTagCompound nbt) {
 		stations.clear();
 		NBTTagList list = nbt.getTagList("stations", 10);
 
@@ -174,7 +184,7 @@ public class GroundLaserSavedData extends WorldSavedData {
 	}
 
 	@Override
-	public void writeToNBT(NBTTagCompound nbt) {
+	public synchronized void writeToNBT(NBTTagCompound nbt) {
 		NBTTagList list = new NBTTagList();
 
 		for(Station station : stations.values()) {

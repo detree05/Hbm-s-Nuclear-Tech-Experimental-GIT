@@ -69,9 +69,6 @@ public class SatelliteConstellationIndex extends WorldSavedData {
 		}
 
 		int dimension = world.provider.dimensionId;
-		Map<Integer, Map<String, ConstellationCounts>> old = dimensions.get(dimension);
-		Map<Integer, String> oldHubble = hubbleBodies.get(dimension);
-		boolean hubbleChanged = !hubbleEntries.equals(oldHubble);
 
 		int drawnDataRelay = 0;
 		int drawnKerboNet = 0;
@@ -82,32 +79,38 @@ public class SatelliteConstellationIndex extends WorldSavedData {
 			if(type == SatelliteSavedData.SLOT_KERBONET) drawnKerboNet++;
 		}
 
-		ConstellationCounts oldDrawn = drawnCounts.get(dimension);
-		boolean drawnChanged = oldDrawn == null || oldDrawn.dataRelayCount != drawnDataRelay || oldDrawn.kerboNetCount != drawnKerboNet;
+		synchronized(this) {
+			Map<Integer, Map<String, ConstellationCounts>> old = dimensions.get(dimension);
+			Map<Integer, String> oldHubble = hubbleBodies.get(dimension);
+			boolean hubbleChanged = !hubbleEntries.equals(oldHubble);
 
-		if(old == null && entries.isEmpty() && hubbleEntries.isEmpty() && oldHubble == null) return; // nothing to index, don't create empty entries for every dimension
+			ConstellationCounts oldDrawn = drawnCounts.get(dimension);
+			boolean drawnChanged = oldDrawn == null || oldDrawn.dataRelayCount != drawnDataRelay || oldDrawn.kerboNetCount != drawnKerboNet;
 
-		if(!entries.equals(old) || drawnChanged || hubbleChanged) {
-			dimensions.put(dimension, entries);
+			if(old == null && entries.isEmpty() && hubbleEntries.isEmpty() && oldHubble == null) return; // nothing to index, don't create empty entries for every dimension
 
-			if(drawnDataRelay == 0 && drawnKerboNet == 0) {
-				drawnCounts.remove(dimension);
-			} else {
-				drawnCounts.put(dimension, new ConstellationCounts(drawnDataRelay, drawnKerboNet));
+			if(!entries.equals(old) || drawnChanged || hubbleChanged) {
+				dimensions.put(dimension, entries);
+
+				if(drawnDataRelay == 0 && drawnKerboNet == 0) {
+					drawnCounts.remove(dimension);
+				} else {
+					drawnCounts.put(dimension, new ConstellationCounts(drawnDataRelay, drawnKerboNet));
+				}
+
+				if(hubbleEntries.isEmpty()) {
+					hubbleBodies.remove(dimension);
+				} else {
+					hubbleBodies.put(dimension, hubbleEntries);
+				}
+
+				markDirty();
 			}
-
-			if(hubbleEntries.isEmpty()) {
-				hubbleBodies.remove(dimension);
-			} else {
-				hubbleBodies.put(dimension, hubbleEntries);
-			}
-
-			markDirty();
 		}
 	}
 
 	/** Returns the relay constellation counts per celestial body for the given frequency, summed over all dimensions. */
-	public Map<String, ConstellationCounts> getCounts(int frequency) {
+	public synchronized Map<String, ConstellationCounts> getCounts(int frequency) {
 		Map<String, ConstellationCounts> counts = new LinkedHashMap<String, ConstellationCounts>();
 
 		for(Map<Integer, Map<String, ConstellationCounts>> dimension : dimensions.values()) {
@@ -131,7 +134,7 @@ public class SatelliteConstellationIndex extends WorldSavedData {
 	}
 
 	/** Returns the celestial body id the Hubble on this frequency orbits, or null. */
-	public String findHubble(int frequency) {
+	public synchronized String findHubble(int frequency) {
 		for(Map<Integer, String> entries : hubbleBodies.values()) {
 			String body = entries.get(frequency);
 			if(body != null) return body;
@@ -141,8 +144,8 @@ public class SatelliteConstellationIndex extends WorldSavedData {
 	}
 
 	/** Returns the number of drawn slots per type for every dimension, omitting dimensions without drawn relay satellites. */
-	public Map<Integer, ConstellationCounts> getDrawn() {
-		return drawnCounts;
+	public synchronized Map<Integer, ConstellationCounts> getDrawn() {
+		return new LinkedHashMap<Integer, ConstellationCounts>(drawnCounts);
 	}
 
 	/** Client side only. Replaces the per-dimension drawn slot counts synced by {@link com.hbm.packet.PermaSyncHandler}. */
@@ -157,7 +160,7 @@ public class SatelliteConstellationIndex extends WorldSavedData {
 	}
 
 	@Override
-	public void readFromNBT(NBTTagCompound nbt) {
+	public synchronized void readFromNBT(NBTTagCompound nbt) {
 		dimensions.clear();
 		hubbleBodies.clear();
 		drawnCounts.clear();
@@ -206,7 +209,7 @@ public class SatelliteConstellationIndex extends WorldSavedData {
 	}
 
 	@Override
-	public void writeToNBT(NBTTagCompound nbt) {
+	public synchronized void writeToNBT(NBTTagCompound nbt) {
 		NBTTagList dimensionList = new NBTTagList();
 
 		for(Map.Entry<Integer, Map<Integer, Map<String, ConstellationCounts>>> dimension : dimensions.entrySet()) {

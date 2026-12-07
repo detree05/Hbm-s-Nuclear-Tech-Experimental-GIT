@@ -46,12 +46,12 @@ public class SpaceElevatorSavedData extends WorldSavedData {
 		return key(pos[0], pos[1], pos[2], pos[3]);
 	}
 
-	public int[] getPartner(int dim, int x, int y, int z) {
+	public synchronized int[] getPartner(int dim, int x, int y, int z) {
 		int[] record = links.get(key(dim, x, y, z));
 		return record != null ? Arrays.copyOfRange(record, 4, 8) : null;
 	}
 
-	public void link(int[] a, int[] b) {
+	public synchronized void link(int[] a, int[] b) {
 		unlink(a[0], a[1], a[2], a[3]);
 		unlink(b[0], b[1], b[2], b[3]);
 
@@ -64,7 +64,7 @@ public class SpaceElevatorSavedData extends WorldSavedData {
 		return new int[] { self[0], self[1], self[2], self[3], partner[0], partner[1], partner[2], partner[3] };
 	}
 
-	public void unlink(int dim, int x, int y, int z) {
+	public synchronized void unlink(int dim, int x, int y, int z) {
 		int[] record = links.remove(key(dim, x, y, z));
 		if(record == null) return;
 
@@ -72,23 +72,23 @@ public class SpaceElevatorSavedData extends WorldSavedData {
 		markDirty();
 	}
 
-	public void setName(int dim, int x, int y, int z, String name) {
+	public synchronized void setName(int dim, int x, int y, int z, String name) {
 		names.put(key(dim, x, y, z), new KnownElevator(new int[] { dim, x, y, z }, name));
 		markDirty();
 	}
 
-	public String getName(int dim, int x, int y, int z) {
+	public synchronized String getName(int dim, int x, int y, int z) {
 		KnownElevator elevator = names.get(key(dim, x, y, z));
 		return elevator != null ? elevator.name : null;
 	}
 
-	public void remove(int dim, int x, int y, int z) {
+	public synchronized void remove(int dim, int x, int y, int z) {
 		if(names.remove(key(dim, x, y, z)) != null) markDirty();
 		unlink(dim, x, y, z);
 	}
 
 	@Override
-	public void readFromNBT(NBTTagCompound nbt) {
+	public synchronized void readFromNBT(NBTTagCompound nbt) {
 		links.clear();
 		names.clear();
 
@@ -111,7 +111,7 @@ public class SpaceElevatorSavedData extends WorldSavedData {
 	}
 
 	@Override
-	public void writeToNBT(NBTTagCompound nbt) {
+	public synchronized void writeToNBT(NBTTagCompound nbt) {
 		NBTTagList list = new NBTTagList();
 
 		for(int[] record : links.values()) {
