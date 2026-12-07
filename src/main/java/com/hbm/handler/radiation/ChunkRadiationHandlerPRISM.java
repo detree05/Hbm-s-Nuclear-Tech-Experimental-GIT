@@ -1,6 +1,5 @@
 package com.hbm.handler.radiation;
 
-import java.util.HashMap;
 import java.util.Iterator;
 import java.util.Map;
 import java.util.Map.Entry;
@@ -173,7 +172,7 @@ public class ChunkRadiationHandlerPRISM extends ChunkRadiationHandler {
 		}
 	}
 
-	public static final Map<ChunkCoordIntPair, SubChunk[]> newAdditions = new HashMap<>();
+	public static final Map<ChunkCoordIntPair, SubChunk[]> newAdditions = new ConcurrentHashMap<>();
 
 	@Override
 	public void updateSystem() {

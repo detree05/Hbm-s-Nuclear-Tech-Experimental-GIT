@@ -5,13 +5,12 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
-import java.util.HashMap;
-import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.Queue;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
 import com.hbm.blocks.IRadResistantBlock;
 import com.hbm.util.fauxpointtwelve.BlockPos;
@@ -24,6 +23,7 @@ import net.minecraft.world.World;
 import net.minecraft.world.chunk.Chunk;
 import net.minecraft.world.chunk.IChunkProvider;
 import net.minecraft.world.chunk.storage.ExtendedBlockStorage;
+import net.minecraftforge.common.DimensionManager;
 import net.minecraftforge.common.util.ForgeDirection;
 import net.minecraftforge.event.world.ChunkDataEvent;
 import net.minecraftforge.event.world.ChunkEvent;
@@ -37,7 +37,7 @@ public class ChunkRadiationHandlerNT extends ChunkRadiationHandler {
 	
 	/* once i have to start debugging this, even my nightmares will start shitting themselves */
 
-	private static Map<World, WorldRadiationData> worldMap = new HashMap<>();
+	private static Map<World, WorldRadiationData> worldMap = new ConcurrentHashMap<>();
 
 	@Override
 	public void clearSystem(World world) {
@@ -162,8 +162,11 @@ public class ChunkRadiationHandlerNT extends ChunkRadiationHandler {
 		WorldRadiationData worldRadData = worldMap.get(world);
 		//If we don't have one, make a new one
 		if(worldRadData == null){
-			worldRadData = new WorldRadiationData(world);
-			worldMap.put(world, worldRadData);
+			//A late call after the world's unload must not re-add the unloaded world under Spool
+			if(DimensionManager.getWorld(world.provider.dimensionId) != world){
+				return new WorldRadiationData(world);
+			}
+			worldRadData = worldMap.computeIfAbsent(world, k -> new WorldRadiationData(world));
 		}
 		return worldRadData;
 	}
@@ -728,12 +731,12 @@ public class ChunkRadiationHandlerNT extends ChunkRadiationHandler {
 	
 	public static class WorldRadiationData {
 		public World world;
-		private Set<BlockPos> dirtyChunks = new HashSet<>();
-		private Set<BlockPos> dirtyChunks2 = new HashSet<>();
+		private Set<BlockPos> dirtyChunks = ConcurrentHashMap.newKeySet();
+		private Set<BlockPos> dirtyChunks2 = ConcurrentHashMap.newKeySet();
 		private boolean iteratingDirty = false;
 
-		public Set<RadPocket> activePockets = new HashSet<>();
-		public Map<ChunkCoordIntPair, ChunkRadiationStorage> data = new HashMap<>();
+		public Set<RadPocket> activePockets = ConcurrentHashMap.newKeySet();
+		public Map<ChunkCoordIntPair, ChunkRadiationStorage> data = new ConcurrentHashMap<>();
 
 		public WorldRadiationData(World world) {
 			this.world = world;

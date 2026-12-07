@@ -3,6 +3,7 @@ package com.hbm.handler.radiation;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Map.Entry;
+import java.util.concurrent.ConcurrentHashMap;
 
 import com.hbm.blocks.ModBlocks;
 import com.hbm.config.RadiationConfig;
@@ -26,7 +27,7 @@ import net.minecraftforge.event.world.WorldEvent;
  */
 public class ChunkRadiationHandlerSimple extends ChunkRadiationHandler {
 
-	private Map<World, SimpleRadiationPerWorld> perWorld = new HashMap<>();
+	private Map<World, SimpleRadiationPerWorld> perWorld = new ConcurrentHashMap<>();
 	private static final float maxRad = 100_000F;
 
 	@Override
@@ -184,7 +185,7 @@ public class ChunkRadiationHandlerSimple extends ChunkRadiationHandler {
 
 	public static class SimpleRadiationPerWorld {
 
-		public Map<ChunkCoordIntPair, Float> radiation = new HashMap<>();
+		public Map<ChunkCoordIntPair, Float> radiation = new ConcurrentHashMap<>();
 	}
 
 	@Override
