@@ -701,8 +701,6 @@ public class ModEventHandler {
 				}
 
 				EntityRailCarBase.updateMotion(world);
-
-				OrbitTeleporter.runQueuedTeleport();
 			}
 			
 			if(time % 20 == 0) {
@@ -1202,6 +1200,8 @@ public class ModEventHandler {
 			TileEntityMachineRadarNT.updateSystem();
 			// Networks! All of them!
 			UniNodespace.updateNodespace();
+			// Orbit teleports, drained on the Server thread while no world is ticking
+			OrbitTeleporter.runQueuedTeleport();
 		}
 
 		// There is an issue here somewhere...

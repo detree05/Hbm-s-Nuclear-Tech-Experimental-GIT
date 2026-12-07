@@ -1,7 +1,9 @@
 package com.hbm.dim.orbit;
 
-import java.util.ArrayDeque;
 import java.util.Queue;
+import java.util.concurrent.ConcurrentLinkedQueue;
+
+import com.hbm.main.MainRegistry;
 
 import cpw.mods.fml.common.FMLCommonHandler;
 import cpw.mods.fml.relauncher.Side;
@@ -100,11 +102,23 @@ public class OrbitTeleporter extends Teleporter {
 	}
 
 	public static void runQueuedTeleport() {
-		OrbitTeleporter teleporter = queue.poll();
-		if(teleporter != null) teleporter.runTeleport();
+		int count = queue.size();
+		for(int i = 0; i < count; i++) {
+			OrbitTeleporter teleporter = queue.poll();
+			if(teleporter == null) break;
+			if(teleporter.entity.isDead) continue;
+			if(teleporter.entity.worldObj != teleporter.sourceServer) continue;
+
+			try {
+				teleporter.runTeleport();
+			} catch(Exception ex) {
+				MainRegistry.logger.error("Failed to run queued orbit teleport", ex);
+			}
+		}
 	}
 
-	private static Queue<OrbitTeleporter> queue = new ArrayDeque<OrbitTeleporter>();
+	// Drained on the Server thread, where no world is ticking, so entities are never moved between two ticking worlds.
+	private static Queue<OrbitTeleporter> queue = new ConcurrentLinkedQueue<OrbitTeleporter>();
 
 	public static void teleport(Entity entity, int dim, double x, double y, double z, boolean grounded) {
 		if(entity.dimension == dim) return; // ignore if we're teleporting to the same place
