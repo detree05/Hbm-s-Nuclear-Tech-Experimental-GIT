@@ -14,6 +14,7 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Map.Entry;
+import java.util.concurrent.ConcurrentHashMap;
 
 public class SatelliteSavedData extends WorldSavedData {
 
@@ -31,7 +32,7 @@ public class SatelliteSavedData extends WorldSavedData {
 	public final int[] slotTypes = createEmptySlots();
 	public static volatile int[] clientSlotTypes = createEmptySlots();
 
-	public final LinkedHashMap<Integer, SatelliteBase> sats = new LinkedHashMap();
+	public final ConcurrentHashMap<Integer, SatelliteBase> sats = new ConcurrentHashMap<>();
 	public static volatile Map<Integer, SatelliteOrbit> clientOrbits = new LinkedHashMap<>();
 
 	/**
@@ -71,8 +72,6 @@ public class SatelliteSavedData extends WorldSavedData {
 
 	@Override
 	public void writeToNBT(NBTTagCompound nbt) {
-		nbt.setInteger("satCount", sats.size());
-
 		int i = 0;
 
 		for(Entry<Integer, SatelliteBase> struct : sats.entrySet()) {
@@ -85,6 +84,7 @@ public class SatelliteSavedData extends WorldSavedData {
 			i++;
 		}
 
+		nbt.setInteger("satCount", i);
 		nbt.setIntArray("slotFrequencies", slotFrequencies);
 		nbt.setIntArray("slotTypes", slotTypes);
 	}

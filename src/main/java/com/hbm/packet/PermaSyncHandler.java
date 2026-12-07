@@ -82,17 +82,16 @@ public class PermaSyncHandler {
 			SatelliteSavedData satData = SatelliteSavedData.getData(world);
 			buf.writeBoolean(true);
 			String bodyId = CelestialRegistry.getBodyId(world);
-			int orbitCount = 0;
-			for(SatelliteBase sat : satData.sats.values()) {
-				if(sat instanceof SatelliteConstellation) continue;
-				if(!sat.servesBody(bodyId)) continue;
-				orbitCount++;
-			}
-			buf.writeInt(orbitCount);
+			List<Map.Entry<Integer, SatelliteBase>> orbits = new ArrayList<Map.Entry<Integer, SatelliteBase>>();
 			for(Map.Entry<Integer, SatelliteBase> entry : satData.sats.entrySet()) {
 				SatelliteBase sat = entry.getValue();
 				if(sat instanceof SatelliteConstellation) continue;
 				if(!sat.servesBody(bodyId)) continue;
+				orbits.add(entry);
+			}
+			buf.writeInt(orbits.size());
+			for(Map.Entry<Integer, SatelliteBase> entry : orbits) {
+				SatelliteBase sat = entry.getValue();
 
 				Integer typeId = XSatelliteRegistry.idToClass.inverse().get(sat.getClass());
 				buf.writeInt(entry.getKey());
