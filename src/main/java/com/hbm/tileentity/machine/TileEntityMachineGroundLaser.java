@@ -55,7 +55,8 @@ public class TileEntityMachineGroundLaser extends TileEntityCooledBase implement
 	public float plasmaBlue;
 	public long plasmaEnergy;
 	public long plasmaEnergySync;
-	public int indicator;
+	// COMPAT(DistantHorizons): a fresh TE reads as idle, so DH's far model doesn't bake the running beam
+	public int indicator = 1;
 	public int chipFreq = -1;
 
 	public float ringSpin, lastRingSpin, ringSpeed;
