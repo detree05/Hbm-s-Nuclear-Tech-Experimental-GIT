@@ -74,7 +74,7 @@ public class WeatherFog {
 			dustShare += ((column == WeatherFX.Column.DUST ? 1F : 0F) - dustShare) * 0.01F;
 
 			if(column == WeatherFX.Column.DUST) {
-				Vec3 color = spawner.dustColor(world, x, height, z);
+				Vec3 color = spawner.dustColor(world, biome, x, height, z);
 				dustRed += ((float) color.xCoord - dustRed) * 0.05F;
 				dustGreen += ((float) color.yCoord - dustGreen) * 0.05F;
 				dustBlue += ((float) color.zCoord - dustBlue) * 0.05F;

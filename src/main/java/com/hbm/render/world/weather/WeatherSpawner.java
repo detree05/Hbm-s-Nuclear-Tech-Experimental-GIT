@@ -2,8 +2,10 @@ package com.hbm.render.world.weather;
 
 import java.util.Random;
 
+import com.hbm.blocks.ModBlocks;
 import com.hbm.config.ClientConfig;
 import com.hbm.entity.effect.EntityFalloutRain;
+import com.hbm.world.biome.BiomeGenCraterBase;
 
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
@@ -123,7 +125,7 @@ class WeatherSpawner {
 
 			float chance = random.nextFloat();
 
-			Vec3 color = column == WeatherFX.Column.DUST ? dustColor(world, blockX, height, blockZ) : (foreign != null ? foreign : (column == WeatherFX.Column.SNOW ? Vec3.createVectorHelper(1D, 1D, 1D) : WeatherAtlas.INSTANCE.getWaterRainColor(world, blockX, blockZ)));
+			Vec3 color = column == WeatherFX.Column.DUST ? dustColor(world, biome, blockX, height, blockZ) : (foreign != null ? foreign : (column == WeatherFX.Column.SNOW ? Vec3.createVectorHelper(1D, 1D, 1D) : WeatherAtlas.INSTANCE.getWaterRainColor(world, blockX, blockZ)));
 			float red = (float) color.xCoord;
 			float green = (float) color.yCoord;
 			float blue = (float) color.zCoord;
@@ -214,7 +216,7 @@ class WeatherSpawner {
 			Vec3 color;
 
 			if(column == WeatherFX.Column.DUST) {
-				color = dustColor(world, blockX, height, blockZ);
+				color = dustColor(world, biome, blockX, height, blockZ);
 			} else if(column == WeatherFX.Column.RAIN && fogColor != null && soil(world, blockX, height, blockZ)) {
 				color = fogColor;
 			} else {
@@ -278,7 +280,8 @@ class WeatherSpawner {
 
 	WeatherFX.Column column(World world, BiomeGenBase biome, int x, int height, int z) {
 		if(!biome.canSpawnLightningBolt() && !biome.getEnableSnow()) {
-			return dusty(world, x, height, z) ? WeatherFX.Column.DUST : null;
+			// craters get an ash storm
+			return (biome instanceof BiomeGenCraterBase || dusty(world, x, height, z)) ? WeatherFX.Column.DUST : null;
 		}
 
 		return snows(world, biome, x, height, z) ? WeatherFX.Column.SNOW : WeatherFX.Column.RAIN;
@@ -307,10 +310,14 @@ class WeatherSpawner {
 		return block == Blocks.dirt && meta == 1;
 	}
 
-	Vec3 dustColor(World world, int x, int height, int z) {
+	Vec3 dustColor(World world, BiomeGenBase biome, int x, int height, int z) {
 		Block block = world.getBlock(x, height - 1, z);
 		int meta = world.getBlockMetadata(x, height - 1, z);
 		int color = block.getMapColor(meta).colorValue;
+
+		// fallout ash and craters use the ash texture colour
+		if(block == ModBlocks.fallout || biome instanceof BiomeGenCraterBase) color = 0x4D514C;
+
 		float factor = 0.8F + 0.2F * random.nextFloat();
 		float red = (color >> 16 & 255) / 255F * factor;
 		float green = (color >> 8 & 255) / 255F * factor;
