@@ -1,6 +1,6 @@
 # HBM's NTM: Experimental
 
-A fork of [HBM's Nuclear Tech Mod](https://github.com/HbmMods/Hbm-s-Nuclear-Tech-GIT) for Minecraft 1.7.10, built around space travel: the Kerbol system (Kerbin, the Mun, Grav), orbital stations, rockets and the machines needed to get there.
+A fork of [HBM's Nuclear Tech Mod](https://github.com/HbmMods/Hbm-s-Nuclear-Tech-GIT) for Minecraft 1.7.10, built around space travel and progression.
 
 This is a separate mod. Its worlds are not compatible with the original NTM, other forks or older builds of this fork: switching to it, or updating it, means starting a new world.
 
