@@ -21,6 +21,8 @@ import net.minecraft.world.World;
  */
 public class EntityNukeTorex extends Entity {
 
+	// COMPAT(DistantHorizons): 4096 blocks = the 256-chunk LOD radius, far players must receive the entity so DH can draw the cloud over LODs
+	private static final int TRACKING_RANGE = 4096;
 	public double coreHeight = 3;
 	public double convectionHeight = 3;
 	public double torusWidth = 3;
@@ -65,13 +67,16 @@ public class EntityNukeTorex extends Entity {
 			
 			if(ticksExisted < 100) this.worldObj.lastLightningBolt = 2;
 			
-			int spawnTarget = Math.max(worldObj.getHeightValue((int) Math.floor(posX), (int) Math.floor(posZ)) - 3, 1);
-			double moveSpeed = 0.5D;
-			
-			if(Math.abs(spawnTarget - lastSpawnY) < moveSpeed) {
-				lastSpawnY = spawnTarget;
-			} else {
-				lastSpawnY += moveSpeed * Math.signum(spawnTarget - lastSpawnY);
+			// COMPAT(DistantHorizons): far client chunks aren't loaded, getHeightValue returns 0 there; keep the stem base where it is instead of sliding to y=1
+			if(worldObj.getChunkFromBlockCoords((int) Math.floor(posX), (int) Math.floor(posZ)).isChunkLoaded) {
+				int spawnTarget = Math.max(worldObj.getHeightValue((int) Math.floor(posX), (int) Math.floor(posZ)) - 3, 1);
+				double moveSpeed = 0.5D;
+				
+				if(Math.abs(spawnTarget - lastSpawnY) < moveSpeed) {
+					lastSpawnY = spawnTarget;
+				} else {
+					lastSpawnY += moveSpeed * Math.signum(spawnTarget - lastSpawnY);
+				}
 			}
 			
 			// spawn mush clouds
@@ -98,7 +103,11 @@ public class EntityNukeTorex extends Entity {
 					Vec3 vec = Vec3.createVectorHelper((ticksExisted * 1.5 + rand.nextDouble()) * 1.5, 0, 0);
 					float rot = (float) (Math.PI * 2 * rand.nextDouble());
 					vec.rotateAroundY(rot);
-					this.cloudlets.add(new Cloudlet(vec.xCoord + posX, worldObj.getHeightValue((int) (vec.xCoord + posX) + 1, (int) (vec.zCoord + posZ)), vec.zCoord + posZ, rot, 0, shockLife, TorexType.SHOCK)
+					double cloudX = vec.xCoord + posX;
+					double cloudZ = vec.zCoord + posZ;
+					// COMPAT(DistantHorizons): far client chunks aren't loaded, use the explosion height instead of the height map so cloudlets don't spawn underground
+					double cloudY = worldObj.getChunkFromBlockCoords((int) cloudX + 1, (int) cloudZ).isChunkLoaded ? worldObj.getHeightValue((int) cloudX + 1, (int) cloudZ) : posY;
+					this.cloudlets.add(new Cloudlet(cloudX, cloudY, cloudZ, rot, 0, shockLife, TorexType.SHOCK)
 							.setScale(7F, 2F)
 							.setMotion(ticksExisted > 15 ? 0.75 : 0));
 				}
@@ -575,6 +584,6 @@ public class EntityNukeTorex extends Entity {
 		torex.setPosition(x, y, z);
 		torex.forceSpawn = true;
 		world.spawnEntityInWorld(torex);
-		TrackerUtil.setTrackingRange(world, torex, 1000);
+		TrackerUtil.setTrackingRange(world, torex, TRACKING_RANGE);
 	}
 }

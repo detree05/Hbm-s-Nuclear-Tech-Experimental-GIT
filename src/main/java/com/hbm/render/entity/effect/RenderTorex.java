@@ -12,6 +12,7 @@ import com.hbm.lib.RefStrings;
 import com.hbm.main.MainRegistry;
 import com.hbm.main.ModEventHandlerClient;
 
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.ActiveRenderInfo;
 import net.minecraft.client.renderer.OpenGlHelper;
 import net.minecraft.client.renderer.RenderHelper;
@@ -27,6 +28,18 @@ public class RenderTorex extends Render {
 	private static final ResourceLocation cloudlet = new ResourceLocation(RefStrings.MODID + ":textures/particle/particle_base.png");
 	private static final ResourceLocation flash = new ResourceLocation(RefStrings.MODID + ":textures/particle/flare.png");
 
+	// COMPAT(DistantHorizons): DH sets this true each frame its LOD pass draws the far cloudlets and false at frame start
+	public static boolean dhFarPass;
+	// COMPAT(DistantHorizons): the HUD flash must not reach the whole 4096 block tracking range
+	private static final double FLASH_RANGE = 1000D;
+
+	// COMPAT(DistantHorizons): whether a camera-relative point lies beyond the vanilla render distance / far clip plane, i.e. is only visible over DH LODs
+	public static boolean isFar(double dx, double dy, double dz) {
+		double r = Minecraft.getMinecraft().gameSettings.renderDistanceChunks * 16D;
+		double far = 2D * r - 32D;
+		return dx * dx + dz * dz >= r * r || dx * dx + dy * dy + dz * dz >= far * far;
+	}
+
 	@Override
 	public void doRender(Entity entity, double x, double y, double z, float f0, float interp) {
 		
@@ -35,9 +48,13 @@ public class RenderTorex extends Render {
 		boolean fog = GL11.glIsEnabled(GL11.GL_FOG);
 		if(fog) GL11.glDisable(GL11.GL_FOG);
 		EntityNukeTorex cloud = (EntityNukeTorex)entity;
-		cloudletWrapper(cloud, interp);
-		if(cloud.ticksExisted < 101) flashWrapper(cloud, interp);
-		if(cloud.ticksExisted < 10 && System.currentTimeMillis() - ModEventHandlerClient.flashTimestamp > 1_000) ModEventHandlerClient.flashTimestamp = System.currentTimeMillis();
+		// COMPAT(DistantHorizons): during DH's LOD pass the main pass keeps only the near cloudlets so the two passes don't overlap
+		cloudletWrapper(cloud, interp, x, y, z, dhFarPass ? Boolean.FALSE : null);
+		// COMPAT(DistantHorizons): skip the flare here when DH will draw the far one
+		if(cloud.ticksExisted < 101 && (!dhFarPass || !isFar(x, y + cloud.coreHeight, z))) flashWrapper(cloud, interp);
+		// COMPAT(DistantHorizons): only flash the HUD for players near the cloud, not everyone the entity is tracked to
+		EntityPlayer me = MainRegistry.proxy.me();
+		if(cloud.ticksExisted < 10 && me != null && me.getDistanceSq(cloud.posX, cloud.posY, cloud.posZ) < FLASH_RANGE * FLASH_RANGE && System.currentTimeMillis() - ModEventHandlerClient.flashTimestamp > 1_000) ModEventHandlerClient.flashTimestamp = System.currentTimeMillis();
 		if(cloud.didPlaySound && !cloud.didShake && System.currentTimeMillis() - ModEventHandlerClient.shakeTimestamp > 1_000) {
 			ModEventHandlerClient.shakeTimestamp = System.currentTimeMillis();
 			cloud.didShake = true;
@@ -47,6 +64,18 @@ public class RenderTorex extends Render {
 			player.attackedAtYaw = 0F;
 		}
 		if(fog) GL11.glEnable(GL11.GL_FOG);
+		GL11.glPopMatrix();
+	}
+	
+	// COMPAT(DistantHorizons): DH calls this by reflection with its own projection/modelview loaded; x/y/z have the same meaning as in doRender
+	public void renderFar(Entity entity, double x, double y, double z, float interp) {
+		
+		GL11.glPushMatrix();
+		GL11.glTranslated(x, y, z);
+		GL11.glDisable(GL11.GL_FOG);
+		EntityNukeTorex cloud = (EntityNukeTorex)entity;
+		cloudletWrapper(cloud, interp, x, y, z, Boolean.TRUE);
+		if(cloud.ticksExisted < 101 && isFar(x, y + cloud.coreHeight, z)) flashWrapper(cloud, interp);
 		GL11.glPopMatrix();
 	}
 	
@@ -64,7 +93,7 @@ public class RenderTorex extends Render {
 		}
 	};
 
-	private void cloudletWrapper(EntityNukeTorex cloud, float interp) {
+	private void cloudletWrapper(EntityNukeTorex cloud, float interp, double x, double y, double z, Boolean farFilter) {
 
 		GL11.glPushMatrix();
 		GL11.glEnable(GL11.GL_BLEND);
@@ -81,14 +110,23 @@ public class RenderTorex extends Render {
 		tess.startDrawingQuads();
 		
 		ArrayList<Cloudlet> cloudlets = new ArrayList(cloud.cloudlets);
+		// COMPAT(DistantHorizons): split near/far cloudlets between the vanilla pass and DH's LOD pass, filtering before sorting
+		if(farFilter != null) {
+			boolean keepFar = farFilter.booleanValue();
+			cloudlets.removeIf(cloudlet -> {
+				Vec3 vec = cloudlet.getInterpPos(interp);
+				boolean far = isFar(vec.xCoord - cloud.posX + x, vec.yCoord - cloud.posY + y, vec.zCoord - cloud.posZ + z);
+				return far != keepFar;
+			});
+		}
 		cloudlets.sort(cloudSorter);
 		
 		for(Cloudlet cloudlet : cloudlets) {
 			Vec3 vec = cloudlet.getInterpPos(interp);
-			double x = vec.xCoord - cloud.posX;
-			double y = vec.yCoord - cloud.posY;
-			double z = vec.zCoord - cloud.posZ;
-			tessellateCloudlet(tess, x, y, z, cloudlet, interp);
+			double dx = vec.xCoord - cloud.posX;
+			double dy = vec.yCoord - cloud.posY;
+			double dz = vec.zCoord - cloud.posZ;
+			tessellateCloudlet(tess, dx, dy, dz, cloudlet, interp);
 		}
 
 		tess.draw();
