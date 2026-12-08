@@ -15,11 +15,8 @@ import com.hbm.util.AstronomyUtil;
 
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.OpenGlHelper;
 import net.minecraft.client.renderer.Tessellator;
-import net.minecraft.entity.Entity;
-import net.minecraft.util.MathHelper;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.world.World;
 
@@ -40,7 +37,7 @@ public class AuroraRenderer {
 	private static float strength;
 	private static float shapeSeed;
 
-	public static void render(World world, Minecraft mc, CelestialBody body, float starBrightness, float partialTicks) {
+	public static void render(World world, CelestialBody body, float starBrightness, float partialTicks) {
 		if(body != CelestialRegistry.kerbin() || !ShaderManager.enableShaders || !AURORA_SHADER.isLoaded()) return;
 
 		long dayTicks = AstronomyUtil.TIME_MULTIPLIER > 1 && OrbitalMechanics.clientDayTicks >= 0 ? OrbitalMechanics.clientDayTicks : world.getWorldTime();
@@ -56,8 +53,7 @@ public class AuroraRenderer {
 		double fade = Math.min(1.0D, Math.min(elapsed / FADE_TICKS, (duration - elapsed) / FADE_TICKS));
 		double envelope = fade * fade * (3.0D - 2.0D * fade);
 
-		float biomeFactor = getBiomeFactor(world, mc);
-		float total = (float) (envelope * strength * biomeFactor * starBrightness * (1.0D - world.getRainStrength(partialTicks)));
+		float total = (float) (envelope * strength * starBrightness * (1.0D - world.getRainStrength(partialTicks)));
 		if(total < 0.002F) return;
 
 		draw(world, partialTicks, total);
@@ -82,25 +78,6 @@ public class AuroraRenderer {
 		endOffset = end;
 		strength = 0.5F + rand.nextFloat() * 0.5F;
 		shapeSeed = rand.nextFloat() * 100.0F;
-	}
-
-	private static float getBiomeFactor(World world, Minecraft mc) {
-		Entity view = mc.renderViewEntity;
-
-		int x = MathHelper.floor_double(view.posX);
-		int y = MathHelper.floor_double(view.posY);
-		int z = MathHelper.floor_double(view.posZ);
-		float sum = 0.0F;
-
-		for(int dx = -1; dx <= 1; dx++) {
-			for(int dz = -1; dz <= 1; dz++) {
-				int bx = x + dx * 16;
-				int bz = z + dz * 16;
-				sum += world.getBiomeGenForCoords(bx, bz).getFloatTemperature(bx, y, bz);
-			}
-		}
-
-		return MathHelper.clamp_float(1.2F - sum / 9.0F, 0.2F, 1.0F);
 	}
 
 	private static void draw(World world, float partialTicks, float intensity) {
