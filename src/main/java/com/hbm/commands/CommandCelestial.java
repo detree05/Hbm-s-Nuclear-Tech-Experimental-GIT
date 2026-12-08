@@ -146,6 +146,8 @@ public class CommandCelestial extends CommandBase {
 		int[] point = EntityDropPod.randomLandingPoint(targetWorld.rand);
 		int x = point[0];
 		int z = point[1];
+		// COMPAT(Hodgepodge): preventEntityChunkLoading hands out an empty chunk for an ungenerated chunk during the tick, so the height came back as -1 (below bedrock); loadChunk is not guarded
+		targetWorld.getChunkProvider().loadChunk(x >> 4, z >> 4);
 		int y = targetWorld.getTopSolidOrLiquidBlock(x, z);
 
 		player.mountEntity(null);
