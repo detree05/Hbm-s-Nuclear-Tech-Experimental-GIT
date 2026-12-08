@@ -6,6 +6,7 @@ import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -91,11 +92,34 @@ public class Shader {
 
 	@SideOnly(Side.CLIENT)
 	private int loadShader(ResourceLocation location, int type) {
+		String source = loadResource(location);
 		int id = GL20.glCreateShader(type);
-		GL20.glShaderSource(id, loadResource(location));
+		GL20.glShaderSource(id, source);
 		GL20.glCompileShader(id);
 
 		if(GL20.glGetShaderi(id, GL20.GL_COMPILE_STATUS) == GL11.GL_FALSE) {
+			// COMPAT(Angelica): its core-profile shader translation has no gl_ClipVertex, so retry without it
+			if(source.contains("gl_ClipVertex")) {
+				GL20.glDeleteShader(id);
+
+				String stripped = Arrays.stream(source.split("\n", -1))
+						.filter(line -> !line.contains("gl_ClipVertex"))
+						.collect(Collectors.joining("\n"));
+
+				id = GL20.glCreateShader(type);
+				GL20.glShaderSource(id, stripped);
+				GL20.glCompileShader(id);
+
+				if(GL20.glGetShaderi(id, GL20.GL_COMPILE_STATUS) != GL11.GL_FALSE) {
+					MainRegistry.logger.warn("Shader " + location + " uses gl_ClipVertex, which the current GL context does not support; clip planes will not apply to this shader.");
+					return id;
+				}
+
+				String log = GL20.glGetShaderInfoLog(id, 1024);
+				GL20.glDeleteShader(id);
+				throw new RuntimeException("Failed to compile shader " + location + ": " + log);
+			}
+
 			String log = GL20.glGetShaderInfoLog(id, 1024);
 			GL20.glDeleteShader(id);
 			throw new RuntimeException("Failed to compile shader " + location + ": " + log);
