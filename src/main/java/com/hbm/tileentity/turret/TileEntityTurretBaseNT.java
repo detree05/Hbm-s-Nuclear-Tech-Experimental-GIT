@@ -884,8 +884,8 @@ public abstract class TileEntityTurretBaseNT extends TileEntityMachineBase imple
 		return new ContainerTurretBase(player.inventory, this);
 	}
 
-	// OC stuff
-	// This is a large compat, so I have to leave comments to know what I'm doing
+	// COMPAT(OpenComputers): methods
+	// This is a large section, so comments explain what each part does
 
 	@Override
 	@Optional.Method(modid = "OpenComputers")

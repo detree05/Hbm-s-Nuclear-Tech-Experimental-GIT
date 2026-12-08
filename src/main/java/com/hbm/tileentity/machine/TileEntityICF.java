@@ -321,7 +321,7 @@ public class TileEntityICF extends TileEntityMachineBase implements IGUIProvider
 		return null;
 	}
 
-	//OC stuff
+	// COMPAT(OpenComputers): methods
 
 	@Override
 	@Optional.Method(modid = "OpenComputers")

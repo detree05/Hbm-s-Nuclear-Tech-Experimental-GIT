@@ -59,7 +59,7 @@ public class GasCentrifugeRecipes {
 		
 	}
 		
-	/* Recipe NEI Handler */
+	// COMPAT(NEI): recipe map read by the NEI handler
 	//Fluid input; ItemStack[] outputs, isHighSpeed, # of centrifuges
 	private static Map<FluidStack, Object[]> gasCent = new HashMap();
 	

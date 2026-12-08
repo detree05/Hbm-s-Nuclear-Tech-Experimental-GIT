@@ -170,7 +170,7 @@ public class ModelArmorBase extends ModelBiped {
 		this.rightLeg.copyRotationFrom(modelBiped.bipedRightLeg);
 		this.leftFoot.copyRotationFrom(modelBiped.bipedLeftLeg);
 		this.rightFoot.copyRotationFrom(modelBiped.bipedRightLeg);
-		// compat crap
+		// COMPAT(other mods): mirror the base biped model's pose flags (aimed bow, sneak, riding) for mods that read them
 		this.aimedBow = modelBiped.aimedBow;
 		this.isSneak = modelBiped.isSneak;
 		this.isRiding = modelBiped.isRiding;

@@ -256,7 +256,7 @@ public class RenderCelestialSky extends IRenderHandler {
 			GL11.glRotatef((float) body.axialTilt, 1.0F, 0.0F, 0.0F);
 			GL11.glRotatef(-90.0F, 0.0F, 1.0F, 0.0F);
 
-			// Angelica un-fuckening: the empty rotation has to execute when there is no tilt
+			// COMPAT(Angelica): the empty rotation has to execute when there is no tilt
 			if(body.axialTilt == 0) {
 				GL11.glRotatef(0.0F, 0.0F, 1.0F, 0.0F);
 			}

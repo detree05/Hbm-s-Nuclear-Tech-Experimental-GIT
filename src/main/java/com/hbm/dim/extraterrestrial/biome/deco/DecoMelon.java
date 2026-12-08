@@ -26,7 +26,7 @@ public class DecoMelon extends DecoBase {
 
 	@Override
 	public void generate(World world, Random rand, int chunkX, int chunkY, OpenSimplexNoise simplex) {
-		// Vanilla melons ride the pumpkin decoration event, so third-party terrain control sees them.
+		// COMPAT(other mods): vanilla melons ride the pumpkin decoration event, so third-party terrain control sees them.
 		if (TerrainGen.decorate(world, rand, chunkX, chunkY, PUMPKIN)) {
 
 			if (rand.nextInt(this.chance) == 0) {

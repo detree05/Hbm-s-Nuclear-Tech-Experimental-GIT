@@ -276,7 +276,7 @@ public class BlockOpenComputersCablePaintable extends BlockContainer implements 
 			}
 		}
 
-		// OC Cable Things
+		// COMPAT(OpenComputers): cable node
 		@Override
 		public Node node() {
 			return node;

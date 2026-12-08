@@ -203,7 +203,7 @@ public class CrystallizerRecipes extends SerializableRecipe {
 		registerRecipe(new ComparableStack(ModBlocks.sand_mix, 1, EnumSandType.QUARTZ), new CrystallizerRecipe(new ItemStack(ModItems.ball_dynamite, 16), 20), new FluidStack(Fluids.NITROGLYCERIN, 1_000));
 		registerRecipe(new OreDictStack(NETHERQUARTZ.dust()), new CrystallizerRecipe(new ItemStack(ModItems.ball_dynamite, 4), 20), new FluidStack(Fluids.NITROGLYCERIN, 250));
 
-		/// COMPAT CERTUS QUARTZ ///
+		// COMPAT(AE2): certus quartz
 		List<ItemStack> quartz = OreDictionary.getOres("crystalCertusQuartz");
 		if(quartz != null && !quartz.isEmpty()) {
 			ItemStack qItem = quartz.get(0).copy();
@@ -211,13 +211,13 @@ public class CrystallizerRecipes extends SerializableRecipe {
 			registerRecipe(new OreDictStack("oreCertusQuartz"), new CrystallizerRecipe(qItem, baseTime));
 		}
 
-		/// COMPAT WHITE PHOSPHORUS DUST ///
+		// COMPAT(other mods): white phosphorus dust
 		List<ItemStack> dustWhitePhosphorus = OreDictionary.getOres(P_WHITE.dust());
 		if(dustWhitePhosphorus != null && !dustWhitePhosphorus.isEmpty()) {
 			registerRecipe(new OreDictStack(P_WHITE.dust()), new CrystallizerRecipe(new ItemStack(ModItems.ingot_phosphorus), utilityTime), new FluidStack(Fluids.AROMATICS, 50));
 		}
 
-		/// COMPAT CINNABAR DUST ///
+		// COMPAT(other mods): cinnabar dust
 		List<ItemStack> dustCinnabar = OreDictionary.getOres(CINNABAR.dust());
 		if(dustCinnabar != null && !dustCinnabar.isEmpty()) {
 			registerRecipe(new OreDictStack(CINNABAR.dust()), new CrystallizerRecipe(new ItemStack(ModItems.cinnebar), utilityTime), new FluidStack(Fluids.PEROXIDE, 50));

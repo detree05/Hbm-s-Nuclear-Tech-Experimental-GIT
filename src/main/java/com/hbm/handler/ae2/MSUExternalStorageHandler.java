@@ -30,8 +30,8 @@ public class MSUExternalStorageHandler implements IExternalStorageHandler {
         if (!canHandle(te, d, channel, src))
             return null;
         
-        // Note: apparently I need this, though I'm not sure why. Storage drawers does it.
-        // Here's a relevant discussion, if anyone wants to dive into that rabbit hole:
+        // COMPAT(AE2): this wrapper is needed, though the exact reason is unclear; Storage Drawers does the same.
+        // Relevant discussion:
         // https://github.com/AppliedEnergistics/Applied-Energistics-2/issues/418
         return new MEMonitorIInventory(new IMEAdaptor(new MassStorageMEInventory((TileEntityMassStorage)te), src)) {
             @Override

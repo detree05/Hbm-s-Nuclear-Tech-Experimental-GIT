@@ -249,7 +249,7 @@ public abstract class GenericRecipes<T extends GenericRecipe> extends Serializab
 		
 		@Override public ItemStack getSingle() { return this.stack.copy(); }
 		@Override public boolean possibleMultiOutput() { return false; }
-		/** For NEI, includes tooltip labels */
+		/** COMPAT(NEI): includes tooltip labels */
 		@Override public ItemStack[] getAllPossibilities() { return new ItemStack[] {this.chance >= 1F ? getSingle() : ItemStackUtil.addTooltipToStack(getSingle(), EnumChatFormatting.RED + "" + (int)(this.chance * 1000) / 10F + "%")}; }
 		
 		@Override

@@ -645,7 +645,7 @@ public class TileEntityMachineRadarNT extends TileEntityMachineBase implements I
 		});
 	}
 
-	//OC compat!
+	// COMPAT(OpenComputers): methods
 
 	@Override
 	@Optional.Method(modid = "OpenComputers")

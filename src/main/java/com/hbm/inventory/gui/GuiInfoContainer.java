@@ -349,7 +349,7 @@ public abstract class GuiInfoContainer extends GuiContainer implements INEIGuiHa
 		}
 	}
 
-	///NEI drag and drop support
+	// COMPAT(NEI): drag and drop support
 	@Override
 	@Optional.Method(modid = "NotEnoughItems")
 	public boolean handleDragNDrop(GuiContainer gui, int x, int y, ItemStack stack, int button) {

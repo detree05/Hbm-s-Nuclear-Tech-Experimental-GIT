@@ -204,7 +204,7 @@ public class TileEntityRBMKIndicator extends TileEntityLoadedBase implements IGU
 		}
 	}
 
-	// OpenComputers methods
+	// COMPAT(OpenComputers): methods
 	@Override
 	@Optional.Method(modid = "OpenComputers")
 	public String getComponentName() {

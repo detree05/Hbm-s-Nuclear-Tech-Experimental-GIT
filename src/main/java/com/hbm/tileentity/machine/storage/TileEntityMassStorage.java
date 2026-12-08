@@ -134,7 +134,7 @@ public class TileEntityMassStorage extends TileEntityCrateBase implements IContr
 		return result;
 	}
 
-	// Note: the following three methods are used for AE2 integration, and aren't meant to be called in any other context by default
+	// COMPAT(AE2): the following three methods are used for AE2 integration, and aren't meant to be called in any other context by default
 
 	public int getTotalStockpile() {
 		ItemStack type = getType();

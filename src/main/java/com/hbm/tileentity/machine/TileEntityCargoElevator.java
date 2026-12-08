@@ -142,7 +142,7 @@ public class TileEntityCargoElevator extends TileEntityLoadedBase implements IRO
 
 	@Override
 	public AxisAlignedBB getRenderBoundingBox() {
-		// workaround for angelica, extend AABB to build height by default instead of dynamically scaling
+		// COMPAT(Angelica): extend the AABB to build height by default instead of scaling it dynamically
 		int h = Compat.isModLoaded(Compat.MOD_ANG) ? 256 - yCoord : 1 + this.height;
 		if(bb == null || bb.maxY - bb.minY < h) {
 			bb = AxisAlignedBB.getBoundingBox(xCoord - 1, yCoord, zCoord - 1, xCoord + 2, yCoord + h, zCoord + 2);

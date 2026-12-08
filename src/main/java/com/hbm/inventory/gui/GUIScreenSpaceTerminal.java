@@ -242,7 +242,7 @@ public class GUIScreenSpaceTerminal extends GuiInfoContainer {
 		leftW = MathHelper.clamp_int((int)Math.round(width * 0.20D), 90, 154);
 
 		leftX = 8;
-		// NEI's options/bookmarks buttons sit in the bottom-left corner; the left panel keeps clear of them and mirrors the gap on top
+		// COMPAT(NEI): NEI's options/bookmarks buttons sit in the bottom-left corner; the left panel keeps clear of them and mirrors the gap on top
 		int neiGap = NEI_LOADED ? 24 : 0;
 		top = 8 + neiGap;
 
@@ -266,7 +266,7 @@ public class GUIScreenSpaceTerminal extends GuiInfoContainer {
 		int invHeight = 76;
 		int invCenter = (centerX0 + centerX1) / 2;
 		invX = MathHelper.clamp_int(invCenter - invWidth / 2, 8, Math.max(8, width - 8 - invWidth));
-		// leave the same bottom gap as the left panel so the inventory clears NEI's search bar
+		// COMPAT(NEI): leave the same bottom gap as the left panel so the inventory clears NEI's search bar
 		invY = Math.max(centerY0, leftBottom - invHeight);
 
 		centerY1 = Math.max(centerY0 + 1, invY - 16);
@@ -1393,7 +1393,7 @@ public class GUIScreenSpaceTerminal extends GuiInfoContainer {
 	public VisiblityData modifyVisiblity(GuiContainer gc, VisiblityData vd) {
 		vd.showBookmarkPanel = false;
 		vd.showUtilityButtons = false;
-		// NEI drops the centred search field when height - ySize <= 40, and this GUI spans the full screen height
+		// COMPAT(NEI): NEI drops the centred search field when height - ySize <= 40, and this GUI spans the full screen height
 		vd.showSearchSection = true;
 		return vd;
 	}

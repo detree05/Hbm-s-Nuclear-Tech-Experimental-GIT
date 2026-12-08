@@ -182,7 +182,7 @@ public class TileEntityRBMKTerminal extends TileEntityLoadedBase implements IGUI
 	@Override public Container provideContainer(int ID, EntityPlayer player, World world, int x, int y, int z) { return null; }
 	@Override public Object provideGUI(int ID, EntityPlayer player, World world, int x, int y, int z) { return new GUIScreenRBMKTerminal(this); }
 
-	// OpenComputers methods
+	// COMPAT(OpenComputers): methods
 	@Override
 	@Optional.Method(modid = "OpenComputers")
 	public String getComponentName() {

@@ -204,7 +204,7 @@ public class TileEntityRBMKKeyPad extends TileEntityLoadedBase implements IGUIPr
 		}
 	}
 
-	// OpenComputers methods
+	// COMPAT(OpenComputers): methods
 	@Override
 	@Optional.Method(modid = "OpenComputers")
 	public String getComponentName() {

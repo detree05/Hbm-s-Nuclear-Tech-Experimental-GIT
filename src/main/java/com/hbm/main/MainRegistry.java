@@ -598,7 +598,7 @@ public class MainRegistry {
 			}
 		}
 
-		// Load compatibility for OC.
+		// COMPAT(OpenComputers): load integration
 		CompatHandler.init();
 	}
 
@@ -665,10 +665,10 @@ public class MainRegistry {
 
 		proxy.registerMissileItems();
 
-		// Load compatibility for OC.
+		// COMPAT(OpenComputers): load integration
 		CompatHandler.postInit();
 
-		// Load compatibility for AE2.
+		// COMPAT(AE2): load integration
 		AE2CompatHandler.init();
 
 		//expand for the largest entity we have (currently Quackos who is 17.5m in diameter, that's one fat duck)

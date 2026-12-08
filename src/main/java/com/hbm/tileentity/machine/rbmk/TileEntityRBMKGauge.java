@@ -209,7 +209,7 @@ public class TileEntityRBMKGauge extends TileEntityLoadedBase implements IGUIPro
 		}
 	}
 
-	// OpenComputers methods
+	// COMPAT(OpenComputers): methods
 	@Override
 	@Optional.Method(modid = "OpenComputers")
 	public String getComponentName() {

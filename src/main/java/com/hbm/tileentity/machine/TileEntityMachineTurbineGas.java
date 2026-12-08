@@ -427,7 +427,7 @@ public class TileEntityMachineTurbineGas extends TileEntityMachinePolluting impl
 
 		double waterPerTick = (consMax * energy * (temp - tempIdle) / 220000); //it just works fuck you
 
-		this.waterToBoil = waterPerTick; //caching in a field for the EC compat to use
+		this.waterToBoil = waterPerTick; // COMPAT(EnergyControl): cached in a field for EnergyControl to read
 
 		int heatCycles = (int) Math.floor(waterToBoil);
 		int waterCycles = tanks[2].getFill();

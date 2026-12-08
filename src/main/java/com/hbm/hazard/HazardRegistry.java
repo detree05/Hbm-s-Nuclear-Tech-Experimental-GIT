@@ -54,7 +54,7 @@ public class HazardRegistry {
 	//AM241		           432a		α	008.50Rad/s
 	//AM242		           141a		β−	009.50Rad/s
 
-	//simplified groups for ReC compat
+	// COMPAT(ReactorCraft): simplified radiation groups
 	public static final float gen_S = 10_000F;
 	public static final float gen_H = 2_000F;
 	public static final float gen_10D = 100F;
@@ -497,9 +497,7 @@ public class HazardRegistry {
 		for(String ore : U.all(MaterialShapes.ORE)) HazardSystem.blacklist(ore);
 
 
-		/*
-		 * ReC compat
-		 */
+		// COMPAT(ReactorCraft): waste items
 		Item recWaste = Compat.tryLoadItem(Compat.MOD_REC, "reactorcraft_item_waste");
 		if(recWaste != null) {
 			for(ReikaIsotope i : ReikaIsotope.values()) {

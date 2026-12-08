@@ -224,7 +224,7 @@ public class TileEntityRBMKGraph extends TileEntityLoadedBase implements IGUIPro
 		this.markChanged();
 	}
 
-	// OpenComputers methods
+	// COMPAT(OpenComputers): methods
 	@Override
 	@Optional.Method(modid = "OpenComputers")
 	public String getComponentName() {

@@ -39,8 +39,8 @@ public class RenderNTMSkyboxChainloader extends IRenderHandler { //why an abstra
 		
 		if(parent != null) {
 			
-			//basically a recursion-brake to prevent endless rendering loops from other mods' chainloaders.
-			//do other mods' skyboxes even employ chainloading?
+			// COMPAT(other mods): recursion brake to prevent endless rendering loops from other mods' chainloaders
+			// (unclear whether other mods' skyboxes even use chainloading)
 			if(!didLastRender) {
 				didLastRender = true;
 				parent.render(partialTicks, world, mc);

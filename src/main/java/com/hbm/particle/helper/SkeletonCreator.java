@@ -183,7 +183,7 @@ public class SkeletonCreator implements IParticleCreator {
 		
 		skullanizer.put(EntityDummy.class.getSimpleName(), BONES_DUMMY);
 
-		//techguns compat, for some reason
+		// COMPAT(Techguns): map Techguns entities to skeletons
 		//not always accurate because of variable arm position, but better than nothing
 		skullanizer.put("ArmySoldier", BONES_ZOMBIE);
 		skullanizer.put("PsychoSteve", BONES_ZOMBIE);

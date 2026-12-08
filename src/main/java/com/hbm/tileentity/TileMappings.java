@@ -517,7 +517,7 @@ public class TileMappings {
 
 		put(TileEntityRebar.class, "tileentity_rebar");
 
-		// OC Compat items
+		// COMPAT(OpenComputers): items
 		boolean ocPresent = Loader.isModLoaded("OpenComputers");
 
 		if (ocPresent) {

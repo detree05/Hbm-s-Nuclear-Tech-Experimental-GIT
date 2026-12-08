@@ -957,10 +957,10 @@ public class OreDictManager {
 			}
 
 			/*
-			 * Fix for a small oddity in nuclearcraft: many radioactive elements do not have an ore prefix and the sizes
+			 * COMPAT(NuclearCraft): many radioactive elements do not have an ore prefix and the sizes
 			 * seem generally inconsistent (TH and U are 20 "tiny"s per ingot while boron is 12), so we assume those to be ingots.
-			 * Therefore we register all ingots a second time but without prefix. TODO: add a config option to disable this compat.
-			 * I'd imagine greg's OD system might not like things without prefixes.
+			 * Therefore we register all ingots a second time but without prefix. TODO: add a config option to disable this.
+			 * GregTech's ore dictionary system might not handle names without prefixes well.
 			 */
 			if("ingot".equals(tag)) {
 				registerStack("", stack);

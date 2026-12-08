@@ -196,7 +196,7 @@ public class TileEntityRBMKNumitron extends TileEntityLoadedBase implements IGUI
 		}
 	}
 
-	// OpenComputers methods
+	// COMPAT(OpenComputers): methods
 	@Override
 	@Optional.Method(modid = "OpenComputers")
 	public String getComponentName() {

@@ -48,8 +48,8 @@ public class TileEntityProxyCombo extends TileEntityProxyBase implements IEnergy
 	boolean heat;
 	public boolean moltenMetal;
 
-	// due to some issues with OC deciding that it's gonna call the component name function before the worldObj is loaded
-	// the component name must be cached to prevent it from shitting itself
+	// COMPAT(OpenComputers): OC may call the component name function before the worldObj is loaded,
+	// so the component name is cached
 	String componentName = CompatHandler.nullComponent;
 
 	public TileEntityProxyCombo() { }
@@ -429,7 +429,7 @@ public class TileEntityProxyCombo extends TileEntityProxyBase implements IEnergy
 	@Override // please work
 	@Optional.Method(modid = "OpenComputers")
 	public String getComponentName() {
-		if(this.worldObj == null) // OC is going too fast, grab from NBT!
+		if(this.worldObj == null) // COMPAT(OpenComputers): OC called this before the world was loaded, use the cached name
 			return componentName;
 		if(this.getCoreObject() instanceof OCComponent) {
 			if (componentName == null || componentName.equals(OCComponent.super.getComponentName())) {

@@ -238,7 +238,7 @@ public class TileEntityRBMKLever extends TileEntityLoadedBase implements IGUIPro
 		this.markDirty();
 	}
 
-	// OpenComputers methods
+	// COMPAT(OpenComputers): methods
 	@Override
 	@Optional.Method(modid = "OpenComputers")
 	public String getComponentName() {
