@@ -265,6 +265,11 @@ public class CommandCelestial extends CommandBase {
 		CelestialBody body = body(sender, args[1]);
 		if(body == null) return;
 
+		if(!CBT_Terraform.isTerraformable(body)) {
+			message(sender, "Terraforming is not allowed on '" + body.id + "'", EnumChatFormatting.RED);
+			return;
+		}
+
 		CBT_Terraform terraform = CelestialState.getTrait(world, body, CBT_Terraform.class);
 		float progress = terraform != null ? terraform.progress : 0.0F;
 		float water = terraform != null ? terraform.water : 0.0F;
@@ -418,6 +423,14 @@ public class CommandCelestial extends CommandBase {
 		return ids;
 	}
 
+	private static List<String> terraformableBodyIds() {
+		List<String> ids = new ArrayList<String>();
+		for(CelestialBody body : CelestialRegistry.all()) {
+			if(CBT_Terraform.isTerraformable(body)) ids.add(body.id);
+		}
+		return ids;
+	}
+
 	private static List<String> fluidNames() {
 		List<String> names = new ArrayList<String>();
 		for(FluidType fluid : Fluids.getAll()) {
@@ -453,7 +466,7 @@ public class CommandCelestial extends CommandBase {
 
 		if(args[0].equals("terraform")) {
 			if(args.length == 2) {
-				return getListOfStringsFromIterableMatchingLastWord(args, bodyIds());
+				return getListOfStringsFromIterableMatchingLastWord(args, terraformableBodyIds());
 			}
 			if(args.length == 3) {
 				return getListOfStringsMatchingLastWord(args, "progress", "water");

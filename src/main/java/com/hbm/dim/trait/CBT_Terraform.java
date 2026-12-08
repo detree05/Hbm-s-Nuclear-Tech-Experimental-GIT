@@ -53,6 +53,11 @@ public class CBT_Terraform extends CelestialBodyTrait {
 		return trait != null ? trait.water : 0.0F;
 	}
 
+	// Whether the body supports terraforming at all; currently only Mun does
+	public static boolean isTerraformable(CelestialBody body) {
+		return body != null && "mun".equals(body.id);
+	}
+
 	// Whether the atmosphere can support plant growth: breathable and not toxic
 	public static boolean isGrowthAllowed(World world, CelestialBody body) {
 		CBT_Atmosphere atmosphere = CelestialState.getTrait(world, body, CBT_Atmosphere.class);

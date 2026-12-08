@@ -165,7 +165,6 @@ public class TileEntityMachineTerraformer extends TileEntityMachineBase implemen
 
 	private void work() {
 		CelestialBody body = CelestialRegistry.getBody(worldObj);
-		String bodyId = CelestialRegistry.getBodyId(worldObj);
 		CBT_Atmosphere atmosphere = CelestialState.getTrait(worldObj, body, CBT_Atmosphere.class);
 		CBT_Terraform terraform = CelestialState.getTrait(worldObj, body, CBT_Terraform.class);
 
@@ -181,7 +180,7 @@ public class TileEntityMachineTerraformer extends TileEntityMachineBase implemen
 		this.water = (float) bodyWater;
 		this.progress = (float) bodyProgress;
 
-		if(!"mun".equals(bodyId)) {
+		if(!CBT_Terraform.isTerraformable(body)) {
 			this.status = STATUS_NOT_MUN;
 			this.working = false;
 			return;
