@@ -12,6 +12,7 @@ import com.hbm.items.ModItems;
 import com.hbm.tileentity.bomb.TileEntityLandmine;
 import com.hbm.tileentity.bomb.TileEntityLaunchPadRusted;
 import com.hbm.tileentity.network.TileEntityRadioTorchBase;
+import com.hbm.world.gen.util.RWG2Compat;
 
 import net.minecraft.block.Block;
 import net.minecraft.init.Blocks;
@@ -56,6 +57,8 @@ public class SiloComponent extends Component {
 		//seems to work
 		if(this.hpos == -1) {
 			StructureBoundingBox area = getRotatedBoundingBox(getXWithOffset(13, 2), getYWithOffset(25), getZWithOffset(13, 2), 29, 3, 18); //anchor offset/world pos already accounted for with offset methods
+			// COMPAT(RWG2): skip structures whose footprint is too uneven instead of carving a box into a cliff
+			if(RWG2Compat.isTooUneven(world, area)) return false;
 			this.hpos = this.getAverageHeight(world, area, box, getYWithOffset(25));
 			this.boundingBox.offset(0, this.hpos - 1 - getYWithOffset(25), 0);
 		}

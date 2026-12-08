@@ -9,6 +9,7 @@ import com.hbm.blocks.generic.BlockBobble.TileEntityBobble;
 import com.hbm.config.StructureConfig;
 import com.hbm.handler.MultiblockHandlerXR;
 import com.hbm.tileentity.machine.TileEntityLockableBase;
+import com.hbm.world.gen.util.RWG2Compat;
 
 import net.minecraft.block.Block;
 import net.minecraft.block.material.Material;
@@ -71,6 +72,10 @@ abstract public class Component extends StructureComponent {
 	}
 
 	protected boolean setAverageHeight(World world, StructureBoundingBox box, int y) {
+		if(this.hpos != -1) return true;
+
+		// COMPAT(RWG2): skip structures whose footprint is too uneven instead of carving a box into a cliff
+		if(RWG2Compat.isTooUneven(world, this.boundingBox)) return false;
 
 		int total = 0;
 		int iterations = 0;

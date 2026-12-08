@@ -27,6 +27,7 @@ import com.hbm.util.Tuple.Quartet;
 import com.hbm.util.fauxpointtwelve.BlockPos;
 import com.hbm.world.gen.nbt.SpawnCondition.WorldCoordinate;
 import com.hbm.world.gen.nbt.selector.BiomeBlockSelector;
+import com.hbm.world.gen.util.RWG2Compat;
 
 import cpw.mods.fml.common.registry.GameRegistry;
 import net.minecraft.block.*;
@@ -929,9 +930,17 @@ public class NBTStructure {
 		@Override
 		public boolean addComponentParts(World world, Random rand, StructureBoundingBox box) {
 			if(piece == null) return false;
+			if(parent.rejected) return false;
 
 			// now we're in the world, update minY/maxY
 			if(!piece.conformToTerrain && !heightUpdated) {
+				// COMPAT(RWG2): skip structures whose footprint is too uneven instead of carving a box into a cliff
+				if(minHeight != maxHeight && RWG2Compat.isTooUneven(world, boundingBox)) {
+					parent.rejected = true;
+					MainRegistry.logger.debug("Rejected NBT structure " + parent.name + " at " + boundingBox.minX + ", " + boundingBox.minZ + ": terrain too uneven for RWG2");
+					return false;
+				}
+
 				int averageHeight = getAverageHeight(world, box) + piece.heightOffset;
 				boolean isFlatWorld = world.getWorldInfo().getTerrainType() == net.minecraft.world.WorldType.FLAT;
 				int y = isFlatWorld ? averageHeight : MathHelper.clamp_int(averageHeight, minHeight, maxHeight);
@@ -1041,6 +1050,8 @@ public class NBTStructure {
 	public static class Start extends StructureStart {
 
 		public String name;
+
+		public boolean rejected;
 
 		public Start() {}
 
@@ -1239,6 +1250,7 @@ public class NBTStructure {
 		@Override
 		public void func_143017_b(NBTTagCompound nbt) { // readFromNBT
 			name = nbt.getString("name");
+			rejected = nbt.getBoolean("rejected");
 
 			for(Object o : components) {
 				((Component) o).parent = this;
@@ -1248,6 +1260,7 @@ public class NBTStructure {
 		@Override
 		public void func_143022_a(NBTTagCompound nbt) { // writeToNBT
 			nbt.setString("name", name);
+			nbt.setBoolean("rejected", rejected);
 		}
 
 		public void offsetYHeight(int y) {
