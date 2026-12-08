@@ -369,6 +369,14 @@ public class OrbitalStation {
 
 	public static void spawn(World world, int x, int z) {
 		int y = 127;
+
+		// COMPAT(Hodgepodge): preventEntityChunkLoading hands out an empty chunk for ungenerated chunks during the tick, which swallows the station; loadChunk is not guarded
+		for(int cx = (x - 2) >> 4; cx <= (x + 2) >> 4; cx++) {
+			for(int cz = (z - 2) >> 4; cz <= (z + 2) >> 4; cz++) {
+				world.getChunkProvider().loadChunk(cx, cz);
+			}
+		}
+
 		if(world.getBlock(x, y, z) == ModBlocks.orbital_station) return;
 
 		BlockOrbitalStation block = (BlockOrbitalStation) ModBlocks.orbital_station;
