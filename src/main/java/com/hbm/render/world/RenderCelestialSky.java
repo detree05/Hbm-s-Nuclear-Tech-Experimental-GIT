@@ -279,7 +279,7 @@ public class RenderCelestialSky extends IRenderHandler {
 		}
 		GL11.glPopMatrix();
 
-		AuroraRenderer.render(world, body, starBrightness, partialTicks);
+		AuroraRenderer.render(world, mc, body, starBrightness, partialTicks);
 
 		GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
 		GL11.glDisable(GL11.GL_BLEND);
