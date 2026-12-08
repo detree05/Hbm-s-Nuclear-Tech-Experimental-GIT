@@ -21,7 +21,7 @@ public class CelestialBedrockOre {
 	static {
 		register("kerbin",
 			t(0xFFFFFF, 0x353535, "light",		o(MAT_IRON, 18),	o(MAT_COPPER, 18),		o(MAT_IRON, 6),			o(MAT_COPPER, 6),		o(MAT_CRYOLITE, 3),		o(MAT_SODIUM, 3),		o(MAT_CRYOLITE, 3),		o(MAT_IRON, 6),			o(MAT_SODIUM, 6),		o(MAT_COPPER, 6),		o(MAT_STRONTIUM, 3)),
-			t(0x868686, 0x000000, "heavy",		o(MAT_TUNGSTEN, 18),	o(MAT_LEAD, 18),			o(MAT_GOLD, 3),			o(MAT_BERYLLIUM, 3),	o(MAT_TANTALIUM, 3),	o(MAT_TUNGSTEN, 9),		o(MAT_LEAD, 9),			o(MAT_GOLD, 6),			o(MAT_BERYLLIUM, 3),	o(MAT_TANTALIUM, 3),	o(MAT_GOLD, 6)),
+			t(0x868686, 0x000000, "heavy",		o(MAT_TUNGSTEN, 18),	o(MAT_LEAD, 18),			o(MAT_GOLD, 3),			o(MAT_BERYLLIUM, 3),	o(MAT_TANTALIUM, 3),	o(MAT_TUNGSTEN, 9),		o(MAT_LEAD, 9),			o(MAT_GOLD, 6),			o(MAT_BERYLLIUM, 3),	o(MAT_TANTALIUM, 3),	o(MAT_BISMUTH, 3)),
 			t(0xAFAFAF, 0x0F0F0F, "nonmetal",	o(MAT_COAL, 18),		o(MAT_SULFUR, 18),		o(MAT_LIGNITE, 9),		o(MAT_KNO, 6),			o(MAT_FLUORITE, 6),		o(MAT_PHOSPHORUS, 6),	o(MAT_FLUORITE, 6),		o(MAT_SULFUR, 6),		o(MAT_KNO, 6),			o(MAT_COAL, 6),			o(MAT_PHOSPHORUS, 3)),
 			t(0xE2FFFA, 0x1E8A77, "crystal",	o(MAT_REDSTONE, 18),	o(MAT_ASBESTOS, 9),		o(MAT_DIAMOND, 3),		o(MAT_ASBESTOS, 6),		o(MAT_REDSTONE, 6),		o(MAT_EMERALD, 3),		o(MAT_ASBESTOS, 6),		o(MAT_DIAMOND, 3),		o(MAT_EMERALD, 3),		o(MAT_REDSTONE, 6),		o(MAT_NEODYMIUM, 3))
 		);
