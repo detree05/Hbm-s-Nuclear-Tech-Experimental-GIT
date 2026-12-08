@@ -7,6 +7,7 @@ import com.hbm.dim.trait.CBT_Liquid;
 import com.hbm.dim.trait.CBT_Weather;
 import com.hbm.inventory.FluidStack;
 import com.hbm.inventory.fluid.Fluids;
+import com.hbm.render.util.AtmosphereRenderUtil;
 import com.hbm.render.world.RenderCelestialSky;
 import com.hbm.render.world.weather.WeatherParticles;
 import com.hbm.util.AstronomyUtil;
@@ -420,6 +421,17 @@ public abstract class WorldProviderCelestial extends WorldProviderSurface {
 		CelestialBody body = CelestialRegistry.getBody(worldObj);
 		if(body == null) return 0;
 		return getCloudLayerCount(CelestialState.getTrait(worldObj, body, CBT_Atmosphere.class));
+	}
+
+	@Override
+	@SideOnly(Side.CLIENT)
+	public Vec3 drawClouds(float partialTicks) {
+		// World.getCloudColour goes through drawClouds, so tinting here lets other cloud
+		// renderers (Angelica, Distant Horizons LOD clouds) get the same atmosphere tint as NTM's clouds
+		return AtmosphereRenderUtil.getTintedCloudColor(
+			CelestialState.getTrait(worldObj, CelestialRegistry.getBody(worldObj), CBT_Atmosphere.class),
+			super.drawClouds(partialTicks)
+		);
 	}
 
 	@Override

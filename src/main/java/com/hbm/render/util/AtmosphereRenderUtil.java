@@ -227,10 +227,6 @@ public final class AtmosphereRenderUtil {
 
 	/** Applies the atmosphere's cloud tint over the given base colour. */
 	public static Vec3 getTintedCloudColor(CBT_Atmosphere atmosphere, Vec3 baseClouds) {
-		if(baseClouds == null) {
-			baseClouds = Vec3.createVectorHelper(1.0D, 1.0D, 1.0D);
-		}
-
 		double[] tint = getCloudTintData(atmosphere);
 		if(tint == null) {
 			return baseClouds;

@@ -1,8 +1,5 @@
 package com.hbm.dim;
 
-import com.hbm.dim.trait.CBT_Atmosphere;
-import com.hbm.render.util.AtmosphereRenderUtil;
-
 import org.lwjgl.opengl.GL11;
 
 import cpw.mods.fml.relauncher.Side;
@@ -57,11 +54,7 @@ public class CloudProviderCelestial extends IRenderHandler {
 			return;
 		}
 
-		CBT_Atmosphere atmosphere = getAtmosphere(world);
-		Vec3 cloudColor = AtmosphereRenderUtil.getTintedCloudColor(atmosphere, provider.drawClouds(partialTicks));
-		if(cloudColor == null) {
-			cloudColor = Vec3.createVectorHelper(1.0D, 1.0D, 1.0D);
-		}
+		Vec3 cloudColor = provider.drawClouds(partialTicks);
 
 		for(int layerIndex = 0; layerIndex < layerCount && layerIndex < LAYER_HEIGHT_OFFSETS.length; layerIndex++) {
 			float layerHeight = baseCloudHeight + LAYER_HEIGHT_OFFSETS[layerIndex];
@@ -73,15 +66,6 @@ public class CloudProviderCelestial extends IRenderHandler {
 				renderFlatLayer(partialTicks, world, mc, cloudColor, layerHeight, layerIndex, layerAlpha);
 			}
 		}
-	}
-
-	private CBT_Atmosphere getAtmosphere(WorldClient world) {
-		CelestialBody body = CelestialRegistry.getBody(world);
-		if(body == null) {
-			return null;
-		}
-
-		return CelestialState.getTrait(world, body, CBT_Atmosphere.class);
 	}
 
 	private void renderFlatLayer(float partialTicks, WorldClient world, Minecraft mc, Vec3 cloudColor, float cloudHeight, int layerIndex, float alpha) {
