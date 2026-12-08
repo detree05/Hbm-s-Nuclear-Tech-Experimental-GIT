@@ -26,6 +26,7 @@ import com.hbm.render.shader.Shader;
 import com.hbm.render.util.AtmosphereRenderUtil;
 import com.hbm.render.util.HubHoopRenderer;
 import com.hbm.render.util.MunTerraformOverlay;
+import com.hbm.render.world.sky.AuroraRenderer;
 import com.hbm.render.world.sky.MeteorRenderer;
 import com.hbm.render.world.sky.SkyTargets;
 import com.hbm.render.world.sky.SkyView;
@@ -277,6 +278,8 @@ public class RenderCelestialSky extends IRenderHandler {
 			}
 		}
 		GL11.glPopMatrix();
+
+		AuroraRenderer.render(world, mc, body, starBrightness, partialTicks);
 
 		GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
 		GL11.glDisable(GL11.GL_BLEND);
