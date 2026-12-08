@@ -7,6 +7,7 @@ import java.util.List;
 import org.lwjgl.BufferUtils;
 import org.lwjgl.opengl.*;
 
+import net.minecraft.client.renderer.Tessellator;
 import net.minecraftforge.client.model.obj.TextureCoordinate;
 import net.minecraftforge.client.model.obj.Vertex;
 
@@ -26,6 +27,9 @@ public class HFRWavefrontObjectVBO implements IModelCustomNamed {
 
 	static int VERTEX_SIZE = 3;
 	static int UV_SIZE = 3;
+
+	// COMPAT(DistantHorizons): DH bakes low-poly LOD models by running a TESR once and capturing Tessellator.draw; VBO draws bypass it
+	public static boolean renderThroughTessellator = false;
 	
 	public HFRWavefrontObjectVBO(HFRWavefrontObject obj) {
 		load(obj);
@@ -120,10 +124,44 @@ public class HFRWavefrontObjectVBO implements IModelCustomNamed {
 		GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, 0);
 	}
 
+	// COMPAT(DistantHorizons): replay the group through the Tessellator so DH can capture it during LOD baking
+	private void renderTessellator(VBOBufferData data) {
+		Tessellator tessellator = Tessellator.instance;
+
+		FloatBuffer vertexData = BufferUtils.createFloatBuffer(data.vertices * VERTEX_SIZE);
+		FloatBuffer uvData = BufferUtils.createFloatBuffer(data.vertices * UV_SIZE);
+		FloatBuffer normalData = BufferUtils.createFloatBuffer(data.vertices * VERTEX_SIZE);
+
+		GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, data.vertexHandle);
+		GL15.glGetBufferSubData(GL15.GL_ARRAY_BUFFER, 0l, vertexData);
+		GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, data.uvHandle);
+		GL15.glGetBufferSubData(GL15.GL_ARRAY_BUFFER, 0l, uvData);
+		GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, data.normalHandle);
+		GL15.glGetBufferSubData(GL15.GL_ARRAY_BUFFER, 0l, normalData);
+		GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, 0);
+
+		tessellator.startDrawing(GL11.GL_TRIANGLES);
+		for(int i = 0; i < data.vertices; i++) {
+			int vertexIndex = i * VERTEX_SIZE;
+			int uvIndex = i * UV_SIZE;
+			tessellator.setNormal(normalData.get(vertexIndex), normalData.get(vertexIndex + 1), normalData.get(vertexIndex + 2));
+			tessellator.addVertexWithUV(vertexData.get(vertexIndex), vertexData.get(vertexIndex + 1), vertexData.get(vertexIndex + 2), uvData.get(uvIndex), uvData.get(uvIndex + 1));
+		}
+		tessellator.draw();
+	}
+
+	private void renderGroup(VBOBufferData data) {
+		if(renderThroughTessellator) {
+			renderTessellator(data);
+		} else {
+			renderVBO(data);
+		}
+	}
+
 	@Override
 	public void renderAll() {
 		for(VBOBufferData data : groups) {
-			renderVBO(data);
+			renderGroup(data);
 		}
 	}
 
@@ -132,7 +170,7 @@ public class HFRWavefrontObjectVBO implements IModelCustomNamed {
 		for(VBOBufferData data : groups) {
 			for(String name : groupNames) {
 				if(data.name.equalsIgnoreCase(name)) {
-					renderVBO(data);
+					renderGroup(data);
 				}
 			}
 		}
@@ -142,7 +180,7 @@ public class HFRWavefrontObjectVBO implements IModelCustomNamed {
 	public void renderPart(String partName) {
 		for(VBOBufferData data : groups) {
 			if(data.name.equalsIgnoreCase(partName)) {
-				renderVBO(data);
+				renderGroup(data);
 			}
 		}
 	}
@@ -158,7 +196,7 @@ public class HFRWavefrontObjectVBO implements IModelCustomNamed {
 				}
 			}
 			if(!skip) {
-				renderVBO(data);
+				renderGroup(data);
 			}
 		}
 	}
