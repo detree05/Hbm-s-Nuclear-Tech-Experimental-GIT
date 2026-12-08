@@ -767,6 +767,10 @@ public class ModEventHandlerRenderer {
 				float partialTicks = (float) event.renderPartialTicks;
 				WeatherFog weatherFog = WeatherParticles.INSTANCE.fog;
 				lastFogDensity += weatherFog.amount(partialTicks) * 3F / weatherFog.visibility(event.entity.worldObj, partialTicks);
+				// COMPAT(Angelica): its fog occlusion culls terrain past GL_FOG_END in every fog mode, and vanilla only sets the end for linear fog,
+				// so joining a world straight into exponential fog (e.g. the Grav hollows in a freshly started client) left it at the GL default of 1
+				// and only the sections around the camera were drawn; e^-5.5 is below 1/255
+				GL11.glFogf(GL11.GL_FOG_END, 5.5F / lastFogDensity);
 				event.density = lastFogDensity;
 				event.setCanceled(true);
 				return;
