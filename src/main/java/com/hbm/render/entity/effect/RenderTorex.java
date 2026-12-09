@@ -28,7 +28,7 @@ public class RenderTorex extends Render {
 	private static final ResourceLocation cloudlet = new ResourceLocation(RefStrings.MODID + ":textures/particle/particle_base.png");
 	private static final ResourceLocation flash = new ResourceLocation(RefStrings.MODID + ":textures/particle/flare.png");
 
-	// COMPAT(DistantHorizons): DH sets this true each frame its LOD pass draws the far cloudlets and false at frame start
+	// COMPAT(DistantHorizons): DH sets this true in frames where it draws the cloud itself at the end of the frame, and false at frame start
 	public static boolean dhFarPass;
 	// COMPAT(DistantHorizons): the HUD flash must not reach the whole 4096 block tracking range
 	private static final double FLASH_RANGE = 1000D;
@@ -48,8 +48,8 @@ public class RenderTorex extends Render {
 		boolean fog = GL11.glIsEnabled(GL11.GL_FOG);
 		if(fog) GL11.glDisable(GL11.GL_FOG);
 		EntityNukeTorex cloud = (EntityNukeTorex)entity;
-		// COMPAT(DistantHorizons): during DH's LOD pass the main pass keeps only the near cloudlets so the two passes don't overlap
-		cloudletWrapper(cloud, interp, x, y, z, dhFarPass ? Boolean.FALSE : null);
+		// COMPAT(DistantHorizons): DH draws all cloudlets at frame end in those frames
+		if(!dhFarPass) cloudletWrapper(cloud, interp, x, y, z, null);
 		// COMPAT(DistantHorizons): skip the flare here when DH will draw the far one
 		if(cloud.ticksExisted < 101 && (!dhFarPass || !isFar(x, y + cloud.coreHeight, z))) flashWrapper(cloud, interp);
 		// COMPAT(DistantHorizons): only flash the HUD for players near the cloud, not everyone the entity is tracked to
@@ -67,7 +67,7 @@ public class RenderTorex extends Render {
 		GL11.glPopMatrix();
 	}
 	
-	// COMPAT(DistantHorizons): DH calls this by reflection with its own projection/modelview loaded; x/y/z have the same meaning as in doRender
+	// COMPAT(DistantHorizons): DH captures this draw with colour writes off and replays it with its own matrices at the end of the frame; x/y/z have the same meaning as in doRender
 	public void renderFar(Entity entity, double x, double y, double z, float interp) {
 		
 		GL11.glPushMatrix();
@@ -76,6 +76,17 @@ public class RenderTorex extends Render {
 		EntityNukeTorex cloud = (EntityNukeTorex)entity;
 		cloudletWrapper(cloud, interp, x, y, z, Boolean.TRUE);
 		if(cloud.ticksExisted < 101 && isFar(x, y + cloud.coreHeight, z)) flashWrapper(cloud, interp);
+		GL11.glPopMatrix();
+	}
+	
+	// COMPAT(DistantHorizons): DH calls this right after its far cloudlets, with the vanilla matrices loaded, so the near ones cover them
+	public void renderNear(Entity entity, double x, double y, double z, float interp) {
+		
+		GL11.glPushMatrix();
+		GL11.glTranslated(x, y, z);
+		GL11.glDisable(GL11.GL_FOG);
+		EntityNukeTorex cloud = (EntityNukeTorex)entity;
+		cloudletWrapper(cloud, interp, x, y, z, Boolean.FALSE);
 		GL11.glPopMatrix();
 	}
 	
