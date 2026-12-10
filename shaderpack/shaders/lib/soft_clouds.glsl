@@ -8,12 +8,16 @@
  * The walk is deterministic: cell walls and the slab top and bottom are hit exactly, a covered cell is
  * sampled at fixed fractions of it and the first crossing is refined by bisection. The pack has no TAA,
  * so a per-pixel dithered march would show as grain.
+ * Inside a layer the walk starts a sample step from the camera, leaving a small clear zone, and geometry
+ * takes only part of the cloud's alpha so the ground shows through.
  * Needs /lib/settings.glsl, /lib/hbm_params.glsl, /lib/fog.glsl, /lib/light.glsl,
  * /lib/atmosphere.glsl and /lib/clouds.glsl first. Deferred only.
  */
 
 #ifdef DISTANT_HORIZONS
 uniform int dhRenderDistance;
+#else
+uniform float far; // render distance in blocks
 #endif
 
 const int SOFT_CLOUD_MAX_CELLS = 128; // most map cells walked per layer along one ray
@@ -29,6 +33,9 @@ const float SOFT_CLOUD_FAR = 4000.0; // horizontal range of the clouds in blocks
 const float SOFT_CLOUD_FOG_LIFT = 32.0; // blocks added to the horizontal distance for the mod's GL fog, so overhead clouds stay faintly visible in thick air
 const float SOFT_CLOUD_BASE_GREY = 0.5; // share of the sky light's colour the cloud bottoms lose by day, so they read grey instead of sky blue
 const float SOFT_CLOUD_BASE_LIGHT = 0.75; // sky light on the clouds by day, lower darkens the bottoms under the white tops
+const float SOFT_CLOUD_BORDER_SKY = 0.7; // skyFade from which geometry deep in the border fog counts as sky
+const float SOFT_CLOUD_STEP_SIZE = 8.0; // blocks a long span is walked with per step, so the near clear zone is about this deep
+const float SOFT_CLOUD_MIN_STEPS = 12.0; // fewest steps a layer's span is walked with, so a thin slab still gets covered
 
 // Coverage of the cloud map at a world position minus the shape's threshold: inside the cloud when positive.
 float softCloudShape(vec3 worldPos, vec4 layer, float centre, float halfHeight, float cell, vec2 period, ivec2 size) {
@@ -121,6 +128,19 @@ vec4 softClouds(vec3 dir, float sceneDist, out float frontDist) {
 #endif
 	float horizontalShare = length(dir.xz);
 
+	// Geometry is not hidden behind the clouds: terrain takes about half the cloud's alpha so blocks
+	// show through, and only geometry deep in the border fog counts as sky. Sky pixels stay at 1.
+	float skyFade = 1.0;
+	if(sceneDist < 1e9) {
+#ifdef DISTANT_HORIZONS
+		float border = pow(sceneDist / float(dhRenderDistance), 4.0);
+#else
+		float border = pow(sceneDist / far, 16.0);
+#endif
+		skyFade = 1.0 - exp(-3.0 * border);
+	}
+	float rainSquared = rainStrength * rainStrength;
+
 	float T = 1.0;
 	vec3 sum = vec3(0.0);
 	float distanceSum = 0.0;
@@ -147,8 +167,16 @@ vec4 softClouds(vec3 dir, float sceneDist, out float frontDist) {
 			t1 = max(ta, tb);
 		}
 		t0 = max(t0, 0.0);
-		t1 = min(t1, sceneDist);
+		// The reference marches with a step taken from the ray's span through the slab and starts one
+		// step from the camera, so a camera inside a cloud does not make the cloud a full-alpha hit at
+		// distance 0. We have no TAA for its dither, so we only keep the clear zone: the walk starts at
+		// max(t0, step) and the layer is skipped if that is already past its end.
+		float span = t1 - t0;
+		float marchStep = span / max(floor(span / SOFT_CLOUD_STEP_SIZE), SOFT_CLOUD_MIN_STEPS);
+		// Near geometry a hit behind the terrain does not count; only the far border fog counts as sky.
+		if(skyFade < SOFT_CLOUD_BORDER_SKY) t1 = min(t1, sceneDist);
 		t1 = min(t1, cloudFar / max(horizontalShare, 1e-4));
+		t0 = max(t0, marchStep);
 		if(t1 <= t0) continue;
 
 		// Walk the map cells the ray crosses. The origin is reduced into one map period so the cell
@@ -227,6 +255,16 @@ vec4 softClouds(vec3 dir, float sceneDist, out float frontDist) {
 		vec3 cloudHdr = toLinear(mix(softCloudShade(base, pHit, layer, centre, halfHeight, cell, period, size, dir, lightDir, cloudLight, skyLight, shadowTime), softCloudSky(dir, lightDir, cloudLight, shadowTime), haze));
 		vec3 cloudColor = toneMap(cloudHdr);
 		float a = sqrt(min(ratio, 0.75) / 0.75) * (layer.w / topOpacity);
+		// Geometry takes about half the cloud's alpha so blocks show through; a hit behind near geometry
+		// does not count, and only the far border fog counts as sky.
+		float aboveClouds = clamp((cameraPosition.y - bottom) * 0.05, 0.0, 1.0);
+		float skyFadeM = mix(skyFade, 1.0, 0.4 * max(aboveClouds, rainSquared));
+		a *= 0.5 + 0.5 * skyFadeM;
+		if(skyFade < SOFT_CLOUD_BORDER_SKY) {
+			a *= clamp((sceneDist - tHit) / marchStep, 0.0, 1.0);
+		} else if(tHit > sceneDist) {
+			a *= pow((skyFade - SOFT_CLOUD_BORDER_SKY) / (1.0 - SOFT_CLOUD_BORDER_SKY), 2.0);
+		}
 		sum += T * a * cloudColor;
 		distanceSum += T * a * tHit;
 		weight += T * a;
