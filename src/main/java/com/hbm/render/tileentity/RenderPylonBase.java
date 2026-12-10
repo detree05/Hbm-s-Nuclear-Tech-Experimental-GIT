@@ -75,13 +75,21 @@ public abstract class RenderPylonBase extends TileEntitySpecialRenderer {
 					double sY = second.yCoord + pylon.yCoord - pyl.yCoord;
 					double sZ = second.zCoord + pylon.zCoord - pyl.zCoord;
 
-					renderLine(pyl.getWorldObj(), pyl, shadowPass,
+					double endX = first.xCoord + (sX - first.xCoord) * 0.5;
+					double endY = first.yCoord + (sY - first.yCoord) * 0.5;
+					double endZ = first.zCoord + (sZ - first.zCoord) * 0.5;
+
+					double midX = x + (first.xCoord + endX) * 0.5;
+					double midY = y + (first.yCoord + endY) * 0.5;
+					double midZ = z + (first.zCoord + endZ) * 0.5;
+
+					renderLine(pyl.getWorldObj(), pyl, shadowPass, midX * midX + midY * midY + midZ * midZ,
 							first.xCoord,
 							first.yCoord,
 							first.zCoord,
-							first.xCoord + (sX - first.xCoord) * 0.5,
-							first.yCoord + (sY - first.yCoord) * 0.5,
-							first.zCoord + (sZ - first.zCoord) * 0.5);
+							endX,
+							endY,
+							endZ);
 				}
 			}
 		}
@@ -99,6 +107,7 @@ public abstract class RenderPylonBase extends TileEntitySpecialRenderer {
 	 * @param world
 	 * @param pyl
 	 * @param shadowPass whether the current pass is Angelica's shadow pass, where light is irrelevant
+	 * @param distSq squared camera distance of this half-wire's midpoint, picks the segment count
 	 * @param x0
 	 * @param y0
 	 * @param z0
@@ -106,9 +115,8 @@ public abstract class RenderPylonBase extends TileEntitySpecialRenderer {
 	 * @param y1
 	 * @param z1
 	 */
-	private void renderLine(World world, TileEntityPylonBase pyl, boolean shadowPass, double x0, double y0, double z0, double x1, double y1, double z1) {
+	private void renderLine(World world, TileEntityPylonBase pyl, boolean shadowPass, double distSq, double x0, double y0, double z0, double x1, double y1, double z1) {
 
-		float count = 10;
 		Tessellator tess = Tessellator.instance;
 
 		Vec3 delta = Vec3.createVectorHelper(x0 - x1, y0 - y1, z0 - z1);
@@ -134,25 +142,39 @@ public abstract class RenderPylonBase extends TileEntitySpecialRenderer {
 
 			double hang = Math.min(delta.lengthVector() / 15D, TileEntityPylonBase.MAX_WIRE_SAG);
 
+			// segments by distance: 10 up to 24 blocks, then 6 up to 40, 4 up to 64, 3 beyond
+			boolean near = distSq <= 576;
+			float count = near ? 10 : distSq <= 1600 ? 6 : distSq <= 4096 ? 4 : 3;
+
+			// COMPAT(Angelica): light is irrelevant in the shadow pass, skip the world lookup there
+			// far wires take one lookup at the sagged midpoint for all their segments
+			if(!shadowPass && !near) {
+				int brightness = world.getLightBrightnessForSkyBlocks(
+						MathHelper.floor_double(pyl.xCoord + (x0 + x1) * 0.5),
+						MathHelper.floor_double(pyl.yCoord + (y0 + y1) * 0.5 - 0.7071067811865476D * hang),
+						MathHelper.floor_double(pyl.zCoord + (z0 + z1) * 0.5), 0);
+				tess.setBrightness(brightness);
+			}
+
+			double deltaX = x1 - x0;
+			double deltaY = y1 - y0;
+			double deltaZ = z1 - z0;
+
 			for(float j = 0; j < count; j++) {
 
 				float k = j + 1;
 
 				double sagJ = Math.sin(j / count * Math.PI * 0.5) * hang;
 				double sagK = Math.sin(k / count * Math.PI * 0.5) * hang;
-				double sagMean = (sagJ + sagK) / 2D;
 
-				double deltaX = x1 - x0;
-				double deltaY = y1 - y0;
-				double deltaZ = z1 - z0;
+				if(!shadowPass && near) {
+					double sagMean = (sagJ + sagK) / 2D;
 
-				double ja = j + 0.5D;
-				double ix = pyl.xCoord + x0 + deltaX / (double)(count) * ja;
-				double iy = pyl.yCoord + y0 + deltaY / (double)(count) * ja - sagMean;
-				double iz = pyl.zCoord + z0 + deltaZ / (double)(count) * ja;
+					double ja = j + 0.5D;
+					double ix = pyl.xCoord + x0 + deltaX / (double)(count) * ja;
+					double iy = pyl.yCoord + y0 + deltaY / (double)(count) * ja - sagMean;
+					double iz = pyl.zCoord + z0 + deltaZ / (double)(count) * ja;
 
-				// COMPAT(Angelica): light is irrelevant in the shadow pass, skip the per-segment world lookup
-				if(!shadowPass) {
 					int brightness = world.getLightBrightnessForSkyBlocks(MathHelper.floor_double(ix), MathHelper.floor_double(iy), MathHelper.floor_double(iz), 0);
 					tess.setBrightness(brightness);
 				}
