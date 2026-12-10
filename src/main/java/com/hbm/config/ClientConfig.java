@@ -41,6 +41,8 @@ public class ClientConfig extends RunningConfig {
 	public static ConfigWrapper<Boolean> RENDER_REBAR_SIMPLE =				new ConfigWrapper(false);
 	public static ConfigWrapper<Integer> RENDER_HELIOSTAT_BEAM_LIMIT =		new ConfigWrapper(250);
 	public static ConfigWrapper<Integer> RENDER_REBAR_LIMIT =				new ConfigWrapper(250);
+	/** Machines farther than this many blocks from the camera are left out of a shaderpack's shadow pass (Angelica only), 0 draws them all */
+	public static ConfigWrapper<Integer> RENDER_SHADOW_TILE_DISTANCE =		new ConfigWrapper(48);
 	public static ConfigWrapper<Float> AUDIO_SHIP_HUM_VOLUME =				new ConfigWrapper(0.1F);
 	/** Mute environmental sounds in a vacuum (near-zero atmospheric pressure) */
 	public static ConfigWrapper<Boolean> AUDIO_MUTE_IN_VACUUM =				new ConfigWrapper(true);
@@ -77,6 +79,7 @@ public class ClientConfig extends RunningConfig {
 		configMap.put("RENDER_REBAR_SIMPLE", RENDER_REBAR_SIMPLE);
 		configMap.put("RENDER_HELIOSTAT_BEAM_LIMIT", RENDER_HELIOSTAT_BEAM_LIMIT);
 		configMap.put("RENDER_REBAR_LIMIT", RENDER_REBAR_LIMIT);
+		configMap.put("RENDER_SHADOW_TILE_DISTANCE", RENDER_SHADOW_TILE_DISTANCE);
 		configMap.put("AUDIO_SHIP_HUM_VOLUME", AUDIO_SHIP_HUM_VOLUME);
 		configMap.put("AUDIO_MUTE_IN_VACUUM", AUDIO_MUTE_IN_VACUUM);
 		configMap.put("TOOL_HUD_INDICATOR_X", TOOL_HUD_INDICATOR_X);

@@ -74,6 +74,7 @@ import com.hbm.render.model.ModelPigeon;
 import com.hbm.render.shader.ShaderPackChunkMask;
 import com.hbm.render.shader.ShaderPackParams;
 import com.hbm.render.shader.ShaderPackProfiler;
+import com.hbm.render.shader.ShadowDistanceRenderer;
 import com.hbm.render.tileentity.*;
 import com.hbm.render.util.MissilePart;
 import com.hbm.render.util.ObservatoryCamera;
@@ -185,6 +186,7 @@ public class ClientProxy extends ServerProxy {
 
 		registerTileEntitySpecialRenderer();
 		registerItemRenderer();
+		ShadowDistanceRenderer.install();
 		registerEntityRenderer();
 		registerBlockRenderer();
 
