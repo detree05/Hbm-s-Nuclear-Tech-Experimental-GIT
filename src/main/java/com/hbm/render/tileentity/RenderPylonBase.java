@@ -37,13 +37,14 @@ public abstract class RenderPylonBase extends TileEntitySpecialRenderer {
 		GL11.glDisable(GL11.GL_CULL_FACE);
 		tess.startDrawingQuads();
 
-		pyl.getConnected().forEach(wire -> {
-			TileEntity tile = pyl.getWorldObj().getTileEntity(wire[0], wire[1], wire[2]);
+		Vec3[] m1 = pyl.getMountPos();
+
+		for(int i = 0; i < pyl.getConnected().size(); i++) {
+			TileEntity tile = pyl.getLinkedTile(i);
 
 			if(tile instanceof TileEntityPylonBase) {
 				TileEntityPylonBase pylon = (TileEntityPylonBase) tile;
 
-				Vec3[] m1 = pyl.getMountPos();
 				Vec3[] m2 = pylon.getMountPos();
 
 				int lineCount = Math.min(m1.length, m2.length);
@@ -83,7 +84,7 @@ public abstract class RenderPylonBase extends TileEntitySpecialRenderer {
 							first.zCoord + (sZ - first.zCoord) * 0.5);
 				}
 			}
-		});
+		}
 
 		tess.draw();
 		GL11.glEnable(GL11.GL_LIGHTING);

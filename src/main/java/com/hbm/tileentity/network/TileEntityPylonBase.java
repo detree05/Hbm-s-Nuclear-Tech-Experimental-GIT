@@ -3,7 +3,9 @@ package com.hbm.tileentity.network;
 import java.util.ArrayList;
 import java.util.List;
 
+import com.hbm.tileentity.TileEntityLoadedBase;
 import com.hbm.util.ColorUtil;
+import com.hbm.util.Compat;
 import com.hbm.util.fauxpointtwelve.BlockPos;
 import com.hbm.util.fauxpointtwelve.DirPos;
 
@@ -30,6 +32,7 @@ public abstract class TileEntityPylonBase extends TileEntityCableBaseNT {
 	public static final double MAX_WIRE_SAG = 2.5D;
 	private static final double MAX_MOUNT_HEIGHT = 12.3125D; // tallest mount Y among TileEntityPylonBase subclasses (TileEntityPylonLarge)
 	private AxisAlignedBB renderBox;
+	private TileEntity[] linkedTiles;
 
 	public static int canConnect(TileEntityPylonBase first, TileEntityPylonBase second) {
 
@@ -81,6 +84,7 @@ public abstract class TileEntityPylonBase extends TileEntityCableBaseNT {
 
 		connected.add(new int[] {x, y, z});
 		this.renderBox = null;
+		this.linkedTiles = null;
 
 		PowerNode node = Nodespace.getNode(worldObj, xCoord, yCoord, zCoord);
 		node.recentlyChanged = true;
@@ -113,6 +117,7 @@ public abstract class TileEntityPylonBase extends TileEntityCableBaseNT {
 					if(conPos[0] == xCoord && conPos[1] == yCoord && conPos[2] == zCoord) {
 						pylon.connected.remove(i);
 						pylon.renderBox = null;
+						pylon.linkedTiles = null;
 						i--;
 					}
 				}
@@ -146,6 +151,23 @@ public abstract class TileEntityPylonBase extends TileEntityCableBaseNT {
 		return connected;
 	}
 
+	public TileEntity getLinkedTile(int index) {
+
+		if(this.linkedTiles == null) {
+			this.linkedTiles = new TileEntity[this.connected.size()];
+		}
+
+		TileEntity tile = this.linkedTiles[index];
+
+		if(tile == null || tile.isInvalid() || (tile instanceof TileEntityLoadedBase && !((TileEntityLoadedBase) tile).isLoaded())) {
+			int[] pos = this.connected.get(index);
+			tile = Compat.getTileStandard(worldObj, pos[0], pos[1], pos[2]);
+			this.linkedTiles[index] = tile;
+		}
+
+		return tile;
+	}
+
 	@Override
 	public void writeToNBT(NBTTagCompound nbt) {
 		super.writeToNBT(nbt);
@@ -167,6 +189,7 @@ public abstract class TileEntityPylonBase extends TileEntityCableBaseNT {
 
 		this.connected.clear();
 		this.renderBox = null;
+		this.linkedTiles = null;
 
 		for(int i = 0; i < count; i++) {
 			connected.add(nbt.getIntArray("con" + i));

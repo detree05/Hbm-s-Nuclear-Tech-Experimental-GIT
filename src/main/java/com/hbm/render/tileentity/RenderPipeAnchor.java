@@ -7,7 +7,6 @@ import com.hbm.render.item.ItemRenderBase;
 import com.hbm.tileentity.network.TileEntityPipelineBase;
 import com.hbm.tileentity.network.TileEntityFluidPipeAnchor;
 import com.hbm.util.ColorUtil;
-import com.hbm.util.Compat;
 
 import net.minecraft.client.renderer.tileentity.TileEntitySpecialRenderer;
 import net.minecraft.item.Item;
@@ -49,12 +48,13 @@ public class RenderPipeAnchor extends TileEntitySpecialRenderer implements IItem
 
 		TileEntityPipelineBase anchor = (TileEntityPipelineBase) te;
 
-		for(int[] pos : anchor.getConnected()) {
-			TileEntity tile = Compat.getTileStandard(te.getWorldObj(), pos[0], pos[1], pos[2]);
+		Vec3 anchorPoint = anchor.getConnectionPoint();
+
+		for(int i = 0; i < anchor.getConnected().size(); i++) {
+			TileEntity tile = anchor.getLinkedTile(i);
 			if(tile instanceof TileEntityPipelineBase) {
 				TileEntityPipelineBase other = (TileEntityPipelineBase) tile;
 
-				Vec3 anchorPoint = anchor.getConnectionPoint();
 				Vec3 connectionPoint = other.getConnectionPoint();
 
 				if(isDominant(anchorPoint, connectionPoint)) {

@@ -9,6 +9,7 @@ import com.hbm.uninos.GenNode;
 import com.hbm.uninos.INetworkProvider;
 import com.hbm.uninos.NodeNet;
 import com.hbm.uninos.UniNodespace;
+import com.hbm.util.Compat;
 import com.hbm.util.fauxpointtwelve.DirPos;
 
 import cpw.mods.fml.relauncher.Side;
@@ -29,6 +30,7 @@ public abstract class TileEntityPipelineBase extends TileEntityLoadedBase {
 	protected List<int[]> connected = new ArrayList<>();
 
 	private AxisAlignedBB renderBox;
+	private TileEntity[] linkedTiles;
 
 	protected abstract void addNodeConnection(int x, int y, int z);
 	protected abstract void destroyNode(int x, int y, int z);
@@ -79,6 +81,7 @@ public abstract class TileEntityPipelineBase extends TileEntityLoadedBase {
 	public void addConnection(int x, int y, int z) {
 		this.connected.add(new int[] {x, y, z});
 		this.renderBox = null;
+		this.linkedTiles = null;
 		addNodeConnection(x, y, z);
 
 		this.markDirty();
@@ -104,6 +107,7 @@ public abstract class TileEntityPipelineBase extends TileEntityLoadedBase {
 					if(conPos[0] == xCoord && conPos[1] == yCoord && conPos[2] == zCoord) {
 						pipeline.connected.remove(i);
 						pipeline.renderBox = null;
+						pipeline.linkedTiles = null;
 						i--;
 					}
 				}
@@ -169,6 +173,23 @@ public abstract class TileEntityPipelineBase extends TileEntityLoadedBase {
 		return connected;
 	}
 
+	public TileEntity getLinkedTile(int index) {
+
+		if(this.linkedTiles == null) {
+			this.linkedTiles = new TileEntity[this.connected.size()];
+		}
+
+		TileEntity tile = this.linkedTiles[index];
+
+		if(tile == null || tile.isInvalid() || (tile instanceof TileEntityLoadedBase && !((TileEntityLoadedBase) tile).isLoaded())) {
+			int[] pos = this.connected.get(index);
+			tile = Compat.getTileStandard(worldObj, pos[0], pos[1], pos[2]);
+			this.linkedTiles[index] = tile;
+		}
+
+		return tile;
+	}
+
 	@Override
 	public void writeToNBT(NBTTagCompound nbt) {
 		super.writeToNBT(nbt);
@@ -188,6 +209,7 @@ public abstract class TileEntityPipelineBase extends TileEntityLoadedBase {
 
 		this.connected.clear();
 		this.renderBox = null;
+		this.linkedTiles = null;
 
 		for(int i = 0; i < count; i++) {
 			connected.add(nbt.getIntArray("con" + i));
