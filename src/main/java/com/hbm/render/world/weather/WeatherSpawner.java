@@ -239,6 +239,9 @@ class WeatherSpawner {
 		double baseWindX = particles.windX * 49D;
 		double baseWindZ = particles.windZ * 49D;
 
+		// craters get half the dust density
+		float densityScale = column == WeatherFX.Column.DUST && biome instanceof BiomeGenCraterBase ? 0.5F : 1F;
+
 		for(int k = 0; k < WeatherParticles.FX.length; k++) {
 			if(particles.count() >= amount) break;
 
@@ -248,7 +251,7 @@ class WeatherSpawner {
 			if(fx.column != column) continue;
 			if(!allowed(fx.weather, biome)) continue;
 			if(fx.storm && !storm) continue;
-			if(fx.density <= chance) continue;
+			if(fx.density * densityScale <= chance) continue;
 
 			float multiplier = fx.windMultiplier(thunder);
 			float velocityX = (float) (baseWindX * multiplier);
