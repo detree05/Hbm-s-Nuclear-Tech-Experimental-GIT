@@ -6,8 +6,10 @@ import com.hbm.blocks.BlockDummyable;
 import com.hbm.blocks.ModBlocks;
 import com.hbm.main.ResourceManager;
 import com.hbm.render.item.ItemRenderBase;
+import com.hbm.render.shader.ShaderPackCompat;
 import com.hbm.tileentity.machine.TileEntityFurnaceSteel;
 
+import net.minecraft.client.renderer.OpenGlHelper;
 import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.client.renderer.tileentity.TileEntitySpecialRenderer;
 import net.minecraft.item.Item;
@@ -37,7 +39,12 @@ public class RenderFurnaceSteel extends TileEntitySpecialRenderer implements IIt
 		
 		TileEntityFurnaceSteel furnace = (TileEntityFurnaceSteel) tileEntity;
 		
-		if(furnace.wasOn) {
+		// COMPAT(Angelica): the furnace glow quads are an effect: skipped in the shadow pass, full lightmap brightness under a shaderpack
+		if(furnace.wasOn && !ShaderPackCompat.isShadowPass()) {
+			float lastX = OpenGlHelper.lastBrightnessX;
+			float lastY = OpenGlHelper.lastBrightnessY;
+			ShaderPackCompat.setGlowLightmap();
+
 			GL11.glDisable(GL11.GL_TEXTURE_2D);
 			GL11.glEnable(GL11.GL_BLEND);
 			GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE);
@@ -57,6 +64,8 @@ public class RenderFurnaceSteel extends TileEntitySpecialRenderer implements IIt
 			tess.draw();
 			GL11.glDisable(GL11.GL_BLEND);
 			GL11.glEnable(GL11.GL_TEXTURE_2D);
+
+			OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, lastX, lastY);
 		}
 		
 		GL11.glPopMatrix();

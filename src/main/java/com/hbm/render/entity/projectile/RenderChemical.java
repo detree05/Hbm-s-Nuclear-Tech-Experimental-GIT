@@ -8,6 +8,7 @@ import org.lwjgl.opengl.GL11;
 import com.hbm.entity.projectile.EntityChemical;
 import com.hbm.entity.projectile.EntityChemical.ChemicalStyle;
 import com.hbm.lib.RefStrings;
+import com.hbm.render.shader.ShaderPackCompat;
 
 import net.minecraft.client.renderer.OpenGlHelper;
 import net.minecraft.client.renderer.Tessellator;
@@ -23,14 +24,23 @@ public class RenderChemical extends Render {
 	@Override
 	public void doRender(Entity entity, double x, double y, double z, float f0, float f1) {
 		
+		// COMPAT(Angelica): chemical effects are not drawn in the shadow pass
+		if(ShaderPackCompat.isShadowPass()) return;
+		
 		GL11.glPushMatrix();
 		GL11.glTranslated(x, y, z);
 		
 		EntityChemical chem = (EntityChemical) entity;
 		ChemicalStyle style = chem.getStyle();
 		
-		if(style == ChemicalStyle.AMAT || style == ChemicalStyle.LIGHTNING)
+		if(style == ChemicalStyle.AMAT || style == ChemicalStyle.LIGHTNING) {
+			// COMPAT(Angelica): glowing beam gets full lightmap brightness
+			float lastX = OpenGlHelper.lastBrightnessX;
+			float lastY = OpenGlHelper.lastBrightnessY;
+			ShaderPackCompat.setGlowLightmap();
 			renderAmatBeam(chem, f1);
+			OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, lastX, lastY);
+		}
 		
 		if(style == ChemicalStyle.GAS) {
 			this.bindEntityTexture(chem);
@@ -39,7 +49,12 @@ public class RenderChemical extends Render {
 		
 		if(style == ChemicalStyle.GASFLAME) {
 			this.bindEntityTexture(chem);
+			// COMPAT(Angelica): the fire is glowing, give it full lightmap brightness
+			float lastX = OpenGlHelper.lastBrightnessX;
+			float lastY = OpenGlHelper.lastBrightnessY;
+			ShaderPackCompat.setGlowLightmap();
 			renderGasFire(chem, f1);
+			OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, lastX, lastY);
 		}
 
 		GL11.glPopMatrix();

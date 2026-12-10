@@ -5,7 +5,9 @@ import java.util.Random;
 import org.lwjgl.opengl.GL11;
 
 import com.hbm.lib.RefStrings;
+import com.hbm.render.shader.ShaderPackCompat;
 
+import net.minecraft.client.renderer.OpenGlHelper;
 import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.client.renderer.entity.Render;
 import net.minecraft.entity.Entity;
@@ -17,6 +19,8 @@ public class RenderBeam5 extends Render {
 
 	@Override
 	public void doRender(Entity rocket, double x, double y, double z, float p_76986_8_, float p_76986_9_) {
+		// COMPAT(Angelica): beams are not drawn in the shadow pass
+		if(ShaderPackCompat.isShadowPass()) return;
 		//float radius = 0.12F;
 		//float radius = 0.06F;
 		float radius = 0.175F;
@@ -24,6 +28,12 @@ public class RenderBeam5 extends Render {
 		Tessellator tessellator = Tessellator.instance;
 
 		GL11.glPushMatrix();
+		
+		// COMPAT(Angelica): glowing beam gets full lightmap brightness
+		float lastX = OpenGlHelper.lastBrightnessX;
+		float lastY = OpenGlHelper.lastBrightnessY;
+		ShaderPackCompat.setGlowLightmap();
+		
 		GL11.glDisable(GL11.GL_TEXTURE_2D);
 		GL11.glDisable(GL11.GL_CULL_FACE);
 		GL11.glEnable(GL11.GL_BLEND);
@@ -72,6 +82,8 @@ public class RenderBeam5 extends Render {
 		}
 		GL11.glDisable(GL11.GL_BLEND);
 		GL11.glEnable(GL11.GL_TEXTURE_2D);
+		
+		OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, lastX, lastY);
 		GL11.glPopMatrix();
 	}
 

@@ -2,6 +2,7 @@ package com.hbm.render.item;
 
 import org.lwjgl.opengl.GL11;
 
+import com.hbm.render.shader.ShaderPackCompat;
 import com.hbm.render.util.RenderItemStack;
 import com.hbm.render.util.RenderMiscEffects;
 
@@ -103,6 +104,11 @@ public class ItemRendererMeteorSword implements IItemRenderer {
 		GL11.glEnable(GL11.GL_ALPHA_TEST);
 		GL11.glEnable(GL11.GL_BLEND);
 
+		// COMPAT(Angelica): the glint glows even when the world is dark
+		float lastBrightnessX = OpenGlHelper.lastBrightnessX;
+		float lastBrightnessY = OpenGlHelper.lastBrightnessY;
+		ShaderPackCompat.setGlowLightmap();
+
 		for(int j1 = 0; j1 < 2; ++j1) {
 			OpenGlHelper.glBlendFunc(772, 1, 0, 0);
 			float scaleU = 0.00390625F;
@@ -133,6 +139,7 @@ public class ItemRendererMeteorSword implements IItemRenderer {
 			tessellator.draw();
 		}
 
+		OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, lastBrightnessX, lastBrightnessY);
 		GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
 		GL11.glDepthMask(true);
 		GL11.glDisable(GL11.GL_BLEND);
@@ -154,6 +161,11 @@ public class ItemRendererMeteorSword implements IItemRenderer {
 		float in = 0.36F;
 		GL11.glColor4f(r * in, g * in, b * in, 1.0F);
 		
+		// COMPAT(Angelica): the glint glows even when the world is dark
+		float lastBrightnessX = OpenGlHelper.lastBrightnessX;
+		float lastBrightnessY = OpenGlHelper.lastBrightnessY;
+		ShaderPackCompat.setGlowLightmap();
+
 		GL11.glMatrixMode(GL11.GL_TEXTURE);
 		
 		GL11.glPushMatrix();
@@ -172,6 +184,7 @@ public class ItemRendererMeteorSword implements IItemRenderer {
 		ItemRenderer.renderItemIn2D(tessellator, 0.0F, 0.0F, 1.0F, 1.0F, 255, 255, depth);
 		GL11.glPopMatrix();
 		
+		OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, lastBrightnessX, lastBrightnessY);
 		GL11.glMatrixMode(GL11.GL_MODELVIEW);
 		GL11.glDisable(GL11.GL_BLEND);
 		GL11.glEnable(GL11.GL_LIGHTING);

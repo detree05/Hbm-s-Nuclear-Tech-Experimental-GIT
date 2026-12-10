@@ -33,7 +33,8 @@ public class RenderHangingVine implements ISimpleBlockRenderingHandler {
 		IIcon icon = vine.getIcon(world, x, y, z, false);
 		renderCrossedSquares(icon, x, y, z, 1.0D);
 		
-		tess.setBrightness(240);
+		// COMPAT(Angelica): shaderpacks read sky light per vertex (Beauty of Skies sways plants by it), so both passes must carry the same sky light; at block light 15 the vanilla lightmap is already white, so the look without shaders is unchanged.
+		tess.setBrightness((brightness & 0xFF0000) | 240);
 		
 		icon = vine.getIcon(world, x, y, z, true); //glow pass
 		renderCrossedSquares(icon, x, y, z, 1.0D);

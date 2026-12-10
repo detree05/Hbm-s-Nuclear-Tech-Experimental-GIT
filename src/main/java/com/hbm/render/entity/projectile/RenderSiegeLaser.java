@@ -4,7 +4,9 @@ import org.lwjgl.opengl.GL11;
 
 import com.hbm.entity.projectile.EntitySiegeLaser;
 import com.hbm.main.ResourceManager;
+import com.hbm.render.shader.ShaderPackCompat;
 
+import net.minecraft.client.renderer.OpenGlHelper;
 import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.client.renderer.entity.Render;
 import net.minecraft.entity.Entity;
@@ -14,13 +16,22 @@ public class RenderSiegeLaser extends Render {
 
 	@Override
 	public void doRender(Entity laser, double x, double y, double z, float f0, float f1) {
+		// COMPAT(Angelica): laser shots are not drawn in the shadow pass
+		if(ShaderPackCompat.isShadowPass()) return;
 		
 		GL11.glPushMatrix();
 		GL11.glTranslatef((float) x, (float) y, (float) z);
 		GL11.glRotatef(laser.prevRotationYaw + (laser.rotationYaw - laser.prevRotationYaw) * f1 - 90.0F, 0.0F, 1.0F, 0.0F);
 		GL11.glRotatef(laser.prevRotationPitch + (laser.rotationPitch - laser.prevRotationPitch) * f1 + 180, 0.0F, 0.0F, 1.0F);
 		
+		// COMPAT(Angelica): glowing laser gets full lightmap brightness
+		float lastX = OpenGlHelper.lastBrightnessX;
+		float lastY = OpenGlHelper.lastBrightnessY;
+		ShaderPackCompat.setGlowLightmap();
+		
 		this.renderDart((EntitySiegeLaser) laser);
+		
+		OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, lastX, lastY);
 		
 		GL11.glPopMatrix();
 	}

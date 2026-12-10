@@ -71,6 +71,8 @@ import com.hbm.render.item.weapon.*;
 import com.hbm.render.loader.HFRModelReloader;
 import com.hbm.render.loader.HmfModelLoader;
 import com.hbm.render.model.ModelPigeon;
+import com.hbm.render.shader.ShaderPackChunkMask;
+import com.hbm.render.shader.ShaderPackParams;
 import com.hbm.render.tileentity.*;
 import com.hbm.render.util.MissilePart;
 import com.hbm.render.util.ObservatoryCamera;
@@ -174,6 +176,8 @@ public class ClientProxy extends ServerProxy {
 		registerClientEventHandler(RenderSkyEffects.RENDER_INSTANCE);
 		registerClientEventHandler(MunFootprints.INSTANCE);
 		registerClientEventHandler(WeatherParticles.INSTANCE);
+		registerClientEventHandler(ShaderPackParams.INSTANCE);
+		registerClientEventHandler(ShaderPackChunkMask.INSTANCE);
 		registerClientEventHandler(theInfoSystem);
 		registerClientEventHandler(LoopedSoundManager.getInstance());
 

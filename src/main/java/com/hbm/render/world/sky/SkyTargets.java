@@ -12,6 +12,7 @@ import com.hbm.dim.SkyFrameState;
 import com.hbm.dim.SolarSystem;
 import com.hbm.dim.WorldProviderCelestial;
 import com.hbm.dim.orbit.OrbitalStationSavedData;
+import com.hbm.dim.orbit.WorldProviderOrbit;
 import com.hbm.dim.trait.CBT_Atmosphere;
 import com.hbm.saveddata.SatelliteSavedData;
 import com.hbm.saveddata.satellites.SatelliteOrbit;
@@ -164,7 +165,7 @@ public final class SkyTargets {
 		CelestialBody star = orbiting.getStar();
 
 		if(star != null) {
-			addVirtualTarget(targets, starId(star), virtualStarDirection(frame));
+			addVirtualTarget(targets, starId(star), orbitStarDirection(frame));
 		}
 
 		for(AstroMetric metric : frame.getMetrics()) {
@@ -185,9 +186,10 @@ public final class SkyTargets {
 		targets.add(new SkyTarget(id, direction[0], direction[1], direction[2], getVisibility(id)));
 	}
 
-	private static double[] virtualStarDirection(SkyFrameState frame) {
+	/** Sun direction of the orbit sky, matching RenderOrbitSky.renderOrbitBodies. */
+	private static double[] orbitStarDirection(SkyFrameState frame) {
 		double[] direction = { 0.0D, 1.0D, 0.0D };
-		rotateZ(direction, frame.getSunInclination());
+		rotateZ(direction, frame.getSunInclination() + frame.getArrivalHoldRoll());
 		rotateX(direction, frame.getTravelSolarAngle() * 360.0D);
 		rotateY(direction, -90.0D);
 		rotateX(direction, OrbitalMechanics.ORBITAL_TILT);
@@ -251,6 +253,24 @@ public final class SkyTargets {
 		}
 
 		return null;
+	}
+
+	/** World-space unit direction of the sun as the current sky draws it. */
+	public static double[] getStarDirection(World world, float partialTicks) {
+		SkyFrameState frame = SkyFrameState.get(world, partialTicks);
+
+		if(world.provider instanceof WorldProviderOrbit) {
+			return orbitStarDirection(frame);
+		}
+
+		if(world.provider instanceof WorldProviderCelestial && frame.getBody() != null) {
+			return surfaceStarDirection(frame, frame.getBody());
+		}
+
+		double[] direction = { 0.0D, 1.0D, 0.0D };
+		rotateX(direction, world.getCelestialAngle(partialTicks) * 360.0D);
+		rotateY(direction, -90.0D);
+		return direction;
 	}
 
 	private static double[] surfaceStarDirection(SkyFrameState frame, CelestialBody body) {

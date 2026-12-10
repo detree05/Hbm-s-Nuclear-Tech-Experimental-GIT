@@ -6,12 +6,14 @@ import com.hbm.items.ModItems;
 import com.hbm.main.ResourceManager;
 import com.hbm.render.item.ItemRenderBase;
 import com.hbm.render.model.ModelArmorEnvsuit;
+import com.hbm.render.shader.ShaderPackCompat;
 import com.hbm.render.tileentity.IItemRendererProvider;
 
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.ModelBiped;
+import net.minecraft.client.renderer.OpenGlHelper;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.SharedMonsterAttributes;
 import net.minecraft.entity.ai.attributes.AttributeModifier;
@@ -117,7 +119,12 @@ public class ArmorEnvsuit extends ArmorFSBPowered implements IItemRendererProvid
 					GL11.glDisable(GL11.GL_LIGHTING);
 					GL11.glDisable(GL11.GL_TEXTURE_2D);
 					GL11.glColor3f(1F, 1F, 0.8F);
+					// COMPAT(Angelica): the lamps glow even when the world is dark
+					float lastBrightnessX = OpenGlHelper.lastBrightnessX;
+					float lastBrightnessY = OpenGlHelper.lastBrightnessY;
+					ShaderPackCompat.setGlowLightmap();
 					ResourceManager.armor_envsuit.renderPart("Lamps");
+					OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, lastBrightnessX, lastBrightnessY);
 					GL11.glColor3f(1F, 1F, 1F);
 					GL11.glEnable(GL11.GL_TEXTURE_2D);
 					GL11.glEnable(GL11.GL_LIGHTING);

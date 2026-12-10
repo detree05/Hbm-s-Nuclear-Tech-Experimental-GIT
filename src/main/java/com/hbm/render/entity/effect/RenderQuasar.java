@@ -3,7 +3,9 @@ package com.hbm.render.entity.effect;
 import org.lwjgl.opengl.GL11;
 
 import com.hbm.lib.RefStrings;
+import com.hbm.render.shader.ShaderPackCompat;
 
+import net.minecraft.client.renderer.OpenGlHelper;
 import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.entity.Entity;
 import net.minecraft.util.ResourceLocation;
@@ -15,7 +17,16 @@ public class RenderQuasar extends RenderBlackHole {
 	@Override
 	public void doRender(Entity entity, double p_76986_2_, double p_76986_4_, double p_76986_6_, float p_76986_8_, float interp) {
 		
+		// COMPAT(Angelica): quasars are not drawn in the shadow pass
+		if(ShaderPackCompat.isShadowPass()) return;
+		
 		GL11.glPushMatrix();
+		
+		// COMPAT(Angelica): glowing quasar gets full lightmap brightness
+		float lastX = OpenGlHelper.lastBrightnessX;
+		float lastY = OpenGlHelper.lastBrightnessY;
+		ShaderPackCompat.setGlowLightmap();
+		
 		GL11.glTranslatef((float) p_76986_2_, (float) p_76986_4_, (float) p_76986_6_);
 		GL11.glDisable(GL11.GL_LIGHTING);
 		GL11.glDisable(GL11.GL_CULL_FACE);
@@ -33,6 +44,7 @@ public class RenderQuasar extends RenderBlackHole {
 		GL11.glEnable(GL11.GL_CULL_FACE);
 		GL11.glEnable(GL11.GL_LIGHTING);
 
+		OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, lastX, lastY);
 		GL11.glPopMatrix();
 	}
 

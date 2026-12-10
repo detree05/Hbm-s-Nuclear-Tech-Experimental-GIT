@@ -6,6 +6,7 @@ import org.lwjgl.opengl.GL11;
 
 import com.hbm.entity.effect.EntitySpear;
 import com.hbm.main.ResourceManager;
+import com.hbm.render.shader.ShaderPackCompat;
 
 import net.minecraft.client.renderer.OpenGlHelper;
 import net.minecraft.client.renderer.RenderHelper;
@@ -33,7 +34,12 @@ public class RenderSpear extends Render {
 		bindTexture(ResourceManager.lance_tex);
 		ResourceManager.lance.renderPart("Spear");
 		
-		if(spear.ticksInGround > 0) {
+		if(spear.ticksInGround > 0 && !ShaderPackCompat.isShadowPass()) {
+			// COMPAT(Angelica): the glowing re-draw and flash are skipped in the shadow pass and get full lightmap brightness
+			float lastX = OpenGlHelper.lastBrightnessX;
+			float lastY = OpenGlHelper.lastBrightnessY;
+			ShaderPackCompat.setGlowLightmap();
+			
 			float occupancy = Math.min((spear.ticksInGround + interp) / 100F, 1F);
 			GL11.glColor4f(1F, 1F, 1F, occupancy);
 
@@ -54,6 +60,8 @@ public class RenderSpear extends Render {
 			GL11.glColor4f(1F, 1F, 1F, 1F);
 			
 			renderFlash((spear.ticksInGround + interp) / 200D);
+			
+			OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, lastX, lastY);
 		}
 		
 		GL11.glShadeModel(GL11.GL_FLAT);

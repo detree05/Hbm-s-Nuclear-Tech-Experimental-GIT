@@ -3,8 +3,10 @@ package com.hbm.render.tileentity;
 import org.lwjgl.opengl.GL11;
 
 import com.hbm.main.ResourceManager;
+import com.hbm.render.shader.ShaderPackCompat;
 import com.hbm.tileentity.machine.TileEntityForceField;
 
+import net.minecraft.client.renderer.OpenGlHelper;
 import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.client.renderer.tileentity.TileEntitySpecialRenderer;
 import net.minecraft.tileentity.TileEntity;
@@ -35,11 +37,18 @@ public class RenderMachineForceField extends TileEntitySpecialRenderer {
         
         bindTexture(ResourceManager.forcefield_top_tex);
 
-        if(ff.isOn && ff.health > 0 && ff.power > 0 && ff.cooldown == 0) {
+        // COMPAT(Angelica): the force field sphere is an effect: skipped in the shadow pass, full lightmap brightness under a shaderpack
+        if(!ShaderPackCompat.isShadowPass() && ff.isOn && ff.health > 0 && ff.power > 0 && ff.cooldown == 0) {
+        	float lastX = OpenGlHelper.lastBrightnessX;
+        	float lastY = OpenGlHelper.lastBrightnessY;
+        	ShaderPackCompat.setGlowLightmap();
+
         	generateSphere(segments, segments * 2, ff.radius, ff.color);
             
             double rot = (System.currentTimeMillis() / 10D) % 360;
     		GL11.glRotated(-rot, 0F, 1F, 0F);
+
+    		OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, lastX, lastY);
         }
 
         GL11.glTranslated(0, 0.5, 0);

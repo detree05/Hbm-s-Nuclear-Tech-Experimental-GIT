@@ -4,7 +4,9 @@ import org.lwjgl.opengl.GL11;
 
 import com.hbm.entity.effect.EntityCloudFleijaRainbow;
 import com.hbm.lib.RefStrings;
+import com.hbm.render.shader.ShaderPackCompat;
 
+import net.minecraft.client.renderer.OpenGlHelper;
 import net.minecraft.client.renderer.entity.Render;
 import net.minecraft.entity.Entity;
 import net.minecraft.util.ResourceLocation;
@@ -25,7 +27,14 @@ public class RenderCloudRainbow extends Render {
 
 	@Override
 	public void doRender(Entity p_76986_1_, double p_76986_2_, double p_76986_4_, double p_76986_6_, float p_76986_8_, float p_76986_9_) {
+		// COMPAT(Angelica): rainbow clouds are not drawn in the shadow pass
+		if(ShaderPackCompat.isShadowPass()) return;
+		// COMPAT(Angelica): glowing cloud gets full lightmap brightness
+		float lastX = OpenGlHelper.lastBrightnessX;
+		float lastY = OpenGlHelper.lastBrightnessY;
+		ShaderPackCompat.setGlowLightmap();
 		render((EntityCloudFleijaRainbow)p_76986_1_, p_76986_2_, p_76986_4_, p_76986_6_, p_76986_8_, p_76986_9_);
+		OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, lastX, lastY);
 	}
 	
 	public void render(EntityCloudFleijaRainbow cloud, double p_76986_2_, double p_76986_4_, double p_76986_6_, float p_76986_8_, float p_76986_9_) {

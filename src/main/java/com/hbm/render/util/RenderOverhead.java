@@ -8,6 +8,7 @@ import java.util.Map.Entry;
 
 import org.lwjgl.opengl.GL11;
 
+import com.hbm.render.shader.ShaderPackCompat;
 import com.hbm.util.fauxpointtwelve.BlockPos;
 import com.hbm.wiaj.WorldInAJar;
 import com.hbm.util.Clock;
@@ -35,6 +36,9 @@ import net.minecraft.util.Vec3;
 public class RenderOverhead {
 
 	public static void renderTag(EntityLivingBase living, double x, double y, double z, RendererLivingEntity renderer, String name, boolean depthTest) {
+
+		// COMPAT(Angelica): overhead tags are not drawn in the shadow pass
+		if(ShaderPackCompat.isShadowPass()) return;
 
 		EntityPlayer thePlayer = Minecraft.getMinecraft().thePlayer;
 

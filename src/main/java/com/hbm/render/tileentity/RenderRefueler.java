@@ -8,9 +8,11 @@ import org.lwjgl.opengl.GL11;
 import com.hbm.blocks.ModBlocks;
 import com.hbm.main.ResourceManager;
 import com.hbm.render.item.ItemRenderBase;
+import com.hbm.render.shader.ShaderPackCompat;
 import com.hbm.tileentity.machine.TileEntityRefueler;
 
 import net.minecraft.client.renderer.GLAllocation;
+import net.minecraft.client.renderer.OpenGlHelper;
 import net.minecraft.client.renderer.tileentity.TileEntitySpecialRenderer;
 import net.minecraft.item.Item;
 import net.minecraft.tileentity.TileEntity;
@@ -50,26 +52,35 @@ public class RenderRefueler extends TileEntitySpecialRenderer implements IItemRe
 				clip.rewind();
 			}
 
-			GL11.glEnable(GL11.GL_CLIP_PLANE0);
-			GL11.glClipPlane(GL11.GL_CLIP_PLANE0, clip);
+			// COMPAT(Angelica): the fluid stream is an effect: skipped in the shadow pass, full lightmap brightness under a shaderpack
+			if(!ShaderPackCompat.isShadowPass()) {
+				float lastX = OpenGlHelper.lastBrightnessX;
+				float lastY = OpenGlHelper.lastBrightnessY;
+				ShaderPackCompat.setGlowLightmap();
 
-			GL11.glEnable(GL11.GL_BLEND);
-			GL11.glDisable(GL11.GL_TEXTURE_2D);
+				GL11.glEnable(GL11.GL_CLIP_PLANE0);
+				GL11.glClipPlane(GL11.GL_CLIP_PLANE0, clip);
 
-			GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE);
+				GL11.glEnable(GL11.GL_BLEND);
+				GL11.glDisable(GL11.GL_TEXTURE_2D);
 
-			double fillLevel = refueler.prevFillLevel + (refueler.fillLevel - refueler.prevFillLevel) * interp;
-			GL11.glTranslated(0, (1 - fillLevel) * -0.625, 0);
-			
-			Color color = new Color(refueler.tank.getTankType().getColor());
-			GL11.glColor4f(color.getRed() / 255F, color.getGreen() / 255F, color.getBlue() / 255F, 0.75F);
-			ResourceManager.refueler.renderPart("Fluid");
-			GL11.glColor4f(1, 1, 1, 1);
-			
-			GL11.glEnable(GL11.GL_TEXTURE_2D);
-			GL11.glDisable(GL11.GL_BLEND);
+				GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE);
 
-			GL11.glDisable(GL11.GL_CLIP_PLANE0);
+				double fillLevel = refueler.prevFillLevel + (refueler.fillLevel - refueler.prevFillLevel) * interp;
+				GL11.glTranslated(0, (1 - fillLevel) * -0.625, 0);
+				
+				Color color = new Color(refueler.tank.getTankType().getColor());
+				GL11.glColor4f(color.getRed() / 255F, color.getGreen() / 255F, color.getBlue() / 255F, 0.75F);
+				ResourceManager.refueler.renderPart("Fluid");
+				GL11.glColor4f(1, 1, 1, 1);
+				
+				GL11.glEnable(GL11.GL_TEXTURE_2D);
+				GL11.glDisable(GL11.GL_BLEND);
+
+				GL11.glDisable(GL11.GL_CLIP_PLANE0);
+
+				OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, lastX, lastY);
+			}
 
 			GL11.glShadeModel(GL11.GL_FLAT);
 

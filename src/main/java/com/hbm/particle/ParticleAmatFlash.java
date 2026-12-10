@@ -4,10 +4,13 @@ import java.util.Random;
 
 import org.lwjgl.opengl.GL11;
 
+import com.hbm.render.shader.ShaderPackCompat;
+
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.particle.EntityFX;
+import net.minecraft.client.renderer.OpenGlHelper;
 import net.minecraft.client.renderer.RenderHelper;
 import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.entity.player.EntityPlayer;
@@ -42,6 +45,11 @@ public class ParticleAmatFlash extends EntityFX {
 		GL11.glTranslatef(pX, pY, pZ);
 
 		GL11.glScalef(0.2F * particleScale, 0.2F * particleScale, 0.2F * particleScale);
+
+		// COMPAT(Angelica): the flash glows even when the world is dark
+		float lastBrightnessX = OpenGlHelper.lastBrightnessX;
+		float lastBrightnessY = OpenGlHelper.lastBrightnessY;
+		ShaderPackCompat.setGlowLightmap();
 
 		double intensity = (double) (this.particleAge + interp) / (double) this.particleMaxAge;
 		double inverse = 1.0D - intensity;
@@ -83,6 +91,7 @@ public class ParticleAmatFlash extends EntityFX {
 			tessellator.draw();
 		}
 
+		OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, lastBrightnessX, lastBrightnessY);
 		GL11.glPopMatrix();
 
 		GL11.glDepthMask(true);

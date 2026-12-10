@@ -6,6 +6,7 @@ import com.hbm.blocks.BlockDummyable;
 import com.hbm.blocks.ModBlocks;
 import com.hbm.main.ResourceManager;
 import com.hbm.render.item.ItemRenderBase;
+import com.hbm.render.shader.ShaderPackCompat;
 import com.hbm.tileentity.machine.TileEntityMachineGroundLaser;
 import com.hbm.util.Clock;
 
@@ -46,7 +47,8 @@ public class RenderGroundLaser extends TileEntitySpecialRenderer implements IIte
 		GL11.glEnable(GL11.GL_CULL_FACE);
 		GL11.glShadeModel(GL11.GL_FLAT);
 
-		if(laser.isRunning()) {
+		// COMPAT(Angelica): the plasma and beam are not drawn in the shadow pass
+		if(laser.isRunning() && !ShaderPackCompat.isShadowPass()) {
 			drawPlasma(laser);
 			drawBeam();
 		}
@@ -92,6 +94,9 @@ public class RenderGroundLaser extends TileEntitySpecialRenderer implements IIte
 	}
 
 	static void drawGlowPass(ResourceLocation tex, Runnable draw) {
+		// COMPAT(Angelica): glow passes are not drawn in the shadow pass
+		if(ShaderPackCompat.isShadowPass()) return;
+
 		GL11.glEnable(GL11.GL_BLEND);
 		GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE);
 		GL11.glAlphaFunc(GL11.GL_GREATER, 0F);

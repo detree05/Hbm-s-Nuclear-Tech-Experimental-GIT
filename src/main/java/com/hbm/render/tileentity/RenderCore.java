@@ -6,10 +6,12 @@ import java.util.Random;
 import org.lwjgl.opengl.GL11;
 
 import com.hbm.main.ResourceManager;
+import com.hbm.render.shader.ShaderPackCompat;
 import com.hbm.render.util.RenderSparks;
 import com.hbm.tileentity.machine.TileEntityCore;
 
 import net.minecraft.client.renderer.GLAllocation;
+import net.minecraft.client.renderer.OpenGlHelper;
 import net.minecraft.client.renderer.RenderHelper;
 import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.client.renderer.tileentity.TileEntitySpecialRenderer;
@@ -28,7 +30,15 @@ public class RenderCore extends TileEntitySpecialRenderer {
 	@Override
 	public void renderTileEntityAt(TileEntity tileEntity, double x, double y, double z, float f) {
 
+		// COMPAT(Angelica): the DFC core is pure effect, so it is not drawn into the shadow map
+		if(ShaderPackCompat.isShadowPass()) return;
+
 		TileEntityCore core = (TileEntityCore) tileEntity;
+
+		float lastX = OpenGlHelper.lastBrightnessX;
+		float lastY = OpenGlHelper.lastBrightnessY;
+		// COMPAT(Angelica): the glowing core gets full lightmap brightness instead of going dark at night
+		ShaderPackCompat.setGlowLightmap();
 
 		if(core.heat == 0) {
 			renderStandby(x, y, z);
@@ -44,6 +54,8 @@ public class RenderCore extends TileEntitySpecialRenderer {
 			
 			GL11.glPopMatrix();
 		}
+
+		OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, lastX, lastY);
 	}
 
 	public void renderStandby(double x, double y, double z) {

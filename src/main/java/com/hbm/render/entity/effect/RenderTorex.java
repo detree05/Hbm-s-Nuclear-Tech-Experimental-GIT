@@ -11,6 +11,7 @@ import com.hbm.entity.effect.EntityNukeTorex.Cloudlet;
 import com.hbm.lib.RefStrings;
 import com.hbm.main.MainRegistry;
 import com.hbm.main.ModEventHandlerClient;
+import com.hbm.render.shader.ShaderPackCompat;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.ActiveRenderInfo;
@@ -42,6 +43,9 @@ public class RenderTorex extends Render {
 
 	@Override
 	public void doRender(Entity entity, double x, double y, double z, float f0, float interp) {
+		
+		// COMPAT(Angelica): mushroom cloud effects are not drawn in the shadow pass
+		if(ShaderPackCompat.isShadowPass()) return;
 		
 		GL11.glPushMatrix();
 		GL11.glTranslated(x, y, z);
@@ -153,6 +157,12 @@ public class RenderTorex extends Render {
 	private void flashWrapper(EntityNukeTorex cloud, float interp) {
 
 		GL11.glPushMatrix();
+		
+		// COMPAT(Angelica): the flare is glowing, give it full lightmap brightness
+		float lastX = OpenGlHelper.lastBrightnessX;
+		float lastY = OpenGlHelper.lastBrightnessY;
+		ShaderPackCompat.setGlowLightmap();
+		
 		GL11.glEnable(GL11.GL_BLEND);
 		GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE);
 		GL11.glAlphaFunc(GL11.GL_GREATER, 0);
@@ -184,6 +194,8 @@ public class RenderTorex extends Render {
 		RenderHelper.enableStandardItemLighting();
 		GL11.glAlphaFunc(GL11.GL_GREATER, 0.1F);
 		GL11.glDisable(GL11.GL_BLEND);
+		
+		OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, lastX, lastY);
 		GL11.glPopMatrix();
 	}
 

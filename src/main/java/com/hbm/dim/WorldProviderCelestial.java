@@ -373,9 +373,14 @@ public abstract class WorldProviderCelestial extends WorldProviderSurface {
 		float sunBrightness = getBaseSunBrightness(partialTicks);
 		sunBrightness *= 1 - frame.getEclipseAmount() * 0.6D;
 
-		if(atmosphere == null) return sunBrightness;
+		return sunBrightness * getAtmosphereDimming(atmosphere);
+	}
 
-		return sunBrightness * MathHelper.clamp_float(1.0F - ((float)atmosphere.getPressure() - 1.5F) * 0.2F, 0.25F, 1.0F);
+	/** Share of light a thick atmosphere lets through, 1 without an atmosphere. */
+	public static float getAtmosphereDimming(CBT_Atmosphere atmosphere) {
+		if(atmosphere == null) return 1.0F;
+
+		return MathHelper.clamp_float(1.0F - ((float)atmosphere.getPressure() - 1.5F) * 0.2F, 0.25F, 1.0F);
 	}
 
 	@SideOnly(Side.CLIENT)

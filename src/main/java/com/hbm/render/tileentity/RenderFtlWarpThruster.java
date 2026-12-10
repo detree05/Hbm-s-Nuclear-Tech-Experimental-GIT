@@ -7,6 +7,7 @@ import com.hbm.blocks.ModBlocks;
 import com.hbm.inventory.fluid.Fluids;
 import com.hbm.main.ResourceManager;
 import com.hbm.render.item.ItemRenderBase;
+import com.hbm.render.shader.ShaderPackCompat;
 import com.hbm.render.util.BeamPronter;
 import com.hbm.render.util.BeamPronter.EnumBeamType;
 import com.hbm.render.util.BeamPronter.EnumWaveType;
@@ -50,24 +51,27 @@ public class RenderFtlWarpThruster extends TileEntitySpecialRenderer implements 
 		bindTexture(ResourceManager.ftl_warp_thruster_tex);
 		drawModel(spin, ringSpin);
 
-		RenderArcFurnace.fullbright(true);
-		GL11.glEnable(GL11.GL_CULL_FACE);
-		GL11.glEnable(GL11.GL_ALPHA_TEST);
-		bindTexture(ResourceManager.ftl_warp_thruster_glow_tex);
-		drawModel(spin, ringSpin);
+		// COMPAT(Angelica): the glow pass, beams and exhaust are not drawn in the shadow pass
+		if(!ShaderPackCompat.isShadowPass()) {
+			RenderArcFurnace.fullbright(true);
+			GL11.glEnable(GL11.GL_CULL_FACE);
+			GL11.glEnable(GL11.GL_ALPHA_TEST);
+			bindTexture(ResourceManager.ftl_warp_thruster_glow_tex);
+			drawModel(spin, ringSpin);
 
-		if(thruster.isOn()) {
-			GL11.glPushMatrix();
-			GL11.glTranslated(0, 4.5D, -7.75D);
-			int color = 0x3070FF;
-			BeamPronter.prontBeamwithDepth(Vec3.createVectorHelper(0, 0, 16.75), EnumWaveType.SPIRAL, EnumBeamType.SOLID, color, color, 0, 1, 0F, 2, 0.15F);
-			BeamPronter.prontBeamwithDepth(Vec3.createVectorHelper(0, 0, 16.75), EnumWaveType.RANDOM, EnumBeamType.SOLID, color, color, (int)(tile.getWorldObj().getTotalWorldTime() % 1000), 8, 0.03F, 2, 0.15F);
-			GL11.glPopMatrix();
+			if(thruster.isOn()) {
+				GL11.glPushMatrix();
+				GL11.glTranslated(0, 4.5D, -7.75D);
+				int color = 0x3070FF;
+				BeamPronter.prontBeamwithDepth(Vec3.createVectorHelper(0, 0, 16.75), EnumWaveType.SPIRAL, EnumBeamType.SOLID, color, color, 0, 1, 0F, 2, 0.15F);
+				BeamPronter.prontBeamwithDepth(Vec3.createVectorHelper(0, 0, 16.75), EnumWaveType.RANDOM, EnumBeamType.SOLID, color, color, (int)(tile.getWorldObj().getTotalWorldTime() % 1000), 8, 0.03F, 2, 0.15F);
+				GL11.glPopMatrix();
 
-			drawExhaust(thruster);
+				drawExhaust(thruster);
+			}
+
+			RenderArcFurnace.fullbright(false);
 		}
-
-		RenderArcFurnace.fullbright(false);
 
 		GL11.glPopMatrix();
 	}

@@ -2,6 +2,8 @@ package com.hbm.dim;
 
 import org.lwjgl.opengl.GL11;
 
+import com.hbm.render.shader.ShaderPackClouds;
+
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
 import net.minecraft.client.Minecraft;
@@ -26,9 +28,13 @@ public class CloudProviderCelestial extends IRenderHandler {
 
 	private static final float FAST_CLOUD_TILE_SIZE = 32.0F;
 	private static final int FAST_CLOUD_RADIUS = 256 / (int) FAST_CLOUD_TILE_SIZE;
+	// Blocks per clouds.png texel at the 4.8828125E-4 UV-per-block scale.
+	private static final double FAST_CLOUD_CELL = 8.0D;
 
 	private static final float FANCY_CLOUD_SCALE = 12.0F;
 	private static final float FANCY_CLOUD_DEPTH = 4.0F;
+	// Texels the fancy layer is shifted along Z.
+	private static final double FANCY_CLOUD_Z_SHIFT = 0.33000001311302185D;
 	private static final int FANCY_CLOUD_TILE_SIZE = 8;
 	private static final int FANCY_CLOUD_RADIUS = 4;
 	private static final double LAYER_POSITION_RANGE = 16384.0D;
@@ -95,8 +101,11 @@ public class CloudProviderCelestial extends IRenderHandler {
 		double cloudTime = getCloudTime(world, partialTicks);
 		double layerOffsetX = getLayerPositionOffset(world, layerIndex, 0x4F1BBCDCBFA54001L);
 		double layerOffsetZ = getLayerPositionOffset(world, layerIndex, 0x2C1B3C6D5E7F8103L);
+		double scroll = cloudTime * CLOUD_SCROLL_SPEED * LAYER_SCROLL_MULTIPLIERS[layerIndex];
+		// texel 0 of clouds.png sits at world X = -(scroll + layerOffsetX), 8 blocks per texel on the flat layer
+		ShaderPackClouds.reportNtmCloudLayer(layerIndex, -(scroll + layerOffsetX), -layerOffsetZ, cloudHeight + CLOUD_HEIGHT_SHIFT, 0.0D, FAST_CLOUD_CELL, alpha);
 		double motionX = camera.lastTickPosX + (camera.posX - camera.lastTickPosX) * partialTicks
-			+ cloudTime * CLOUD_SCROLL_SPEED * LAYER_SCROLL_MULTIPLIERS[layerIndex]
+			+ scroll
 			+ layerOffsetX;
 		double motionZ = camera.lastTickPosZ + (camera.posZ - camera.lastTickPosZ) * partialTicks
 			+ layerOffsetZ;
@@ -148,11 +157,14 @@ public class CloudProviderCelestial extends IRenderHandler {
 		double cloudTime = getCloudTime(world, partialTicks);
 		double layerOffsetX = getLayerPositionOffset(world, layerIndex, 0x4F1BBCDCBFA54001L);
 		double layerOffsetZ = getLayerPositionOffset(world, layerIndex, 0x2C1B3C6D5E7F8103L);
+		double scroll = cloudTime * CLOUD_SCROLL_SPEED * LAYER_SCROLL_MULTIPLIERS[layerIndex];
+		// texel 0 of clouds.png sits at world X = -(scroll + layerOffsetX), and the renderer's motionZ adds 0.33 texels
+		ShaderPackClouds.reportNtmCloudLayer(layerIndex, -(scroll + layerOffsetX), -layerOffsetZ - FANCY_CLOUD_Z_SHIFT * FANCY_CLOUD_SCALE, cloudHeight + CLOUD_HEIGHT_SHIFT, FANCY_CLOUD_DEPTH, FANCY_CLOUD_SCALE, alpha);
 		double motionX = (camera.lastTickPosX + (camera.posX - camera.lastTickPosX) * partialTicks
-			+ cloudTime * CLOUD_SCROLL_SPEED * LAYER_SCROLL_MULTIPLIERS[layerIndex]
+			+ scroll
 			+ layerOffsetX) / FANCY_CLOUD_SCALE;
 		double motionZ = (camera.lastTickPosZ + (camera.posZ - camera.lastTickPosZ) * partialTicks
-			+ layerOffsetZ) / FANCY_CLOUD_SCALE + 0.33000001311302185D;
+			+ layerOffsetZ) / FANCY_CLOUD_SCALE + FANCY_CLOUD_Z_SHIFT;
 		float cameraY = (float) (camera.lastTickPosY + (camera.posY - camera.lastTickPosY) * partialTicks);
 		float relativeCloudY = cloudHeight - cameraY + CLOUD_HEIGHT_SHIFT;
 

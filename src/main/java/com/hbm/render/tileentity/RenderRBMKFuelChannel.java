@@ -4,9 +4,11 @@ import org.lwjgl.opengl.GL11;
 
 import com.hbm.lib.RefStrings;
 import com.hbm.main.ResourceManager;
+import com.hbm.render.shader.ShaderPackCompat;
 import com.hbm.tileentity.machine.rbmk.TileEntityRBMKRod;
 import com.hbm.util.ColorUtil;
 
+import net.minecraft.client.renderer.OpenGlHelper;
 import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.client.renderer.tileentity.TileEntitySpecialRenderer;
 import net.minecraft.tileentity.TileEntity;
@@ -64,7 +66,12 @@ public class RenderRBMKFuelChannel extends TileEntitySpecialRenderer {
 			GL11.glPopMatrix();
 		}
 
-		if(cherenkov) {
+		// COMPAT(Angelica): the cherenkov glow is an effect: skipped in the shadow pass, full lightmap brightness under a shaderpack
+		if(cherenkov && !ShaderPackCompat.isShadowPass()) {
+			float lastX = OpenGlHelper.lastBrightnessX;
+			float lastY = OpenGlHelper.lastBrightnessY;
+			ShaderPackCompat.setGlowLightmap();
+
 			GL11.glTranslated(0, 0.75, 0);
 
 			GL11.glDisable(GL11.GL_CULL_FACE);
@@ -91,6 +98,8 @@ public class RenderRBMKFuelChannel extends TileEntitySpecialRenderer {
 			GL11.glDisable(GL11.GL_BLEND);
 			GL11.glEnable(GL11.GL_LIGHTING);
 			GL11.glEnable(GL11.GL_CULL_FACE);
+
+			OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, lastX, lastY);
 		}
 
 		GL11.glPopMatrix();

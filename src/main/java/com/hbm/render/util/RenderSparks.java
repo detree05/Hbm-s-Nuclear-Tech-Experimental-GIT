@@ -4,6 +4,9 @@ import java.util.Random;
 
 import org.lwjgl.opengl.GL11;
 
+import com.hbm.render.shader.ShaderPackCompat;
+
+import net.minecraft.client.renderer.OpenGlHelper;
 import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.util.Vec3;
 
@@ -11,7 +14,14 @@ public class RenderSparks {
 	
 	public static void renderSpark(int seed, double x, double y, double z, float length, int min, int max, int color1, int color2) {
 
+        // COMPAT(Angelica): sparks are not drawn in the shadow pass
+        if(ShaderPackCompat.isShadowPass()) return;
+
         GL11.glPushMatrix();
+        // COMPAT(Angelica): sparks glow even when the world is dark
+        float lastBrightnessX = OpenGlHelper.lastBrightnessX;
+        float lastBrightnessY = OpenGlHelper.lastBrightnessY;
+        ShaderPackCompat.setGlowLightmap();
         GL11.glDisable(GL11.GL_TEXTURE_2D);
         GL11.glDisable(GL11.GL_LIGHTING);
         GL11.glLineWidth(3F);
@@ -56,6 +66,7 @@ public class RenderSparks {
 
         GL11.glEnable(GL11.GL_LIGHTING);
         GL11.glEnable(GL11.GL_TEXTURE_2D);
+        OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, lastBrightnessX, lastBrightnessY);
         GL11.glPopMatrix();
 	}
 

@@ -4,6 +4,9 @@ import java.util.Random;
 
 import org.lwjgl.opengl.GL11;
 
+import com.hbm.render.shader.ShaderPackCompat;
+
+import net.minecraft.client.renderer.OpenGlHelper;
 import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.util.MathHelper;
 import net.minecraft.util.Vec3;
@@ -29,7 +32,14 @@ public class BeamPronter {
 
 	public static void prontBeam(Vec3 skeleton, EnumWaveType wave, EnumBeamType beam, int outerColor, int innerColor, int start, int segments, float size, int layers, float thickness) {
 
+		// COMPAT(Angelica): beams are not drawn in the shadow pass
+		if(ShaderPackCompat.isShadowPass()) return;
+
 		GL11.glPushMatrix();
+		// COMPAT(Angelica): beams glow even when the world is dark
+		float lastBrightnessX = OpenGlHelper.lastBrightnessX;
+		float lastBrightnessY = OpenGlHelper.lastBrightnessY;
+		ShaderPackCompat.setGlowLightmap();
 		GL11.glDepthMask(depthMask);
 
 		float sYaw = (float) (Math.atan2(skeleton.xCoord, skeleton.zCoord) * 180F / Math.PI);
@@ -162,6 +172,7 @@ public class BeamPronter {
 		GL11.glPopMatrix();
 		GL11.glDepthMask(true);
 
+		OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, lastBrightnessX, lastBrightnessY);
 		GL11.glPopMatrix();
 	}
 

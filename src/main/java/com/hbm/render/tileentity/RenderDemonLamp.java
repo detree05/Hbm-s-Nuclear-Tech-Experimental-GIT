@@ -4,7 +4,9 @@ import org.lwjgl.opengl.GL11;
 
 import com.hbm.lib.RefStrings;
 import com.hbm.render.loader.HFRWavefrontObject;
+import com.hbm.render.shader.ShaderPackCompat;
 
+import net.minecraft.client.renderer.OpenGlHelper;
 import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.client.renderer.tileentity.TileEntitySpecialRenderer;
 import net.minecraft.tileentity.TileEntity;
@@ -41,50 +43,59 @@ public class RenderDemonLamp extends TileEntitySpecialRenderer {
 		bindTexture(tex);
 		demon_lamp.renderAll();
 		
-		Tessellator tess = Tessellator.instance;
-		tess.startDrawingQuads();
-		Vec3 vec = Vec3.createVectorHelper(1, 0, 0);
+		// COMPAT(Angelica): the lamp's glow cone is an effect: skipped in the shadow pass, full lightmap brightness under a shaderpack
+		if(!ShaderPackCompat.isShadowPass()) {
+			float lastX = OpenGlHelper.lastBrightnessX;
+			float lastY = OpenGlHelper.lastBrightnessY;
+			ShaderPackCompat.setGlowLightmap();
 
-		GL11.glDepthMask(false);
-		GL11.glDisable(GL11.GL_TEXTURE_2D);
-		GL11.glDisable(GL11.GL_LIGHTING);
-		GL11.glDisable(GL11.GL_CULL_FACE);
-		GL11.glEnable(GL11.GL_BLEND);
-		GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE);
-		GL11.glAlphaFunc(GL11.GL_GREATER, 0.0F);
+			Tessellator tess = Tessellator.instance;
+			tess.startDrawingQuads();
+			Vec3 vec = Vec3.createVectorHelper(1, 0, 0);
 
-		double near = 0.375D;
-		double far = 15D;
-		//whereeeeeeever you are
+			GL11.glDepthMask(false);
+			GL11.glDisable(GL11.GL_TEXTURE_2D);
+			GL11.glDisable(GL11.GL_LIGHTING);
+			GL11.glDisable(GL11.GL_CULL_FACE);
+			GL11.glEnable(GL11.GL_BLEND);
+			GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE);
+			GL11.glAlphaFunc(GL11.GL_GREATER, 0.0F);
+
+			double near = 0.375D;
+			double far = 15D;
+			//whereeeeeeever you are
+			
+			for(int j = 0; j < 2; j++) {
+				
+				double h = 0.5;
+				double height = j == 0 ? -h : h;
+				
+				for(int i = 0; i < 16; i++) {
+					
+					tess.setColorRGBA_F(0F, 0.75F, 1F, 0.25F);
+					tess.addVertex(vec.xCoord * near, 0.5D + j * 0.125D, vec.zCoord * near);
+					tess.setColorRGBA_F(0F, 0.75F, 1F, 0F);
+					tess.addVertex(vec.xCoord * far, 0.5D + j * 0.125D + height, vec.zCoord * far);
+					
+					vec.rotateAroundY((float)(Math.PI * 2D / 16D));
 		
-		for(int j = 0; j < 2; j++) {
-			
-			double h = 0.5;
-			double height = j == 0 ? -h : h;
-			
-			for(int i = 0; i < 16; i++) {
-				
-				tess.setColorRGBA_F(0F, 0.75F, 1F, 0.25F);
-				tess.addVertex(vec.xCoord * near, 0.5D + j * 0.125D, vec.zCoord * near);
-				tess.setColorRGBA_F(0F, 0.75F, 1F, 0F);
-				tess.addVertex(vec.xCoord * far, 0.5D + j * 0.125D + height, vec.zCoord * far);
-				
-				vec.rotateAroundY((float)(Math.PI * 2D / 16D));
-	
-				tess.addVertex(vec.xCoord * far, 0.5D + j * 0.125D + height, vec.zCoord * far);
-				tess.setColorRGBA_F(0F, 0.75F, 1F, 0.25F);
-				tess.addVertex(vec.xCoord * near, 0.5D + j * 0.125D, vec.zCoord * near);
+					tess.addVertex(vec.xCoord * far, 0.5D + j * 0.125D + height, vec.zCoord * far);
+					tess.setColorRGBA_F(0F, 0.75F, 1F, 0.25F);
+					tess.addVertex(vec.xCoord * near, 0.5D + j * 0.125D, vec.zCoord * near);
+				}
 			}
-		}
-		tess.draw();
+			tess.draw();
 
-		GL11.glAlphaFunc(GL11.GL_GREATER, 0.1F);
-		GL11.glDisable(GL11.GL_BLEND);
-		GL11.glEnable(GL11.GL_CULL_FACE);
-		GL11.glEnable(GL11.GL_LIGHTING);
-		GL11.glEnable(GL11.GL_TEXTURE_2D);
-		GL11.glShadeModel(GL11.GL_FLAT);
-		GL11.glDepthMask(true);
+			GL11.glAlphaFunc(GL11.GL_GREATER, 0.1F);
+			GL11.glDisable(GL11.GL_BLEND);
+			GL11.glEnable(GL11.GL_CULL_FACE);
+			GL11.glEnable(GL11.GL_LIGHTING);
+			GL11.glEnable(GL11.GL_TEXTURE_2D);
+			GL11.glShadeModel(GL11.GL_FLAT);
+			GL11.glDepthMask(true);
+
+			OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, lastX, lastY);
+		}
 
 		GL11.glPopMatrix();
 	}

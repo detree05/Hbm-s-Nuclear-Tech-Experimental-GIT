@@ -4,7 +4,9 @@ import org.lwjgl.opengl.GL11;
 
 import com.hbm.entity.effect.EntityCloudFleija;
 import com.hbm.main.ResourceManager;
+import com.hbm.render.shader.ShaderPackCompat;
 
+import net.minecraft.client.renderer.OpenGlHelper;
 import net.minecraft.client.renderer.entity.Render;
 import net.minecraft.entity.Entity;
 import net.minecraft.util.ResourceLocation;
@@ -14,7 +16,16 @@ public class RenderCloudFleija extends Render {
 	@Override
 	public void doRender(Entity entity, double x, double y, double z, float f0, float interp) {
 		
+		// COMPAT(Angelica): explosion fireballs are not drawn in the shadow pass
+		if(ShaderPackCompat.isShadowPass()) return;
+		
 		GL11.glPushMatrix();
+		
+		// COMPAT(Angelica): glowing fireball gets full lightmap brightness
+		float lastX = OpenGlHelper.lastBrightnessX;
+		float lastY = OpenGlHelper.lastBrightnessY;
+		ShaderPackCompat.setGlowLightmap();
+		
 		GL11.glTranslated(x, y, z);
 		GL11.glDisable(GL11.GL_LIGHTING);
 		GL11.glEnable(GL11.GL_CULL_FACE);
@@ -56,6 +67,8 @@ public class RenderCloudFleija extends Render {
 		GL11.glDisable(GL11.GL_BLEND);
 		GL11.glEnable(GL11.GL_TEXTURE_2D);
 		GL11.glShadeModel(GL11.GL_FLAT);
+		
+		OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, lastX, lastY);
 		GL11.glPopMatrix();
 	}
 

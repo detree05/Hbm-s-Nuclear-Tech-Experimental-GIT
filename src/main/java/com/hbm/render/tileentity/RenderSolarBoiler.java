@@ -5,9 +5,11 @@ import org.lwjgl.opengl.GL11;
 import com.hbm.blocks.BlockDummyable;
 import com.hbm.config.ClientConfig;
 import com.hbm.main.ResourceManager;
+import com.hbm.render.shader.ShaderPackCompat;
 import com.hbm.tileentity.machine.TileEntitySolarBoiler;
 
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.OpenGlHelper;
 import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.client.renderer.tileentity.TileEntitySpecialRenderer;
 import net.minecraft.tileentity.TileEntity;
@@ -39,7 +41,12 @@ public class RenderSolarBoiler extends TileEntitySpecialRenderer {
 		GL11.glShadeModel(GL11.GL_FLAT);
 		GL11.glPopMatrix();
 		
-		if(te instanceof TileEntitySolarBoiler && Minecraft.getMinecraft().gameSettings.fancyGraphics) {
+		// COMPAT(Angelica): the heliostat beams are an effect: skipped in the shadow pass, full lightmap brightness under a shaderpack
+		if(te instanceof TileEntitySolarBoiler && !ShaderPackCompat.isShadowPass() && Minecraft.getMinecraft().gameSettings.fancyGraphics) {
+			float lastX = OpenGlHelper.lastBrightnessX;
+			float lastY = OpenGlHelper.lastBrightnessY;
+			ShaderPackCompat.setGlowLightmap();
+
 			TileEntitySolarBoiler boiler = (TileEntitySolarBoiler) te;
 
 			Tessellator tess = Tessellator.instance;
@@ -120,6 +127,8 @@ public class RenderSolarBoiler extends TileEntitySpecialRenderer {
 			GL11.glEnable(GL11.GL_CULL_FACE);
 			GL11.glEnable(GL11.GL_LIGHTING);
 			GL11.glEnable(GL11.GL_TEXTURE_2D);
+
+			OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, lastX, lastY);
 		}
 
 		GL11.glPopMatrix();

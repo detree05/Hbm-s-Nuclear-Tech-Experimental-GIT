@@ -3,6 +3,7 @@ package com.hbm.render.util;
 import org.lwjgl.opengl.GL11;
 
 import com.hbm.lib.RefStrings;
+import com.hbm.render.shader.ShaderPackCompat;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.OpenGlHelper;
@@ -15,6 +16,9 @@ public class DiamondPronter {
 	
 	public static void pront(int poison, int flammability, int reactivity, EnumSymbol symbol) {
 		
+		// COMPAT(Angelica): the danger diamond is not drawn in the shadow pass
+		if(ShaderPackCompat.isShadowPass()) return;
+
 		GL11.glPushMatrix();
 		
 		Minecraft.getMinecraft().renderEngine.bindTexture(texture);

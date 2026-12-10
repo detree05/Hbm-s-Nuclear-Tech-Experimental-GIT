@@ -4,6 +4,7 @@ import org.lwjgl.opengl.GL11;
 
 import com.hbm.entity.logic.EntityDeathBlast;
 import com.hbm.lib.RefStrings;
+import com.hbm.render.shader.ShaderPackCompat;
 
 import net.minecraft.client.renderer.OpenGlHelper;
 import net.minecraft.client.renderer.RenderHelper;
@@ -22,7 +23,16 @@ public class RenderDeathBlast extends Render {
 	@Override
 	public void doRender(Entity entity, double x, double y, double z, float f0, float interp) {
 
+		// COMPAT(Angelica): death blasts are not drawn in the shadow pass
+		if(ShaderPackCompat.isShadowPass()) return;
+
 		GL11.glPushMatrix();
+		
+		// COMPAT(Angelica): glowing blast gets full lightmap brightness
+		float lastX = OpenGlHelper.lastBrightnessX;
+		float lastY = OpenGlHelper.lastBrightnessY;
+		ShaderPackCompat.setGlowLightmap();
+		
 		GL11.glTranslated(x, y, z);
 		GL11.glDisable(GL11.GL_LIGHTING);
 		GL11.glEnable(GL11.GL_CULL_FACE);
@@ -73,6 +83,8 @@ public class RenderDeathBlast extends Render {
 		GL11.glPopMatrix();
 
 		renderOrb(entity, x, y, z, f0, interp);
+
+		OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, lastX, lastY);
 	}
 
 	public void renderOrb(Entity entity, double x, double y, double z, float f0, float interp) {

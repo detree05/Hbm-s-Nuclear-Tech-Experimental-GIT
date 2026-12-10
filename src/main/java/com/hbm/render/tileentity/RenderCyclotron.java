@@ -3,9 +3,11 @@ package com.hbm.render.tileentity;
 import org.lwjgl.opengl.GL11;
 
 import com.hbm.main.ResourceManager;
+import com.hbm.render.shader.ShaderPackCompat;
 import com.hbm.tileentity.machine.TileEntityMachineCyclotron;
 
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.OpenGlHelper;
 import net.minecraft.client.renderer.RenderHelper;
 import net.minecraft.client.renderer.tileentity.TileEntitySpecialRenderer;
 import net.minecraft.tileentity.TileEntity;
@@ -63,9 +65,13 @@ public class RenderCyclotron extends TileEntitySpecialRenderer {
         }
         ResourceManager.cyclotron.renderPart("B4");
         
-        if(plugged) {
+        // COMPAT(Angelica): the floating inscription is an effect: skipped in the shadow pass, full lightmap brightness under a shaderpack
+        if(plugged && !ShaderPackCompat.isShadowPass()) {
 			
         	GL11.glPushMatrix();
+        	float lastX = OpenGlHelper.lastBrightnessX;
+        	float lastY = OpenGlHelper.lastBrightnessY;
+        	ShaderPackCompat.setGlowLightmap();
             RenderHelper.enableStandardItemLighting();
 			GL11.glRotated(System.currentTimeMillis() * 0.025 % 360, 0, 1, 0);
 			
@@ -105,6 +111,8 @@ public class RenderCyclotron extends TileEntitySpecialRenderer {
 	        GL11.glEnable(GL11.GL_LIGHTING);
 	        GL11.glDisable(GL11.GL_BLEND);
 	        GL11.glEnable(GL11.GL_TEXTURE_2D);
+
+	        OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, lastX, lastY);
 
 	        GL11.glPopMatrix();
 

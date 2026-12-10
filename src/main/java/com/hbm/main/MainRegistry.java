@@ -690,6 +690,7 @@ public class MainRegistry {
 		SuicideThreadDump.register();
 		CommandReloadClient.register();
 		CommandClientDbg.register();
+		CommandShaderIds.register();
 		CommandWikiRender.register();
 
 		// MinecraftServer.loadAllWorlds builds the dim-0 WorldServer during startup, so the overworld provider

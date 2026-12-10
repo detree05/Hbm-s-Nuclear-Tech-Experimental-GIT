@@ -38,6 +38,7 @@ public class Compat {
 	public static final String MOD_TC = "tc";
 	public static final String MOD_EIDS = "endlessids";
 	public static final String MOD_ANG = "angelica";
+	public static final String MOD_DH = "distanthorizons";
 	public static final String MOD_TOR = "Torcherino";
 	public static final String MOD_OC = "OpenComputers";
 	public static final String MOD_SIFT = "sift";
