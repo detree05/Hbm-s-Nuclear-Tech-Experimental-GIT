@@ -9,6 +9,7 @@ import com.hbm.config.ServerConfig;
 import com.hbm.config.RunningConfig.ConfigWrapper;
 import com.hbm.inventory.fluid.Fluids;
 import com.hbm.items.ModItems;
+import com.hbm.items.tool.ItemToolAbility;
 import com.hbm.items.weapon.sedna.Crosshair;
 import com.hbm.items.weapon.sedna.GunConfig;
 import com.hbm.items.weapon.sedna.ItemGunBaseNT;
@@ -37,11 +38,15 @@ import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.item.ItemStack;
+import net.minecraft.network.play.server.S23PacketBlockChange;
 import net.minecraft.network.play.server.S28PacketEffect;
 import net.minecraft.util.AxisAlignedBB;
 import net.minecraft.util.DamageSource;
 import net.minecraft.util.MovingObjectPosition;
 import net.minecraft.world.World;
+
+import net.minecraftforge.common.ForgeHooks;
+import net.minecraftforge.event.world.BlockEvent;
 
 public class XFactoryDrill {
 
@@ -96,10 +101,11 @@ public class XFactoryDrill {
 			if(player != null && mop.typeOfHit == mop.typeOfHit.BLOCK) {
 				
 				int aoe = player.isSneaking() ? 0 : getModdableAoE(stack, 1);
-				breakExtraBlock(player.worldObj, mop.blockX, mop.blockY, mop.blockZ, player, mop.blockX, mop.blockY, mop.blockZ);
+				boolean quiet = aoe > 1;
+				breakExtraBlock(player.worldObj, mop.blockX, mop.blockY, mop.blockZ, player, true, quiet, false);
 				for(int i = -aoe; i <= aoe; i++) for(int j = -aoe; j <= aoe; j++) for(int k = -aoe; k <= aoe; k++) {
 					if(i == 0 && j == 0 && k == 0) continue;
-					breakExtraBlock(player.worldObj, mop.blockX + i, mop.blockY + j, mop.blockZ + k, player, mop.blockX, mop.blockY, mop.blockZ);
+					breakExtraBlock(player.worldObj, mop.blockX + i, mop.blockY + j, mop.blockZ + k, player, false, quiet, ItemToolAbility.isOnDiagonal(i, j, k));
 				}
 				
 				didPlink = false;
@@ -114,7 +120,7 @@ public class XFactoryDrill {
 	
 	public static boolean didPlink = false;
 
-	public static void breakExtraBlock(World world, int x, int y, int z, EntityPlayer playerEntity, int refX, int refY, int refZ) {
+	public static void breakExtraBlock(World world, int x, int y, int z, EntityPlayer playerEntity, boolean aimed, boolean quiet, boolean diagonal) {
 		if(world.isAirBlock(x, y, z)) return;
 		if(!(playerEntity instanceof EntityPlayerMP)) return;
 
@@ -131,15 +137,53 @@ public class XFactoryDrill {
 			
 		}
 		
-		// we are serverside and tryHarvestBlock already invokes the 2001 packet for every player except the user, so manually send the break effect for the user
-		boolean harvested = player.theItemInWorldManager.tryHarvestBlock(x, y, z);
+		// extra blocks in a >3x3 area get no sound, only the aimed block keeps it; diagonal extras still show particles
+		boolean harvested = harvest(player, x, y, z, block, meta, aimed || !quiet);
 		if(harvested) {
-			if(x == refX && y == refY && z == refZ) {
+			if(aimed) {
+				// harvest() skips the miner, so send the aimed block's effect to them directly
 				player.playerNetServerHandler.sendPacket(new S28PacketEffect(2001, x, y, z, Block.getIdFromBlock(block) + (meta << 12), false));
-			} else {
+			} else if(!quiet) {
 				PacketDispatcher.wrapper.sendTo(new ParticleBurstPacket(x, y, z, Block.getIdFromBlock(block), meta), player);
+			} else if(diagonal) {
+				ItemToolAbility.sendBreakParticles(world, x, y, z, block, meta);
 			}
 		}
+	}
+
+	// tryHarvestBlock always plays the 2001 effect, this copy can skip it
+	private static boolean harvest(EntityPlayerMP player, int x, int y, int z, Block block, int meta, boolean effects) {
+		World world = player.worldObj;
+		BlockEvent.BreakEvent event = ForgeHooks.onBlockBreakEvent(world, player.theItemInWorldManager.getGameType(), player, x, y, z);
+		if(event.isCanceled()) return false;
+
+		ItemStack stack = player.getHeldItem();
+		if(stack != null && stack.getItem().onBlockStartBreak(stack, x, y, z, player)) return false;
+
+		if(effects) world.playAuxSFXAtEntity(player, 2001, x, y, z, Block.getIdFromBlock(block) + (meta << 12));
+
+		boolean removed;
+
+		if(player.theItemInWorldManager.isCreative()) {
+			removed = ItemToolAbility.removeBlock(world, x, y, z, false, player);
+			player.playerNetServerHandler.sendPacket(new S23PacketBlockChange(x, y, z, world));
+		} else {
+			boolean canHarvest = block.canHarvestBlock(player, meta);
+
+			if(stack != null) {
+				stack.func_150999_a(world, block, x, y, z, player);
+				if(stack.stackSize == 0) player.destroyCurrentEquippedItem();
+			}
+
+			removed = ItemToolAbility.removeBlock(world, x, y, z, canHarvest, player);
+
+			if(removed) {
+				if(canHarvest) block.harvestBlock(world, player, x, y, z, meta);
+				block.dropXpOnBlockBreak(world, x, y, z, event.getExpToDrop());
+			}
+		}
+
+		return removed;
 	}
 	
 	// this system technically doesn't need to be part of the GunCfg or Receiver or anything, we can just do this and it works the exact same

@@ -35,6 +35,11 @@ public interface IToolAreaAbility extends IBaseAbility {
 		return true;
 	}
 
+	// True when the area reaches past the 3x3 around the aimed block; its extra blocks then break without sound and only diagonal ones show particles.
+	public default boolean isLargeArea(int level) {
+		return false;
+	}
+
 	public final static int SORT_ORDER_BASE = 0;
 
 	// region handlers
@@ -81,6 +86,11 @@ public interface IToolAreaAbility extends IBaseAbility {
 		@Override
 		public int sortOrder() {
 			return SORT_ORDER_BASE + 1;
+		}
+
+		@Override
+		public boolean isLargeArea(int level) {
+			return true;
 		}
 
 		// Note: if reusing it across different instatces of a tool
@@ -219,6 +229,11 @@ public interface IToolAreaAbility extends IBaseAbility {
 		}
 
 		@Override
+		public boolean isLargeArea(int level) {
+			return rangeAtLevel[level] > 1;
+		}
+
+		@Override
 		public boolean onDig(int level, World world, int x, int y, int z, EntityPlayer player, ItemToolAbility tool) {
 			int range = rangeAtLevel[level];
 
@@ -263,6 +278,11 @@ public interface IToolAreaAbility extends IBaseAbility {
 		@Override
 		public int sortOrder() {
 			return SORT_ORDER_BASE + 3;
+		}
+
+		@Override
+		public boolean isLargeArea(int level) {
+			return rangeAtLevel[level] > 1;
 		}
 
 		@Override

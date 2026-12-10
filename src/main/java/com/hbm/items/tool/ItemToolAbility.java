@@ -31,12 +31,14 @@ import com.hbm.items.IItemControlReceiver;
 import com.hbm.items.IKeybindReceiver;
 import com.hbm.main.MainRegistry;
 import com.hbm.packet.PacketDispatcher;
+import com.hbm.packet.toclient.ParticleBurstPacket;
 import com.hbm.packet.toclient.PlayerInformPacket;
 import com.hbm.tileentity.IGUIProvider;
 import com.hbm.util.EntityDamageUtil;
 import com.hbm.util.Tuple.Pair;
 
 import api.hbm.item.IDepthRockTool;
+import cpw.mods.fml.common.network.NetworkRegistry.TargetPoint;
 import cpw.mods.fml.relauncher.ReflectionHelper;
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
@@ -289,6 +291,18 @@ public class ItemToolAbility extends ItemTool implements IDepthRockTool, IGUIPro
 		}
 	}
 
+	// true for blocks on a diagonal through the aimed block: at least two non-zero offsets, all as large as the largest one
+	public static boolean isOnDiagonal(int dx, int dy, int dz) {
+		int ax = Math.abs(dx), ay = Math.abs(dy), az = Math.abs(dz);
+		int max = Math.max(ax, Math.max(ay, az));
+		int count = (ax != 0 ? 1 : 0) + (ay != 0 ? 1 : 0) + (az != 0 ? 1 : 0);
+		return count >= 2 && (ax == 0 || ax == max) && (ay == 0 || ay == max) && (az == 0 || az == max);
+	}
+
+	public static void sendBreakParticles(World world, int x, int y, int z, Block block, int meta) {
+		PacketDispatcher.wrapper.sendToAllAround(new ParticleBurstPacket(x, y, z, Block.getIdFromBlock(block), meta), new TargetPoint(world.provider.dimensionId, x + 0.5, y + 0.5, z + 0.5, 64));
+	}
+
 	public void breakExtraBlock(World world, int x, int y, int z, EntityPlayer playerEntity, int refX, int refY, int refZ) {
 
 		if(world.isAirBlock(x, y, z))
@@ -330,6 +344,12 @@ public class ItemToolAbility extends ItemTool implements IDepthRockTool, IGUIPro
 		Configuration config = getConfiguration(stack);
 		ToolPreset preset = config.getActivePreset();
 
+		if((x == refX && y == refY && z == refZ) || !preset.areaAbility.isLargeArea(preset.areaAbilityLevel)) {
+			world.playAuxSFXAtEntity(player, 2001, x, y, z, Block.getIdFromBlock(block) + (meta << 12));
+		} else if(isOnDiagonal(x - refX, y - refY, z - refZ)) {
+			sendBreakParticles(world, x, y, z, block, meta);
+		}
+
 		preset.harvestAbility.onHarvestBlock(preset.harvestAbilityLevel, world, x, y, z, player, block, meta);
 	}
 
@@ -365,7 +385,6 @@ public class ItemToolAbility extends ItemTool implements IDepthRockTool, IGUIPro
 
 		Block block = world.getBlock(x, y, z);
 		int l = world.getBlockMetadata(x, y, z);
-		world.playAuxSFXAtEntity(player, 2001, x, y, z, Block.getIdFromBlock(block) + (world.getBlockMetadata(x, y, z) << 12));
 		boolean removedByPlayer = false;
 
 		if(player.capabilities.isCreativeMode) {
