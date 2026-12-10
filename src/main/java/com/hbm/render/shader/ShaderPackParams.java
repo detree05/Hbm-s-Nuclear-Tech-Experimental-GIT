@@ -131,6 +131,8 @@ public class ShaderPackParams {
 		data[6] = (flags << 24) | (((fixed >> 8) & 0xFF) << 16) | ((fixed & 0xFF) << 8);
 
 		double[] sun = SkyTargets.getStarDirection(world, partialTicks);
+		double tilt = celestial != null && !(provider instanceof WorldProviderOrbit) && body != null ? body.axialTilt : 0.0D;
+		ShaderPackCompat.alignShadowCulling(sun, tilt);
 		float direct = (float)(1.0D - frame.getEclipseAmount()) * WorldProviderCelestial.getAtmosphereDimming(atmosphere);
 		putSunDirection(data, sun, direct);
 
