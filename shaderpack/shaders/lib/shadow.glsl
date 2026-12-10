@@ -4,11 +4,9 @@
  *
  * Angelica's shadow camera ignores axial tilt and the orbit sky, so program/shadow.vsh undoes
  * Angelica's shadow view with shadowModelViewInverse, and every program places positions with
- * shadowSpace + shadowDistort along hbmShadowLightDirection(). shadow.culling=false keeps
- * Angelica's culling independent of its light direction.
+ * shadowSpace + shadowDistort along hbmShadowLightDirection().
  *
- * The map is warped per vertex, so shadow.gsh subdivides the big entity and block entity triangles
- * before warping; terrain's 1-block triangles use the GS-free shadow_solid/shadow_cutout programs.
+ * The shadow program writes the triangle plane's depth per fragment, see /program/shadow.fsh.
  */
 
 const float shadowDistanceRenderMul = 1.0; // cull shadow casters at shadowDistance, not at the render distance
@@ -40,6 +38,11 @@ float shadowDistortFactor(vec2 p) {
 
 vec2 shadowDistort(vec2 p) {
 	return p / shadowDistortFactor(p);
+}
+
+// Exact inverse of shadowDistort.
+vec2 shadowUndistort(vec2 q) {
+	return q * (1.0 - SHADOW_DISTORTION) / (1.0 - SHADOW_DISTORTION * length(q));
 }
 
 // Size in blocks of one shadow texel around an undistorted position, along the radius (the coarser direction).

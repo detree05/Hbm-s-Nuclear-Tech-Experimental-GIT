@@ -1,7 +1,6 @@
 /*
- * Shared shadow vertex program. Without SUBDIVIDE it warps the shadow map per vertex;
- * with SUBDIVIDE (entities and block entities) it hands undistorted positions to /shadow.gsh,
- * which subdivides the large model triangles before warping them.
+ * Shared shadow vertex program. It warps the shadow map per vertex.
+ * PLANE_DEPTH also passes the un-warped position for /program/shadow.fsh.
  *   TERRAIN  shadow_solid and shadow_cutout: plants sway with WAVING
  *   SHADOW_WATER shadow_water: water only, the only translucent caster
  */
@@ -30,12 +29,10 @@ in vec4 mc_Entity;
 in vec4 at_midBlock;
 #endif
 
-#ifdef SUBDIVIDE
-out vec2 vsTexcoord;
-out float vsAlpha;
-#else
 out vec2 texcoord;
 out float vertexAlpha;
+#ifdef PLANE_DEPTH
+out vec3 casterPos;
 #endif
 #ifdef SHADOW_WATER
 flat out float water;
@@ -54,14 +51,11 @@ void main() {
 #endif
 	vec3 shadowPos = shadowSpace(playerPos, shadowBasis(hbmShadowLightDirection()));
 
-#ifdef SUBDIVIDE
-	// Undistorted; /shadow.gsh warps each subdivided vertex.
-	vsTexcoord = tc;
-	vsAlpha = gl_Color.a;
-	gl_Position = vec4(shadowPos, 1.0);
-#else
 	texcoord = tc;
 	vertexAlpha = gl_Color.a;
-	gl_Position = vec4(shadowDistort(shadowPos.xy), shadowPos.z, 1.0);
+#ifdef PLANE_DEPTH
+	// Un-warped; /program/shadow.fsh finds the triangle plane from its derivatives.
+	casterPos = shadowPos;
 #endif
+	gl_Position = vec4(shadowDistort(shadowPos.xy), shadowPos.z, 1.0);
 }
