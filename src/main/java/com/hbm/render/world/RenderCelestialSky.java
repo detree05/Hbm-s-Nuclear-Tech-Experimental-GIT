@@ -430,7 +430,9 @@ public class RenderCelestialSky extends IRenderHandler {
 			CelestialBody body = metric.body;
 			float reportedVisibility = 0F;
 			boolean orbitingThis = body == orbiting;
-			double uvOffset = orbitingThis && !body.universe && !"thehub".equals(body.id) ? 1 - (((celestialTime) / 1024) % 1) : 0.0D;
+			double uvOffset = orbitingThis && !body.universe && !body.asteroid && !"thehub".equals(body.id) ? 1 - (((celestialTime) / 1024) % 1) : 0.0D;
+			// Asteroids spin like their animated GUI icon (CelestialBodyIconRenderer) instead of scrolling
+			double spinDegrees = orbitingThis && body.asteroid ? OrbitalMechanics.getAsteroidSpinDegrees(celestialTime) : 0.0D;
 			double patternOffset = orbitingThis ? -(((celestialTime) / 1024.0D)) : 0.0D;
 			float axialTilt = orbitingThis ? 0.0F : (float) body.axialTilt;
 			double size = MathHelper.clamp_double(metric.apparentSize, 0, maxSize);
@@ -485,16 +487,30 @@ public class RenderCelestialSky extends IRenderHandler {
 						}
 					} else {
 						mc.renderEngine.bindTexture(body.texture);
+						GL11.glPushMatrix();
+						GL11.glRotated(spinDegrees, 0, 1, 0);
 						drawPlanetQuad(tessellator, drawSize, uvOffset);
 						if(MunTerraformOverlay.begin(body)) {
 							drawPlanetQuad(tessellator, drawSize, uvOffset);
 							MunTerraformOverlay.end(body);
 						}
+						GL11.glPopMatrix();
 					}
 
 					float stormDarkness = AtmosphereRenderUtil.getCloudStormDarkness(weather, totalWorldTicks);
 					renderAtmosphereSurface(tessellator, body, atmosphere, uvOffset, patternOffset, drawSize, atmosphereTime, stormDarkness, nukeShocks, totalWorldTicks);
-					if(!body.universe) renderCrescentShadow(tessellator, phase, lightDirection[0], lightDirection[1], uvOffset, drawSize);
+					if(!body.universe) {
+						// The shadow is masked by the body texture, so it turns with the asteroid while the light turns back to stay on the sun's side
+						double spinRadians = Math.toRadians(spinDegrees);
+						double spinSin = Math.sin(spinRadians);
+						double spinCos = Math.cos(spinRadians);
+						float shadowLightX = (float) (spinCos * lightDirection[0] - spinSin * lightDirection[1]);
+						float shadowLightY = (float) (spinSin * lightDirection[0] + spinCos * lightDirection[1]);
+						GL11.glPushMatrix();
+						GL11.glRotated(spinDegrees, 0, 1, 0);
+						renderCrescentShadow(tessellator, phase, shadowLightX, shadowLightY, uvOffset, drawSize);
+						GL11.glPopMatrix();
+					}
 
 					// Additive city lights must fade with the daytime sky like the disk does
 					float lightsVisibility = (float) (visibility * diskVisibility * resolve);
@@ -526,7 +542,10 @@ public class RenderCelestialSky extends IRenderHandler {
 						GL11.glTexEnvi(GL11.GL_TEXTURE_ENV, GL13.GL_COMBINE_ALPHA, GL11.GL_MODULATE);
 						GL11.glTexEnvi(GL11.GL_TEXTURE_ENV, GL13.GL_SOURCE0_ALPHA, GL11.GL_TEXTURE);
 						GL11.glTexEnvi(GL11.GL_TEXTURE_ENV, GL13.GL_SOURCE1_ALPHA, GL13.GL_PRIMARY_COLOR);
+						GL11.glPushMatrix();
+						GL11.glRotated(spinDegrees, 0, 1, 0);
 						drawPlanetQuad(tessellator, drawSize, uvOffset);
+						GL11.glPopMatrix();
 						GL11.glTexEnvi(GL11.GL_TEXTURE_ENV, GL11.GL_TEXTURE_ENV_MODE, GL11.GL_MODULATE);
 					}
 

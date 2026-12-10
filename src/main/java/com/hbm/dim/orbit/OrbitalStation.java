@@ -267,8 +267,9 @@ public class OrbitalStation {
 		OrbitalMechanics.calculateMetricsFromSatellite(world, 0, orbiting, altitude, metrics, observer);
 
 		double sunSize = OrbitalMechanics.calculateSunSize(orbiting, observer.length());
+		double sunInclination = OrbitalMechanics.getApparentInclinationDegrees(observer, new OrbitalMechanics.AstroPosition());
 
-		eclipseAmount = getWarpEclipseAmount(OrbitalMechanics.getEclipseFactor(metrics, sunSize, SolarSystem.MAX_APPARENT_SIZE_ORBIT), 0);
+		eclipseAmount = getWarpEclipseAmount(OrbitalMechanics.getEclipseFactor(metrics, sunSize, SolarSystem.MAX_APPARENT_SIZE_ORBIT, orbiting, sunInclination, world.getWorldTime()), 0);
 
 		return eclipseAmount;
 	}

@@ -22,6 +22,19 @@ public class OrbitalMechanics {
 	private static final double DEFAULT_ROTATION_OFFSET = -120.0D;
 	private static final double LOCKED_ROTATION_OFFSET = 180.0D;
 
+	// The points of a 7x7 grid with step 1/3 over [-1, 1]^2 that lie inside the unit circle
+	private static final double[][] ECLIPSE_SUN_SAMPLES;
+
+	static {
+		List<double[]> points = new ArrayList<double[]>();
+		for(int i = -3; i <= 3; i++) {
+			for(int j = -3; j <= 3; j++) {
+				if(i * i + j * j <= 9) points.add(new double[] { i / 3.0D, j / 3.0D });
+			}
+		}
+		ECLIPSE_SUN_SAMPLES = points.toArray(new double[points.size()][]);
+	}
+
 	public static volatile long serverCelestialTicks = -1;
 	public static long clientCelestialTicks = -1;
 	public static long clientDayTicks = -1;
@@ -372,29 +385,95 @@ public class OrbitalMechanics {
 
 	/** Ported from the space fork: how much of the sun is obscured by other bodies. */
 	public static double getEclipseFactor(List<AstroMetric> metrics, double sunSize, double maxSize) {
+		return getEclipseFactor(metrics, sunSize, maxSize, null, 0.0D, 0.0D);
+	}
+
+	public static double getEclipseFactor(List<AstroMetric> metrics, double sunSize, double maxSize, CelestialBody orbited, double sunInclination, double worldTicks) {
 		double factor = 0;
 		double sunArc = getArc(sunSize);
 
 		for(AstroMetric metric : metrics) {
-			double planetArc = getArc(MathHelper.clamp_double(metric.apparentSize, 0, maxSize));
+			double size = MathHelper.clamp_double(metric.apparentSize, 0, maxSize);
+			double planetArc = getArc(size);
 			if(planetArc < sunArc * ECLIPSE_MIN_ARC_RATIO) continue;
 
-			double minPhase = 1 - (planetArc + sunArc);
-			double maxPhase = 1 - (planetArc - sunArc);
-			if(metric.phaseObscure < minPhase) continue;
+			double thisFactor;
 
-			double thisFactor = 1 - (metric.phaseObscure - maxPhase) / (minPhase - maxPhase);
+			if(orbited != null && metric.body == orbited && orbited.hasSpriteMask()) {
+				thisFactor = getSpriteCoverage(metric, sunSize, size, sunInclination, getAsteroidSpinDegrees(worldTicks));
+			} else {
+				double minPhase = 1 - (planetArc + sunArc);
+				double maxPhase = 1 - (planetArc - sunArc);
+				if(metric.phaseObscure < minPhase) continue;
 
-			// A body smaller than the sun can only ever cover part of it
-			if(planetArc < sunArc) {
-				double ratio = planetArc / sunArc;
-				thisFactor = Math.min(thisFactor, ratio * ratio);
+				thisFactor = 1 - (metric.phaseObscure - maxPhase) / (minPhase - maxPhase);
+
+				// A body smaller than the sun can only ever cover part of it
+				if(planetArc < sunArc) {
+					double ratio = planetArc / sunArc;
+					thisFactor = Math.min(thisFactor, ratio * ratio);
+				}
 			}
 
 			factor = Math.min(Math.max(factor, thisFactor), 1.0);
 		}
 
 		return factor;
+	}
+
+	public static double getAsteroidSpinDegrees(double worldTicks) {
+		return ((worldTicks / 1024.0D) % 1.0D) * 360.0D;
+	}
+
+	private static double getSpriteCoverage(AstroMetric metric, double sunSize, double size, double sunInclination, double spinDegrees) {
+		double sun = Math.toRadians(sunInclination);
+		double sunX = -100.0D * Math.sin(sun);
+		double sunY = 100.0D * Math.cos(sun);
+		double e1x = Math.cos(sun);
+		double e1y = Math.sin(sun);
+
+		double angle = Math.toRadians(-metric.angle);
+		double cosAngle = Math.cos(angle);
+		double sinAngle = Math.sin(angle);
+
+		angle = Math.toRadians(-metric.inclination);
+		double cosInclination = Math.cos(angle);
+		double sinInclination = Math.sin(angle);
+
+		angle = Math.toRadians(-(90.0D + spinDegrees));
+		double cosSpin = Math.cos(angle);
+		double sinSpin = Math.sin(angle);
+
+		int covered = 0;
+
+		for(double[] offset : ECLIPSE_SUN_SAMPLES) {
+			double x = sunX + sunSize * offset[0] * e1x;
+			double y = sunY + sunSize * offset[0] * e1y;
+			double z = sunSize * offset[1];
+
+			double rotatedY = y * cosAngle - z * sinAngle;
+			double rotatedZ = y * sinAngle + z * cosAngle;
+			y = rotatedY;
+			z = rotatedZ;
+
+			double rotatedX = x * cosInclination - y * sinInclination;
+			rotatedY = x * sinInclination + y * cosInclination;
+			x = rotatedX;
+			y = rotatedY;
+
+			rotatedX = x * cosSpin + z * sinSpin;
+			rotatedZ = -x * sinSpin + z * cosSpin;
+			x = rotatedX;
+			z = rotatedZ;
+
+			if(y <= 0.0D) continue;
+
+			double u = (x * 100.0D / y / size + 1.0D) / 2.0D;
+			double v = (z * 100.0D / y / size + 1.0D) / 2.0D;
+			if(metric.body.isSpriteOpaque(u, v)) covered++;
+		}
+
+		return (double)covered / (double)ECLIPSE_SUN_SAMPLES.length;
 	}
 
 	// Angle subtended by a quad of the given half-extent at sky distance, as a fraction of 180 degrees.

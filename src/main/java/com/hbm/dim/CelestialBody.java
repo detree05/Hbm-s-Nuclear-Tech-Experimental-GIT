@@ -1,11 +1,16 @@
 package com.hbm.dim;
 
+import java.awt.image.BufferedImage;
+import java.io.IOException;
+import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+
+import javax.imageio.ImageIO;
 
 import com.hbm.dim.trait.CelestialBodyTrait;
 
@@ -67,6 +72,8 @@ public class CelestialBody {
 	public final boolean universe;
 	/** Asteroid bodies rotate instead of scrolling when their icon is animated. */
 	public final boolean asteroid;
+	/** Alpha mask of the asteroid sprite, null for non-asteroids or when it cannot be loaded. */
+	private final boolean[][] spriteMask;
 	/** Whether this body sits outside any star system (e.g. the Nether and the End). */
 	public final boolean standalone;
 
@@ -112,6 +119,7 @@ public class CelestialBody {
 		this.blackHole = builder.blackHole;
 		this.universe = builder.universe;
 		this.asteroid = builder.asteroid;
+		this.spriteMask = this.asteroid ? loadSpriteMask(this.texture) : null;
 		this.standalone = builder.standalone;
 		this.dimensionId = builder.dimensionId;
 		this.atmosphereTint = builder.atmosphereTint != null ? builder.atmosphereTint.clone() : null;
@@ -151,6 +159,40 @@ public class CelestialBody {
 
 	public boolean isStandalone() {
 		return standalone;
+	}
+
+	public boolean hasSpriteMask() {
+		return spriteMask != null;
+	}
+
+	public boolean isSpriteOpaque(double u, double v) {
+		if(!(u >= 0.0D && u < 1.0D && v >= 0.0D && v < 1.0D)) return false;
+
+		int x = (int)(u * spriteMask[0].length);
+		int y = (int)(v * spriteMask.length);
+		return spriteMask[y][x];
+	}
+
+	private static boolean[][] loadSpriteMask(ResourceLocation texture) {
+		String path = "/assets/" + texture.getResourceDomain() + "/" + texture.getResourcePath();
+
+		try(InputStream stream = CelestialBody.class.getResourceAsStream(path)) {
+			if(stream == null) return null;
+
+			BufferedImage image = ImageIO.read(stream);
+			if(image == null) return null;
+
+			boolean[][] mask = new boolean[image.getHeight()][image.getWidth()];
+			for(int y = 0; y < image.getHeight(); y++) {
+				for(int x = 0; x < image.getWidth(); x++) {
+					mask[y][x] = ((image.getRGB(x, y) >>> 24) & 0xFF) >= 128;
+				}
+			}
+
+			return mask;
+		} catch(IOException e) {
+			return null;
+		}
 	}
 
 	public boolean hasPlanetDimension() {

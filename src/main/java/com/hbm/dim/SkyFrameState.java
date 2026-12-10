@@ -231,7 +231,7 @@ public final class SkyFrameState {
 		solarAngle = 0.5F - (angle / 360.0F);
 		eclipseAmount = station.state == StationState.FTL
 			? 1
-			: station.getWarpEclipseAmount(OrbitalMechanics.getEclipseFactor(metrics, sunSize, SolarSystem.MAX_APPARENT_SIZE_ORBIT), partialTicks);
+			: station.getWarpEclipseAmount(OrbitalMechanics.getEclipseFactor(metrics, sunSize, SolarSystem.MAX_APPARENT_SIZE_ORBIT, orbiting, sunInclination, getWorldTicks(world, partialTicks)), partialTicks);
 
 		body = orbiting;
 		travelSolarAngle = calculateTravelAngle(station, partialTicks);
@@ -297,7 +297,7 @@ public final class SkyFrameState {
 		float angle = (float) MathHelper.wrapAngleTo180_double(Math.toDegrees(Math.atan2(-observer.y, -observer.x) - reference));
 		solarAngle = 0.5F - (angle / 360.0F);
 		travelSolarAngle = solarAngle;
-		eclipseAmount = OrbitalMechanics.getEclipseFactor(metrics, sunSize, SolarSystem.MAX_APPARENT_SIZE_ORBIT);
+		eclipseAmount = OrbitalMechanics.getEclipseFactor(metrics, sunSize, SolarSystem.MAX_APPARENT_SIZE_ORBIT, orbiting, sunInclination, getWorldTicks(world, partialTicks));
 
 		body = orbiting;
 	}
@@ -343,7 +343,7 @@ public final class SkyFrameState {
 		float angle = (float)OrbitalMechanics.calculateSingleAngle(world, partialTicks, metrics, orbiting, altitude);
 		solarAngle = 0.5F - (angle / 360.0F);
 		travelSolarAngle = solarAngle;
-		eclipseAmount = OrbitalMechanics.getEclipseFactor(metrics, sunSize, SolarSystem.MAX_APPARENT_SIZE_ORBIT);
+		eclipseAmount = OrbitalMechanics.getEclipseFactor(metrics, sunSize, SolarSystem.MAX_APPARENT_SIZE_ORBIT, orbiting, sunInclination, getWorldTicks(world, partialTicks));
 		body = orbiting;
 	}
 

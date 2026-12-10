@@ -86,7 +86,8 @@ public final class SkyPhotometry {
 
 		for(int j = index + 1; j < metrics.size(); j++) {
 			AstroMetric other = metrics.get(j);
-			if(other.body == null || other.distance == 0.0D) continue;
+			// An asteroid's sprite is not a disk; the sky draws far to near, so its opaque pixels already cover whatever is behind it.
+			if(other.body == null || other.distance == 0.0D || other.body.asteroid) continue;
 
 			double otherRadius = angularRadius(other);
 			double theta = Math.toDegrees(angleBetween(observer, target.position, other.position));
