@@ -73,7 +73,7 @@ jobs:
         cp "build/libs/HBM-NTM-[${version}].jar" "dist/HBM-NTM-Experimental-${version}.jar"
         cp "build/libs/HBM-NTM-[${version}]-dev.jar" "dist/HBM-NTM-Experimental-${version}-dev.jar"
         cp "build/libs/HBM-NTM-[${version}]-src.jar" "dist/HBM-NTM-Experimental-${version}-src.jar"
-        (cd shaderpack && zip -qr "../dist/Beauty-of-Skies-${version}.zip" shaders)
+        (cd shaderpack && zip -qr "../dist/BeautyOfSkiesALPHA0.0.1.zip" shaders)
 
     - name: Generate release notes
       env:
