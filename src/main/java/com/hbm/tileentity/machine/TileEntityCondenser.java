@@ -4,6 +4,11 @@ import java.io.IOException;
 
 import com.google.gson.JsonObject;
 import com.google.gson.stream.JsonWriter;
+import com.hbm.config.SpaceConfig;
+import com.hbm.dim.CelestialBody;
+import com.hbm.dim.CelestialRegistry;
+import com.hbm.dim.CelestialState;
+import com.hbm.dim.trait.CBT_Atmosphere;
 import com.hbm.inventory.fluid.Fluids;
 import com.hbm.inventory.fluid.tank.FluidTank;
 import com.hbm.tileentity.IBufPacketReceiver;
@@ -26,6 +31,7 @@ public class TileEntityCondenser extends TileEntityLoadedBase implements IFluidS
 
 	public int waterTimer = 0;
 	protected int throughput;
+	protected boolean vacuumOptimised = false;
 
 	//Configurable values
 	public static int inputTankSize = 100;
@@ -79,7 +85,12 @@ public class TileEntityCondenser extends TileEntityLoadedBase implements IFluidS
 				if(convert > 0)
 					this.waterTimer = 20;
 				
-				tanks[1].setFill(tanks[1].getFill() + convert);
+				if(isInVacuum()) {
+					// in vacuum the steam and the stored water boil off
+					tanks[1].setFill(Math.max(0, tanks[1].getFill() - convert));
+				} else {
+					tanks[1].setFill(tanks[1].getFill() + convert);
+				}
 				postConvert(convert);
 			}
 
@@ -93,6 +104,16 @@ public class TileEntityCondenser extends TileEntityLoadedBase implements IFluidS
 	public void packExtra(NBTTagCompound data) { }
 	public boolean extraCondition(int convert) { return true; }
 	public void postConvert(int convert) { }
+
+	/** No air to shed heat into: the orbit dimension, or a body whose atmosphere is missing or below 0.01 atm; vacuum-optimised condensers and dimensions without a body never count. */
+	public boolean isInVacuum() {
+		if(vacuumOptimised) return false;
+		if(SpaceConfig.inOrbit(worldObj)) return true;
+		CelestialBody body = CelestialRegistry.getBody(worldObj);
+		if(body == null) return false;
+		CBT_Atmosphere atmosphere = CelestialState.getTrait(worldObj, body, CBT_Atmosphere.class);
+		return atmosphere == null || atmosphere.getPressure() < 0.01;
+	}
 
 	@Override
 	public void serialize(ByteBuf buf) {

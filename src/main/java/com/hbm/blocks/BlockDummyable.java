@@ -191,22 +191,7 @@ public abstract class BlockDummyable extends BlockContainer implements ICustomBl
 		dir = getDirModified(dir);
 
 		if(!checkRequirement(world, x, y, z, dir, o)) {
-
-			if(!pl.capabilities.isCreativeMode) {
-				ItemStack stack = pl.inventory.mainInventory[pl.inventory.currentItem];
-				Item item = Item.getItemFromBlock(this);
-
-				if(stack == null) {
-					pl.inventory.mainInventory[pl.inventory.currentItem] = new ItemStack(this);
-				} else {
-					if(stack.getItem() != item || stack.stackSize == stack.getMaxStackSize()) {
-						pl.inventory.addItemStackToInventory(new ItemStack(this));
-					} else {
-						pl.getHeldItem().stackSize++;
-					}
-				}
-			}
-
+			refundPlacement(pl);
 			return;
 		}
 
@@ -223,6 +208,24 @@ public abstract class BlockDummyable extends BlockContainer implements ICustomBl
 		world.scheduleBlockUpdate(x, y, z, this, 2);
 
 		super.onBlockPlacedBy(world, x, y, z, player, itemStack);
+	}
+
+	protected void refundPlacement(EntityPlayer pl) {
+
+		if(!pl.capabilities.isCreativeMode) {
+			ItemStack stack = pl.inventory.mainInventory[pl.inventory.currentItem];
+			Item item = Item.getItemFromBlock(this);
+
+			if(stack == null) {
+				pl.inventory.mainInventory[pl.inventory.currentItem] = new ItemStack(this);
+			} else {
+				if(stack.getItem() != item || stack.stackSize == stack.getMaxStackSize()) {
+					pl.inventory.addItemStackToInventory(new ItemStack(this));
+				} else {
+					pl.getHeldItem().stackSize++;
+				}
+			}
+		}
 	}
 
 	/**
