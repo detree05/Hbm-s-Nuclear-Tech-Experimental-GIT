@@ -131,7 +131,7 @@ public abstract class RenderPylonBase extends TileEntitySpecialRenderer {
 			drawLineSegment(tess, x0, y0, z0, x1, y1, z1, iX, iY, iZ, jX, jZ);
 		} else {
 
-			double hang = Math.min(delta.lengthVector() / 15D, 2.5D);
+			double hang = Math.min(delta.lengthVector() / 15D, TileEntityPylonBase.MAX_WIRE_SAG);
 
 			for(float j = 0; j < count; j++) {
 

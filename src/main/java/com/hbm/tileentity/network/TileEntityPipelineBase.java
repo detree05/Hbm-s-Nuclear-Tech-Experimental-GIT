@@ -28,6 +28,8 @@ public abstract class TileEntityPipelineBase extends TileEntityLoadedBase {
 
 	protected List<int[]> connected = new ArrayList<>();
 
+	private AxisAlignedBB renderBox;
+
 	protected abstract void addNodeConnection(int x, int y, int z);
 	protected abstract void destroyNode(int x, int y, int z);
 
@@ -76,6 +78,7 @@ public abstract class TileEntityPipelineBase extends TileEntityLoadedBase {
 
 	public void addConnection(int x, int y, int z) {
 		this.connected.add(new int[] {x, y, z});
+		this.renderBox = null;
 		addNodeConnection(x, y, z);
 
 		this.markDirty();
@@ -100,6 +103,7 @@ public abstract class TileEntityPipelineBase extends TileEntityLoadedBase {
 
 					if(conPos[0] == xCoord && conPos[1] == yCoord && conPos[2] == zCoord) {
 						pipeline.connected.remove(i);
+						pipeline.renderBox = null;
 						i--;
 					}
 				}
@@ -183,6 +187,7 @@ public abstract class TileEntityPipelineBase extends TileEntityLoadedBase {
 		int count = nbt.getInteger("conCount");
 
 		this.connected.clear();
+		this.renderBox = null;
 
 		for(int i = 0; i < count; i++) {
 			connected.add(nbt.getIntArray("con" + i));
@@ -203,7 +208,22 @@ public abstract class TileEntityPipelineBase extends TileEntityLoadedBase {
 
 	@Override
 	public AxisAlignedBB getRenderBoundingBox() {
-		return TileEntity.INFINITE_EXTENT_AABB; // not great!
+		if(this.renderBox != null) return this.renderBox;
+
+		double minX = xCoord, minY = yCoord, minZ = zCoord;
+		double maxX = xCoord + 1, maxY = yCoord + 1, maxZ = zCoord + 1;
+
+		for(int[] pos : connected) {
+			minX = Math.min(minX, pos[0]);
+			minY = Math.min(minY, pos[1]);
+			minZ = Math.min(minZ, pos[2]);
+			maxX = Math.max(maxX, pos[0] + 1);
+			maxY = Math.max(maxY, pos[1] + 1);
+			maxZ = Math.max(maxZ, pos[2] + 1);
+		}
+
+		this.renderBox = AxisAlignedBB.getBoundingBox(minX - 1, minY - 1, minZ - 1, maxX + 1, maxY + 1, maxZ + 1);
+		return this.renderBox;
 	}
 
 	@Override

@@ -27,6 +27,10 @@ public abstract class TileEntityPylonBase extends TileEntityCableBaseNT {
 	protected List<int[]> connected = new ArrayList<>();
 	public int color;
 
+	public static final double MAX_WIRE_SAG = 2.5D;
+	private static final double MAX_MOUNT_HEIGHT = 12.3125D; // tallest mount Y among TileEntityPylonBase subclasses (TileEntityPylonLarge)
+	private AxisAlignedBB renderBox;
+
 	public static int canConnect(TileEntityPylonBase first, TileEntityPylonBase second) {
 
 		if(first.getConnectionType() != second.getConnectionType())
@@ -76,6 +80,7 @@ public abstract class TileEntityPylonBase extends TileEntityCableBaseNT {
 	public void addConnection(int x, int y, int z) {
 
 		connected.add(new int[] {x, y, z});
+		this.renderBox = null;
 
 		PowerNode node = Nodespace.getNode(worldObj, xCoord, yCoord, zCoord);
 		node.recentlyChanged = true;
@@ -107,6 +112,7 @@ public abstract class TileEntityPylonBase extends TileEntityCableBaseNT {
 
 					if(conPos[0] == xCoord && conPos[1] == yCoord && conPos[2] == zCoord) {
 						pylon.connected.remove(i);
+						pylon.renderBox = null;
 						i--;
 					}
 				}
@@ -160,6 +166,7 @@ public abstract class TileEntityPylonBase extends TileEntityCableBaseNT {
 		this.color = nbt.getInteger("color");
 
 		this.connected.clear();
+		this.renderBox = null;
 
 		for(int i = 0; i < count; i++) {
 			connected.add(nbt.getIntArray("con" + i));
@@ -188,7 +195,29 @@ public abstract class TileEntityPylonBase extends TileEntityCableBaseNT {
 
 	@Override
 	public AxisAlignedBB getRenderBoundingBox() {
-		return TileEntity.INFINITE_EXTENT_AABB;
+		if(this.renderBox != null) return this.renderBox;
+
+		double minX = xCoord, minY = yCoord, minZ = zCoord;
+		double maxX = xCoord + 1, maxY = yCoord + 1, maxZ = zCoord + 1;
+
+		for(Vec3 mount : this.getMountPos()) {
+			minX = Math.min(minX, xCoord + mount.xCoord);
+			minZ = Math.min(minZ, zCoord + mount.zCoord);
+			maxX = Math.max(maxX, xCoord + mount.xCoord);
+			maxZ = Math.max(maxZ, zCoord + mount.zCoord);
+		}
+
+		for(int[] pos : connected) {
+			minX = Math.min(minX, pos[0]);
+			minY = Math.min(minY, pos[1]);
+			minZ = Math.min(minZ, pos[2]);
+			maxX = Math.max(maxX, pos[0] + 1);
+			maxY = Math.max(maxY, pos[1] + 1);
+			maxZ = Math.max(maxZ, pos[2] + 1);
+		}
+
+		this.renderBox = AxisAlignedBB.getBoundingBox(minX - 1, minY - 1 - MAX_WIRE_SAG, minZ - 1, maxX + 1, maxY + 1 + MAX_MOUNT_HEIGHT, maxZ + 1);
+		return this.renderBox;
 	}
 
 	@Override
