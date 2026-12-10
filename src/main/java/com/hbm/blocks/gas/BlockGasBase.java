@@ -117,8 +117,9 @@ public abstract class BlockGasBase extends Block {
 	public boolean tryMove(World world, int x, int y, int z, ForgeDirection dir) {
 
 		if(world.getBlock(x + dir.offsetX, y + dir.offsetY, z + dir.offsetZ) == Blocks.air) {
-			world.setBlockToAir(x, y, z);
-			world.setBlock(x + dir.offsetX, y + dir.offsetY, z + dir.offsetZ, this);
+			// Flag 2: no neighbour updates, they made corium outgas again and still water flow
+			world.setBlock(x, y, z, Blocks.air, 0, 2);
+			world.setBlock(x + dir.offsetX, y + dir.offsetY, z + dir.offsetZ, this, 0, 2);
 			world.scheduleBlockUpdate(x + dir.offsetX, y + dir.offsetY, z + dir.offsetZ, this, getDelay(world));
 			return true;
 		}
