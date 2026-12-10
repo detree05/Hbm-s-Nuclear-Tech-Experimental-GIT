@@ -4,6 +4,7 @@ import org.lwjgl.opengl.GL11;
 
 import com.hbm.config.ClientConfig;
 import com.hbm.main.ResourceManager;
+import com.hbm.render.shader.ShaderPackCompat;
 import com.hbm.tileentity.network.TileEntityPylonBase;
 
 import net.minecraft.client.renderer.Tessellator;
@@ -26,6 +27,15 @@ public abstract class RenderPylonBase extends TileEntitySpecialRenderer {
 	public void renderLinesGeneric(TileEntityPylonBase pyl, double x, double y, double z) {
 
 		this.bindTexture(pyl.color == 0 ? ResourceManager.wire_tex : ResourceManager.wire_greyscale_tex);
+
+		Tessellator tess = Tessellator.instance;
+		boolean shadowPass = ShaderPackCompat.isShadowPass();
+
+		GL11.glPushMatrix();
+		GL11.glTranslated(x, y, z);
+		GL11.glDisable(GL11.GL_LIGHTING);
+		GL11.glDisable(GL11.GL_CULL_FACE);
+		tess.startDrawingQuads();
 
 		pyl.getConnected().forEach(wire -> {
 			TileEntity tile = pyl.getWorldObj().getTileEntity(wire[0], wire[1], wire[2]);
@@ -64,7 +74,7 @@ public abstract class RenderPylonBase extends TileEntitySpecialRenderer {
 					double sY = second.yCoord + pylon.yCoord - pyl.yCoord;
 					double sZ = second.zCoord + pylon.zCoord - pyl.zCoord;
 
-					renderLine(pyl.getWorldObj(), pyl, x, y, z,
+					renderLine(pyl.getWorldObj(), pyl, shadowPass,
 							first.xCoord,
 							first.yCoord,
 							first.zCoord,
@@ -74,18 +84,20 @@ public abstract class RenderPylonBase extends TileEntitySpecialRenderer {
 				}
 			}
 		});
+
+		tess.draw();
+		GL11.glEnable(GL11.GL_LIGHTING);
+		GL11.glEnable(GL11.GL_CULL_FACE);
+		GL11.glPopMatrix();
 	}
 
 	/**
 	 * Renders half a line
-	 * First coords: the relative render position
 	 * Second coords: the pylon's mounting point
 	 * Third coords: the midway point exactly between the mounting points. The "hang" doesn't need to be accounted for, it's calculated in here.
 	 * @param world
 	 * @param pyl
-	 * @param x
-	 * @param y
-	 * @param z
+	 * @param shadowPass whether the current pass is Angelica's shadow pass, where light is irrelevant
 	 * @param x0
 	 * @param y0
 	 * @param z0
@@ -93,16 +105,11 @@ public abstract class RenderPylonBase extends TileEntitySpecialRenderer {
 	 * @param y1
 	 * @param z1
 	 */
-	public void renderLine(World world, TileEntityPylonBase pyl, double x, double y, double z, double x0, double y0, double z0, double x1, double y1, double z1) {
+	private void renderLine(World world, TileEntityPylonBase pyl, boolean shadowPass, double x0, double y0, double z0, double x1, double y1, double z1) {
 
-		GL11.glPushMatrix();
-		GL11.glTranslated(x, y, z);
 		float count = 10;
 		Tessellator tess = Tessellator.instance;
 
-		GL11.glDisable(GL11.GL_LIGHTING);
-		GL11.glDisable(GL11.GL_CULL_FACE);
-		tess.startDrawingQuads();
 		Vec3 delta = Vec3.createVectorHelper(x0 - x1, y0 - y1, z0 - z1);
 
 		double girth = 0.03125D;
@@ -118,8 +125,9 @@ public abstract class RenderPylonBase extends TileEntitySpecialRenderer {
 		double jZ = Math.cos(newYaw) * girth;
 		double jX = Math.sin(newYaw) * girth;
 
+		tess.setColorOpaque_I(pyl.color == 0 ? 0xffffff : pyl.color);
+
 		if(!ClientConfig.RENDER_CABLE_HANG.get()) {
-			tess.setColorOpaque_I(pyl.color == 0 ? 0xffffff : pyl.color);
 			drawLineSegment(tess, x0, y0, z0, x1, y1, z1, iX, iY, iZ, jX, jZ);
 		} else {
 
@@ -142,10 +150,11 @@ public abstract class RenderPylonBase extends TileEntitySpecialRenderer {
 				double iy = pyl.yCoord + y0 + deltaY / (double)(count) * ja - sagMean;
 				double iz = pyl.zCoord + z0 + deltaZ / (double)(count) * ja;
 
-				int brightness = world.getLightBrightnessForSkyBlocks(MathHelper.floor_double(ix), MathHelper.floor_double(iy), MathHelper.floor_double(iz), 0);
-				tess.setBrightness(brightness);
-
-				tess.setColorOpaque_I(pyl.color == 0 ? 0xffffff : pyl.color);
+				// COMPAT(Angelica): light is irrelevant in the shadow pass, skip the per-segment world lookup
+				if(!shadowPass) {
+					int brightness = world.getLightBrightnessForSkyBlocks(MathHelper.floor_double(ix), MathHelper.floor_double(iy), MathHelper.floor_double(iz), 0);
+					tess.setBrightness(brightness);
+				}
 
 				drawLineSegment(tess,
 						x0 + (deltaX * j / count),
@@ -157,17 +166,12 @@ public abstract class RenderPylonBase extends TileEntitySpecialRenderer {
 						iX, iY, iZ, jX, jZ);
 			}
 		}
-		tess.draw();
-		GL11.glEnable(GL11.GL_LIGHTING);
-		GL11.glEnable(GL11.GL_CULL_FACE);
-
-		GL11.glPopMatrix();
 	}
 
 	/**
 	 * Draws a single segment from the first to the second 3D coordinate.
 	 * Not fantastic but it looks good enough.
-	 * Possible enhancement: remove the draw calls and put those around the drawLineSegment calls for better-er performance
+	 * The caller batches all segments into a single draw call.
 	 * @param x
 	 * @param y
 	 * @param z
