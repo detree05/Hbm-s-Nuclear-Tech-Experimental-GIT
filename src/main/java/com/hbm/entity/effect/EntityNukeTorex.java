@@ -3,6 +3,11 @@ package com.hbm.entity.effect;
 import java.awt.Color;
 import java.util.ArrayList;
 
+import com.hbm.config.SpaceConfig;
+import com.hbm.dim.CelestialBody;
+import com.hbm.dim.CelestialRegistry;
+import com.hbm.dim.CelestialState;
+import com.hbm.dim.trait.CBT_Atmosphere;
 import com.hbm.main.MainRegistry;
 import com.hbm.util.BobMathUtil;
 import com.hbm.util.TrackerUtil;
@@ -35,10 +40,27 @@ public class EntityNukeTorex extends Entity {
 	public boolean didPlaySound = false;
 	public boolean didShake = false;
 
+	private boolean hasAir = true;
+
 	public EntityNukeTorex(World world) {
 		super(world);
 		this.ignoreFrustumCheck = true;
 		this.setSize(1F, 50F);
+
+		// no air = glowing ball, no stem/shock/ring/condensation (port of the original's STARFISH PRIME)
+		// client only: the server never draws it, and its trait lookup would read the overworld's saved data from this world
+		if(world.isRemote) {
+			if(SpaceConfig.inOrbit(world)) {
+				hasAir = false;
+			} else {
+				CelestialBody body = CelestialRegistry.getBody(world);
+				if(body != null) {
+					CBT_Atmosphere atm = CelestialState.getTrait(world, body, CBT_Atmosphere.class);
+					hasAir = atm != null && atm.getPressure() >= 0.01;
+				}
+			}
+			if(!hasAir) coreHeight = 0;
+		}
 	}
 
 	@Override
@@ -66,6 +88,44 @@ public class EntityNukeTorex extends Entity {
 			}
 			
 			if(ticksExisted < 100) this.worldObj.lastLightningBolt = 2;
+			
+			if(!hasAir) {
+				if(ticksExisted < 40) {
+					double range = (ticksExisted + rand.nextDouble()) * 0.6;
+					int toSpawn = ticksExisted * 5;
+					int lifetime = Math.max(800 - ticksExisted * 10, 40);
+					
+					for(int i = 0; i < toSpawn; i++) {
+						double x = posX + rand.nextGaussian() * range;
+						double y = posY + rand.nextGaussian() * range;
+						double z = posZ + rand.nextGaussian() * range;
+						Cloudlet cloud = new Cloudlet(x, y, z, (float)(rand.nextDouble() * 2D * Math.PI), 0, lifetime, TorexType.STARFISH);
+						cloud.setScale(4F, 5F);
+						cloud.setMotion(ticksExisted < 25 && rand.nextBoolean() ? 0.5 : 0.05);
+						cloudlets.add(cloud);
+					}
+				}
+				
+				if(ticksExisted < 150 && !didPlaySound) {
+					if(MainRegistry.proxy.me() != null && MainRegistry.proxy.me().getDistanceToEntity(this) < (ticksExisted * 1.5 + 1) * 1.5) {
+						MainRegistry.proxy.playSoundClient(posX, posY, posZ, "hbm:weapon.nuclearExplosion", 10_000F, 1F);
+						didPlaySound = true;
+					}
+				}
+				
+				for(Cloudlet cloud : cloudlets) {
+					cloud.update();
+				}
+				torusWidth += 0.05 / s;
+				rollerSize = torusWidth * 0.8;
+				
+				int maxHeat = (int) (50 * cs);
+				heat = maxHeat - Math.pow((maxHeat * this.ticksExisted) / maxAge, 1);
+				
+				cloudlets.removeIf(x -> x.isDead);
+				
+				return;
+			}
 			
 			// COMPAT(DistantHorizons): far client chunks aren't loaded, getHeightValue returns 0 there; keep the stem base where it is instead of sliding to y=1
 			if(worldObj.getChunkFromBlockCoords((int) Math.floor(posX), (int) Math.floor(posZ)).isChunkLoaded) {
@@ -332,6 +392,11 @@ public class EntityNukeTorex extends Entity {
 				this.motionX = motion.xCoord;
 				this.motionY = motion.yCoord;
 				this.motionZ = motion.zCoord;
+			} else if(this.type == TorexType.STARFISH) {
+				Vec3 motion = Vec3.createVectorHelper(this.posX - EntityNukeTorex.this.posX, this.posY - EntityNukeTorex.this.posY, this.posZ - EntityNukeTorex.this.posZ).normalize();
+				this.motionX = motion.xCoord;
+				this.motionY = motion.yCoord;
+				this.motionZ = motion.zCoord;
 			}
 			
 			double mult = this.motionMult * getSimulationSpeed();
@@ -469,7 +534,21 @@ public class EntityNukeTorex extends Entity {
 			
 			int type = EntityNukeTorex.this.dataWatcher.getWatchableObjectInt(11);
 			
-			if(type == 1) {
+			if(this.type == TorexType.STARFISH && type != 2) {
+				if(type == 1) {
+					this.color = Vec3.createVectorHelper(
+							Math.max(col * 1.5, 0.1),
+							Math.max(col * 8, 0.5),
+							Math.max(col * 0.5, 0.05)
+							);
+				} else {
+					this.color = Vec3.createVectorHelper(
+							Math.max(col * 8, 0.5),
+							Math.max(col * 1.5, 0.1),
+							Math.max(col * 0.5, 0.05)
+							);
+				}
+			} else if(type == 1) {
 				this.color = Vec3.createVectorHelper(
 						Math.max(col * 1, 0.25),
 						Math.max(col * 2, 0.25),
@@ -562,7 +641,8 @@ public class EntityNukeTorex extends Entity {
 		STANDARD,
 		SHOCK,
 		RING,
-		CONDENSATION
+		CONDENSATION,
+		STARFISH
 	}
 
 	@Override protected void writeEntityToNBT(NBTTagCompound nbt) { }
