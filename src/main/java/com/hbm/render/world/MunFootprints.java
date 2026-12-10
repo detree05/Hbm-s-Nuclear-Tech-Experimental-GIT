@@ -23,9 +23,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.entity.EntityOtherPlayerMP;
 import net.minecraft.client.renderer.OpenGlHelper;
 import net.minecraft.client.renderer.Tessellator;
-import net.minecraft.client.renderer.texture.TextureMap;
 import net.minecraft.entity.player.EntityPlayer;
-import net.minecraft.util.IIcon;
 import net.minecraft.util.MathHelper;
 import net.minecraft.world.World;
 import net.minecraftforge.client.event.RenderWorldLastEvent;
@@ -213,16 +211,14 @@ public class MunFootprints {
 
 		for(int cx = minCellX; cx <= maxCellX; cx++) {
 			for(int cz = minCellZ; cz <= maxCellZ; cz++) {
-				Block block = world.getBlock(cx, y, cz);
-				if(block != ModBlocks.moon_turf) continue;
+				if(world.getBlock(cx, y, cz) != ModBlocks.moon_turf) continue;
 
-				int meta = world.getBlockMetadata(cx, y, cz);
 				if(world.getBlock(cx, y + 1, cz).isOpaqueCube()) continue;
 
 				List<double[]> polygon = clipToRect(square, cx, cx + 1D, cz, cz + 1D);
 				if(polygon.size() < 3) continue;
 
-				pieces.add(new Piece(cx, cz, meta, block.colorMultiplier(world, cx, y, cz), polygon));
+				pieces.add(new Piece(cx, cz, polygon));
 			}
 		}
 
@@ -295,17 +291,15 @@ public class MunFootprints {
 		double dz = player.prevPosZ + (player.posZ - player.prevPosZ) * interp;
 		long now = System.currentTimeMillis();
 
-		mc.getTextureManager().bindTexture(TextureMap.locationBlocksTexture);
-
 		GL11.glPushAttrib(GL11.GL_ENABLE_BIT | GL11.GL_DEPTH_BUFFER_BIT | GL11.GL_COLOR_BUFFER_BIT | GL11.GL_CURRENT_BIT | GL11.GL_POLYGON_BIT);
 		GL11.glPushMatrix();
 
-		mc.entityRenderer.enableLightmap(interp);
+		mc.entityRenderer.disableLightmap(interp);
 		GL11.glTranslated(-dx, -dy, -dz);
 
-		GL11.glEnable(GL11.GL_TEXTURE_2D);
+		GL11.glDisable(GL11.GL_TEXTURE_2D);
 		GL11.glEnable(GL11.GL_BLEND);
-		OpenGlHelper.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
+		OpenGlHelper.glBlendFunc(GL11.GL_DST_COLOR, GL11.GL_ZERO, GL11.GL_ZERO, GL11.GL_ONE);
 		GL11.glEnable(GL11.GL_DEPTH_TEST);
 		GL11.glDepthMask(false);
 		GL11.glEnable(GL11.GL_POLYGON_OFFSET_FILL);
@@ -322,7 +316,6 @@ public class MunFootprints {
 
 		GL11.glPopMatrix();
 		GL11.glPopAttrib();
-		mc.entityRenderer.disableLightmap(interp);
 	}
 
 	private void renderPrint(Tessellator tessellator, World world, Print print, long now, double cameraX, double cameraY, double cameraZ) {
@@ -334,18 +327,12 @@ public class MunFootprints {
 		float alpha = getAlpha(print, now);
 		if(alpha <= 0F) return;
 
+		float grey = 1F - (1F - DARKEN) * alpha;
+
+		tessellator.setColorOpaque_F(grey, grey, grey);
+
 		for(Piece piece : print.pieces) {
 			if(world.getBlock(piece.cx, print.y, piece.cz) != ModBlocks.moon_turf) continue;
-
-			IIcon icon = ModBlocks.moon_turf.getIcon(1, piece.meta);
-
-			int tint = piece.tint;
-			float red = ((tint >> 16) & 0xFF) / 255F * DARKEN;
-			float green = ((tint >> 8) & 0xFF) / 255F * DARKEN;
-			float blue = (tint & 0xFF) / 255F * DARKEN;
-
-			tessellator.setBrightness(world.getLightBrightnessForSkyBlocks(piece.cx, print.y + 1, piece.cz, 0));
-			tessellator.setColorRGBA_F(red, green, blue, alpha);
 
 			List<double[]> polygon = piece.polygon;
 			double[] first = polygon.get(0);
@@ -353,18 +340,12 @@ public class MunFootprints {
 			for(int i = 1; i < polygon.size() - 1; i++) {
 				double[] second = polygon.get(i);
 				double[] third = polygon.get(i + 1);
-				addVertex(tessellator, print, piece, first, icon);
-				addVertex(tessellator, print, piece, second, icon);
-				addVertex(tessellator, print, piece, third, icon);
-				addVertex(tessellator, print, piece, third, icon);
+				tessellator.addVertex(first[0], print.yPos, first[1]);
+				tessellator.addVertex(second[0], print.yPos, second[1]);
+				tessellator.addVertex(third[0], print.yPos, third[1]);
+				tessellator.addVertex(third[0], print.yPos, third[1]);
 			}
 		}
-	}
-
-	private static void addVertex(Tessellator tessellator, Print print, Piece piece, double[] vertex, IIcon icon) {
-		tessellator.addVertexWithUV(vertex[0], print.yPos, vertex[1],
-				icon.getInterpolatedU((vertex[0] - piece.cx) * 16D),
-				icon.getInterpolatedV((vertex[1] - piece.cz) * 16D));
 	}
 
 	private static float getAlpha(Print print, long now) {
@@ -408,15 +389,11 @@ public class MunFootprints {
 
 		private final int cx;
 		private final int cz;
-		private final int meta;
-		private final int tint;
 		private final List<double[]> polygon;
 
-		private Piece(int cx, int cz, int meta, int tint, List<double[]> polygon) {
+		private Piece(int cx, int cz, List<double[]> polygon) {
 			this.cx = cx;
 			this.cz = cz;
-			this.meta = meta;
-			this.tint = tint;
 			this.polygon = polygon;
 		}
 	}
