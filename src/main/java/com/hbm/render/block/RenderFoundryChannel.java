@@ -4,6 +4,7 @@ import java.awt.Color;
 
 import org.lwjgl.opengl.GL11;
 
+import com.gtnewhorizons.angelica.api.ThreadSafeISBRH;
 import com.hbm.blocks.machine.FoundryChannel;
 import com.hbm.lib.Library;
 import com.hbm.tileentity.machine.TileEntityFoundryChannel;
@@ -16,6 +17,7 @@ import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.world.IBlockAccess;
 
+@ThreadSafeISBRH(perThread = false) // COMPAT(Angelica): meshed off the main thread
 public class RenderFoundryChannel implements ISimpleBlockRenderingHandler {
 
 	@Override

@@ -1,5 +1,6 @@
 package com.hbm.render.block;
 
+import com.gtnewhorizons.angelica.api.ThreadSafeISBRH;
 import com.hbm.blocks.machine.SolarMirror;
 import com.hbm.main.ResourceManager;
 import com.hbm.render.loader.HFRWavefrontObject;
@@ -19,6 +20,7 @@ import net.minecraft.world.IBlockAccess;
 import net.minecraftforge.client.model.obj.TextureCoordinate;
 import net.minecraftforge.client.model.obj.Vertex;
 
+@ThreadSafeISBRH(perThread = false) // COMPAT(Angelica): meshed off the main thread
 public class RenderMirror implements ISimpleBlockRenderingHandler {
 
 	@Override

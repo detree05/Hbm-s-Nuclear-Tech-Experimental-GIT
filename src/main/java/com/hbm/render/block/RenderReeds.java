@@ -1,5 +1,6 @@
 package com.hbm.render.block;
 
+import com.gtnewhorizons.angelica.api.ThreadSafeISBRH;
 import com.hbm.blocks.generic.BlockReeds;
 import com.hbm.config.ClientConfig;
 
@@ -11,6 +12,7 @@ import net.minecraft.init.Blocks;
 import net.minecraft.util.IIcon;
 import net.minecraft.world.IBlockAccess;
 
+@ThreadSafeISBRH(perThread = false) // COMPAT(Angelica): meshed off the main thread
 public class RenderReeds implements ISimpleBlockRenderingHandler {
 
 	@Override public void renderInventoryBlock(Block block, int metadata, int modelId, RenderBlocks renderer) { }

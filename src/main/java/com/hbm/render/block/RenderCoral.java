@@ -1,5 +1,6 @@
 package com.hbm.render.block;
 
+import com.gtnewhorizons.angelica.api.ThreadSafeISBRH;
 import com.hbm.blocks.BlockCoral;
 
 import cpw.mods.fml.client.registry.ISimpleBlockRenderingHandler;
@@ -10,6 +11,7 @@ import net.minecraft.util.IIcon;
 import net.minecraft.world.IBlockAccess;
 import net.minecraftforge.common.util.ForgeDirection;
 
+@ThreadSafeISBRH(perThread = false) // COMPAT(Angelica): meshed off the main thread
 public class RenderCoral implements ISimpleBlockRenderingHandler {
 
 	private static final ForgeDirection[] directions = new ForgeDirection[] {

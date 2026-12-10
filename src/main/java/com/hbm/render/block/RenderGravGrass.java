@@ -2,6 +2,7 @@ package com.hbm.render.block;
 
 import org.lwjgl.opengl.GL11;
 
+import com.gtnewhorizons.angelica.api.ThreadSafeISBRH;
 import com.hbm.blocks.BlockGravGrass;
 
 import cpw.mods.fml.client.registry.ISimpleBlockRenderingHandler;
@@ -19,6 +20,7 @@ import net.minecraft.world.IBlockAccess;
  * - As an item, vanilla greens just the top face and leaves the sides natural, but gates that behind
  *   `block == Blocks.grass`. We reproduce it: dirt bottom and sides at white, top at the grass colour.
  */
+@ThreadSafeISBRH(perThread = false) // COMPAT(Angelica): meshed off the main thread
 public class RenderGravGrass implements ISimpleBlockRenderingHandler {
 
 	@Override

@@ -1,5 +1,6 @@
 package com.hbm.render.block;
 
+import com.gtnewhorizons.angelica.api.ThreadSafeISBRH;
 import com.hbm.blocks.ModBlocks;
 import com.hbm.blocks.network.BlockConveyorLift;
 
@@ -13,6 +14,7 @@ import net.minecraft.init.Blocks;
 import net.minecraft.util.IIcon;
 import net.minecraft.world.IBlockAccess;
 
+@ThreadSafeISBRH(perThread = false) // COMPAT(Angelica): meshed off the main thread
 public class RenderConveyorLift implements ISimpleBlockRenderingHandler {
 
 	@Override

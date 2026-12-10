@@ -1,5 +1,6 @@
 package com.hbm.render.block;
 
+import com.gtnewhorizons.angelica.api.ThreadSafeISBRH;
 import com.hbm.blocks.generic.BlockChain;
 
 import cpw.mods.fml.client.registry.ISimpleBlockRenderingHandler;
@@ -9,6 +10,7 @@ import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.util.IIcon;
 import net.minecraft.world.IBlockAccess;
 
+@ThreadSafeISBRH(perThread = false) // COMPAT(Angelica): meshed off the main thread
 public class RenderChain implements ISimpleBlockRenderingHandler {
 
 	@Override

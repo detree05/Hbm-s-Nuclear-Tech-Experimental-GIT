@@ -2,6 +2,7 @@ package com.hbm.render.block;
 
 import org.lwjgl.opengl.GL11;
 
+import com.gtnewhorizons.angelica.api.ThreadSafeISBRH;
 import com.hbm.blocks.generic.BlockLogNT;
 
 import cpw.mods.fml.client.registry.ISimpleBlockRenderingHandler;
@@ -12,6 +13,7 @@ import net.minecraft.util.IIcon;
 import net.minecraft.world.IBlockAccess;
 
 /** Vanilla log render, plus a second emissive pass on the bark faces. See BlockLogNT.withGlow. */
+@ThreadSafeISBRH(perThread = false) // COMPAT(Angelica): meshed off the main thread
 public class RenderBlockLogGlow implements ISimpleBlockRenderingHandler {
 
 	@Override

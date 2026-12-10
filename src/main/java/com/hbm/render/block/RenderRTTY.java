@@ -1,5 +1,6 @@
 package com.hbm.render.block;
 
+import com.gtnewhorizons.angelica.api.ThreadSafeISBRH;
 import com.hbm.blocks.network.RadioTorchBase;
 import com.hbm.interfaces.NotableComments;
 import com.hbm.main.ResourceManager;
@@ -17,6 +18,7 @@ import net.minecraft.util.IIcon;
 import net.minecraft.world.IBlockAccess;
 
 @NotableComments
+@ThreadSafeISBRH(perThread = false) // COMPAT(Angelica): meshed off the main thread
 public class RenderRTTY implements ISimpleBlockRenderingHandler {
 
 	@Override

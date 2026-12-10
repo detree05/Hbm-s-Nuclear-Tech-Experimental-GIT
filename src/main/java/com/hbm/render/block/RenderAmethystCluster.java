@@ -1,5 +1,6 @@
 package com.hbm.render.block;
 
+import com.gtnewhorizons.angelica.api.ThreadSafeISBRH;
 import com.hbm.blocks.BlockAmethystCluster;
 
 import cpw.mods.fml.client.registry.ISimpleBlockRenderingHandler;
@@ -10,6 +11,7 @@ import net.minecraft.util.IIcon;
 import net.minecraft.world.IBlockAccess;
 
 /** Vanilla "block/cross" model (two diagonal double-sided planes) turned so the tip points along the block meta. */
+@ThreadSafeISBRH(perThread = false) // COMPAT(Angelica): meshed off the main thread
 public class RenderAmethystCluster implements ISimpleBlockRenderingHandler {
 
 	@Override
