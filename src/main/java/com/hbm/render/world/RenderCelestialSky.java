@@ -77,6 +77,7 @@ public class RenderCelestialSky extends IRenderHandler {
 	private static final double POINT_RADIUS_DEG = 0.1D;
 
 	private static final Shader CRESCENT_SHADER = new Shader(new ResourceLocation(RefStrings.MODID, "shaders/crescent.frag"));
+	private static final Shader BODY_VEIL_SHADER = new Shader(new ResourceLocation(RefStrings.MODID, "shaders/body_veil.frag"));
 	private static final Shader ATMOSPHERE_SHADER = new Shader(new ResourceLocation(RefStrings.MODID, "shaders/atmosphere.frag"));
 	private static final Shader ATMOSPHERE_EMISSIVE_SHADER = new Shader(new ResourceLocation(RefStrings.MODID, "shaders/atmosphere_emissive.frag"));
 	private static final Shader NIGHT_LIGHTS_SHADER = new Shader(new ResourceLocation(RefStrings.MODID, "shaders/nightlights.frag"));
@@ -534,19 +535,18 @@ public class RenderCelestialSky extends IRenderHandler {
 							GL11.glEnable(GL11.GL_TEXTURE_2D);
 						}
 					} else {
-						GL11.glEnable(GL11.GL_TEXTURE_2D);
-						mc.renderEngine.bindTexture(body.texture);
-						GL11.glTexEnvi(GL11.GL_TEXTURE_ENV, GL11.GL_TEXTURE_ENV_MODE, GL13.GL_COMBINE);
-						GL11.glTexEnvi(GL11.GL_TEXTURE_ENV, GL13.GL_COMBINE_RGB, GL11.GL_REPLACE);
-						GL11.glTexEnvi(GL11.GL_TEXTURE_ENV, GL13.GL_SOURCE0_RGB, GL13.GL_PRIMARY_COLOR);
-						GL11.glTexEnvi(GL11.GL_TEXTURE_ENV, GL13.GL_COMBINE_ALPHA, GL11.GL_MODULATE);
-						GL11.glTexEnvi(GL11.GL_TEXTURE_ENV, GL13.GL_SOURCE0_ALPHA, GL11.GL_TEXTURE);
-						GL11.glTexEnvi(GL11.GL_TEXTURE_ENV, GL13.GL_SOURCE1_ALPHA, GL13.GL_PRIMARY_COLOR);
-						GL11.glPushMatrix();
-						GL11.glRotated(spinDegrees, 0, 1, 0);
-						drawPlanetQuad(tessellator, drawSize, uvOffset);
-						GL11.glPopMatrix();
-						GL11.glTexEnvi(GL11.GL_TEXTURE_ENV, GL11.GL_TEXTURE_ENV_MODE, GL11.GL_MODULATE);
+						// COMPAT(Angelica): texenv is fixed-function and a shader pack's sky program ignores it, so the veil uses its own GLSL program
+						if(BODY_VEIL_SHADER.isLoaded()) {
+							GL11.glEnable(GL11.GL_TEXTURE_2D);
+							mc.renderEngine.bindTexture(body.texture);
+							BODY_VEIL_SHADER.use();
+							BODY_VEIL_SHADER.setUniform1i("bodyTex", 0);
+							GL11.glPushMatrix();
+							GL11.glRotated(spinDegrees, 0, 1, 0);
+							drawPlanetQuad(tessellator, drawSize, uvOffset);
+							GL11.glPopMatrix();
+							BODY_VEIL_SHADER.stop();
+						}
 					}
 
 					// Front half of the ring, unobscured
