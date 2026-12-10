@@ -1,17 +1,17 @@
 /*
- * HBM shaderpack parameters, layout v7.
+ * HBM shaderpack parameters, layout v8.
  *
  * The same table lives in com.hbm.render.shader.ShaderPackParams next to the code that fills it;
  * a layout change must bump the version in both places.
  *
  * The texture is 32 by 1 RGBA texels in a single row. Texel index x, RGB | A:
- * 0: magic 'H','B','M' (72, 66, 77) | layout version 7
+ * 0: magic 'H','B','M' (72, 66, 77) | layout version 8
  * 1: star colour | sun brightness
  * 2: atmosphere sun colour | star brightness
  * 3: atmosphere tint | neutral share
  * 4: sunrise and sunset colour | its alpha
  * 5: weather colour | 1
- * 6: atmosphere pressure as 16-bit fixed point, high byte in R, low byte in G, B 0 | flags: bit0 body, bit1 orbit provider, bit2 black hole, bit3 no sky
+ * 6: atmosphere pressure as 16-bit fixed point, high byte in R, low byte in G, B 0 | flags: bit0 body, bit1 orbit provider, bit2 black hole, bit3 no sky, bit4 nether, bit5 the end
  * 7: sun direction, high bytes of x, y, z | direct sunlight factor (1 - eclipse, times thick-atmosphere dimming)
  * 8: sun direction, low bytes of x, y, z | 0
  * 9-10: reserved, zero
@@ -32,7 +32,7 @@
  * Without the mod, or with another layout version, the accessors return vanilla-like fallbacks.
  */
 
-#define HBM_PARAMS_VERSION 7
+#define HBM_PARAMS_VERSION 8
 
 #define HBM_PARAMS_NONE 0
 #define HBM_PARAMS_OK 1
@@ -41,6 +41,8 @@
 #define HBM_FLAG_ORBIT 2
 #define HBM_FLAG_BLACK_HOLE 4
 #define HBM_FLAG_NO_SKY 8
+#define HBM_FLAG_NETHER 16
+#define HBM_FLAG_END 32
 
 uniform sampler2D hbmParams;
 uniform float sunAngle;
@@ -104,6 +106,16 @@ float hbmStarIrradiance() {
 
 int hbmFlags() {
 	return hbmParamsOk() ? int(round(hbmTexel(6).a * 255.0)) : 0;
+}
+
+// The world is the Nether; false without the mod.
+bool hbmNether() {
+	return (hbmFlags() & HBM_FLAG_NETHER) != 0;
+}
+
+// The world is the End; false without the mod.
+bool hbmEnd() {
+	return (hbmFlags() & HBM_FLAG_END) != 0;
 }
 
 float hbmDirectFactor() {

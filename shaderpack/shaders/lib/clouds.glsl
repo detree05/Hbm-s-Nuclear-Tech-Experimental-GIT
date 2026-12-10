@@ -64,9 +64,9 @@ float cloudShadowCoverage(vec2 texel, ivec2 size, float cell) {
 	return smoothstep(0.0, CLOUD_SHADOW_FULL, c);
 }
 
-// The mod reported at least one cloud layer last frame and its map is bound.
+// The mod reported at least one cloud layer last frame and its map is bound; no clouds in worlds without a sky (the Nether, the End), so no soft clouds and no cloud shadows there.
 bool cloudMapActive() {
-	return hbmCloudCell() > 0.0 && texelFetch(hbmClouds, ivec2(0), 0).g > 0.5;
+	return hbmCloudCell() > 0.0 && texelFetch(hbmClouds, ivec2(0), 0).g > 0.5 && (hbmFlags() & HBM_FLAG_NO_SKY) == 0;
 }
 
 // Share of sunlight reaching a world position through the cloud layers, 1 when there are none.

@@ -23,6 +23,8 @@ import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.Vec3;
 import net.minecraft.world.World;
 import net.minecraft.world.WorldProvider;
+import net.minecraft.world.WorldProviderEnd;
+import net.minecraft.world.WorldProviderHell;
 import net.minecraft.world.biome.BiomeGenBase;
 
 /**
@@ -31,14 +33,14 @@ import net.minecraft.world.biome.BiomeGenBase;
  * The texture is 32 by 1 RGBA texels in a single row. The shaderpack reads it with
  * customTexture.hbmParams=hbm:shaderpack/params and texelFetch. Any layout change must bump the version texel.
  *
- * Layout v7, texel index x, RGB | A:
- * 0: magic 'H','B','M' (72, 66, 77) | layout version 7
+ * Layout v8, texel index x, RGB | A:
+ * 0: magic 'H','B','M' (72, 66, 77) | layout version 8
  * 1: star colour | sun brightness
  * 2: atmosphere sun colour | star brightness
  * 3: atmosphere tint | neutral share
  * 4: sunrise and sunset colour | its alpha
  * 5: weather colour | 1
- * 6: atmosphere pressure as 16-bit fixed point, high byte in R, low byte in G, B 0 | flags: bit0 body, bit1 orbit provider, bit2 black hole, bit3 no sky
+ * 6: atmosphere pressure as 16-bit fixed point, high byte in R, low byte in G, B 0 | flags: bit0 body, bit1 orbit provider, bit2 black hole, bit3 no sky, bit4 nether, bit5 the end
  * 7: sun direction, high bytes of x, y, z | direct sunlight factor (1 - eclipse, times thick-atmosphere dimming)
  * 8: sun direction, low bytes of x, y, z | 0
  * 9-10: reserved, zero
@@ -99,7 +101,7 @@ public class ShaderPackParams {
 		WorldProvider provider = world.provider;
 		WorldProviderCelestial celestial = provider instanceof WorldProviderCelestial ? (WorldProviderCelestial) provider : null;
 
-		data[0] = (7 << 24) | (72 << 16) | (66 << 8) | 77;
+		data[0] = (8 << 24) | (72 << 16) | (66 << 8) | 77;
 
 		CelestialBody star = body != null && !body.isStandalone() ? body.getStar() : null;
 		float[] starColor = star != null ? star.color : WHITE;
@@ -123,7 +125,9 @@ public class ShaderPackParams {
 		int flags = (body != null ? 1 : 0)
 			| (provider instanceof WorldProviderOrbit ? 2 : 0)
 			| (star != null && star.blackHole ? 4 : 0)
-			| (provider.hasNoSky ? 8 : 0);
+			| (provider.hasNoSky ? 8 : 0)
+			| (provider instanceof WorldProviderHell ? 16 : 0)
+			| (provider instanceof WorldProviderEnd ? 32 : 0);
 		data[6] = (flags << 24) | (((fixed >> 8) & 0xFF) << 16) | ((fixed & 0xFF) << 8);
 
 		double[] sun = SkyTargets.getStarDirection(world, partialTicks);

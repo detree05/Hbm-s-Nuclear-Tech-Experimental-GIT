@@ -5,6 +5,8 @@
 #define SOFT_CLOUDS // Clouds are soft rounded volumes instead of blocks
 #define CLOUD_QUALITY 2 // Soft cloud detail: cells walked, samples per cell and refine steps [0 1 2]
 #define HANDHELD_LIGHT // A light source in your hand lights up your surroundings
+#define NETHER_SMOKE // Red haze fills the Nether
+#define END_BEAMS // Glowing purple beams fill the End's sky
 #define WATER_CAUSTICS // Waves focus sunlight into moving patterns under water
 #define WATER_REFLECTIONS 2 // Water reflections: 0 sky colours, 1 plus the sky as drawn, 2 plus terrain [0 1 2]
 #define BLOOM_STRENGTH 0.10 // Soft glow around bright parts of the image [0.00 0.05 0.10 0.15 0.20 0.30]
@@ -25,3 +27,5 @@ const float shadowDistance = 128.0; // Shadow range in blocks [64.0 96.0 128.0 1
 uniform vec3 cameraPosition;
 uniform float rainStrength;
 uniform float frameTimeCounter;
+uniform float far; // render distance in blocks
+uniform int dhRenderDistance; // Distant Horizons render distance in blocks, 0 without it

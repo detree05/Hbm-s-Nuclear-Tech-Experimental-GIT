@@ -51,8 +51,6 @@ uniform mat4 dhProjection;
 #endif
 
 #ifdef DH
-uniform float far;
-uniform int dhRenderDistance;
 uniform sampler2D depthtex0;
 uniform sampler2D hbmChunks;
 #else
@@ -150,6 +148,12 @@ bool vanillaDrawsSection(float blockY) {
 #endif
 
 void main() {
+	// No block clouds or DH clouds in worlds without a sky, with or without SOFT_CLOUDS.
+#ifdef CLOUDS
+	if((hbmFlags() & HBM_FLAG_NO_SKY) != 0) discard;
+#elif defined(DH_GENERIC)
+	if(dhCloud > 0.5 && (hbmFlags() & HBM_FLAG_NO_SKY) != 0) discard;
+#endif
 #ifdef SOFT_CLOUDS
 	// Deferred draws the clouds as soft volumes from the same map; without the mod's map the block clouds stay.
 #ifdef CLOUDS
@@ -249,8 +253,10 @@ void main() {
 		if(wavingFoliage) foliageBoost = 1.0 + 0.004 * dayFactors().z * max(80.0 - length(viewPos), 0.0);
 #endif
 		if(diffuse > 0.0 && max(max(lightColor.r, lightColor.g), lightColor.b) > 0.0) {
+			// Skyless worlds have no sky light, the End's light still reaches everything open to it.
+			float skyLight = mix(light.y, 1.0, skyless);
 			// Without the map open sky means sunlight, like BountifulStars sky light to the 8th.
-			float skyGuess = pow(light.y, 8.0);
+			float skyGuess = pow(skyLight, 8.0);
 
 #ifdef NO_SHADOW_MAP
 			shadow = skyGuess;
@@ -282,7 +288,7 @@ void main() {
 #endif
 
 			// No sunlight deep underground, even through gaps in the map.
-			shadow *= smoothstep(0.0, 0.2, light.y);
+			shadow *= smoothstep(0.0, 0.2, skyLight);
 			shadow *= cloudShadow(cameraPosition + playerPos, lightDir);
 		}
 
@@ -375,9 +381,9 @@ void main() {
 #ifdef DH
 	// Where DH switched vanilla fog off, LODs still fade into fog at the LOD edge.
 	float d = clamp((horizontal - far) / max(float(dhRenderDistance) - far, 1.0), 0.0, 1.0);
-	color = mix(color, fogColor, 1.0 - exp(-LOD_EDGE_FOG * d * d));
+	color = mix(color, dimensionFogColor(), 1.0 - exp(-LOD_EDGE_FOG * d * d));
 #ifdef NO_SUN_OUT
-	colorNoSun = mix(colorNoSun, fogColor, 1.0 - exp(-LOD_EDGE_FOG * d * d));
+	colorNoSun = mix(colorNoSun, dimensionFogColor(), 1.0 - exp(-LOD_EDGE_FOG * d * d));
 #endif
 #endif
 #if defined(SOFT_CLOUDS) && (defined(WATER) || defined(DH_WATER))

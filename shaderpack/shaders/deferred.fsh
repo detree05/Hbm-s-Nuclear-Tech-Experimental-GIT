@@ -7,6 +7,7 @@
 // It also draws the soft clouds and writes their alpha and distance to colortex7.
 // It also shades DH terrain with screen-space shadows: haze and fog are in both the lit and the unlit colour,
 // so far shadows fade by themselves.
+// It also paints the Nether's and the End's sky.
 // gbuffers programs cannot sample colortex0-3 in Angelica, and gbuffers_water may not read colortex0, which it draws into, so it reads this copy for water reflections instead.
 
 #include "/lib/settings.glsl"
@@ -15,6 +16,7 @@
 #include "/lib/light.glsl"
 #include "/lib/atmosphere.glsl"
 #include "/lib/clouds.glsl"
+#include "/lib/dimensions.glsl"
 #ifdef SOFT_CLOUDS
 #include "/lib/soft_clouds.glsl"
 #endif
@@ -99,7 +101,14 @@ void main() {
 	vec4 v = gbufferProjectionInverse * vec4(texcoord * 2.0 - 1.0, 1.0, 1.0);
 	vec3 dir = normalize(mat3(gbufferModelViewInverse) * (v.xyz / v.w));
 	if(sky) {
-		color.rgb = applySkyHaze(color.rgb, dir, hazeDensity(), hazeGlow(celestialLight()), hbmShadowLightDirection());
+		// The Nether's void and the End's sky are BountifulStars' flat colours (the End's with its stars), not vanilla's End texture.
+		if(hbmNether()) {
+			color.rgb = netherColor();
+		} else if(hbmEnd()) {
+			color.rgb = encodeHdr(toLinear(END_SKY_COLOR + endStars(dir)));
+		} else {
+			color.rgb = applySkyHaze(color.rgb, dir, hazeDensity(), hazeGlow(celestialLight()), hbmShadowLightDirection());
+		}
 	}
 #ifdef SOFT_CLOUDS
 	float sceneDist = 1e9;

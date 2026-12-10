@@ -1,7 +1,7 @@
 #version 130
 
 /*
-const int colortex0Format = RGBA16; // the frame, tone-mapped HDR; 16 bits so decoding the bright end does not band
+const int colortex0Format = RGBA16; // the frame, tone-mapped HDR; 16 bits so decoding the bright end does not band; A = bloom weight from composite (BLOOM_STRENGTH, in the Nether growing with distance)
 const int colortex2Format = RGBA16; // dh_terrain's LOD colour without direct celestial light, encoded like colortex0; A 1 on LOD terrain
 const int colortex4Format = RGBA16; // deferred's copy of the opaque frame for water reflections
 const int colortex5Format = RGBA16F; // linear HDR for bloom and metering
@@ -49,7 +49,7 @@ vec3 hbmDebugOverlay(vec3 color) {
 
 	if(column == 6) {
 		if(relY < 8.0) {
-			int bit = int(floor(within / 6.0));
+			int bit = int(floor(within / 4.0));
 			return (hbmFlags() & (1 << bit)) != 0 ? vec3(1.0) : vec3(0.15);
 		}
 		float pressure = sqrt(clamp(hbmPressure() / 16.0, 0.0, 1.0));
@@ -112,19 +112,19 @@ vec3 bloomTile(int lod) {
 }
 
 void main() {
-	vec3 color = texture(colortex0, texcoord).rgb;
+	vec4 frame = texture(colortex0, texcoord);
 
-	vec3 hdr = decodeHdr(color);
+	vec3 hdr = decodeHdr(frame.rgb);
 	if(BLOOM_STRENGTH > 0.0) {
 		vec3 bloom = vec3(0.0);
 		for(int lod = BLOOM_FIRST_LOD; lod <= BLOOM_LAST_LOD; lod++) bloom += bloomTile(lod);
 		bloom /= float(BLOOM_LAST_LOD - BLOOM_FIRST_LOD + 1);
-		hdr = mix(hdr, bloom, BLOOM_STRENGTH);
+		hdr = mix(hdr, bloom, frame.a);
 	}
 #ifdef AUTO_EXPOSURE
 	hdr *= texelFetch(colortex6, exposureTexel(), 0).r;
 #endif
-	color = encodeHdr(hdr);
+	vec3 color = encodeHdr(hdr);
 
 #ifdef DEBUG_PARAMS
 	color = hbmDebugOverlay(color);

@@ -41,7 +41,8 @@ const vec3 NIGHT_RAIN_AMBIENT = vec3(0.16, 0.2, 0.3); // ambient light in a rain
 const vec3 BLOCK_LIGHT_COLOR = vec3(0.1775, 0.104, 0.077); // warm torch light
 const vec3 CAVE_LIGHT_COLOR = vec3(0.45, 0.475, 0.6); // cold floor of the shade in caves
 const vec3 NIGHT_VISION_LIGHT = vec3(0.5, 0.5, 0.75); // light night vision adds
-const float NO_SKY_AMBIENT = 0.6; // nether and end, lit by their fog colour
+const float NO_SKY_AMBIENT = 0.6; // the Nether and other skyless worlds, lit by their fog colour (the End has its own light)
+const vec3 END_LIGHT_COLOR = vec3(0.68, 0.51, 1.07); // the End's purple light, BountifulStars'
 const float SHADOW_RADIUS = 0.15; // blur in blocks at SHADOW_SOFTNESS 1 in 1 atm or more
 const float SATURATION = 1.1; // saturation of the tone-mapped image, 1 is neutral
 const float HDR_STORED_MAX = 0.9995; // a stored channel of 1 decodes to about 6.8 instead of infinity
@@ -110,6 +111,8 @@ float atmosphereIntensity() {
 
 // The light's colour with a night light and a horizon fade of the caller's choice.
 vec3 celestialLightWith(vec3 nightLight, float fade) {
+	// The End's light, the same all the time, dimmer at higher brightness settings like BountifulStars (the ambient grows instead).
+	if(hbmEnd()) return toLinear(END_LIGHT_COLOR * (0.35 - 0.2 * clamp(screenBrightness, 0.0, 1.0)));
 	int flags = hbmFlags();
 	if((flags & HBM_FLAG_NO_SKY) != 0) return vec3(0.0);
 
@@ -141,6 +144,7 @@ vec3 celestialLight() {
 }
 
 vec3 ambientLight() {
+	if(hbmEnd()) return toLinear(END_LIGHT_COLOR * (0.2 + 0.2 * clamp(screenBrightness, 0.0, 1.0)));
 	int flags = hbmFlags();
 	if((flags & HBM_FLAG_NO_SKY) != 0) return toLinear(fogColor) * NO_SKY_AMBIENT;
 

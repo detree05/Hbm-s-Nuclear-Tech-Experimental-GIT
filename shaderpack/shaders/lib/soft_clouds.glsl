@@ -14,12 +14,6 @@
  * /lib/atmosphere.glsl and /lib/clouds.glsl first. Deferred only.
  */
 
-#ifdef DISTANT_HORIZONS
-uniform int dhRenderDistance;
-#else
-uniform float far; // render distance in blocks
-#endif
-
 #if CLOUD_QUALITY == 0
 const int SOFT_CLOUD_MAX_CELLS = 64; // most map cells walked per layer along one ray
 const int SOFT_CLOUD_CELL_SAMPLES = 4; // samples along the part of a ray inside one covered cell
