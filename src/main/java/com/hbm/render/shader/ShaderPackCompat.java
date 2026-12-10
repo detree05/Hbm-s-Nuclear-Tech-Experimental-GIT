@@ -2,8 +2,10 @@ package com.hbm.render.shader;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
+import java.util.function.Predicate;
 
 import com.hbm.main.MainRegistry;
+import com.hbm.render.util.ObservatoryCamera;
 import com.hbm.util.Compat;
 
 import cpw.mods.fml.relauncher.Side;
@@ -55,6 +57,17 @@ public final class ShaderPackCompat {
 		} catch(Throwable t) {
 			shadowTileEntityMaxDistance = null;
 			MainRegistry.logger.error("Failed to access the Angelica shadow tile entity distance config, the shadow distance fix is disabled", t);
+		}
+
+		try {
+			// COMPAT(Angelica): under a shaderpack the hand is drawn in Angelica's own pass, so register a listener on its bus that cancels the hand while the observatory is active
+			Class<?> eventClass = Class.forName("com.gtnewhorizons.angelica.event.RenderHandEvent");
+			Object bus = eventClass.getField("BUS").get(null);
+			Class<?> busClass = Class.forName("com.gtnewhorizons.angelica.shadow.net.minecraftforge.eventbus.api.bus.CancellableEventBus");
+			Predicate<Object> cancelHand = event -> ObservatoryCamera.isActive();
+			busClass.getMethod("addListener", Predicate.class).invoke(bus, cancelHand);
+		} catch(Throwable t) {
+			MainRegistry.logger.error("Failed to register the Angelica render hand listener, the observatory hand fix is disabled", t);
 		}
 	}
 

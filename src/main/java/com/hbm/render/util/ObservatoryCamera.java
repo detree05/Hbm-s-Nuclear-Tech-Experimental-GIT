@@ -60,6 +60,10 @@ public class ObservatoryCamera {
 		updateCamera(0F);
 	}
 
+	public static boolean isActive() {
+		return active;
+	}
+
 	public static void deactivate() {
 		Minecraft mc = Minecraft.getMinecraft();
 		if(active && mc.renderViewEntity == camera && mc.thePlayer != null) {
