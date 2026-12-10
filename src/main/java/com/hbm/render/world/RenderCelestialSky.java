@@ -35,6 +35,7 @@ import com.hbm.render.world.sky.StarFieldRenderer;
 import com.hbm.saveddata.GroundLaserSavedData;
 import com.hbm.saveddata.SatelliteConstellationIndex;
 import com.hbm.saveddata.SatelliteSavedData;
+import com.hbm.saveddata.satellites.SatelliteOrbit;
 
 import cpw.mods.fml.relauncher.ReflectionHelper;
 import cpw.mods.fml.relauncher.Side;
@@ -89,6 +90,7 @@ public class RenderCelestialSky extends IRenderHandler {
 	private static final Shader SWARM_SHADER = new Shader(new ResourceLocation(RefStrings.MODID, "shaders/swarm.vert"), new ResourceLocation(RefStrings.MODID, "shaders/swarm.frag"));
 	// Tilt of the relay rings away from face-on
 	private static final float SWARM_TILT = 80.0F;
+	private static final double SWARM_PERIOD_TICKS = SatelliteOrbit.getPeriodTicks(SatelliteOrbit.DEFAULT_ORBIT_SPEED);
 	private static final ResourceLocation BLACK_HOLE_NOISE = new ResourceLocation(RefStrings.MODID, "shaders/iChannel1.png");
 	protected static final double BLACK_HOLE_SCALE = 2.0D; // the shader draws the hole small inside its quad
 	// Eye elevation above the disk at zero inclination; keeps the coplanar look, turns face-on at +-90
@@ -592,9 +594,10 @@ public class RenderCelestialSky extends IRenderHandler {
 	 */
 	private static void renderRelaySwarm(WorldClient world, Minecraft mc, CelestialBody body, double bodySize, float partialTicks, float daylight) {
 		SatelliteConstellationIndex.ConstellationCounts counts = SatelliteConstellationIndex.getClientDrawn(body.dimensionId);
+		double totalTicks = SkyFrameState.getTotalWorldTicks(world, partialTicks);
 
 		boolean drawKerboNet = counts.kerboNetCount > 0;
-		boolean drawDataRelay = counts.dataRelayCount > 0 && (long) SkyFrameState.getTotalWorldTicks(world, partialTicks) % 20L < 10L;
+		boolean drawDataRelay = counts.dataRelayCount > 0 && (long) totalTicks % 20L < 10L;
 		if(!drawKerboNet && !drawDataRelay) return;
 
 		double swarmRadius = bodySize * 2.0D;
@@ -604,7 +607,7 @@ public class RenderCelestialSky extends IRenderHandler {
 		float alpha = MathHelper.clamp_float(screenSize, 0.0F, 1.0F) * daylight;
 		if(alpha <= 0.001F) return;
 
-		float time = (float) (SkyFrameState.getWorldTicks(world, partialTicks) / 800.0D);
+		float time = (float) (totalTicks % SWARM_PERIOD_TICKS / SWARM_PERIOD_TICKS * 2.0D * Math.PI);
 
 		Tessellator tessellator = Tessellator.instance;
 
@@ -666,7 +669,7 @@ public class RenderCelestialSky extends IRenderHandler {
 					tessellator.startDrawing(GL11.GL_POINTS);
 					for(int i = startIndex + ring; i < startIndex + swarmCount; i += 3) {
 						float t = i + time;
-						tessellator.addVertex(Math.cos(t), 0.0D, Math.sin(t));
+						tessellator.addVertexWithUV(Math.cos(t), 0.0D, Math.sin(t), i, 0.0D);
 					}
 					tessellator.draw();
 				}

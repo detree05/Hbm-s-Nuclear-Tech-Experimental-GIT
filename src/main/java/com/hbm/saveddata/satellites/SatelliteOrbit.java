@@ -95,8 +95,12 @@ public class SatelliteOrbit {
 		return (float) (AstronomyUtil.DEFAULT_ALTITUDE_KM * Math.pow(REFERENCE_SPEED / orbitSpeed, 2.0D));
 	}
 
+	public static double getPeriodTicks(float orbitSpeed) {
+		return 600.0D * Math.pow(REFERENCE_SPEED / orbitSpeed, 3.0D);
+	}
+
 	public float getAngle(double worldTicks, int freq) {
-		double periodTicks = 600.0D * Math.pow(REFERENCE_SPEED / orbitSpeed, 3.0D);
+		double periodTicks = getPeriodTicks(orbitSpeed);
 		double angle = -worldTicks * (360.0D / periodTicks) + phaseOffset + freq * FREQUENCY_ANGLE_STEP;
 		return wrapDegrees(angle);
 	}
