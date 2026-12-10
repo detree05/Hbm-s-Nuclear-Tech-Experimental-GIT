@@ -143,17 +143,54 @@ public class CommandCelestial extends CommandBase {
 			return;
 		}
 
-		int[] point = EntityDropPod.randomLandingPoint(targetWorld.rand);
-		int x = point[0];
-		int z = point[1];
-		// COMPAT(Hodgepodge): preventEntityChunkLoading hands out an empty chunk for an ungenerated chunk during the tick, so the height came back as -1 (below bedrock); loadChunk is not guarded
-		targetWorld.getChunkProvider().loadChunk(x >> 4, z >> 4);
-		int y = targetWorld.getTopSolidOrLiquidBlock(x, z);
-
+		int[] spot = findLandingSpot(targetWorld);
+		if(spot == null) {
+			message(sender, new ChatComponentTranslation("commands.celestial.no_landing", body.id), EnumChatFormatting.RED);
+			return;
+		}
 		player.mountEntity(null);
-		OrbitTeleporter.teleport(player, body.dimensionId, x + 0.5D, y, z + 0.5D, false);
+		OrbitTeleporter.teleport(player, body.dimensionId, spot[0] + 0.5D, spot[1], spot[2] + 0.5D, false);
 
 		message(sender, new ChatComponentTranslation("commands.celestial.teleported", body.id), EnumChatFormatting.GREEN);
+	}
+
+	private static int[] findLandingSpot(WorldServer world) {
+		int tries = 16;
+		// each try moves the random point closer to 0,0 and the last one is 0,0 itself, where the End's main island is
+		for(int i = tries - 1; i >= 0; i--) {
+			int[] point = EntityDropPod.randomLandingPoint(world.rand);
+			int x = point[0] * i / tries;
+			int z = point[1] * i / tries;
+			// COMPAT(Hodgepodge): preventEntityChunkLoading hands out an empty chunk for an ungenerated chunk during the tick, so the height came back as -1 (below bedrock); loadChunk is not guarded
+			world.getChunkProvider().loadChunk(x >> 4, z >> 4);
+			int y = groundHeight(world, x, z);
+			if(y > 0) return new int[] { x, y, z };
+		}
+		return null;
+	}
+
+	// planets take the top block and worlds under a roof or over the void take the floor of the tallest air gap
+	private static int groundHeight(World world, int x, int z) {
+		if(!world.provider.hasNoSky) return world.getTopSolidOrLiquidBlock(x, z);
+
+		int height = world.getActualHeight();
+		int best = -1;
+		int bestRoom = 7;
+
+		for(int y = 1; y < height; y++) {
+			if(!world.getBlock(x, y - 1, z).getMaterial().blocksMovement()) continue;
+
+			int room = 0;
+			while(y + room < height && world.isAirBlock(x, y + room, z)) room++;
+
+			// a gap needs at least 8 free blocks because tunnels and pockets in the Nether roof are lower than the open cavern, and the End island has the sky above it
+			if(room > bestRoom) {
+				best = y;
+				bestRoom = room;
+			}
+			y += room;
+		}
+		return best;
 	}
 
 	private void atmosphere(ICommandSender sender, World world, String[] args) {
