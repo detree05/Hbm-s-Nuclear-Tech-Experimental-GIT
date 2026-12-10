@@ -399,6 +399,11 @@ public class TileEntityMachineGroundLaser extends TileEntityCooledBase implement
 	}
 
 	@Override
+	public double getUseRange() {
+		return 56D;
+	}
+
+	@Override
 	public Container provideContainer(int ID, EntityPlayer player, World world, int x, int y, int z) {
 		return new ContainerMachineGroundLaser(player.inventory, this);
 	}
