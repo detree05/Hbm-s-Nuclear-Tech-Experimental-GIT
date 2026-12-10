@@ -11,7 +11,9 @@ import com.hbm.config.ClientConfig;
 import com.hbm.items.weapon.sedna.ItemGunBaseNT;
 import com.hbm.items.weapon.sedna.ItemGunBaseNT.SmokeNode;
 import com.hbm.lib.RefStrings;
+import com.hbm.render.shader.ShaderPackCompat;
 
+import cpw.mods.fml.relauncher.ReflectionHelper;
 import net.minecraft.block.Block;
 import net.minecraft.block.material.Material;
 import net.minecraft.client.Minecraft;
@@ -26,6 +28,7 @@ import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.MathHelper;
 import net.minecraft.util.ResourceLocation;
+import net.minecraft.util.Timer;
 import net.minecraftforge.client.IItemRenderer;
 
 public abstract class ItemRenderWeaponBase implements IItemRenderer {
@@ -34,6 +37,7 @@ public abstract class ItemRenderWeaponBase implements IItemRenderer {
 	public static final ResourceLocation laser_flash = new ResourceLocation(RefStrings.MODID, "textures/models/weapons/laser_flash.png");
 	
 	public static float interp;
+	private static boolean insideFirstPersonGun;
 	public static HashMap<EntityLivingBase, Long> flashMap = new HashMap<EntityLivingBase, Long>();
 
 	public boolean isAkimbo(EntityLivingBase entity) { return false; }
@@ -58,7 +62,13 @@ public abstract class ItemRenderWeaponBase implements IItemRenderer {
 		GL11.glPushMatrix();
 		GL11.glEnable(GL11.GL_CULL_FACE);
 		switch(type) {
-		case EQUIPPED_FIRST_PERSON:	setupFirstPerson(item);	renderFirstPerson(item); break;
+		case EQUIPPED_FIRST_PERSON:
+			if(ShaderPackCompat.isShaderPackInUse() && !insideFirstPersonGun) {
+				renderFirstPersonInPackHandPass(item);
+			} else {
+				setupFirstPerson(item);	renderFirstPerson(item);
+			}
+			break;
 		case EQUIPPED:
 		if(isLeftHanded()) break;	setupThirdPerson(item);	renderEquipped(item, data); break;
 		case INVENTORY:				setupInv(item);			renderInv(item); break;
@@ -112,6 +122,39 @@ public abstract class ItemRenderWeaponBase implements IItemRenderer {
 		if(mc.gameSettings.thirdPersonView == 0 && !mc.renderViewEntity.isPlayerSleeping()) {
 			entityRenderer.itemRenderer.renderOverlays(interp);
 		}
+	}
+
+	/**
+	 * COMPAT(Angelica): the pack's hand pass calls the vanilla first person renderer, the gun is drawn there in its
+	 * own view, z squeezed like Angelica's hand.
+	 */
+	private void renderFirstPersonInPackHandPass(ItemStack stack) {
+
+		Minecraft mc = Minecraft.getMinecraft();
+		Timer timer = ReflectionHelper.getPrivateValue(Minecraft.class, mc, "timer", "field_71428_T");
+		interp = timer.renderPartialTicks;
+
+		GL11.glMatrixMode(GL11.GL_PROJECTION);
+		GL11.glPushMatrix();
+		GL11.glLoadIdentity();
+		GL11.glScalef(1F, 1F, 0.125F);
+		Project.gluPerspective(this.getFOVModifier(interp, ClientConfig.GUN_MODEL_FOV.get()), (float) mc.displayWidth / (float) mc.displayHeight, 0.05F, mc.gameSettings.renderDistanceChunks * 16 * 2F);
+
+		GL11.glMatrixMode(GL11.GL_MODELVIEW);
+		GL11.glPushMatrix();
+		GL11.glLoadIdentity();
+
+		insideFirstPersonGun = true;
+		try {
+			setupTransformsAndRender(stack);
+		} finally {
+			insideFirstPersonGun = false;
+		}
+
+		GL11.glPopMatrix();
+		GL11.glMatrixMode(GL11.GL_PROJECTION);
+		GL11.glPopMatrix();
+		GL11.glMatrixMode(GL11.GL_MODELVIEW);
 	}
 
 	private float getFOVModifier(float interp, boolean useFOVSetting) {

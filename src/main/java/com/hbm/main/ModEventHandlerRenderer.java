@@ -26,6 +26,7 @@ import com.hbm.items.weapon.sedna.factory.XFactoryDrill;
 import com.hbm.packet.PermaSyncHandler;
 import com.hbm.render.item.weapon.sedna.ItemRenderWeaponBase;
 import com.hbm.render.model.ModelMan;
+import com.hbm.render.shader.ShaderPackCompat;
 import com.hbm.render.util.RenderScreenOverlay;
 import com.hbm.render.world.weather.WeatherAtlas;
 import com.hbm.render.world.weather.WeatherFog;
@@ -928,6 +929,9 @@ public class ModEventHandlerRenderer {
 
 	@SubscribeEvent
 	public void onRenderHand(RenderHandEvent event) {
+
+		// COMPAT(Angelica): the pack's hand pass draws the gun (ItemRenderWeaponBase.renderItem) and this event comes after the pack finished the frame
+		if(ShaderPackCompat.isShaderPackInUse()) return;
 
 		//can't use player.getHeldItem() here because the item rendering persists for a few frames after hitting the switch key
 		ItemStack toRender = Minecraft.getMinecraft().entityRenderer.itemRenderer.itemToRender;
