@@ -4,7 +4,7 @@
  *   ENTITY        entity ids (entityId) from lib/block_ids.glsl, so glowing entities glow
  *   ITEM_GLOW     item ids (currentRenderedItemId) from lib/block_ids.glsl, so glowing items glow
  *   FLAT_NORMAL   no usable normal, particles: diffuse 1
- *   NO_SHADOW_MAP shadow guessed from sky light: DH LODs and the mod's clouds
+ *   NO_SHADOW_MAP shadow guessed from sky light: DH LODs, the mod's clouds, and every program while SHADOWS is off
  *   DH            Distant Horizons LODs: world-axis normals, playerPos for the fragment stage, implies NO_SHADOW_MAP
  *   DH_WATER      dh_water: LOD water gets the water surface look, set together with DH
  *   DH_GENERIC    DH clouds, beacon beams and the mod's far machines: passes whether the box is a DH cloud
@@ -21,6 +21,9 @@
 #endif
 
 #include "/lib/settings.glsl"
+#ifndef SHADOWS
+#define NO_SHADOW_MAP
+#endif
 #include "/lib/hbm_params.glsl"
 #ifdef TERRAIN
 #ifdef WAVING

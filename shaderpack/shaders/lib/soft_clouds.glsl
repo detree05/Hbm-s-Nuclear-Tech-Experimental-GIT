@@ -20,9 +20,19 @@ uniform int dhRenderDistance;
 uniform float far; // render distance in blocks
 #endif
 
-const int SOFT_CLOUD_MAX_CELLS = 128; // most map cells walked per layer along one ray
-const int SOFT_CLOUD_CELL_SAMPLES = 8; // samples along the part of a ray inside one covered cell
-const int SOFT_CLOUD_REFINE = 6; // bisection steps that refine the first crossing found in a cell
+#if CLOUD_QUALITY == 0
+const int SOFT_CLOUD_MAX_CELLS = 64; // most map cells walked per layer along one ray
+const int SOFT_CLOUD_CELL_SAMPLES = 4; // samples along the part of a ray inside one covered cell
+const int SOFT_CLOUD_REFINE = 3; // bisection steps that refine the first crossing found in a cell
+#elif CLOUD_QUALITY == 1
+const int SOFT_CLOUD_MAX_CELLS = 96;
+const int SOFT_CLOUD_CELL_SAMPLES = 6;
+const int SOFT_CLOUD_REFINE = 4;
+#else
+const int SOFT_CLOUD_MAX_CELLS = 128;
+const int SOFT_CLOUD_CELL_SAMPLES = 8;
+const int SOFT_CLOUD_REFINE = 6;
+#endif
 const float SOFT_CLOUD_MARGIN = 0.06; // share of a cell sampled past a covered cell's border, where its rounded edge reaches into the neighbour
 const float SOFT_CLOUD_HEIGHT = 0.6; // cloud height as a share of the map cell where the reported layer is thinner
 const float SOFT_CLOUD_ROUNDNESS = 0.125; // half-width of the blend across a cell border as a share of the cell: lower keeps edges straighter and corners sharper

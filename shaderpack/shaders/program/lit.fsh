@@ -2,7 +2,7 @@
  * Shared lit fragment program. Defines:
  *   ENTITY        hurt flash colour
  *   TERRAIN       gives block ids (blockId), the liquid and glass sheen and BountifulStars' foliage on 10001-10003
- *   NO_SHADOW_MAP shadow guessed from sky light: DH LODs and the mod's clouds
+ *   NO_SHADOW_MAP shadow guessed from sky light: DH LODs, the mod's clouds, and every program while SHADOWS is off
  *   DH            Distant Horizons LODs: no texture, hidden where vanilla chunks draw, fade into fog at the LOD edge
  *   DH_WATER      dh_water: LOD water gets the water surface look, other LODs keep the normal path, set together with DH
  *   DH_GENERIC    DH clouds, beacon beams and the mod's far machines: only hidden behind vanilla geometry, not cut at the vanilla range; only clouds get the cloud look, dropped while SOFT_CLOUDS has a cloud map
@@ -25,6 +25,9 @@ uniform mat4 dhProjection;
 #endif
 
 #include "/lib/settings.glsl"
+#ifndef SHADOWS
+#define NO_SHADOW_MAP
+#endif
 #include "/lib/hbm_params.glsl"
 #include "/lib/fog.glsl"
 #include "/lib/light.glsl"
@@ -36,8 +39,8 @@ uniform mat4 dhProjection;
 #include "/lib/water.glsl"
 #ifndef NO_SHADOW_MAP
 #include "/lib/shadow.glsl"
-#include "/lib/shadow_sample.glsl"
 #endif
+#include "/lib/shadow_sample.glsl"
 #if defined(WATER) || defined(DH_WATER)
 #include "/lib/water_surface.glsl"
 #endif
@@ -181,7 +184,7 @@ void main() {
 
 	vec4 albedo = vertexColor;
 #ifdef DH_TERRAIN
-	albedo.rgb *= 1.0 + lodNoise(cameraPosition + playerPos, normalize(worldNormal), length(viewPos));
+	albedo.rgb *= 1.0 + lodNoise(cameraPosition + playerPos, normalize(worldNormal), length(viewPos)) * (LOD_NOISE_STRENGTH / 100.0);
 #endif
 #else
 	vec4 rawSample = texture(gtexture, texcoord);
@@ -372,9 +375,9 @@ void main() {
 #ifdef DH
 	// Where DH switched vanilla fog off, LODs still fade into fog at the LOD edge.
 	float d = clamp((horizontal - far) / max(float(dhRenderDistance) - far, 1.0), 0.0, 1.0);
-	color = mix(color, fogColor, 1.0 - exp(-4.0 * d * d));
+	color = mix(color, fogColor, 1.0 - exp(-LOD_EDGE_FOG * d * d));
 #ifdef NO_SUN_OUT
-	colorNoSun = mix(colorNoSun, fogColor, 1.0 - exp(-4.0 * d * d));
+	colorNoSun = mix(colorNoSun, fogColor, 1.0 - exp(-LOD_EDGE_FOG * d * d));
 #endif
 #endif
 #if defined(SOFT_CLOUDS) && (defined(WATER) || defined(DH_WATER))

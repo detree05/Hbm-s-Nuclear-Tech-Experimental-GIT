@@ -1,18 +1,19 @@
 /*
  * Shadow map lookups for lit fragments.
- * Needs /lib/settings.glsl and /lib/shadow.glsl first.
+ * Needs /lib/settings.glsl first and, unless NO_SHADOW_MAP, /lib/shadow.glsl.
  */
-
-uniform sampler2DShadow shadowtex1; // opaque casters only, hardware depth compare
-uniform sampler2D shadowtex0; // shadowtex1 plus water, plain depth
-
-#define SHADOW_TAPS 12
-#define SHADOW_BIAS 0.03 // depth bias in blocks
 
 // Interleaved gradient noise, a stable per-pixel rotation of the filter disk.
 float shadowNoise() {
 	return fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
 }
+
+#ifndef NO_SHADOW_MAP
+
+uniform sampler2DShadow shadowtex1; // opaque casters only, hardware depth compare
+uniform sampler2D shadowtex0; // shadowtex1 plus water, plain depth
+
+#define SHADOW_BIAS 0.03 // depth bias in blocks
 
 // Share of light reaching the point, 0..1. shadowPos comes from shadowSpace (normal offset already applied),
 // radius is the edge blur in blocks, cosTheta is the receiver angle to the light (1 when it has no normal).
@@ -25,15 +26,15 @@ float sampleShadow(vec3 shadowPos, float radius, float cosTheta) {
 	mat2 rotation = mat2(cos(angle), sin(angle), -sin(angle), cos(angle));
 
 	float lit = 0.0;
-	for(int i = 0; i < SHADOW_TAPS; i++) {
-		float r = sqrt((float(i) + 0.5) / float(SHADOW_TAPS));
+	for(int i = 0; i < SHADOW_SAMPLES; i++) {
+		float r = sqrt((float(i) + 0.5) / float(SHADOW_SAMPLES));
 		float a = float(i) * 2.3999632; // golden angle, a Vogel disk
 		vec2 offset = rotation * vec2(cos(a), sin(a)) * r * radius / shadowDistance;
 		vec2 uv = shadowDistort(shadowPos.xy + offset) * 0.5 + 0.5;
 		lit += texture(shadowtex1, vec3(uv, depth));
 	}
 
-	return lit / float(SHADOW_TAPS);
+	return lit / float(SHADOW_SAMPLES);
 }
 
 // Blocks of water between the point and the light, 0 when none. shadowtex0 holds the nearest occluder
@@ -53,3 +54,5 @@ float waterAlongLight(vec3 shadowPos) {
 float shadowFade(vec3 shadowPos) {
 	return smoothstep(0.8, 0.95, max(max(abs(shadowPos.x), abs(shadowPos.y)), abs(shadowPos.z)));
 }
+
+#endif

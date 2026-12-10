@@ -36,7 +36,6 @@ uniform mat4 gbufferModelView;
 uniform float viewWidth;
 uniform float viewHeight;
 
-const int SCREEN_SHADOW_STEPS = 16; // ray steps per pixel
 const float SCREEN_SHADOW_LENGTH = 0.5; // ray length as a share of the pixel's distance
 const float SCREEN_SHADOW_MAX_LENGTH = 1024.0; // blocks
 const float SCREEN_SHADOW_THICKNESS = 0.03; // how thick an occluder is assumed, share of the distance, plus the step length
