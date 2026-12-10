@@ -13,7 +13,6 @@ const float HAZE_MAX_PRESSURE = 8.0; // thicker air adds no haze, the mod's GL f
 const float HAZE_SUN_GLOW = 0.6; // extra haze brightness looking at the sun
 const float HAZE_SUN_POWER = 6.0; // how tight that glow is
 const float SKY_HAZE_MIN_SIN = 0.025; // sine of the elevation below which the sky's air path stops growing, about 40 times the zenith path like Earth's horizon
-const float WET_DARKEN = 0.3; // how much wet surfaces darken their albedo
 const float WET_SHEEN = 0.35; // sky reflection on wet tops
 const float WET_SPECULAR = 0.6; // strength of the sun's glint on wet tops
 const float WET_SHININESS = 48.0; // tightness of the glint
@@ -63,10 +62,6 @@ vec3 applySkyHaze(vec3 color, vec3 dir, float density, vec3 glow, vec3 lightDir)
 float wetAmount(vec2 light, vec3 normal) {
 	if(biome_precipitation != 1) return 0.0;
 	return wetness * smoothstep(0.86, 0.97, light.y) * (normal.y < -0.5 ? 0.0 : mix(0.6, 1.0, max(normal.y, 0.0)));
-}
-
-vec3 wetAlbedo(vec3 albedo, float wet) {
-	return mix(albedo, pow(max(albedo, 0.0), vec3(1.4)) * (1.0 - WET_DARKEN), wet);
 }
 
 vec3 wetSheen(vec3 normal, vec3 viewDir, vec3 lightDir, vec3 lightColor, float skyFactor, float shadow, float wet) {

@@ -318,8 +318,6 @@ void main() {
 #ifndef DH_GENERIC
 			if(diffuseOverride < 0.0) wet = wetAmount(light, normal);
 #endif
-			vec3 glowAlbedo = albedo.rgb;
-			albedo.rgb = wetAlbedo(albedo.rgb, wet);
 
 			vec3 shadeNormal = diffuseOverride >= 0.0 ? vec3(0.0, 1.0, 0.0) : normal;
 			vec3 linearAlbedo = toLinear(albedo.rgb);
@@ -348,7 +346,7 @@ void main() {
 #endif
 			}
 #endif
-			vec3 glow = glowEmission(glowAlbedo) * glows;
+			vec3 glow = glowEmission(albedo.rgb) * glows;
 #ifdef TERRAIN
 			lit += glow * ownLight;
 #else
