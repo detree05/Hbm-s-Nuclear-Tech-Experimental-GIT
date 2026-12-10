@@ -7,7 +7,8 @@
 uniform sampler2D hbmClouds;
 
 const float CLOUD_SHADOW_STRENGTH = 0.75; // light a full cloud takes away
-const float CLOUD_PENUMBRA = 6.0; // soft edge width in blocks
+const float CLOUD_SHADOW_BLUR = 48.0; // most blocks a shadow edge blurs over on either side of a cloud cell border; smaller cells blur over one cell
+const float CLOUD_SHADOW_FULL = 0.8; // blurred coverage that already casts the full shadow, so a lone small cell (0.5625 at most) stays dark
 const float CLOUD_BOTTOM = 0.62; // underside of a DH cloud box, top is 1
 const float CLOUD_AWAY = 0.8; // side away from the sun
 const float CLOUD_TOWARD = 1.12; // side facing the sun
@@ -37,6 +38,32 @@ float cloudCoverage(vec2 texel, ivec2 size, float soft) {
 	return mix(mix(c00, c10, w.x), mix(c01, c11, w.x), w.y);
 }
 
+// Share of a triangle kernel of half-width r that lies below offset u, per component.
+vec2 cloudTriangleBelow(vec2 u, float r) {
+	vec2 t = clamp(u / r, -1.0, 1.0);
+	return 0.5 + t - 0.5 * t * abs(t);
+}
+
+// Coverage a shadow sees at a map texel coordinate: the cell map blurred by a triangle kernel of half-width
+// CLOUD_SHADOW_BLUR blocks (at most one cell, so only the 3x3 cells around count; at one cell it is a quadratic B-spline),
+// which rounds the corners off, then raised so the edge stays narrow and a lone cell dark.
+float cloudShadowCoverage(vec2 texel, ivec2 size, float cell) {
+	float r = min(cell, CLOUD_SHADOW_BLUR);
+	vec2 i = floor(texel);
+	vec2 d = (texel - i) * cell;
+	vec2 low = cloudTriangleBelow(-d, r);
+	vec2 high = 1.0 - cloudTriangleBelow(vec2(cell) - d, r);
+	vec2 w[3] = vec2[3](low, 1.0 - low - high, high);
+	vec2 s = vec2(size);
+	float c = 0.0;
+	for(int y = 0; y < 3; y++) {
+		for(int x = 0; x < 3; x++) {
+			c += w[x].x * w[y].y * texelFetch(hbmClouds, ivec2(mod(i + vec2(x - 1, y - 1), s)), 0).r;
+		}
+	}
+	return smoothstep(0.0, CLOUD_SHADOW_FULL, c);
+}
+
 // The mod reported at least one cloud layer last frame and its map is bound.
 bool cloudMapActive() {
 	return hbmCloudCell() > 0.0 && texelFetch(hbmClouds, ivec2(0), 0).g > 0.5;
@@ -50,7 +77,6 @@ float cloudShadow(vec3 worldPos, vec3 lightDir) {
 	float cell = hbmCloudCell();
 	vec2 period = vec2(size) * cell;
 	float thickness = hbmCloudThickness();
-	float soft = clamp(CLOUD_PENUMBRA / cell, 0.02, 1.0) * 0.5;
 
 	float light = 1.0;
 	for(int i = 0; i < 3; i++) {
@@ -58,7 +84,7 @@ float cloudShadow(vec3 worldPos, vec3 lightDir) {
 		if(layer.w <= 0.0 || worldPos.y >= layer.z) continue;
 		float t = (layer.z + thickness * 0.5 - worldPos.y) / lightDir.y;
 		vec2 hit = worldPos.xz + lightDir.xz * t;
-		light *= 1.0 - cloudCoverage((hit - layer.xy * period) / cell, size, soft) * layer.w * CLOUD_SHADOW_STRENGTH;
+		light *= 1.0 - cloudShadowCoverage((hit - layer.xy * period) / cell, size, cell) * layer.w * CLOUD_SHADOW_STRENGTH;
 	}
 
 	return mix(1.0, light, smoothstep(0.03, 0.15, lightDir.y));
