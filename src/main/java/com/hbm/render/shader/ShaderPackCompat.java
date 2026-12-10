@@ -1,5 +1,7 @@
 package com.hbm.render.shader;
 
+import java.lang.invoke.MethodHandle;
+import java.lang.invoke.MethodHandles;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.function.Predicate;
@@ -29,9 +31,8 @@ public final class ShaderPackCompat {
 	private static final double SHADOW_CULLING_COS = 0.99985D;
 
 	private static boolean resolved;
-	private static Object irisApi;
-	private static Method shaderPackInUse;
-	private static Method renderingShadowPass;
+	private static MethodHandle shaderPackInUse;
+	private static MethodHandle renderingShadowPass;
 	private static Field shadowTileEntityMaxDistance;
 	private static boolean shadowDistanceRaised;
 
@@ -68,9 +69,10 @@ public final class ShaderPackCompat {
 		try {
 			// COMPAT(Angelica): look up the Iris API once through reflection, no compile dependency
 			Class<?> cls = Class.forName("net.irisshaders.iris.api.v0.IrisApi");
-			irisApi = cls.getMethod("getInstance").invoke(null);
-			shaderPackInUse = cls.getMethod("isShaderPackInUse");
-			renderingShadowPass = cls.getMethod("isRenderingShadowPass");
+			Object api = cls.getMethod("getInstance").invoke(null);
+			MethodHandles.Lookup lookup = MethodHandles.publicLookup();
+			shaderPackInUse = lookup.unreflect(cls.getMethod("isShaderPackInUse")).bindTo(api);
+			renderingShadowPass = lookup.unreflect(cls.getMethod("isRenderingShadowPass")).bindTo(api);
 		} catch(Throwable t) {
 			shaderPackInUse = null;
 			renderingShadowPass = null;
@@ -133,11 +135,11 @@ public final class ShaderPackCompat {
 		}
 	}
 
-	private static boolean invoke(Method method) {
-		if(method == null) return false;
+	private static boolean invoke(MethodHandle handle) {
+		if(handle == null) return false;
 
 		try {
-			return (Boolean) method.invoke(irisApi);
+			return (boolean) handle.invokeExact();
 		} catch(Throwable t) {
 			shaderPackInUse = null;
 			renderingShadowPass = null;
