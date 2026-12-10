@@ -34,14 +34,29 @@ import net.minecraftforge.common.util.ForgeDirection;
 
 public class PneumoTube extends BlockContainer implements IToolable, ITooltipProvider {
 
-	@SideOnly(Side.CLIENT) public IIcon baseIcon;
 	@SideOnly(Side.CLIENT) public IIcon iconIn;
 	@SideOnly(Side.CLIENT) public IIcon iconOut;
 	@SideOnly(Side.CLIENT) public IIcon iconConnector;
 	@SideOnly(Side.CLIENT) public IIcon iconStraight;
-	@SideOnly(Side.CLIENT) public IIcon activeIcon;
-	
-	public boolean[] renderSides = new boolean[] {true, true, true, true, true, true};
+
+	/** The mesher renders one part at a time through the stock RenderBlocks, which asks back for the icon and the faces to draw. Kept per thread. */
+	public static class RenderState {
+		public final boolean[] sides = new boolean[] {true, true, true, true, true, true};
+		/** null means the block icon */
+		public IIcon icon;
+
+		public void reset() {
+			for(int i = 0; i < 6; i++) sides[i] = true;
+		}
+	}
+
+	private final ThreadLocal<RenderState> renderState = new ThreadLocal<RenderState>() {
+		@Override protected RenderState initialValue() { return new RenderState(); }
+	};
+
+	public RenderState renderState() {
+		return renderState.get();
+	}
 
 	public PneumoTube() {
 		super(Material.iron);
@@ -67,24 +82,19 @@ public class PneumoTube extends BlockContainer implements IToolable, ITooltipPro
 		iconOut = reg.registerIcon(RefStrings.MODID + ":pneumatic_tube_out");
 		iconConnector = reg.registerIcon(RefStrings.MODID + ":pneumatic_tube_connector");
 		iconStraight = reg.registerIcon(RefStrings.MODID + ":pneumatic_tube_straight");
-		
-		this.activeIcon = this.baseIcon = this.blockIcon;
 	}
 
 	@Override
 	@SideOnly(Side.CLIENT)
 	public IIcon getIcon(int side, int meta) {
-		return this.activeIcon;
+		IIcon icon = renderState.get().icon;
+		return icon != null ? icon : this.blockIcon;
 	}
 
 	@Override
 	@SideOnly(Side.CLIENT)
 	public boolean shouldSideBeRendered(IBlockAccess world, int x, int y, int z, int side) {
-		return renderSides[side % 6];
-	}
-	
-	public void resetRenderSides() {
-		for(int i = 0; i < 6; i++) renderSides[i] = true;
+		return renderState.get().sides[side % 6];
 	}
 
 	@Override

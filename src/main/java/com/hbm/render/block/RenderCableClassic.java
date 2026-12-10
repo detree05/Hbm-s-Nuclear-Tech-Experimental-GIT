@@ -2,6 +2,7 @@ package com.hbm.render.block;
 
 import org.lwjgl.opengl.GL11;
 
+import com.gtnewhorizons.angelica.api.ThreadSafeISBRH;
 import com.hbm.blocks.network.BlockCable;
 import com.hbm.lib.Library;
 
@@ -12,6 +13,7 @@ import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.util.IIcon;
 import net.minecraft.world.IBlockAccess;
 
+@ThreadSafeISBRH(perThread = false) // COMPAT(Angelica): meshed off the main thread
 public class RenderCableClassic implements ISimpleBlockRenderingHandler {
 
 	@Override

@@ -129,13 +129,11 @@ public abstract class BlockDummyable extends BlockContainer implements ICustomBl
 	}
 
 	public int[] findCore(IBlockAccess world, int x, int y, int z) {
-		positions.clear();
-		return findCoreRec(world, x, y, z);
+		return findCoreRec(world, x, y, z, new ArrayList<>());
 	}
 
-	List<ThreeInts> positions = new ArrayList<>();
-
-	public int[] findCoreRec(IBlockAccess world, int x, int y, int z) {
+	// the visited list is per call, since mesher threads and world threads run this on the same block at once
+	private int[] findCoreRec(IBlockAccess world, int x, int y, int z, List<ThreeInts> positions) {
 
 		ThreeInts pos = new ThreeInts(x, y, z);
 
@@ -162,7 +160,7 @@ public abstract class BlockDummyable extends BlockContainer implements ICustomBl
 
 		positions.add(pos);
 
-		return findCoreRec(world, x + dir.offsetX, y + dir.offsetY, z + dir.offsetZ);
+		return findCoreRec(world, x + dir.offsetX, y + dir.offsetY, z + dir.offsetZ, positions);
 	}
 
 	@Override

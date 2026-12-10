@@ -2,6 +2,7 @@ package com.hbm.render.block;
 
 import org.lwjgl.opengl.GL11;
 
+import com.gtnewhorizons.angelica.api.ThreadSafeISBRH;
 import com.hbm.blocks.generic.DecoBlock;
 import com.hbm.render.util.RenderBlocksNT;
 
@@ -11,6 +12,7 @@ import net.minecraft.client.renderer.RenderBlocks;
 import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.world.IBlockAccess;
 
+@ThreadSafeISBRH(perThread = false) // COMPAT(Angelica): meshed off the main thread
 public class RenderSteelCorner implements ISimpleBlockRenderingHandler {
 
 	@Override
@@ -54,7 +56,7 @@ public class RenderSteelCorner implements ISimpleBlockRenderingHandler {
 		tessellator.setBrightness(block.getMixedBrightnessForBlock(world, x, y, z));
 		int meta = world.getBlockMetadata(x, y, z);
 		
-		renderer = RenderBlocksNT.INSTANCE.setWorld(world);
+		renderer = RenderBlocksNT.forWorld(world);
 		
 		switch(meta) {
 		case 2:

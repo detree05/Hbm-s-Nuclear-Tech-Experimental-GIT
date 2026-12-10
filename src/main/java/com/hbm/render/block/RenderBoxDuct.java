@@ -2,14 +2,11 @@ package com.hbm.render.block;
 
 import org.lwjgl.opengl.GL11;
 
+import com.gtnewhorizons.angelica.api.ThreadSafeISBRH;
 import com.hbm.blocks.network.FluidDuctBox;
 import com.hbm.blocks.network.PowerCableBox;
-import com.hbm.inventory.fluid.FluidType;
-import com.hbm.inventory.fluid.Fluids;
 import com.hbm.lib.Library;
 import com.hbm.render.util.RenderBlocksNT;
-import com.hbm.tileentity.network.TileEntityPipeBaseNT;
-import com.hbm.util.ColorUtil;
 
 import cpw.mods.fml.client.registry.ISimpleBlockRenderingHandler;
 import net.minecraft.block.Block;
@@ -18,6 +15,7 @@ import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.world.IBlockAccess;
 
+@ThreadSafeISBRH(perThread = false) // COMPAT(Angelica): meshed off the main thread
 public class RenderBoxDuct implements ISimpleBlockRenderingHandler {
 
 	@Override
@@ -94,7 +92,7 @@ public class RenderBoxDuct implements ISimpleBlockRenderingHandler {
 
 	@Override
 	public boolean renderWorldBlock(IBlockAccess world, int x, int y, int z, Block block, int modelId, RenderBlocks renderer) {
-		renderer = RenderBlocksNT.INSTANCE.setWorld(world);
+		renderer = RenderBlocksNT.forWorld(world);
 
 		TileEntity te = world.getTileEntity(x, y, z);
 		Tessellator tessellator = Tessellator.instance;
@@ -114,7 +112,6 @@ public class RenderBoxDuct implements ISimpleBlockRenderingHandler {
 		double jUpper = upper;
 
 		if(block instanceof FluidDuctBox) {
-			FluidDuctBox.cachedColor = 0xffffff;
 			FluidDuctBox duct = (FluidDuctBox) block;
 
 			pX = duct.canConnectTo(world, x, y, z, Library.POS_X, te);
@@ -123,15 +120,6 @@ public class RenderBoxDuct implements ISimpleBlockRenderingHandler {
 			nY = duct.canConnectTo(world, x, y, z, Library.NEG_Y, te);
 			pZ = duct.canConnectTo(world, x, y, z, Library.POS_Z, te);
 			nZ = duct.canConnectTo(world, x, y, z, Library.NEG_Z, te);
-
-			if(te instanceof TileEntityPipeBaseNT) {
-				FluidType type = Fluids.NONE;
-				TileEntityPipeBaseNT pipe = (TileEntityPipeBaseNT) te;
-				type = pipe.getType();
-				if(meta % 3 == 2) {
-					FluidDuctBox.cachedColor = ColorUtil.lightenColor(type.getColor(), 0.25D); //making very dark things not vantablack
-				}
-			}
 
 			jLower = 0.0625D;
 			jUpper = 0.9375D;

@@ -1,6 +1,7 @@
 package com.hbm.tileentity;
 
 import api.hbm.block.ICrucibleAcceptor;
+import com.hbm.blocks.BlockDummyable;
 import com.hbm.handler.CompatHandler;
 import com.hbm.handler.CompatHandler.OCComponent;
 import com.hbm.inventory.fluid.FluidType;
@@ -24,12 +25,15 @@ import cpw.mods.fml.common.Optional;
 import li.cil.oc.api.machine.Arguments;
 import li.cil.oc.api.machine.Context;
 import li.cil.oc.api.network.SimpleComponent;
+import net.minecraft.block.Block;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.inventory.InventoryCrafting;
 import net.minecraft.inventory.ISidedInventory;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.tileentity.TileEntity;
+import net.minecraft.world.ChunkCache;
+import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
 import net.minecraftforge.common.util.ForgeDirection;
 
@@ -78,7 +82,12 @@ public class TileEntityProxyCombo extends TileEntityProxyBase implements IEnergy
 
 	/** Returns the core tile entity, or a delegate object. */
 	protected Object getCoreObject() {
-		return getTile();
+		return toCoreObject(getTile());
+	}
+
+	/** Maps the core tile entity to the object that answers for this proxy. Subclasses can return a delegate instead. */
+	protected Object toCoreObject(TileEntity core) {
+		return core;
 	}
 
 	@Override
@@ -144,14 +153,69 @@ public class TileEntityProxyCombo extends TileEntityProxyBase implements IEnergy
 
 	@Override
 	public boolean canConnect(ForgeDirection dir) {
+		return canConnectEnergy(getCoreObject(), dir);
+	}
 
-		if(power && getCoreObject() instanceof IEnergyConnectorMK2) {
-			return ((IEnergyConnectorMK2)getCoreObject()).canConnect(dir);
+	private boolean canConnectEnergy(Object core, ForgeDirection dir) {
+
+		if(power && core instanceof IEnergyConnectorMK2) {
+			return ((IEnergyConnectorMK2)core).canConnect(dir);
 		}
-		if(conductor && getCoreObject() instanceof IEnergyConductorMK2) {
-			return ((IEnergyConductorMK2)getCoreObject()).canConnect(dir);
+		if(conductor && core instanceof IEnergyConductorMK2) {
+			return ((IEnergyConductorMK2)core).canConnect(dir);
 		}
 		return false;
+	}
+
+	/**
+	 * Same answer as canConnect(dir), for rendering. The chunk mesher runs off the main thread on a snapshot of the world,
+	 * so the core is looked up through that snapshot only, never through worldObj, and nothing here writes to this proxy.
+	 * If the core lies outside the snapshot, the default (connects) is assumed.
+	 */
+	public boolean canConnect(IBlockAccess world, ForgeDirection dir) {
+		if(isLiveWorld(world)) return canConnect(dir);
+		if(!power && !conductor) return false;
+		TileEntity core = findCoreIn(world);
+		return core == null || canConnectEnergy(toCoreObject(core), dir);
+	}
+
+	/** Fluid counterpart of canConnect(IBlockAccess, dir). */
+	public boolean canConnect(IBlockAccess world, FluidType type, ForgeDirection dir) {
+		if(isLiveWorld(world)) return canConnect(type, dir);
+		if(!this.fluid) return false;
+
+		Object core = toCoreObject(findCoreIn(world));
+		if(core instanceof IFluidConnectorMK2) {
+			return ((IFluidConnectorMK2) core).canConnect(type, dir);
+		}
+		return true;
+	}
+
+	/** The real world and vanilla's ChunkCache are only used from the main thread, where worldObj is safe to read. */
+	private static boolean isLiveWorld(IBlockAccess world) {
+		return world instanceof World || world instanceof ChunkCache;
+	}
+
+	/** Mirrors getTile()/getTE() without the IProxyController branch (no block implements it), the world access or cache writes: the cached core if still valid, else the core found through the snapshot. */
+	private TileEntity findCoreIn(IBlockAccess world) {
+		TileEntity cached = tile;
+		if(cached != null && !cached.isInvalid() && !(cached instanceof TileEntityLoadedBase && !((TileEntityLoadedBase) cached).isLoaded)) return cached;
+
+		if(cachedPosition != null) {
+			TileEntity te = world.getTileEntity(cachedPosition.getX(), cachedPosition.getY(), cachedPosition.getZ());
+			if(te != null && !(te instanceof TileEntityProxyBase)) return te;
+		}
+
+		Block block = world.getBlock(xCoord, yCoord, zCoord);
+		if(block instanceof BlockDummyable) {
+			int[] pos = ((BlockDummyable) block).findCore(world, xCoord, yCoord, zCoord);
+			if(pos != null) {
+				TileEntity te = world.getTileEntity(pos[0], pos[1], pos[2]);
+				if(te != null && !(te instanceof TileEntityProxyBase)) return te;
+			}
+		}
+
+		return null;
 	}
 
 	public static final FluidTank[] EMPTY_TANKS = new FluidTank[0];

@@ -8,7 +8,15 @@ import net.minecraft.world.IBlockAccess;
 
 public class RenderBlocksNT extends RenderBlocks {
 	
-	public static final RenderBlocksNT INSTANCE = new RenderBlocksNT();
+	// one per thread: the renderer keeps the world, UV rotation and bounds between calls, and chunk meshing runs on several threads
+	private static final ThreadLocal<RenderBlocksNT> INSTANCE = new ThreadLocal<RenderBlocksNT>() {
+		@Override protected RenderBlocksNT initialValue() { return new RenderBlocksNT(); }
+	};
+
+	/** Returns the calling thread's shared instance, set to render from the given world. */
+	public static RenderBlocksNT forWorld(IBlockAccess world) {
+		return INSTANCE.get().setWorld(world);
+	}
 
 	public RenderBlocksNT(IBlockAccess world) {
 		super(world);
@@ -18,7 +26,7 @@ public class RenderBlocksNT extends RenderBlocks {
 		super();
 	}
 	
-	public RenderBlocksNT setWorld(IBlockAccess world) {
+	private RenderBlocksNT setWorld(IBlockAccess world) {
 		this.blockAccess = world;
 		this.field_152631_f = false;
 		this.flipTexture = false;

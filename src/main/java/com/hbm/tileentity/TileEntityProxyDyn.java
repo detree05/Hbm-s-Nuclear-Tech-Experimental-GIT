@@ -1,18 +1,18 @@
 package com.hbm.tileentity;
 
+import net.minecraft.tileentity.TileEntity;
+
 public class TileEntityProxyDyn extends TileEntityProxyCombo {
 	
 	@Override
-	public Object getCoreObject() {
+	protected Object toCoreObject(TileEntity core) {
 		
-		Object o = super.getCoreObject();
-		
-		if(o instanceof IProxyDelegateProvider) {
-			Object delegate = ((IProxyDelegateProvider) o).getDelegateForPosition(xCoord, yCoord, zCoord);
+		if(core instanceof IProxyDelegateProvider) {
+			Object delegate = ((IProxyDelegateProvider) core).getDelegateForPosition(xCoord, yCoord, zCoord);
 			if(delegate != null) return delegate;
 		}
 		
-		return o;
+		return core;
 	}
 	
 	/** Based on the position of the proxy, produces a delegate instead of returning the core tile entity. God this fucking sucks. */

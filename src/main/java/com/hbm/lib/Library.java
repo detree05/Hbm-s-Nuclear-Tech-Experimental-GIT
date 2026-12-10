@@ -12,6 +12,7 @@ import com.hbm.entity.projectile.EntityChopperMine;
 import com.hbm.interfaces.Spaghetti;
 import com.hbm.inventory.fluid.FluidType;
 import com.hbm.items.ModItems;
+import com.hbm.tileentity.TileEntityProxyCombo;
 import net.minecraft.block.Block;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
@@ -69,6 +70,10 @@ public class Library {
 		}
 
 		TileEntity te = world.getTileEntity(x, y, z);
+		if(te instanceof TileEntityProxyCombo) {
+			// COMPAT(Angelica): the chunk mesher calls this off the main thread, a proxy must not look up its core in the live world there
+			return ((TileEntityProxyCombo) te).canConnect(world, dir.getOpposite());
+		}
 		if(te instanceof IEnergyConnectorMK2) {
 			IEnergyConnectorMK2 con = (IEnergyConnectorMK2) te;
 
@@ -92,6 +97,9 @@ public class Library {
 		}
 
 		TileEntity te = world.getTileEntity(x, y, z);
+		if(te instanceof TileEntityProxyCombo) {
+			return ((TileEntityProxyCombo) te).canConnect(world, type, dir.getOpposite());
+		}
 		if(te instanceof IFluidConnectorMK2) {
 			IFluidConnectorMK2 con = (IFluidConnectorMK2) te;
 

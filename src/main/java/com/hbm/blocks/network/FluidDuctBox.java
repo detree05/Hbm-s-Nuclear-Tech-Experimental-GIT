@@ -5,6 +5,7 @@ import com.hbm.blocks.ILookOverlay;
 import com.hbm.lib.Library;
 import com.hbm.lib.RefStrings;
 import com.hbm.tileentity.network.TileEntityPipeBaseNT;
+import com.hbm.util.ColorUtil;
 import com.hbm.util.i18n.I18nUtil;
 
 import cpw.mods.fml.client.registry.RenderingRegistry;
@@ -316,11 +317,15 @@ public class FluidDuctBox extends FluidDuctBase implements IBlockMulti, ILookOve
 		ILookOverlay.printGeneric(event, I18nUtil.resolveKey(getUnlocalizedName() + ".name"), 0xffff00, 0x404000, text);
 	}
 
-	public static int cachedColor = 0xffffff;
-
 	@Override
 	@SideOnly(Side.CLIENT)
 	public int colorMultiplier(IBlockAccess world, int x, int y, int z) {
-		return cachedColor;
+		if(world.getBlockMetadata(x, y, z) % 3 == 2) {
+			TileEntity te = world.getTileEntity(x, y, z);
+			if(te instanceof TileEntityPipeBaseNT) {
+				return ColorUtil.lightenColor(((TileEntityPipeBaseNT) te).getType().getColor(), 0.25D); //making very dark things not vantablack
+			}
+		}
+		return 0xffffff;
 	}
 }

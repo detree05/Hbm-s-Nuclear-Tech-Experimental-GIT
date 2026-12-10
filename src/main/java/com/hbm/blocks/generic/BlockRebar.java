@@ -335,7 +335,7 @@ public class BlockRebar extends BlockContainer implements ISBRHUniversal {
 	@Override
 	public boolean renderWorldBlock(IBlockAccess world, int x, int y, int z, Block block, int modelId, Object renderBlocks) {
 
-		RenderBlocksNT renderer = RenderBlocksNT.INSTANCE.setWorld(world);
+		RenderBlocksNT renderer = RenderBlocksNT.forWorld(world);
 		
 		Tessellator tessellator = Tessellator.instance;
 		tessellator.setBrightness(block.getMixedBrightnessForBlock(world, x, y, z));
@@ -409,7 +409,7 @@ public class BlockRebar extends BlockContainer implements ISBRHUniversal {
 			EntityRenderer entityRenderer = mc.entityRenderer;
 			entityRenderer.enableLightmap(interp);
 
-			RenderBlocksNT renderer = RenderBlocksNT.INSTANCE.setWorld(world);
+			RenderBlocksNT renderer = RenderBlocksNT.forWorld(world);
 			renderer.setOverrideBlockTexture(((BlockRebar) ModBlocks.rebar).concrete);
 			mc.getTextureManager().bindTexture(TextureMap.locationBlocksTexture);
 			
