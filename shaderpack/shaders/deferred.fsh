@@ -1,7 +1,5 @@
 #version 130
 
-/* RENDERTARGETS: 0,4,7 */
-
 // Hazes the sky the mod drew (its GLSL bypasses the pack) after the opaque frame and before the translucent
 // terrain and clouds, then writes the frame to colortex0 and copies it to colortex4 for water reflections.
 // It also draws the soft clouds and writes their alpha and distance to colortex7.
@@ -11,6 +9,11 @@
 // gbuffers programs cannot sample colortex0-3 in Angelica, and gbuffers_water may not read colortex0, which it draws into, so it reads this copy for water reflections instead.
 
 #include "/lib/settings.glsl"
+#if DEBUG_VIEW == 1 || DEBUG_VIEW == 2
+/* RENDERTARGETS: 0,4,7,3 */
+#else
+/* RENDERTARGETS: 0,4,7 */
+#endif
 #include "/lib/hbm_params.glsl"
 #include "/lib/fog.glsl"
 #include "/lib/light.glsl"
@@ -66,6 +69,9 @@ float screenShadow(vec2 uv, float dhDepth, ivec2 pixel) {
 	float shadow = 0.0;
 	float previous = offset;
 	for(int i = 0; i < SCREEN_SHADOW_STEPS; i++) {
+#if DEBUG_VIEW == 2
+		debugWork += 1.0;
+#endif
 		float f = (float(i) + jitter) / float(SCREEN_SHADOW_STEPS);
 		float t = offset + rayLength * f * f; // denser near the surface
 		vec3 p = start + light * t;
@@ -130,7 +136,7 @@ void main() {
 		if(noSun.a > 0.5) {
 			vec3 difference = abs(color.rgb - noSun.rgb);
 			// Direct light reaches the pixel, otherwise there is nothing to shade.
-			if(max(max(difference.r, difference.g), difference.b) > 0.002) {
+			if(!hbmProfileOff(HBM_PROFILE_SCREEN_SHADOWS) && max(max(difference.r, difference.g), difference.b) > 0.002) {
 				color.rgb = encodeHdr(mix(decodeHdr(color.rgb), decodeHdr(noSun.rgb), screenShadow(texcoord, dhDepth, pixel)));
 			}
 		}
@@ -139,7 +145,14 @@ void main() {
 #ifdef SOFT_CLOUDS
 	// colortex0 holds display-space colour like the old cloud geometry wrote, so the mix is the same blend the GPU did.
 	float cloudDist;
-	vec4 clouds = softClouds(dir, sceneDist, cloudDist);
+	vec4 clouds;
+	if(hbmProfileOff(HBM_PROFILE_CLOUDS)) {
+		// Same as when softClouds finds no cloud.
+		clouds = vec4(0.0);
+		cloudDist = 0.0;
+	} else {
+		clouds = softClouds(dir, sceneDist, cloudDist);
+	}
 	color.rgb = mix(color.rgb, clouds.rgb, clouds.a);
 #endif
 	gl_FragData[0] = color;
@@ -148,5 +161,10 @@ void main() {
 	gl_FragData[2] = vec4(clouds.a, cloudDist, 0.0, 1.0);
 #else
 	gl_FragData[2] = vec4(0.0);
+#endif
+#if DEBUG_VIEW == 1
+	gl_FragData[3] = vec4(debugWork / float(SOFT_CLOUD_MAX_CELLS), 0.0, 0.0, 1.0);
+#elif DEBUG_VIEW == 2
+	gl_FragData[3] = vec4(debugWork / float(SCREEN_SHADOW_STEPS), 0.0, 0.0, 1.0);
 #endif
 }

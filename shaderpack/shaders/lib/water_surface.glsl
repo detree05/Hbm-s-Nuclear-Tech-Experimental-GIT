@@ -96,6 +96,9 @@ vec4 screenTerrainReflection(vec3 reflected, vec3 viewPos) {
 	float jitter = shadowNoise();
 	vec3 previous = viewPos;
 	for(int i = 1; i <= SSR_STEPS; i++) {
+#if DEBUG_VIEW == 3
+		debugWork += 1.0;
+#endif
 		vec3 point = viewPos + dirView * ((float(i) + jitter) * stepLength);
 		if(point.z >= -0.05) return vec4(0.0);
 		vec4 clip = gbufferProjection * vec4(point, 1.0);
@@ -113,6 +116,9 @@ vec4 screenTerrainReflection(vec3 reflected, vec3 viewPos) {
 			vec3 nearPoint = previous;
 			vec3 farPoint = point;
 			for(int j = 0; j < 4; j++) {
+#if DEBUG_VIEW == 3
+				debugWork += 1.0;
+#endif
 				vec3 middle = 0.5 * (nearPoint + farPoint);
 				vec4 middleClip = gbufferProjection * vec4(middle, 1.0);
 				vec2 middleUv = projectUv(middleClip);
@@ -196,13 +202,18 @@ vec4 shadeWater(vec3 vertexColor, vec3 textureSample, vec2 light, vec3 geometric
 
 	vec3 reflected = reflect(-viewDir, normal);
 #if WATER_REFLECTIONS >= 1
-	vec3 reflection = screenSkyReflection(reflected, skyFactor);
+	bool reflectionsOff = hbmProfileOff(HBM_PROFILE_WATER_REFLECTIONS);
+	vec3 reflection = reflectionsOff
+		? toLinear(skyReflection(reflected)) * skyFactor
+		: screenSkyReflection(reflected, skyFactor);
 #else
 	vec3 reflection = toLinear(skyReflection(reflected)) * skyFactor;
 #endif
 #if WATER_REFLECTIONS >= 2 && !defined(DH_WATER)
-	vec4 terrain = screenTerrainReflection(reflected, viewPos);
-	reflection = mix(reflection, terrain.rgb, terrain.a);
+	if(!reflectionsOff) {
+		vec4 terrain = screenTerrainReflection(reflected, viewPos);
+		reflection = mix(reflection, terrain.rgb, terrain.a);
+	}
 #endif
 	float F = fresnel(max(dot(normal, viewDir), 0.0), 0.02);
 	vec3 glint = lightColor * (pow(max(dot(reflected, lightDir), 0.0), WATER_SHININESS) * (WATER_SPECULAR * shadow));

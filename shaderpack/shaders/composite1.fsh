@@ -7,6 +7,7 @@ const bool colortex5MipmapEnabled = true;
 // Builds the bloom tiles and the auto exposure texel in colortex6; final reads them next pass.
 
 #include "/lib/settings.glsl"
+#include "/lib/hbm_params.glsl"
 #include "/lib/post.glsl"
 
 uniform sampler2D colortex5;
@@ -44,10 +45,16 @@ void main() {
 		return;
 	}
 
+	bool bloomOff = hbmProfileOff(HBM_PROFILE_BLOOM);
 	for(int lod = BLOOM_FIRST_LOD; lod <= BLOOM_LAST_LOD; lod++) {
 		vec2 origin = bloomTileOrigin(lod);
 		float size = exp2(-float(lod));
 		if(texcoord.x >= origin.x && texcoord.x < origin.x + size && texcoord.y >= origin.y && texcoord.y < origin.y + size) {
+			// Without bloom the tiles are still cleared to zero, just not sampled.
+			if(bloomOff) {
+				gl_FragData[0] = vec4(0.0, 0.0, 0.0, 1.0);
+				return;
+			}
 			vec2 rel = (texcoord - origin) / size;
 			vec2 texel = exp2(float(lod)) / vec2(viewWidth, viewHeight);
 			vec3 color = vec3(0.0);

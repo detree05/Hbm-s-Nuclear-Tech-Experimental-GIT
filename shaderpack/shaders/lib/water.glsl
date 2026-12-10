@@ -43,6 +43,7 @@ float causticLayer(vec2 p, float scale, vec2 drift, float seed) {
 // is about 1: it moves light around, it does not add any. Fades with depth and with still water.
 float caustics(vec3 worldPos, vec3 lightDir, float depth) {
 #ifdef WATER_CAUSTICS
+	if(hbmProfileOff(HBM_PROFILE_WATER_CAUSTICS)) return 1.0;
 	// Project the point up to the water surface along the light.
 	vec2 p = worldPos.xz + lightDir.xz / max(lightDir.y, 0.2) * depth;
 	float pattern = 0.4 + 1.8 * (

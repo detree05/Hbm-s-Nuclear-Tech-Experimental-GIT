@@ -1,6 +1,8 @@
 // Pack options.
 
 //#define DEBUG_PARAMS // Draws the NTM parameter texels in the top right corner
+//#define DEBUG_PROFILE // Lets the NTM /ntmshaderprofile command switch effects off one by one to measure their cost
+#define DEBUG_VIEW 0 // Shows how much work one effect does per pixel as a heat map instead of the image [0 1 2 3 4 5 6]
 #define WAVING // Plants and leaves sway in the wind
 #define SOFT_CLOUDS // Clouds are soft rounded volumes instead of blocks
 #define CLOUD_QUALITY 2 // Soft cloud detail: cells walked, samples per cell and refine steps [0 1 2]
@@ -22,6 +24,10 @@ const float shadowDistance = 128.0; // Shadow range in blocks [64.0 96.0 128.0 1
 #define SHADOW_SAMPLES 12 // Shadow filter samples per pixel, more is smoother and slower [4 8 12 16 24]
 #define SHADOW_SOFTNESS 1.0 // Shadow edge blur, kept harder in thin air and space [0.0 0.5 1.0 1.5 2.0]
 #define SHADOW_LIGHT 80 // Light in shadows in percent: below 100 less sky light in full shade, above 100 sunlight scattered into it [50 60 70 80 90 100 150 200 250 300]
+
+#if DEBUG_VIEW > 0
+float debugWork = 0.0; // work counted for the DEBUG_VIEW heat map, written by the program that does it
+#endif
 
 // Uniforms that several libs need, declared once here because every program includes this file first.
 uniform vec3 cameraPosition;

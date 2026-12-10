@@ -50,7 +50,7 @@ void main() {
 
 	vec3 playerPos = (shadowModelViewInverse * (gl_ModelViewMatrix * gl_Vertex)).xyz;
 #ifdef TERRAIN_WAVING
-	playerPos += waveOffset(blockCategory(mc_Entity.x), cameraPosition + playerPos, at_midBlock.xyz, (gl_TextureMatrix[1] * gl_MultiTexCoord1).y, gl_Normal);
+	if(!hbmProfileOff(HBM_PROFILE_WAVING)) playerPos += waveOffset(blockCategory(mc_Entity.x), cameraPosition + playerPos, at_midBlock.xyz, (gl_TextureMatrix[1] * gl_MultiTexCoord1).y, gl_Normal);
 #endif
 	vec3 shadowPos = shadowSpace(playerPos, shadowBasis(hbmShadowLightDirection()));
 

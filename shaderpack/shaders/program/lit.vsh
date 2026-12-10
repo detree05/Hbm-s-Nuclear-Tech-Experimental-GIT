@@ -136,7 +136,7 @@ void main() {
 	bool moved = false;
 #endif
 #ifdef TERRAIN_WAVING
-	vec3 wave = waveOffset(category, cameraPosition + playerPos, at_midBlock.xyz, lmcoord.y, gl_Normal);
+	vec3 wave = hbmProfileOff(HBM_PROFILE_WAVING) ? vec3(0.0) : waveOffset(category, cameraPosition + playerPos, at_midBlock.xyz, lmcoord.y, gl_Normal);
 	if(any(notEqual(wave, vec3(0.0)))) {
 		playerPos += wave;
 		viewPos = (gbufferModelView * vec4(playerPos, 1.0)).xyz;

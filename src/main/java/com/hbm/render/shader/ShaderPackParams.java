@@ -33,8 +33,8 @@ import net.minecraft.world.biome.BiomeGenBase;
  * The texture is 32 by 1 RGBA texels in a single row. The shaderpack reads it with
  * customTexture.hbmParams=hbm:shaderpack/params and texelFetch. Any layout change must bump the version texel.
  *
- * Layout v8, texel index x, RGB | A:
- * 0: magic 'H','B','M' (72, 66, 77) | layout version 8
+ * Layout v9, texel index x, RGB | A:
+ * 0: magic 'H','B','M' (72, 66, 77) | layout version 9
  * 1: star colour | sun brightness
  * 2: atmosphere sun colour | star brightness
  * 3: atmosphere tint | neutral share
@@ -43,7 +43,8 @@ import net.minecraft.world.biome.BiomeGenBase;
  * 6: atmosphere pressure as 16-bit fixed point, high byte in R, low byte in G, B 0 | flags: bit0 body, bit1 orbit provider, bit2 black hole, bit3 no sky, bit4 nether, bit5 the end
  * 7: sun direction, high bytes of x, y, z | direct sunlight factor (1 - eclipse, times thick-atmosphere dimming)
  * 8: sun direction, low bytes of x, y, z | 0
- * 9-10: reserved, zero
+ * 9: profiling mask, bits 0-7 in R, bits 8-15 in G, B 0 (bits in lib/hbm_params.glsl, zero outside a profiling run) | 0
+ * 10: reserved, zero
  * 11: cloud map cell size in blocks times 16 as 16-bit fixed point, high byte in R, low in G; B layer thickness in blocks | 0
  * 12 + 3i (layer i = 0..2): X of the cloud map origin as a 24-bit fraction of the map period (cell size times map width), high byte in R | layer opacity, 0 = no layer
  * 13 + 3i: Z of the origin, same encoding | 0
@@ -68,6 +69,10 @@ public class ShaderPackParams {
 	public static final ShaderPackParams INSTANCE = new ShaderPackParams();
 
 	private static final float[] WHITE = { 1.0F, 1.0F, 1.0F };
+
+	// Bits of the pack effects to switch off while measuring, listed in lib/hbm_params.glsl.
+	// Set by the /ntmshaderprofile debug command, 0 otherwise. Render thread only.
+	public static int profileMask;
 
 	private DynamicTexture texture;
 
@@ -101,7 +106,7 @@ public class ShaderPackParams {
 		WorldProvider provider = world.provider;
 		WorldProviderCelestial celestial = provider instanceof WorldProviderCelestial ? (WorldProviderCelestial) provider : null;
 
-		data[0] = (8 << 24) | (72 << 16) | (66 << 8) | 77;
+		data[0] = (9 << 24) | (72 << 16) | (66 << 8) | 77;
 
 		CelestialBody star = body != null && !body.isStandalone() ? body.getStar() : null;
 		float[] starColor = star != null ? star.color : WHITE;
@@ -135,6 +140,7 @@ public class ShaderPackParams {
 		ShaderPackCompat.alignShadowCulling(sun, tilt);
 		float direct = (float)(1.0D - frame.getEclipseAmount()) * WorldProviderCelestial.getAtmosphereDimming(atmosphere);
 		putSunDirection(data, sun, direct);
+		data[9] = packArgb(profileMask, profileMask >> 8, 0, 0);
 
 		Entity view = Minecraft.getMinecraft().renderViewEntity;
 		int waterColor = 0xFFFFFF;

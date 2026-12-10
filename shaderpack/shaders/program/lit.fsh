@@ -25,6 +25,21 @@ uniform mat4 dhProjection;
 #endif
 
 #include "/lib/settings.glsl"
+// The target list sits after the settings include: DEBUG_VIEW and the program's defines only exist from here on.
+#if DEBUG_VIEW == 4 || DEBUG_VIEW == 6 || (DEBUG_VIEW == 3 && (defined(WATER) || defined(DH_WATER)))
+#define DEBUG_WRITES
+#endif
+#if defined(DEBUG_WRITES) && (defined(DH_TERRAIN) || defined(DH_GENERIC))
+/* RENDERTARGETS: 0,2,3 */
+#define DEBUG_TARGET 2
+#elif defined(DEBUG_WRITES)
+/* RENDERTARGETS: 0,3 */
+#define DEBUG_TARGET 1
+#elif defined(DH_TERRAIN) || defined(DH_GENERIC)
+/* RENDERTARGETS: 0,2 */
+#else
+/* RENDERTARGETS: 0 */
+#endif
 #ifndef SHADOWS
 #define NO_SHADOW_MAP
 #endif
@@ -269,7 +284,8 @@ void main() {
 				skyGuess *= mix(0.6 + 0.3 * noon * noon, 1.0, (1.0 - fade) * (1.0 - fade));
 			}
 #endif
-			float mapped = fade < 1.0 ? sampleShadow(shadowPos, shadowRadius, diffuseOverride >= 0.0 ? 1.0 : diffuse) : 1.0;
+			bool shadowMapOn = !hbmProfileOff(HBM_PROFILE_SHADOW_MAP);
+			float mapped = fade < 1.0 && shadowMapOn ? sampleShadow(shadowPos, shadowRadius, diffuseOverride >= 0.0 ? 1.0 : diffuse) : 1.0;
 			shadow = mix(mapped, skyGuess, fade);
 #ifdef TERRAIN
 			// Light shines through the blades when looking towards it.
@@ -277,7 +293,7 @@ void main() {
 #endif
 
 			// Light that comes through water loses colour along the way and is focused into caustics.
-			if(fade < 1.0) {
+			if(fade < 1.0 && shadowMapOn) {
 				float waterPath = waterAlongLight(shadowPos);
 				if(waterPath > 0.0) {
 					vec3 underWater = lightColor * exp(-waterExtinction(waterColorAtCamera()) * waterPath);
@@ -395,5 +411,16 @@ void main() {
 #elif defined(DH_GENERIC) && defined(SCREEN_SHADOWS)
 	// A DH box (cloud, beacon beam, far machine) drawn over a LOD removes its mark.
 	gl_FragData[1] = vec4(0.0);
+#endif
+#if DEBUG_VIEW == 3 && (defined(WATER) || defined(DH_WATER))
+#if WATER_REFLECTIONS >= 2 && !defined(DH_WATER)
+	gl_FragData[DEBUG_TARGET] = vec4(debugWork / float(SSR_STEPS + 4), 0.0, 0.0, 1.0);
+#else
+	gl_FragData[DEBUG_TARGET] = vec4(0.0, 0.0, 0.0, 1.0);
+#endif
+#elif DEBUG_VIEW == 4
+	gl_FragData[DEBUG_TARGET] = vec4(debugWork / float(SHADOW_SAMPLES), 0.0, 0.0, 1.0);
+#elif DEBUG_VIEW == 6
+	gl_FragData[DEBUG_TARGET] = vec4(1.0 / 8.0, 0.0, 0.0, 1.0);
 #endif
 }

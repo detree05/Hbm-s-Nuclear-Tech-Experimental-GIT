@@ -12,6 +12,7 @@ const float NETHER_SMOKE_HEIGHT = 200.0; // it thins out over this many blocks a
 const float NETHER_SMOKE_DENSITY = 0.4; // BountifulStars' opacity per 8 blocks of coverage
 const float NETHER_SMOKE_STEP = 2.0; // spacing of the world planes the samples sit between, blocks: BountifulStars' TAA averages its 8-block samples, ours must be dense enough alone
 const float NETHER_SMOKE_FINE = 0.0223; // mean (noise^2)^4 of the linearly filtered white noise, what the fine octaves average to
+const int NETHER_SMOKE_MAX_STEPS = int(NETHER_FOG_RANGE / NETHER_SMOKE_STEP) + 2; // upper bound of a netherSmoke march, the longer of the two dimension marches
 const vec3 END_ORANGE = vec3(1.0, 0.3, 0.0); // colour of the beams' veins
 const float END_BEAM_RANGE = 1536.0; // furthest beam light, blocks
 const int END_BEAM_NEAR_STEPS = 30; // steps through the shadow map
@@ -87,6 +88,9 @@ vec3 endBeams(vec3 dir, float sceneDist, bool sky) {
 	mat3 basis = shadowBasis(hbmShadowLightDirection());
 #endif
 	for(int i = 1; i <= total; i++) {
+#if DEBUG_VIEW == 5
+		debugWork += 1.0;
+#endif
 		float next;
 		float density = 1.0;
 		if(i <= END_BEAM_NEAR_STEPS) {
@@ -146,6 +150,9 @@ vec4 netherSmoke(vec3 dir, float dist) {
 	for(int i = 0; i < count; i++) {
 		float t0 = max(t1 - gap, 0.0);
 		if(t0 >= end) break;
+#if DEBUG_VIEW == 5
+		debugWork += 1.0;
+#endif
 		float len = min(t1, end) - t0;
 		float t = 0.5 * (t0 + t1);
 		vec3 pos = cameraPosition + dir * t;

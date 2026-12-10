@@ -1,13 +1,16 @@
 #version 130
 
-/* RENDERTARGETS: 0,5 */
-
 // Adds the Nether smoke and the End beams to the frame and writes the result to colortex0.
 // Then builds the bloom input from the finished frame (linear HDR, with the log luminance in alpha for the exposure meter); composite1 reads it with mipmaps.
 // Sky pixels are capped for bloom so the stars and planets the mod draws stay points of light instead of blooming like lamps.
 // It also passes final the bloom weight in colortex0's alpha (in the Nether growing with distance).
 
 #include "/lib/settings.glsl"
+#if DEBUG_VIEW == 5
+/* RENDERTARGETS: 0,5,3 */
+#else
+/* RENDERTARGETS: 0,5 */
+#endif
 #include "/lib/hbm_params.glsl"
 #include "/lib/fog.glsl"
 #include "/lib/light.glsl"
@@ -64,7 +67,7 @@ void main() {
 	frame.a = BLOOM_STRENGTH;
 #ifdef NETHER_SMOKE
 	// Mixed in BountifulStars' display-like units like it does, before its conversion to linear.
-	if(hbmNether() && isEyeInWater == 0) {
+	if(hbmNether() && isEyeInWater == 0 && !hbmProfileOff(HBM_PROFILE_DIMENSION_FX)) {
 		vec4 smoke = netherSmoke(dir, sceneDist);
 		if(smoke.a > 0.0) {
 			hdr = toLinear(mix(toDisplay(hdr), smoke.rgb, smoke.a));
@@ -74,7 +77,7 @@ void main() {
 #endif
 #ifdef END_BEAMS
 	// Added in linear light like BountifulStars, dimmed under water, none in lava.
-	if(hbmEnd() && isEyeInWater != 2) {
+	if(hbmEnd() && isEyeInWater != 2 && !hbmProfileOff(HBM_PROFILE_DIMENSION_FX)) {
 		vec3 beams = endBeams(dir, sceneDist, sky);
 		if(isEyeInWater == 1) beams *= pow(vec3(0.80, 0.87, 0.97) * 0.55, vec3(2.0));
 		hdr += beams;
@@ -83,11 +86,14 @@ void main() {
 #endif
 	vec3 bloom = sky ? min(hdr, vec3(SKY_BLOOM_MAX)) : hdr;
 #ifdef NETHER_SMOKE
-	if(hbmNether() && isEyeInWater == 0) {
+	if(hbmNether() && isEyeInWater == 0 && !hbmProfileOff(HBM_PROFILE_DIMENSION_FX)) {
 		bloom *= netherBloomBoost(sceneDist);
 		frame.a = netherBloomWeight(sceneDist);
 	}
 #endif
 	gl_FragData[0] = frame;
 	gl_FragData[1] = vec4(bloom, log2(max(luminance(hdr), 1e-4)));
+#if DEBUG_VIEW == 5
+	gl_FragData[2] = vec4(debugWork / float(NETHER_SMOKE_MAX_STEPS), 0.0, 0.0, 1.0);
+#endif
 }

@@ -1,11 +1,11 @@
 /*
- * HBM shaderpack parameters, layout v8.
+ * HBM shaderpack parameters, layout v9.
  *
  * The same table lives in com.hbm.render.shader.ShaderPackParams next to the code that fills it;
  * a layout change must bump the version in both places.
  *
  * The texture is 32 by 1 RGBA texels in a single row. Texel index x, RGB | A:
- * 0: magic 'H','B','M' (72, 66, 77) | layout version 8
+ * 0: magic 'H','B','M' (72, 66, 77) | layout version 9
  * 1: star colour | sun brightness
  * 2: atmosphere sun colour | star brightness
  * 3: atmosphere tint | neutral share
@@ -14,7 +14,8 @@
  * 6: atmosphere pressure as 16-bit fixed point, high byte in R, low byte in G, B 0 | flags: bit0 body, bit1 orbit provider, bit2 black hole, bit3 no sky, bit4 nether, bit5 the end
  * 7: sun direction, high bytes of x, y, z | direct sunlight factor (1 - eclipse, times thick-atmosphere dimming)
  * 8: sun direction, low bytes of x, y, z | 0
- * 9-10: reserved, zero
+ * 9: profiling mask, bits 0-7 in R, bits 8-15 in G, B 0 (bits in lib/hbm_params.glsl, zero outside a profiling run) | 0
+ * 10: reserved, zero
  * 11: cloud map cell size in blocks times 16 as 16-bit fixed point, high byte in R, low in G; B layer thickness in blocks | 0
  * 12 + 3i (layer i = 0..2): X of the cloud map origin as a 24-bit fraction of the map period (cell size times map width), high byte in R | layer opacity, 0 = no layer
  * 13 + 3i: Z of the origin, same encoding | 0
@@ -32,7 +33,7 @@
  * Without the mod, or with another layout version, the accessors return vanilla-like fallbacks.
  */
 
-#define HBM_PARAMS_VERSION 8
+#define HBM_PARAMS_VERSION 9
 
 #define HBM_PARAMS_NONE 0
 #define HBM_PARAMS_OK 1
@@ -43,6 +44,16 @@
 #define HBM_FLAG_NO_SKY 8
 #define HBM_FLAG_NETHER 16
 #define HBM_FLAG_END 32
+
+#define HBM_PROFILE_CLOUDS 0 // Soft clouds
+#define HBM_PROFILE_SCREEN_SHADOWS 1 // LOD screen shadows
+#define HBM_PROFILE_WATER_REFLECTIONS 2 // Water reflects only sky colours
+#define HBM_PROFILE_WATER_CAUSTICS 3 // Water caustics
+#define HBM_PROFILE_SHADOW_FILTER 4 // One shadow map sample
+#define HBM_PROFILE_SHADOW_MAP 5 // No shadow map reads, fully lit
+#define HBM_PROFILE_BLOOM 6 // Bloom
+#define HBM_PROFILE_DIMENSION_FX 7 // Nether smoke and End beams
+#define HBM_PROFILE_WAVING 8 // Waving plants and leaves
 
 uniform sampler2D hbmParams;
 uniform float sunAngle;
@@ -61,6 +72,17 @@ int hbmParamsState() {
 
 bool hbmParamsOk() {
 	return hbmParamsState() == HBM_PARAMS_OK;
+}
+
+// The effect is switched off by the mod's profiling command; always false without the DEBUG_PROFILE option.
+bool hbmProfileOff(int bit) {
+#ifdef DEBUG_PROFILE
+	if(!hbmParamsOk()) return false;
+	ivec2 m = ivec2(round(hbmTexel(9).rg * 255.0));
+	return (((m.x | (m.y << 8)) >> bit) & 1) != 0;
+#else
+	return false;
+#endif
 }
 
 // Vanilla sun path; Angelica's sunAngle is the celestial angle + 0.25.

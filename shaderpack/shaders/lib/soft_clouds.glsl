@@ -202,6 +202,9 @@ vec4 softClouds(vec3 dir, float sceneDist, out float frontDist) {
 		float t = t0;
 		float tHit = -1.0;
 		for(int n = 0; n < SOFT_CLOUD_MAX_CELLS && t < t1; n++) {
+#if DEBUG_VIEW == 1
+			debugWork += 1.0;
+#endif
 			float ta = t;
 			float tb = min(min(tMax.x, tMax.y), t1);
 			if(texelFetch(hbmClouds, ivec2(mod(vec2(cellIndex), vec2(size))), 0).r > 0.0) {
@@ -215,6 +218,9 @@ vec4 softClouds(vec3 dir, float sceneDist, out float frontDist) {
 					float previous = sa;
 					for(int s = 0; s < SOFT_CLOUD_CELL_SAMPLES; s++) {
 						float ts = sa + float(s) * (sb - sa) / float(SOFT_CLOUD_CELL_SAMPLES - 1);
+#if DEBUG_VIEW == 1
+						debugWork += 1.0;
+#endif
 						if(softCloudShape(cameraPosition + dir * ts, layer, centre, halfHeight, cell, period, size) > 0.0) {
 							if(s == 0) {
 								tHit = sa;
@@ -224,6 +230,9 @@ vec4 softClouds(vec3 dir, float sceneDist, out float frontDist) {
 								float hi = ts;
 								for(int r = 0; r < SOFT_CLOUD_REFINE; r++) {
 									float mid = 0.5 * (lo + hi);
+#if DEBUG_VIEW == 1
+									debugWork += 1.0;
+#endif
 									if(softCloudShape(cameraPosition + dir * mid, layer, centre, halfHeight, cell, period, size) > 0.0) {
 										hi = mid;
 									} else {

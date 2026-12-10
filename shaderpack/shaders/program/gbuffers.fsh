@@ -3,6 +3,12 @@
  */
 
 #include "/lib/settings.glsl"
+// The target list sits after the settings include: DEBUG_VIEW and the program's defines only exist from here on.
+#if DEBUG_VIEW == 6
+/* RENDERTARGETS: 0,3 */
+#else
+/* RENDERTARGETS: 0 */
+#endif
 #include "/lib/hbm_params.glsl"
 #include "/lib/fog.glsl"
 
@@ -32,4 +38,7 @@ void main() {
 
 	color.rgb = applyFog(color.rgb, length(viewPos));
 	gl_FragData[0] = color;
+#if DEBUG_VIEW == 6
+	gl_FragData[1] = vec4(1.0 / 8.0, 0.0, 0.0, 1.0);
+#endif
 }

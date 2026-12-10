@@ -23,6 +23,7 @@ import com.hbm.lib.RefStrings;
 import com.hbm.main.ModEventHandlerClient;
 import com.hbm.main.ModEventHandlerRenderer;
 import com.hbm.render.shader.Shader;
+import com.hbm.render.shader.ShaderPackProfiler;
 import com.hbm.render.util.AtmosphereRenderUtil;
 import com.hbm.render.util.HubHoopRenderer;
 import com.hbm.render.util.MunTerraformOverlay;
@@ -135,6 +136,15 @@ public class RenderCelestialSky extends IRenderHandler {
 
 	@Override
 	public void render(float partialTicks, WorldClient world, Minecraft mc) {
+		ShaderPackProfiler.INSTANCE.skyBegin();
+		try {
+			renderSky(partialTicks, world, mc);
+		} finally {
+			ShaderPackProfiler.INSTANCE.skyEnd();
+		}
+	}
+
+	private void renderSky(float partialTicks, WorldClient world, Minecraft mc) {
 		if(!(world.provider instanceof WorldProviderCelestial)) return;
 		pushCameraCenteredMatrix();
 		SkyTargets.beginFrame();

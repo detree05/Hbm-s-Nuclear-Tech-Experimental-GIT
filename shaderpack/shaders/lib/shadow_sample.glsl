@@ -25,8 +25,12 @@ float sampleShadow(vec3 shadowPos, float radius, float cosTheta) {
 	float angle = shadowNoise() * 6.2831853;
 	mat2 rotation = mat2(cos(angle), sin(angle), -sin(angle), cos(angle));
 
+	int samples = hbmProfileOff(HBM_PROFILE_SHADOW_FILTER) ? 1 : SHADOW_SAMPLES;
 	float lit = 0.0;
-	for(int i = 0; i < SHADOW_SAMPLES; i++) {
+	for(int i = 0; i < samples; i++) {
+#if DEBUG_VIEW == 4
+		debugWork += 1.0;
+#endif
 		float r = sqrt((float(i) + 0.5) / float(SHADOW_SAMPLES));
 		float a = float(i) * 2.3999632; // golden angle, a Vogel disk
 		vec2 offset = rotation * vec2(cos(a), sin(a)) * r * radius / shadowDistance;
@@ -34,7 +38,7 @@ float sampleShadow(vec3 shadowPos, float radius, float cosTheta) {
 		lit += texture(shadowtex1, vec3(uv, depth));
 	}
 
-	return lit / float(SHADOW_SAMPLES);
+	return lit / float(samples);
 }
 
 // Blocks of water between the point and the light, 0 when none. shadowtex0 holds the nearest occluder
@@ -42,8 +46,14 @@ float sampleShadow(vec3 shadowPos, float radius, float cosTheta) {
 float waterAlongLight(vec3 shadowPos) {
 	vec2 uv = shadowDistort(shadowPos.xy) * 0.5 + 0.5;
 	float d0 = texture(shadowtex0, uv).r;
+#if DEBUG_VIEW == 4
+	debugWork += 1.0;
+#endif
 	float ref = shadowPos.z * 0.5 + 0.5 - SHADOW_BIAS / (2.0 * SHADOW_DEPTH_RANGE);
 	if(d0 >= ref) return 0.0;
+#if DEBUG_VIEW == 4
+	debugWork += 1.0;
+#endif
 	if(texture(shadowtex1, vec3(uv, d0 + 1.0 / (2.0 * SHADOW_DEPTH_RANGE))) > 0.5) {
 		return (ref - d0) * 2.0 * SHADOW_DEPTH_RANGE;
 	}
