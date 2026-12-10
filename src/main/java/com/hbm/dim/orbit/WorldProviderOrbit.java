@@ -140,6 +140,12 @@ public class WorldProviderOrbit extends WorldProvider {
 		return -99999;
 	}
 
+	// COMPAT(DistantHorizons): the DH fork reads this by reflection; 0 = no cloud layers in orbit
+	@SideOnly(Side.CLIENT)
+	public int getCloudLayerCount() {
+		return 0;
+	}
+
 	@Override
 	@SideOnly(Side.CLIENT)
 	public IRenderHandler getSkyRenderer() {
