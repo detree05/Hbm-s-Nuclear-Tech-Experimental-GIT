@@ -233,7 +233,7 @@ public class EntityFalloutRain extends EntityExplosionChunkloading {
 			}
 			
 			if(removed) {
-				if(ExplosionNukeGeneric.isUnsupportedSnowAbove(worldObj, x, y, z)) setBlock(x, y + 1, z, Blocks.air);
+				if(ExplosionNukeGeneric.isUnsupportedLayerAbove(worldObj, x, y, z)) setBlock(x, y + 1, z, Blocks.air);
 				continue;
 			}
 
@@ -333,7 +333,7 @@ public class EntityFalloutRain extends EntityExplosionChunkloading {
 			boolean removed = eval && worldObj.getBlock(x, y, z).getMaterial() == Material.air;
 
 			if(removed) {
-				if(ExplosionNukeGeneric.isUnsupportedSnowAbove(worldObj, x, y, z)) setBlock(x, y + 1, z, Blocks.air);
+				if(ExplosionNukeGeneric.isUnsupportedLayerAbove(worldObj, x, y, z)) setBlock(x, y + 1, z, Blocks.air);
 				continue;
 			}
 
