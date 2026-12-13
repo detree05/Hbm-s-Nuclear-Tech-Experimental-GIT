@@ -4,6 +4,7 @@ import com.hbm.interfaces.ICopiable;
 import com.hbm.inventory.material.Mats;
 import com.hbm.inventory.material.NTMMaterial;
 import com.hbm.inventory.material.Mats.MaterialStack;
+import com.hbm.main.MainRegistry;
 
 import api.hbm.block.ICrucibleAcceptor;
 import com.hbm.tileentity.TileEntityLoadedBase;
@@ -68,8 +69,16 @@ public abstract class TileEntityFoundryBase extends TileEntityLoadedBase impleme
 	@Override
 	public void readFromNBT(NBTTagCompound nbt) {
 		super.readFromNBT(nbt);
-		this.type = Mats.matById.get(nbt.getInteger("type"));
-		this.amount = nbt.getInteger("amount");
+		int id = nbt.getInteger("type");
+		NTMMaterial mat = Mats.matById.get(id);
+		if(mat == null) {
+			if(id >= 0) MainRegistry.logger.warn("TileEntityFoundryBase at " + xCoord + "/" + yCoord + "/" + zCoord + " dropped unknown type id " + id);
+			this.type = null;
+			this.amount = 0;
+		} else {
+			this.type = mat;
+			this.amount = nbt.getInteger("amount");
+		}
 	}
 
 	@Override

@@ -15,6 +15,7 @@ import com.hbm.inventory.gui.GUIMachineArcFurnaceLarge;
 import com.hbm.inventory.material.MaterialShapes;
 import com.hbm.inventory.material.Mats;
 import com.hbm.inventory.material.Mats.MaterialStack;
+import com.hbm.inventory.material.NTMMaterial;
 import com.hbm.inventory.recipes.ArcFurnaceRecipes;
 import com.hbm.inventory.recipes.ArcFurnaceRecipes.ArcFurnaceRecipe;
 import com.hbm.items.ModItems;
@@ -619,7 +620,13 @@ public class TileEntityMachineArcFurnaceLarge extends TileEntityMachineBase impl
 		liquids.clear();
 
 		for(int i = 0; i < count; i++) {
-			liquids.add(new MaterialStack(Mats.matById.get(nbt.getInteger("m" + i)), nbt.getInteger("a" + i)));
+			int id = nbt.getInteger("m" + i);
+			NTMMaterial mat = Mats.matById.get(id);
+			if(mat == null) {
+				MainRegistry.logger.warn("TileEntityMachineArcFurnaceLarge at " + xCoord + "/" + yCoord + "/" + zCoord + " dropped unknown liquid material id " + id);
+				continue;
+			}
+			liquids.add(new MaterialStack(mat, nbt.getInteger("a" + i)));
 		}
 	}
 

@@ -18,6 +18,7 @@ import com.hbm.inventory.gui.GUIElectrolyserMetal;
 import com.hbm.inventory.material.MaterialShapes;
 import com.hbm.inventory.material.Mats;
 import com.hbm.inventory.material.Mats.MaterialStack;
+import com.hbm.inventory.material.NTMMaterial;
 import com.hbm.inventory.recipes.ElectrolyserFluidRecipes;
 import com.hbm.inventory.recipes.ElectrolyserFluidRecipes.ElectrolysisRecipe;
 import com.hbm.inventory.recipes.ElectrolyserMetalRecipes;
@@ -453,10 +454,26 @@ public class TileEntityElectrolyser extends TileEntityMachineBase implements IEn
 		this.progressOre = nbt.getInteger("progressOre");
 		this.processFluidTime = nbt.getInteger("processFluidTime");
 		this.processOreTime = nbt.getInteger("processOreTime");
-		if(nbt.hasKey("leftType")) this.leftStack = new MaterialStack(Mats.matById.get(nbt.getInteger("leftType")), nbt.getInteger("leftAmount"));
-		else this.leftStack = null;
-		if(nbt.hasKey("rightType")) this.rightStack = new MaterialStack(Mats.matById.get(nbt.getInteger("rightType")), nbt.getInteger("rightAmount"));
-		else this.rightStack = null;
+		if(nbt.hasKey("leftType")) {
+			int id = nbt.getInteger("leftType");
+			NTMMaterial mat = Mats.matById.get(id);
+			if(mat == null) {
+				MainRegistry.logger.warn("TileEntityElectrolyser at " + xCoord + "/" + yCoord + "/" + zCoord + " dropped unknown left material id " + id);
+				this.leftStack = null;
+			} else {
+				this.leftStack = new MaterialStack(mat, nbt.getInteger("leftAmount"));
+			}
+		} else this.leftStack = null;
+		if(nbt.hasKey("rightType")) {
+			int id = nbt.getInteger("rightType");
+			NTMMaterial mat = Mats.matById.get(id);
+			if(mat == null) {
+				MainRegistry.logger.warn("TileEntityElectrolyser at " + xCoord + "/" + yCoord + "/" + zCoord + " dropped unknown right material id " + id);
+				this.rightStack = null;
+			} else {
+				this.rightStack = new MaterialStack(mat, nbt.getInteger("rightAmount"));
+			}
+		} else this.rightStack = null;
 		for(int i = 0; i < 4; i++) tanks[i].readFromNBT(nbt, "t" + i);
 		this.lastSelectedGUI = nbt.getInteger("lastSelectedGUI");
 	}

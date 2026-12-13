@@ -343,8 +343,14 @@ public class TileEntityMachineRotaryFurnace extends TileEntityMachinePolluting i
 		this.burnHeat = nbt.getDouble("heat");
 		this.maxBurnTime = nbt.getInteger("maxBurn");
 		if (nbt.hasKey("outType")) {
-			NTMMaterial mat = Mats.matById.get(nbt.getInteger("outType"));
-			this.output = new MaterialStack(mat, nbt.getInteger("outAmount"));
+			int id = nbt.getInteger("outType");
+			NTMMaterial mat = Mats.matById.get(id);
+			if(mat == null) {
+				MainRegistry.logger.warn("TileEntityMachineRotaryFurnace at " + xCoord + "/" + yCoord + "/" + zCoord + " dropped unknown output material id " + id);
+				this.output = null;
+			} else {
+				this.output = new MaterialStack(mat, nbt.getInteger("outAmount"));
+			}
 		}
 	}
 

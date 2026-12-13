@@ -2,6 +2,7 @@ package com.hbm.tileentity;
 
 import com.hbm.interfaces.ICopiable;
 import com.hbm.inventory.material.Mats;
+import com.hbm.inventory.material.NTMMaterial;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.world.World;
@@ -21,7 +22,10 @@ public interface IMetalCopiable extends ICopiable {
 	default String[] infoForDisplay(World world, int x, int y, int z) {
 		int[] ids = getMatsToCopy();
 		String[] names = new String[ids.length];
-		for(int i = 0; i < ids.length; i++) names[i] = Mats.matById.get(ids[i]).getUnlocalizedName();
+		for(int i = 0; i < ids.length; i++) {
+			NTMMaterial mat = Mats.matById.get(ids[i]);
+			names[i] = mat != null ? mat.getUnlocalizedName() : "";
+		}
 		return names;
 	}
 
