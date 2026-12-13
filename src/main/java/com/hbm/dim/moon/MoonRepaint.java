@@ -12,6 +12,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import com.hbm.blocks.ModBlocks;
 import com.hbm.dim.extraterrestrial.DeferredChunkLight;
 import com.hbm.dim.trait.CBT_Terraform;
+import com.hbm.world.WorldUtil;
 
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 import cpw.mods.fml.common.gameevent.TickEvent;
@@ -181,7 +182,6 @@ public class MoonRepaint {
 		int[] lakeSurfaces = terraform.lakeSurface(cx, cz, craters, progress);
 
 		Random rand = new Random(world.getSeed() + cx * 341873128712L + cz * 132897987541L + Float.floatToIntBits(progress));
-		byte[] biomeArray = chunk.getBiomeArray();
 		// Biomes and heights by local column, from before any tree grows.
 		BiomeGenBase[] biomes = new BiomeGenBase[256];
 		int[] tops = new int[256];
@@ -202,7 +202,7 @@ public class MoonRepaint {
 
 					int index = localZ * 16 + localX;
 					if(lakeSurfaces[index] > provider.terrainTop(worldX, worldZ, craters)) {
-						biomeArray[index] = (byte) (biome.biomeID & 255);
+						WorldUtil.setBiome(world, worldX, worldZ, biome);
 						continue;
 					}
 
@@ -213,7 +213,7 @@ public class MoonRepaint {
 						}
 					}
 
-					biomeArray[index] = (byte) (biome.biomeID & 255);
+					WorldUtil.setBiome(world, worldX, worldZ, biome);
 					biomes[index] = biome;
 					tops[index] = top;
 				}

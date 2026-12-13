@@ -21,7 +21,6 @@ import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.world.World;
 
-import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.ConcurrentHashMap;
@@ -228,37 +227,6 @@ public class Compat {
 		MainRegistry.logger.info("#######################################################");
 	}
 
-	public static Class getChunkBiomeHook() {
-		try {
-			return Class.forName("com.falsepattern.endlessids.mixin.helpers.ChunkBiomeHook");
-		} catch(ClassNotFoundException e) {
-			return null;
-		}
-	}
-
-	public static Method getBiomeShortArray;
-
-	public static Method getBiomeShortArray() {
-		if(getBiomeShortArray != null) return getBiomeShortArray;
-		try {
-			Method m = getChunkBiomeHook().getDeclaredMethod("getBiomeShortArray");
-			getBiomeShortArray = m;
-			return m;
-		} catch(Exception e) {
-			return null;
-		}
-	}
-
-	public static short[] getBiomeShortArray(Object instance) {
-		Method m = getBiomeShortArray();
-		if(m != null) {
-			try {
-				return (short[]) m.invoke(instance);
-			} catch(Exception e) { }
-		}
-		return null;
-	}
-	
 	public static boolean isPositionLoaded(World world, int x, int z) {
 		return world.getChunkProvider().chunkExists(x >> 4, z >> 4);
 	}
