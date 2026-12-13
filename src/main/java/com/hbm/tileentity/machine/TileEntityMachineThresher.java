@@ -383,12 +383,16 @@ public class TileEntityMachineThresher extends TileEntityLoadedBase implements I
 
 		EntityItem entityItem = new EntityItem(worldObj, spawnX, yCoord, spawnZ, drop);
 		entityItem.delayBeforeCanPickup = 10;
-		worldObj.spawnEntityInWorld(entityItem);
+		if(!worldObj.spawnEntityInWorld(entityItem)) {
+			return;
+		}
 		
 		entityItem.motionX = dir.offsetX * -0.2 + 0.2;
 		entityItem.motionZ = dir.offsetZ * -0.2;
 		EntityTrackerEntry entry = TrackerUtil.getTrackerEntry((WorldServer) worldObj, entityItem.getEntityId());
-		entry.func_151259_a(new S12PacketEntityVelocity(entityItem.getEntityId(), entityItem.motionX, entityItem.motionY, entityItem.motionZ));
+		if(entry != null) {
+			entry.func_151259_a(new S12PacketEntityVelocity(entityItem.getEntityId(), entityItem.motionX, entityItem.motionY, entityItem.motionZ));
+		}
 	}
 
 	@Override
