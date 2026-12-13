@@ -1801,6 +1801,13 @@ public class GUIScreenSpaceTerminal extends GuiInfoContainer {
 
 	@Override
 	@Optional.Method(modid = "NotEnoughItems")
+	public boolean hideItemPanelSlot(GuiContainer gc, int x, int y, int w, int h) {
+		// COMPAT(NEI): NEI keeps laying out the hidden bookmark grid left of guiLeft, and a held item over that grid is deleted or dropped; the left panel with the disk/plate slots owns this column
+		return x < centerX0;
+	}
+
+	@Override
+	@Optional.Method(modid = "NotEnoughItems")
 	public VisiblityData modifyVisiblity(GuiContainer gc, VisiblityData vd) {
 		vd.showBookmarkPanel = false;
 		vd.showUtilityButtons = false;
