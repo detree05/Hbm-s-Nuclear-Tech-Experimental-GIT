@@ -202,6 +202,11 @@ public class EntityDropPod extends Entity implements EntityCrewSeat.SlotOwner, E
 		return MathHelper.clamp_float((float) this.clientLegTimer / (float) LEGS_TICKS, 0F, 1F);
 	}
 
+	@SideOnly(Side.CLIENT)
+	public double getPodLift() {
+		return -0.25D + LEGS_LIFT * getLegExtension();
+	}
+
 	/* ------------------------------------------------------------------ */
 	/* Cargo and station identity                                          */
 	/* ------------------------------------------------------------------ */
@@ -958,10 +963,12 @@ public class EntityDropPod extends Entity implements EntityCrewSeat.SlotOwner, E
 			int z = MathHelper.floor_double(posZ);
 			double groundY = worldObj.getHeightValue(x, z);
 
-			ParticleUtil.spawnGasFlame(worldObj, posX + 0.5D, posY, posZ, 0D, -1D, 0D);
-			ParticleUtil.spawnGasFlame(worldObj, posX - 0.5D, posY, posZ, 0D, -1D, 0D);
-			ParticleUtil.spawnGasFlame(worldObj, posX, posY, posZ + 0.5D, 0D, -1D, 0D);
-			ParticleUtil.spawnGasFlame(worldObj, posX, posY, posZ - 0.5D, 0D, -1D, 0D);
+			double exitY = posY + getPodLift();
+
+			ParticleUtil.spawnGasFlame(worldObj, posX + 0.5D, exitY, posZ, 0D, -1D, 0D);
+			ParticleUtil.spawnGasFlame(worldObj, posX - 0.5D, exitY, posZ, 0D, -1D, 0D);
+			ParticleUtil.spawnGasFlame(worldObj, posX, exitY, posZ + 0.5D, 0D, -1D, 0D);
+			ParticleUtil.spawnGasFlame(worldObj, posX, exitY, posZ - 0.5D, 0D, -1D, 0D);
 
 			if(posY - groundY < 10D) {
 				ExplosionLarge.spawnShock(worldObj, posX, groundY + 0.5D, posZ, 1 + this.rand.nextInt(3), 1 + this.rand.nextGaussian());

@@ -32,10 +32,11 @@ public class RenderDropPod extends Render {
 		double ext = pod.getLegExtension();
 
 		GL11.glRotated(pod.getTipAngle(partialTicks), 0D, 0D, 1D);
-		GL11.glTranslated(0D, -0.25D + EntityDropPod.LEGS_LIFT * ext, 0D); // the feet, not the shield, touch the ground
+		GL11.glTranslated(0D, pod.getPodLift(), 0D); // the feet, not the shield, touch the ground
 
 		ResourceManager.drop_pod.renderPart("DropPod");
 		ResourceManager.drop_pod.renderPart("HeatShield");
+		ResourceManager.drop_pod.renderPart("Engines");
 
 		renderAirbrakes(pod);
 
