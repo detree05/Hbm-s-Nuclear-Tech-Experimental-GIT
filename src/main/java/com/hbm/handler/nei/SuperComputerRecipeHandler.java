@@ -18,9 +18,7 @@ import com.hbm.items.ISatChip;
 import com.hbm.items.ModItems;
 import com.hbm.items.machine.ItemDrive.EnumDriveType;
 import com.hbm.items.machine.PlanetaryData;
-import com.hbm.util.i18n.I18nUtil;
 
-import net.minecraft.client.Minecraft;
 import net.minecraft.item.ItemStack;
 
 public class SuperComputerRecipeHandler extends NEIGenericRecipeHandler {
@@ -88,15 +86,5 @@ public class SuperComputerRecipeHandler extends NEIGenericRecipeHandler {
 		ItemStack disk = new ItemStack(ModItems.hard_drive);
 		PlanetaryData.addDiskSatId(disk, EXAMPLE_SAT_ID);
 		return disk;
-	}
-
-	@Override
-	public void drawExtras(int recipe) {
-		super.drawExtras(recipe);
-		RecipeSet rec = (RecipeSet) this.arecipes.get(recipe);
-		if(isRecipe(rec.recipe, RECIPE_REFINE_PLANET)) {
-			String text = I18nUtil.resolveKey("desc.drive.planet.accuracy", "+" + Math.round(REFINE_ACCURACY_BONUS * 100F));
-			Minecraft.getMinecraft().fontRenderer.drawString(text, rec.input[0].relx, 57, 0x007000);
-		}
 	}
 }
