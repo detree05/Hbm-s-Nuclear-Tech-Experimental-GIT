@@ -64,16 +64,16 @@ import net.minecraftforge.client.IRenderHandler;
 public class RenderCelestialSky extends IRenderHandler {
 
 	private static final ResourceLocation SUNSPIKE = new ResourceLocation(RefStrings.MODID, "textures/misc/space/sunspike.png");
-	protected static final ResourceLocation STAR_TEXTURE = new ResourceLocation(RefStrings.MODID, "textures/misc/space/star.png");
+	public static final ResourceLocation STAR_TEXTURE = new ResourceLocation(RefStrings.MODID, "textures/misc/space/star.png");
 
 	private static final ResourceLocation LODE_STAR = new ResourceLocation(RefStrings.MODID, "textures/misc/star_lode.png");
 
 	public static final ResourceLocation RING_TEXTURE = new ResourceLocation(RefStrings.MODID, "textures/misc/space/rings.png");
 	// Yellow the grey star texture gets while no fuel colours it
-	public static final float[] DEFAULT_SUN_TINT = { 1.0F, 0.95F, 0.7F };
+	private static final float[] DEFAULT_SUN_TINT = { 1.0F, 0.95F, 0.7F };
 	private static final float[] WHITE_LIGHT = { 1.0F, 1.0F, 1.0F };
 	// How strongly the star texture's shading shows on a fuelled core
-	private static final float FUELLED_CORE_SHADING = 0.4F;
+	public static final float FUELLED_CORE_SHADING = 0.4F;
 	private static final FloatBuffer MODELVIEW_BUFFER = BufferUtils.createFloatBuffer(16);
 
 	private static final ResourceLocation[] CITYLIGHTS = new ResourceLocation[] {

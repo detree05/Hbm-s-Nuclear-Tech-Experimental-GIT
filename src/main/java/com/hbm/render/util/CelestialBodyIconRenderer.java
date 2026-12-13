@@ -6,6 +6,7 @@ import com.hbm.dim.CelestialBody;
 import com.hbm.dim.SolarSystem;
 import com.hbm.lib.RefStrings;
 import com.hbm.render.tileentity.RenderSpaceTerminal;
+import com.hbm.render.world.RenderCelestialSky;
 import com.hbm.util.Clock;
 
 import cpw.mods.fml.relauncher.Side;
@@ -90,6 +91,24 @@ public final class CelestialBodyIconRenderer {
 	public static void drawTerminalBodyIcon(CelestialBody body, double x, double y, double size, float red, float green, float blue, float alpha) {
 		boolean unknown = body.universe || "thehub".equals(body.id);
 		drawBodyIcon(unknown ? SolarSystem.kerr : body, x, y, size, red, green, blue, alpha);
+	}
+
+	/** Artificial star icon: a flat fuel-coloured core with the star texture's shading over it, like the sky's fuelled sun. */
+	public static void drawTintedStarIcon(double x, double y, double size, float red, float green, float blue) {
+		boolean wasBlend = GL11.glIsEnabled(GL11.GL_BLEND);
+		GL11.glEnable(GL11.GL_BLEND);
+		GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
+
+		GL11.glDisable(GL11.GL_TEXTURE_2D);
+		GL11.glColor4f(red, green, blue, 1F);
+		drawQuad(x, y, size, 0D, 0D, 0D, 0D);
+		GL11.glEnable(GL11.GL_TEXTURE_2D);
+		Minecraft.getMinecraft().getTextureManager().bindTexture(RenderCelestialSky.STAR_TEXTURE);
+		GL11.glColor4f(red, green, blue, RenderCelestialSky.FUELLED_CORE_SHADING);
+		drawQuad(x, y, size, 0.375D, 0.375D, 0.625D, 0.625D);
+
+		GL11.glColor4f(1F, 1F, 1F, 1F);
+		if(!wasBlend) GL11.glDisable(GL11.GL_BLEND);
 	}
 
 	private static void drawQuad(double x, double y, double size, double u0, double v0, double u1, double v1) {

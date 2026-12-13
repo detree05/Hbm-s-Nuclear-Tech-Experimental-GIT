@@ -7,6 +7,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Random;
 import java.util.Set;
 
 import codechicken.nei.VisiblityData;
@@ -34,7 +35,6 @@ import com.hbm.packet.PacketDispatcher;
 import com.hbm.packet.toserver.NBTControlPacket;
 import com.hbm.render.tileentity.RenderSpaceTerminal;
 import com.hbm.render.util.CelestialBodyIconRenderer;
-import com.hbm.render.world.RenderCelestialSky;
 import com.hbm.saveddata.StarRingsSavedData;
 import com.hbm.tileentity.machine.TileEntityLaunchpadLambda;
 import com.hbm.tileentity.machine.TileEntityLaunchpadRocket;
@@ -75,9 +75,6 @@ public class GUIScreenSpaceTerminal extends GuiInfoContainer {
 	private static final int TAB_GALAXY = 1;
 	private static final int TAB_HEIGHT = 12;
 	private static final int TAB_GAP = 2;
-
-	private static final float[] GALAXY_WHITE_TINT = { 1.0F, 1.0F, 1.0F };
-	private static final float[] GALAXY_GREY_TINT = { 0.5F, 0.5F, 0.5F };
 
 	private final TileEntitySpaceTerminal terminal;
 
@@ -427,9 +424,8 @@ public class GUIScreenSpaceTerminal extends GuiInfoContainer {
 		if(!tabsVisible()) return;
 
 		CelestialBody kerbol = CelestialRegistry.kerbol();
-		kerbolGalaxyRow = new RenderSpaceTerminal.GalaxyStar(StarRingsSavedData.KERBOL, galaxyRowName(StarRingsSavedData.KERBOL), null, StarRingsClient.getSections(kerbol), null, true, GALAXY_WHITE_TINT);
+		kerbolGalaxyRow = new RenderSpaceTerminal.GalaxyStar(StarRingsSavedData.KERBOL, galaxyRowName(StarRingsSavedData.KERBOL), null, StarRingsClient.getSections(kerbol), null, true, null, 1.0D);
 		galaxyRows.add(kerbolGalaxyRow);
-		galaxyRows.add(new RenderSpaceTerminal.GalaxyStar(StarRingsSavedData.NEW_ARTIFICIAL, galaxyRowName(StarRingsSavedData.NEW_ARTIFICIAL), null, 0, null, false, GALAXY_GREY_TINT));
 
 		List<Integer> ids = new ArrayList<Integer>(PlanetaryData.getDiskSatIds(terminal.disk));
 		Collections.sort(ids);
@@ -440,13 +436,21 @@ public class GUIScreenSpaceTerminal extends GuiInfoContainer {
 			StarRingsSavedData.Star star = StarRingsClient.getStar(key);
 			if(star == null) continue;
 
+			Random random = new Random(frequency * 31L + 7L);
+			float t = (float) random.nextDouble();
+			float[] hue = { 1.0F, 0.25F + 0.65F * t, 0.1F + 0.35F * t };
+			double size = 0.5D + 0.5D * random.nextDouble();
+
 			float[] fuelTint = StarRingsClient.getFuelTint(key);
-			float[] tint = star.lit ? (fuelTint != null ? fuelTint : RenderCelestialSky.DEFAULT_SUN_TINT) : GALAXY_GREY_TINT;
+			float[] tint = star.lit && fuelTint != null ? fuelTint : hue;
+
 			RenderSpaceTerminal.GalaxyStar row = new RenderSpaceTerminal.GalaxyStar(key, galaxyRowName(key), SolarSystem.getArtificialStar(frequency),
-				star.sections, StarRingsClient.getAppeared(key), star.lit, tint);
+				star.sections, StarRingsClient.getAppeared(key), star.lit, tint, size);
 			galaxyRows.add(row);
 			if(row.distant != null) galaxyMapRows.add(row);
 		}
+
+		galaxyRows.add(new RenderSpaceTerminal.GalaxyStar(StarRingsSavedData.NEW_ARTIFICIAL, galaxyRowName(StarRingsSavedData.NEW_ARTIFICIAL), null, 0, null, false, null, 1.0D));
 
 		if(selectedGalaxyKey != null && findGalaxyRow(selectedGalaxyKey) == null) {
 			selectedGalaxyKey = null;
@@ -803,28 +807,7 @@ public class GUIScreenSpaceTerminal extends GuiInfoContainer {
 
 	private void drawGalaxyMap(double celestialTicks) {
 		RenderSpaceTerminal.renderGalaxyMap(star, galaxyMapRows, selectedGalaxyKey, galaxyFlights, galaxyScale(), celestialTicks);
-		drawGalaxyCaptions();
 		drawGalaxyFlightIcons();
-	}
-
-	private void drawGalaxyCaptions() {
-		double scale = galaxyScale();
-		double sunSize = RenderSpaceTerminal.galaxySunSize(scale);
-
-		GL11.glDisable(GL11.GL_DEPTH_TEST);
-
-		for(int i = 0; i < galaxyMapRows.size(); i++) {
-			RenderSpaceTerminal.GalaxyStar star = galaxyMapRows.get(i);
-			if(star.lit) continue;
-
-			double x = star.x * scale;
-			double y = star.y * scale;
-			String caption = star.sections + " / " + StarRingsSavedData.SECTIONS;
-			int width = fontRendererObj.getStringWidth(caption);
-			fontRendererObj.drawString(caption, (int)Math.round(x - width / 2D), (int)Math.round(y + sunSize / 2D + 2D), 0x5C8095);
-		}
-
-		GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
 	}
 
 	private double galaxyScale() {
@@ -874,7 +857,6 @@ public class GUIScreenSpaceTerminal extends GuiInfoContainer {
 		int contentW = 0;
 
 		contentW = Math.max(contentW, wrapTooltipText(wrapped, row.name, 0x9FD8FF, maxTextW));
-		contentW = Math.max(contentW, wrapTooltipText(wrapped, I18nUtil.resolveKey("gui.space_terminal.rings", row.sections, StarRingsSavedData.SECTIONS), 0x5C8095, maxTextW));
 		if(row.distant != null) {
 			String lightYears = String.format(Locale.US, "%.1f", row.distant.lightYears);
 			contentW = Math.max(contentW, wrapTooltipText(wrapped, I18nUtil.resolveKey("gui.space_terminal.distance", lightYears), 0x9FD8FF, maxTextW));
@@ -885,6 +867,7 @@ public class GUIScreenSpaceTerminal extends GuiInfoContainer {
 			contentW = Math.max(contentW, wrapTooltipText(wrapped, I18nUtil.resolveKey(result.errorKey), 0xFF6A6A, maxTextW));
 		} else {
 			contentW = Math.max(contentW, wrapTooltipText(wrapped, I18nUtil.resolveKey("gui.space_terminal.delta_v", Integer.toString((int)Math.round(result.deltaV))), 0x9FD8FF, maxTextW));
+			contentW = Math.max(contentW, wrapTooltipText(wrapped, I18nUtil.resolveKey("gui.space_terminal.flight", ItemRoutePlate.formatFlight(result.compressedFlightTicks)), 0x9FD8FF, maxTextW));
 			contentW = Math.max(contentW, addCapabilityTooltip(wrapped, new ItemStack(ModItems.missile_lambda_ftl), "gui.space_terminal.lambda_ftl", TileEntityLaunchpadLambda.MAX_ROUTE_DELTA_V_FTL, result.deltaV, false, maxTextW));
 		}
 
@@ -1190,9 +1173,11 @@ public class GUIScreenSpaceTerminal extends GuiInfoContainer {
 
 			if(StarRingsSavedData.NEW_ARTIFICIAL.equals(row.key)) {
 				drawItemIcon(new ItemStack(ModItems.dfc_core), iconX - 1, y + 1);
+			} else if(StarRingsSavedData.KERBOL.equals(row.key)) {
+				CelestialBodyIconRenderer.drawBodyIcon(CelestialRegistry.kerbol(), iconX, y + 2, 8);
 			} else {
 				float[] tint = row.tint;
-				CelestialBodyIconRenderer.drawTerminalBodyIcon(CelestialRegistry.kerbol(), iconX, y + 2, 8, tint[0], tint[1], tint[2], 1F);
+				CelestialBodyIconRenderer.drawTintedStarIcon(iconX, y + 2, 8, tint[0], tint[1], tint[2]);
 			}
 		}
 		GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
@@ -1509,7 +1494,7 @@ public class GUIScreenSpaceTerminal extends GuiInfoContainer {
 
 	private void focusGalaxyRow(RenderSpaceTerminal.GalaxyStar row) {
 		double scale = galaxyScale();
-		double radius = RenderSpaceTerminal.galaxySunSize(scale);
+		double radius = RenderSpaceTerminal.galaxySunSize(scale) * row.size;
 
 		if(StarRingsSavedData.KERBOL.equals(row.key)) {
 			focusMap(0D, 0D, radius);

@@ -2437,7 +2437,6 @@ gui.space_terminal.lagrange_laser=Лазер Лагранжа
 gui.space_terminal.gerald_building=Геральд: сборка, %s%%
 gui.space_terminal.tab_system=Система
 gui.space_terminal.tab_galaxy=Галактика
-gui.space_terminal.rings=Кольца: %s / %s
 gui.space_terminal.distance=Расстояние: %s св. года
 gui.thermalWell.status.1=Под скважиной нет пласта
 gui.thermalWell.status.2=Стоп: нет энергии или на пути глубинная порода

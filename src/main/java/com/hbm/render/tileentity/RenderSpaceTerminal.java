@@ -207,9 +207,9 @@ public class RenderSpaceTerminal extends TileEntitySpecialRenderer implements II
 		GL11.glPopAttrib();
 	}
 
-	/** Kerbol's icon covers 0.8 of the closest artificial sun, which is at least 0.5 light years out. */
+	/** Kerbol's icon is about 8 px at minimum zoom, the size of the galaxy list icons. */
 	public static double galaxySunSize(double scale) {
-		return 0.4D * scale;
+		return 0.12D * scale;
 	}
 
 	/**
@@ -293,25 +293,20 @@ public class RenderSpaceTerminal extends TileEntitySpecialRenderer implements II
 			GL11.glPushMatrix();
 			GL11.glTranslated(x, y, 0D);
 			GL11.glRotatef(90F, 1F, 0F, 0F);
-			HubHoopRenderer.render(holoTexture("thehub_hoop"), sunSize * 0.2D, ticks, galaxyStar.sections, galaxyStar.appeared,
+			HubHoopRenderer.render(holoTexture("thehub_hoop"), sunSize * galaxyStar.size * 0.2D, ticks, galaxyStar.sections, galaxyStar.appeared,
 				1F, HubHoopRenderer.INNER_SHADE, HubHoopRenderer.RIM_SHADE, 1F, 1F, 1F, 1F, 0);
 			GL11.glPopMatrix();
 		}
 
-		drawGalaxySun(star, 0D, 0D, sunSize, 1F, 1F, 1F);
+		GL11.glEnable(GL11.GL_TEXTURE_2D);
+		CelestialBodyIconRenderer.drawTerminalBodyIcon(star, -sunSize / 2D, -sunSize / 2D, sunSize, 1F, 1F, 1F, 1F);
 		for(int i = 0; i < stars.size(); i++) {
 			GalaxyStar galaxyStar = stars.get(i);
-			drawGalaxySun(star, galaxyStar.x * scale, galaxyStar.y * scale, sunSize, galaxyStar.tint[0], galaxyStar.tint[1], galaxyStar.tint[2]);
+			double size = sunSize * galaxyStar.size;
+			CelestialBodyIconRenderer.drawTintedStarIcon(galaxyStar.x * scale - size / 2D, galaxyStar.y * scale - size / 2D, size, galaxyStar.tint[0], galaxyStar.tint[1], galaxyStar.tint[2]);
 		}
 
 		GL11.glPopAttrib();
-	}
-
-	private static void drawGalaxySun(CelestialBody star, double x, double y, double size, float red, float green, float blue) {
-		GL11.glEnable(GL11.GL_TEXTURE_2D);
-		GL11.glColor4f(1F, 1F, 1F, 1F);
-		CelestialBodyIconRenderer.drawTerminalBodyIcon(star, x - size / 2D, y - size / 2D, size, red, green, blue, 1F);
-		GL11.glColor4f(1F, 1F, 1F, 1F);
 	}
 
 	private static GalaxyStar findGalaxyStar(List<GalaxyStar> stars, String key) {
@@ -1497,10 +1492,11 @@ public class RenderSpaceTerminal extends TileEntitySpecialRenderer implements II
 		public final long[] appeared;
 		public final boolean lit;
 		public final float[] tint;
+		public final double size;
 		public final double x;
 		public final double y;
 
-		public GalaxyStar(String key, String name, SolarSystem.DistantStar distant, int sections, long[] appeared, boolean lit, float[] tint) {
+		public GalaxyStar(String key, String name, SolarSystem.DistantStar distant, int sections, long[] appeared, boolean lit, float[] tint, double size) {
 			this.key = key;
 			this.name = name;
 			this.distant = distant;
@@ -1508,6 +1504,7 @@ public class RenderSpaceTerminal extends TileEntitySpecialRenderer implements II
 			this.appeared = appeared;
 			this.lit = lit;
 			this.tint = tint;
+			this.size = size;
 
 			if(distant != null) {
 				double[] point = { 0.0D, 1.0D, 0.0D };

@@ -2884,7 +2884,6 @@ gui.space_terminal.lagrange_laser=Lagrange Laser
 gui.space_terminal.gerald_building=Gerald: building, %s%%
 gui.space_terminal.tab_system=System
 gui.space_terminal.tab_galaxy=Galaxy
-gui.space_terminal.rings=Rings: %s / %s
 gui.space_terminal.distance=Distance: %s ly
 gui.thermalWell.status.1=No deposit below
 gui.thermalWell.status.2=Blocked: no power or depth rock in the way
