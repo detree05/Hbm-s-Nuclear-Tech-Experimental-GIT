@@ -51,6 +51,7 @@ public class ItemSatellite extends ItemEnumMulti implements ISatChip, IGUIProvid
 		DATA_RELAY,
 		KERBONET_RELAY,
 		HUBBLE,
+		STAR_RELAY,
 	}
 
 	@Override
@@ -107,7 +108,7 @@ public class ItemSatellite extends ItemEnumMulti implements ISatChip, IGUIProvid
 	public static boolean isConfigurable(ItemStack stack) {
 		if(!isRegisteredSatellite(stack)) return false;
 		EnumSatType type = EnumUtil.grabEnumSafely(EnumSatType.class, stack.getItemDamage());
-		return type != EnumSatType.DATA_RELAY && type != EnumSatType.KERBONET_RELAY && type != EnumSatType.HUBBLE;
+		return type != EnumSatType.DATA_RELAY && type != EnumSatType.KERBONET_RELAY && type != EnumSatType.HUBBLE && type != EnumSatType.STAR_RELAY;
 	}
 
 	public static String formatValue(float value) {

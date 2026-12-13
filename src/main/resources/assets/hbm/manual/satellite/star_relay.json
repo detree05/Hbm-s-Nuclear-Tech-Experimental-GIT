@@ -1,0 +1,23 @@
+{
+	"name": "Star Relay Satellite",
+	"icon": [
+		"hbm:item.satellite",
+		1,
+		19
+	],
+	"trigger": [
+		[
+			"hbm:item.satellite",
+			1,
+			19
+		]
+	],
+	"title": {
+		"en_US": "Star Relay Satellite",
+		"ru_RU": "Спутник звёздного реле"
+	},
+	"content": {
+		"en_US": "The star relay is a [[satellite|Satellite]] that passes the power of a star to the [[Dyson receivers|Dyson Receiver]] on the body it orbits: at night on that body, and while their station is in the shadow of that body. It has to be on the star's frequency.<br><br>{{Template:SatOverview}}",
+		"ru_RU": "Спутник звёздного реле передаёт мощность звезды [[приёмникам Дайсона|Dyson Receiver]] на теле, вокруг которого обращается: ночью на этом теле и пока их станция в тени этого тела. Он должен быть на частоте звезды.<br><br>{{Template:SatOverview}}"
+	}
+}

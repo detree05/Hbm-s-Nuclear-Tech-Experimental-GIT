@@ -18,6 +18,7 @@ import com.hbm.dim.orbit.OrbitalStation;
 import com.hbm.dim.orbit.OrbitalStation.StationState;
 import com.hbm.dim.orbit.WorldProviderOrbit;
 import com.hbm.dim.state.ClientCelestialState;
+import com.hbm.dim.state.StarRingsClient;
 import com.hbm.dim.trait.CBT_Temperature;
 import com.hbm.entity.missile.EntityCrewSeat;
 import com.hbm.entity.mob.EntityHunterChopper;
@@ -207,6 +208,7 @@ public class ModEventHandlerClient {
 	@SubscribeEvent
 	public void onClientDisconnect(ClientDisconnectionFromServerEvent event) {
 		ClientCelestialState.clear();
+		StarRingsClient.reset();
 	}
 
 	@SubscribeEvent

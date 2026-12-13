@@ -13,12 +13,14 @@ import net.minecraft.item.ItemStack;
 
 public class ModuleMachineSuperComputer extends ModuleMachineBase {
 
-	private static final String RECIPE_REFINE_PLANET = "com.refineplanet";
-	private static final String RECIPE_FLASH_TO_DISK = "com.flashdisk";
-	private static final String RECIPE_COPY_DISK = "com.copydisk";
-	private static final String RECIPE_SAT_TO_DISK = "com.satdisk";
-	private static final String RECIPE_FLASH_TO_FTL = "com.flashftl";
-	private static final String RECIPE_COPY_FTL = "com.copyftl";
+	public static final String RECIPE_REFINE_PLANET = "com.refineplanet";
+	public static final String RECIPE_FLASH_TO_DISK = "com.flashdisk";
+	public static final String RECIPE_COPY_DISK = "com.copydisk";
+	public static final String RECIPE_SAT_TO_DISK = "com.satdisk";
+	public static final String RECIPE_FLASH_TO_FTL = "com.flashftl";
+	public static final String RECIPE_COPY_FTL = "com.copyftl";
+
+	public static final float REFINE_ACCURACY_BONUS = 0.25F;
 
 	/** Planetary recipes keep the NBT of their inputs, so the consumed stacks are kept until the output is made */
 	protected ItemStack lastInput0;
@@ -65,7 +67,7 @@ public class ModuleMachineSuperComputer extends ModuleMachineBase {
 	}
 
 	/** Planetary recipes are registered as one coolant variant per suffix: name_water, name_pfm, name_helium */
-	private static boolean isRecipe(GenericRecipe recipe, String base) {
+	public static boolean isRecipe(GenericRecipe recipe, String base) {
 		return recipe != null && recipe.getInternalName().startsWith(base + "_");
 	}
 
@@ -118,7 +120,7 @@ public class ModuleMachineSuperComputer extends ModuleMachineBase {
 		super.produceItem(recipe); // fluids, plus placeholder items that are replaced below
 
 		if(isRecipe(recipe, RECIPE_REFINE_PLANET)) {
-			PlanetaryData.setTriangulated(this.lastInput0, PlanetaryData.getAccuracy(this.lastInput0) + 0.25F);
+			PlanetaryData.setTriangulated(this.lastInput0, PlanetaryData.getAccuracy(this.lastInput0) + REFINE_ACCURACY_BONUS);
 			PlanetaryData.setSupercomputed(this.lastInput0);
 			slots[outputSlots[0]] = this.lastInput0;
 		} else if(isRecipe(recipe, RECIPE_FLASH_TO_DISK)) {

@@ -1,0 +1,13 @@
+{
+	"name": "Osmiridium",
+	"icon": ["hbm:item.ingot_osmiridium", 1, 0],
+	"trigger": [["hbm:item.ingot_osmiridium"], ["hbm:item.nugget_osmiridium"]],
+	"title": {
+		"en_US": "Osmiridium",
+		"ru_RU": "Осмиридий"
+	},
+	"content": {
+		"en_US": "Osmiridium is a dense alloy of osmium and iridium from Grav's platinoid bedrock ore, refined through [[osmiridic solution|Osmiridic Solution]]. Kerr's ancient builders used it for their projects. Rings of it are built around a star from [[osmiridium ring star assemblies|Star Assembly: Osmiridium Rings]].",
+		"ru_RU": "Осмиридий - плотный сплав осмия и иридия из платиноидной бедроковой руды Грава, его очищают через [[осмиридиевый раствор|Osmiridic Solution]]. Древние строители Керра использовали его в своих проектах. Из него строят кольца вокруг звезды из [[звёздных сборок осмиридиевых колец|Star Assembly: Osmiridium Rings]]."
+	}
+}

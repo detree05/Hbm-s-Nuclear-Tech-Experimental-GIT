@@ -1,0 +1,13 @@
+{
+	"name": "Dark Fusion Core",
+	"icon": ["hbm:item.dfc_core"],
+	"trigger": [["hbm:item.dfc_core"]],
+	"title": {
+		"en_US": "Dark Fusion Core",
+		"ru_RU": "Ядро реактора тёмного синтеза"
+	},
+	"content": {
+		"en_US": "A dark fusion core lights an artificial sun. The [[Lambda-98F]] carries it to a new sun for the frequency of its satellite chip; the sun appears 0.5 to 1 light year from Kerbol, at a place the frequency decides. One frequency owns one star. The new sun is built and fuelled like Kerbol with the [[osmiridium rings star assembly|Star Assembly: Osmiridium Rings]] and the [[star fuel payload|Star Fuel Payload]], and its power goes to [[Dyson receivers|Dyson Receiver]] in the Kerbol and Kerr systems. It appears in the skies of both systems after its first fuel.<br><br>{{Template:SatOverview}}",
+		"ru_RU": "Ядро реактора тёмного синтеза зажигает искусственное солнце. [[«Лямбда-98F»|Lambda-98F]] несёт его к новому солнцу на частоте его спутникового чипа; солнце появляется от 0,5 до 1 светового года от Кербола, в месте, которое решает эта частота. Одна частота владеет одной звездой. Новое солнце строят и заправляют как Кербол с помощью [[звёздной сборки осмиридиевых колец|Star Assembly: Osmiridium Rings]] и [[топливного груза звезды|Star Fuel Payload]], а его мощность уходит в [[приёмники Дайсона|Dyson Receiver]] в системах Кербола и Керра. В небе систем Кербола и Керра оно появляется после первого топлива.<br><br>{{Template:SatOverview}}"
+	}
+}

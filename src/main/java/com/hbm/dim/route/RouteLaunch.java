@@ -12,9 +12,11 @@ import com.hbm.dim.trait.CBT_Atmosphere;
 import com.hbm.items.ISatChip;
 import com.hbm.items.ModItems;
 import com.hbm.items.machine.ItemRoutePlate;
+import com.hbm.items.machine.ItemStarFuelPayload;
 import com.hbm.saveddata.LagrangeLaserSavedData;
 import com.hbm.saveddata.RouteTransitSavedData;
 import com.hbm.saveddata.SatelliteSavedData;
+import com.hbm.saveddata.StarRingsSavedData;
 import com.hbm.saveddata.satellites.SatelliteBase;
 import com.hbm.saveddata.satellites.SatelliteConstellation;
 import com.hbm.saveddata.satellites.SatelliteLunarMiner;
@@ -38,6 +40,15 @@ public final class RouteLaunch {
 	public static final String ERROR_LUNAR_MINER = "route.error.lunar_miner";
 	private static final String ERROR_GERALD_TARGET = "route.error.gerald_target";
 	private static final String ERROR_LAGRANGE_TAKEN = "route.error.lagrange_taken";
+	private static final String ERROR_STAR_ROCKET = "route.error.star_rocket";
+	private static final String ERROR_STAR_PAYLOAD = "route.error.star_payload";
+	private static final String ERROR_STAR_ONLY = "route.error.star_only";
+	private static final String ERROR_STAR_TAKEN = "route.error.star_taken";
+	private static final String ERROR_STAR_COMPLETE = "route.error.star_complete";
+	private static final String ERROR_STAR_UNFINISHED = "route.error.star_unfinished";
+	private static final String ERROR_STAR_FUEL = "route.error.star_fuel";
+	private static final String ERROR_STAR_NEW = "route.error.star_new";
+	private static final String ERROR_STAR_LIT = "route.error.star_lit";
 	private static final String ERROR_FREQUENCY = "route.error.frequency";
 	public static final String ERROR_NO_SURFACE = "route.error.no_surface";
 	public static final String ERROR_STATION_ORBIT = "route.error.station_orbit";
@@ -50,21 +61,47 @@ public final class RouteLaunch {
 	 * Validates a plate before launch.
 	 * @return {@code null} when the route can be flown, otherwise a lang key describing why not.
 	 */
-	public static String check(World padWorld, ItemStack plate, ItemStack satellite, int maxDeltaV) {
-		return check(padWorld, plate, new ItemStack[] { satellite }, maxDeltaV);
+	public static String check(World padWorld, ItemStack plate, ItemStack satellite, int maxDeltaV, boolean starRocket) {
+		return check(padWorld, plate, new ItemStack[] { satellite }, maxDeltaV, starRocket);
 	}
 
 	/**
 	 * Validates a plate for a whole batch. Every satellite is checked against the
 	 * destination's orbiting satellites independently.
 	 */
-	public static String check(World padWorld, ItemStack plate, ItemStack[] satellites, int maxDeltaV) {
+	public static String check(World padWorld, ItemStack plate, ItemStack[] satellites, int maxDeltaV, boolean starRocket) {
 		String error = checkPlate(padWorld, plate);
 		if(error != null) return error;
 
 		if(ItemRoutePlate.getDeltaV(plate) > maxDeltaV) return ERROR_DELTA_V;
 
 		CelestialBody target = ItemRoutePlate.getTarget(plate);
+		String starKey = ItemRoutePlate.getStarKey(plate);
+
+		// an artificial sun and Kerbol are star routes as well, and only the Lambda-98F flies there with star payloads
+		if(ItemRoutePlate.isArtificial(plate) || target.parent == null) {
+			if(!starRocket) return ERROR_STAR_ROCKET;
+
+			if(StarRingsSavedData.NEW_ARTIFICIAL.equals(starKey)) {
+				StarRingsSavedData data = StarRingsSavedData.get();
+
+				for(ItemStack satellite : satellites) {
+					if(satellite == null) continue;
+					if(satellite.getItem() != ModItems.dfc_core) return ERROR_STAR_NEW;
+					if(!data.canLight(ISatChip.getFreqS(satellite))) return ERROR_STAR_LIT;
+				}
+
+				return null;
+			}
+
+			for(ItemStack satellite : satellites) {
+				if(satellite == null) continue;
+				String starError = checkStarPayload(starKey, satellite);
+				if(starError != null) return starError;
+			}
+
+			return null;
+		}
 
 		// only an already loaded destination is checked: this runs every tick and must not keep the target dimension loaded
 		World destination = target.dimensionId == CelestialBody.NO_DIMENSION ? padWorld : DimensionManager.getWorld(target.dimensionId);
@@ -72,6 +109,9 @@ public final class RouteLaunch {
 
 		for(ItemStack satellite : satellites) {
 			if(satellite == null) continue;
+
+			// star payloads only fly to a star
+			if(satellite.getItem() == ModItems.star_ring_payload || satellite.getItem() == ModItems.star_fuel_payload || satellite.getItem() == ModItems.dfc_core) return ERROR_STAR_ONLY;
 
 			// an orbital station module can only be deployed into Kerbin or Mun orbit, from any departure body
 			if(satellite.getItem() == ModItems.orbital_station_module) {
@@ -103,6 +143,32 @@ public final class RouteLaunch {
 			}
 		}
 
+		return null;
+	}
+
+	/** Validates one payload for a star target. @return {@code null} when it can be delivered, otherwise a lang key. */
+	private static String checkStarPayload(String key, ItemStack payload) {
+		StarRingsSavedData data = StarRingsSavedData.get();
+		int frequency = ISatChip.getFreqS(payload);
+
+		if(payload.getItem() != ModItems.star_ring_payload && payload.getItem() != ModItems.star_fuel_payload) return ERROR_STAR_PAYLOAD;
+
+		// a frequency that lit its own sun cannot also start building Kerbol's rings
+		if(StarRingsSavedData.KERBOL.equals(key) && payload.getItem() == ModItems.star_ring_payload) {
+			String owner = data.getOwnedKey(frequency);
+			if(owner != null && StarRingsSavedData.isArtificial(owner)) return ERROR_STAR_LIT;
+		}
+
+		if(!data.canUse(key, frequency)) return ERROR_STAR_TAKEN;
+
+		StarRingsSavedData.Star existing = data.get(key);
+		if(payload.getItem() == ModItems.star_ring_payload) {
+			if(existing != null && existing.isComplete()) return ERROR_STAR_COMPLETE;
+			return null;
+		}
+
+		if(existing == null || !existing.isComplete()) return ERROR_STAR_UNFINISHED;
+		if(!data.canAcceptFuel(key, frequency, ItemStarFuelPayload.getFuel(payload), StarRingsSavedData.FUEL_PER_PAYLOAD)) return ERROR_STAR_FUEL;
 		return null;
 	}
 
@@ -205,7 +271,22 @@ public final class RouteLaunch {
 	}
 
 	/** Puts an arrived satellite into the target body's world, or into the launch world when the body has no dimension. */
-	public static void arrive(World launchWorld, ItemStack satellite, CelestialBody target, double x, double y, double z) {
+	public static void arrive(World launchWorld, ItemStack satellite, CelestialBody target, String starKey, double x, double y, double z) {
+		if(satellite.getItem() == ModItems.dfc_core) {
+			StarRingsSavedData.get().light(ISatChip.getFreqS(satellite));
+			return;
+		}
+
+		if(satellite.getItem() == ModItems.star_ring_payload) {
+			StarRingsSavedData.get().addSections(starKey, ISatChip.getFreqS(satellite), StarRingsSavedData.SECTIONS_PER_PAYLOAD);
+			return;
+		}
+
+		if(satellite.getItem() == ModItems.star_fuel_payload) {
+			StarRingsSavedData.get().addFuel(starKey, ISatChip.getFreqS(satellite), ItemStarFuelPayload.getFuel(satellite), StarRingsSavedData.FUEL_PER_PAYLOAD);
+			return;
+		}
+
 		if(satellite.getItem() == ModItems.sat_gerald) {
 			LagrangeLaserSavedData.get().startBuild(ISatChip.getFreqS(satellite), target.id);
 			return;

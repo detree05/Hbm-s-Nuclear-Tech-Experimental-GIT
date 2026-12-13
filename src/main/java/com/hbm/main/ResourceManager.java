@@ -87,6 +87,7 @@ public class ResourceManager {
 	public static final IModelCustom thermal_regulator = new HFRWavefrontObject(new ResourceLocation(RefStrings.MODID, "models/machines/thermal_regulator.obj")).asVBO();
 	public static final IModelCustom thermal_well = new HFRWavefrontObject(new ResourceLocation(RefStrings.MODID, "models/machines/thermal_well.obj")).asVBO();
 	public static final IModelCustom ground_laser = new HFRWavefrontObject(new ResourceLocation(RefStrings.MODID, "models/machines/ground_laser.obj")).asVBO();
+	public static final IModelCustom dyson_receiver = new HFRWavefrontObject(new ResourceLocation(RefStrings.MODID, "models/machines/dyson_receiver.obj")).asVBO();
 	public static final IModelCustom space_elevator = new HFRWavefrontObject(new ResourceLocation(RefStrings.MODID, "models/machines/space_elevator.obj")).asVBO();
 	public static final IModelCustom space_elevator_capsule = new HFRWavefrontObject(new ResourceLocation(RefStrings.MODID, "models/machines/space_elevator_capsule.obj")).asVBO();
 	public static final IModelCustom coker = new HFRWavefrontObject(new ResourceLocation(RefStrings.MODID, "models/machines/coker.obj")).asVBO();
@@ -235,11 +236,6 @@ public class ResourceManager {
 	//Deuterium Tower
 	public static final IModelCustom deuterium_tower = new HFRWavefrontObject(new ResourceLocation(RefStrings.MODID, "models/machines/machine_deuterium_tower.obj")).asVBO();
 
-	//Dark Matter Core
-	public static final IModelCustom dfc_emitter = AdvancedModelLoader.loadModel(new ResourceLocation(RefStrings.MODID, "models/core_emitter.obj"));
-	public static final IModelCustom dfc_receiver = AdvancedModelLoader.loadModel(new ResourceLocation(RefStrings.MODID, "models/core_receiver.obj"));
-	public static final IModelCustom dfc_injector = AdvancedModelLoader.loadModel(new ResourceLocation(RefStrings.MODID, "models/core_injector.obj"));
-
 	//Fan
 	public static final IModelCustom fan = new HFRWavefrontObject(new ResourceLocation(RefStrings.MODID, "models/machines/fan.obj")).asVBO();
 
@@ -247,8 +243,6 @@ public class ResourceManager {
 	public static final IModelCustom piston_inserter = AdvancedModelLoader.loadModel(new ResourceLocation(RefStrings.MODID, "models/machines/piston_inserter.obj"));
 
 	//Sphere
-	public static final IModelCustom sphere_ruv = AdvancedModelLoader.loadModel(new ResourceLocation(RefStrings.MODID, "models/sphere_ruv.obj"));
-	public static final IModelCustom sphere_iuv = AdvancedModelLoader.loadModel(new ResourceLocation(RefStrings.MODID, "models/sphere_iuv.obj"));
 	public static final IModelCustom sphere_uv = AdvancedModelLoader.loadModel(new ResourceLocation(RefStrings.MODID, "models/sphere_uv.obj"));
 	public static final IModelCustom sphere_new = new HFRWavefrontObject(new ResourceLocation(RefStrings.MODID, "models/sphere_new.obj")).asVBO();
 
@@ -711,6 +705,7 @@ public class ResourceManager {
 	public static final ResourceLocation ground_laser_tex = new ResourceLocation(RefStrings.MODID, "textures/models/machines/ground_laser.png");
 	public static final ResourceLocation ground_laser_glow_tex = new ResourceLocation(RefStrings.MODID, "textures/models/machines/ground_laser_glow.png");
 	public static final ResourceLocation ground_laser_ring_tex = new ResourceLocation(RefStrings.MODID, "textures/models/machines/ground_laser_ring.png");
+	public static final ResourceLocation dyson_receiver_tex = new ResourceLocation(RefStrings.MODID, "textures/models/machines/dyson_receiver.png");
 	public static final ResourceLocation space_elevator_tex = new ResourceLocation(RefStrings.MODID, "textures/models/machines/space_elevator.png");
 	public static final ResourceLocation space_elevator_glow_tex = new ResourceLocation(RefStrings.MODID, "textures/models/machines/space_elevator_glow.png");
 	public static final ResourceLocation space_elevator_light_tex = new ResourceLocation(RefStrings.MODID, "textures/models/machines/space_elevator_light.png");
@@ -733,11 +728,6 @@ public class ResourceManager {
 	//Waste Drum
 	public static final ResourceLocation waste_drum_tex = new ResourceLocation(RefStrings.MODID, "textures/models/machines/drum_gray.png");
 
-	//Dark Matter Core
-	public static final ResourceLocation dfc_emitter_tex = new ResourceLocation(RefStrings.MODID, "textures/models/core_emitter.png");
-	public static final ResourceLocation dfc_receiver_tex = new ResourceLocation(RefStrings.MODID, "textures/models/core_receiver.png");
-	public static final ResourceLocation dfc_injector_tex = new ResourceLocation(RefStrings.MODID, "textures/models/core_injector.png");
-	public static final ResourceLocation dfc_stabilizer_tex = new ResourceLocation(RefStrings.MODID, "textures/models/core_stabilizer.png");
 
 	//Fan
 	public static final ResourceLocation fan_tex = new ResourceLocation(RefStrings.MODID, "textures/models/machines/fan.png");
@@ -1511,6 +1501,7 @@ public class ResourceManager {
 	public static final ResourceLocation launchpad_rocket_bridge_tex = new ResourceLocation(RefStrings.MODID, "textures/models/machines/launchpad_rocket_bridge.png");
 	public static final ResourceLocation launchpad_lambda_tex = new ResourceLocation(RefStrings.MODID, "textures/models/machines/launchpad_lambda.png");
 	public static final ResourceLocation lambda_rocket_tex = new ResourceLocation(RefStrings.MODID, "textures/models/lambda_rocket.png");
+	public static final ResourceLocation lambda_ftl_rocket_tex = new ResourceLocation(RefStrings.MODID, "textures/models/lambda_ftl_rocket.png");
 
 	//Missile Parts
 	public static final ResourceLocation missile_pad_tex = new ResourceLocation(RefStrings.MODID, "textures/models/launchpad/silo.png");

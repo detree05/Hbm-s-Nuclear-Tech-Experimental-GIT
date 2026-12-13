@@ -257,7 +257,9 @@ void main() {
 	} else {
 		float diffuse = diffuseOverride >= 0.0 ? diffuseOverride : max(dot(normal, lightDir), 0.0);
 		// BountifulStars' side shading, faces turned to the light keep at least 0.4 of it; the shadow map is not read for faces turned away, so the step at 0 is smoothed.
-		float lightShare = diffuseOverride >= 0.0 ? diffuseOverride : (diffuse + 0.4) * 0.714 * smoothstep(0.0, 0.1, diffuse);
+		// In orbit the sun lights from any side, so plain cosine.
+		bool orbit = (hbmFlags() & HBM_FLAG_ORBIT) != 0;
+		float lightShare = diffuseOverride >= 0.0 ? diffuseOverride : (orbit ? diffuse : (diffuse + 0.4) * 0.714 * smoothstep(0.0, 0.1, diffuse));
 
 		vec3 directLight = lightColor;
 		float shadow = 0.0;

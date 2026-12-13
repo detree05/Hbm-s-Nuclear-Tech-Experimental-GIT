@@ -1,0 +1,13 @@
+{
+	"name": "Lambda-98F",
+	"icon": ["hbm:item.missile_lambda_ftl", 1, 0],
+	"trigger": [["hbm:item.missile_lambda_ftl"]],
+	"title": {
+		"en_US": "Lambda-98F",
+		"ru_RU": "Лямбда-98F"
+	},
+	"content": {
+		"en_US": "The Lambda-98F is a satellite rocket launched from the Lambda launch pad, and the only rocket that flies to a star. It carries one [[satellite|Satellite]] on a [[route board|Route Board]], with a route of up to 24,000 m/s; to a star it carries the [[osmiridium rings star assembly|Star Assembly: Osmiridium Rings]], a [[star fuel payload|Star Fuel Payload]] or a [[dark fusion core|Dark Fusion Core]]. Its fuel is [[BF rocket fuel|BF Rocket Fuel]], spent in proportion to the route, plus 4,000 mB of [[stellar flux|Stellar Flux]] on every launch. Swapping it for the [[Lambda-98]] on the pad, or back, empties the pad's tanks.<br><br>See also:<br>[[Lambda-98]]<br>[[Route Board]]<br>[[Space Terminal]]<br>[[Star Assembly: Osmiridium Rings]]<br>[[Star Fuel Payload]]",
+		"ru_RU": "«Лямбда-98F» - спутниковая ракета, стартующая с пусковой площадки Лямбды, и единственная ракета, которая летает к звезде. Она несёт один [[спутник|Satellite]] на [[плате маршрута|Route Board]] с маршрутом до 24 000 м/с; к звезде она везёт [[звёздную сборку осмиридиевых колец|Star Assembly: Osmiridium Rings]], [[топливный груз звезды|Star Fuel Payload]] или [[ядро реактора тёмного синтеза|Dark Fusion Core]]. Топливо - [[ракетное жар-топливо|BF Rocket Fuel]], расходуемое пропорционально маршруту, и 4 000 mB [[звёздной материи|Stellar Flux]] на каждый запуск. Смена её на [[«Лямбду-98»|Lambda-98]] или обратно опустошает баки площадки.<br><br>См. также:<br>[[Лямбда-98|Lambda-98]]<br>[[Плата маршрута|Route Board]]<br>[[Космический терминал|Space Terminal]]<br>[[Звёздная сборка: Осмиридиевые кольца|Star Assembly: Osmiridium Rings]]<br>[[Топливный груз звезды|Star Fuel Payload]]"
+	}
+}

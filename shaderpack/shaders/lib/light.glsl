@@ -29,7 +29,7 @@ const vec3 AIRLESS_SUNSET_COLOR = vec3(0.6); // sunset colour without an atmosph
 const float NOON_LIGHT = 2.05; // strength of the noon light
 const float SUNSET_LIGHT = 5.0; // strength of the sunset light
 const float ORBIT_LIGHT = 2.0; // direct light in orbit
-const vec3 ORBIT_AMBIENT = vec3(0.1, 0.1, 0.2); // ambient light in orbit
+const vec3 ORBIT_AMBIENT = vec3(0.1, 0.1, 0.2); // faint fill on faces turned away from the sun and in the planet's shadow
 const vec3 NIGHT_AMBIENT = vec3(0.081, 0.108, 0.153); // starlight, the only night light
 const vec3 NIGHT_CLOUD_LIGHT = vec3(0.099, 0.126, 0.18); // night light on clouds, BountifulStars' moon glow on them; the ground gets none
 const vec3 SUNSET_AMBIENT_TINT = vec3(1.1495, 0.874, 0.722); // colour the ambient takes at sunset
@@ -94,14 +94,15 @@ float fresnel(float cosTheta, float f0) {
 	return f0 + (1.0 - f0) * pow(1.0 - c, 5.0);
 }
 
-// x day share (sunVisibility squared), y direct-light fade at the horizon (shadowTime), z noonFactor
+// x day share (sunVisibility squared), y direct-light fade at the horizon (shadowTime, 1 in orbit: no horizon), z noonFactor
 vec3 dayFactors() {
 	float sunY = hbmSunDirection().y;
 	float visibility = clamp((sunY + 0.0625) / 0.125, 0.0, 1.0);
 	float t = max(visibility - 0.5, 0.0) * 2.0;
 	t *= t;
-	float day = (hbmFlags() & HBM_FLAG_ORBIT) != 0 ? 1.0 : visibility * visibility;
-	return vec3(day, t * t, sqrt(max(sunY, 0.0)));
+	bool orbit = (hbmFlags() & HBM_FLAG_ORBIT) != 0;
+	float day = orbit ? 1.0 : visibility * visibility;
+	return vec3(day, orbit ? 1.0 : t * t, sqrt(max(sunY, 0.0)));
 }
 
 // how much air shapes light: 1 from 1/6 atm up
@@ -148,8 +149,9 @@ vec3 ambientLight() {
 	int flags = hbmFlags();
 	if((flags & HBM_FLAG_NO_SKY) != 0) return toLinear(fogColor) * NO_SKY_AMBIENT;
 
+	if((flags & HBM_FLAG_ORBIT) != 0) return toLinear(ORBIT_AMBIENT);
+
 	vec3 f = dayFactors();
-	if((flags & HBM_FLAG_ORBIT) != 0) return toLinear(ORBIT_AMBIENT * (1.0 - f.y));
 
 	float air = atmosphereIntensity();
 	float brightness = clamp(screenBrightness, 0.0, 1.0);
@@ -208,8 +210,10 @@ vec3 shadeLight(vec2 light, vec3 ambient, vec3 celestial, float skyless, vec3 no
 		ambientMult *= near;
 		lightColor *= near;
 	}
-	float east2 = normal.x * normal.x;
-	float directionShade = (0.75 + 0.25 * normal.y) * (1.0 - 0.1 * east2) * (1.0 + 0.075 * abs(normal.z));
+	// In orbit the light comes from any side, so no fake shading by axis.
+	bool orbit = (hbmFlags() & HBM_FLAG_ORBIT) != 0;
+	float east2 = orbit ? 0.0 : normal.x * normal.x;
+	float directionShade = orbit ? 1.0 : (0.75 + 0.25 * normal.y) * (1.0 - 0.1 * east2) * (1.0 + 0.075 * abs(normal.z));
 	lightColor *= 1.0 + 0.75 * east2;
 	vec3 scene = lightColor * mix(directShare, 1.0, leak) + ambientColor * ambientMult;
 	// Block light fades under open daylight.

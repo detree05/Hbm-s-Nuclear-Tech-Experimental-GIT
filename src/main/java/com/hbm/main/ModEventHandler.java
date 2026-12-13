@@ -74,6 +74,7 @@ import com.hbm.particle.helper.BlackPowderCreator;
 import com.hbm.potion.HbmPotion;
 import com.hbm.saveddata.SatelliteConstellationIndex;
 import com.hbm.saveddata.SatelliteSavedData;
+import com.hbm.saveddata.StarRingsSavedData;
 import com.hbm.saveddata.satellites.SatelliteBase;
 import com.hbm.saveddata.satellites.SatelliteDetector;
 import com.hbm.saveddata.satellites.SatelliteRayScan;
@@ -1082,6 +1083,10 @@ public class ModEventHandler {
 
 			if(player.worldObj.provider.dimensionId == SpaceConfig.moonDimension && CBT_Terraform.progressOf(player.worldObj) >= 1.0F && CBT_Terraform.waterOf(player.worldObj) >= 1.0F) {
 				player.triggerAchievement(MainRegistry.achTerraform);
+			}
+
+			if(StarRingsSavedData.get().hasCompleteStar()) {
+				player.triggerAchievement(MainRegistry.achStarRings);
 			}
 		}
 

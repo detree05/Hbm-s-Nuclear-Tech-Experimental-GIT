@@ -115,6 +115,7 @@ public class EntityMappings {
 		addEntity(EntityApolloModule.class, "entity_apollo_module", 1000);
 		addEntity(EntityDropPod.class, "entity_drop_pod", 1000);
 		addEntity(EntityRocketLambda.class, "entity_lambda_rocket", 1000);
+		addEntity(EntityRocketLambdaFtl.class, "entity_lambda_ftl_rocket", 1000);
 		addEntity(EntitySoyuzCapsule.class, "entity_soyuz_capsule", 1000);
 		addEntity(EntityParachuteCrate.class, "entity_parachute_crate", 1000);
 		addEntity(EntityMovingItem.class, "entity_c_item", 1000);

@@ -13,12 +13,14 @@ import com.hbm.dim.OrbitalMechanics;
 import com.hbm.dim.SkyFrameState;
 import com.hbm.dim.SolarSystem;
 import com.hbm.dim.WorldProviderCelestial;
+import com.hbm.dim.state.StarRingsClient;
 import com.hbm.dim.OrbitalMechanics.AstroMetric;
 import com.hbm.dim.trait.CBT_Atmosphere;
 import com.hbm.dim.trait.CBT_Lights;
 import com.hbm.dim.trait.CBT_Weather;
 import com.hbm.handler.CelestialNukeShockHandler;
 import com.hbm.handler.CelestialNukeShockHandler.ShockStatus;
+import com.hbm.lib.Library;
 import com.hbm.lib.RefStrings;
 import com.hbm.main.ModEventHandlerClient;
 import com.hbm.main.ModEventHandlerRenderer;
@@ -62,9 +64,16 @@ import net.minecraftforge.client.IRenderHandler;
 public class RenderCelestialSky extends IRenderHandler {
 
 	private static final ResourceLocation SUNSPIKE = new ResourceLocation(RefStrings.MODID, "textures/misc/space/sunspike.png");
+	protected static final ResourceLocation STAR_TEXTURE = new ResourceLocation(RefStrings.MODID, "textures/misc/space/star.png");
+
 	private static final ResourceLocation LODE_STAR = new ResourceLocation(RefStrings.MODID, "textures/misc/star_lode.png");
 
 	public static final ResourceLocation RING_TEXTURE = new ResourceLocation(RefStrings.MODID, "textures/misc/space/rings.png");
+	// Yellow the grey star texture gets while no fuel colours it
+	public static final float[] DEFAULT_SUN_TINT = { 1.0F, 0.95F, 0.7F };
+	private static final float[] WHITE_LIGHT = { 1.0F, 1.0F, 1.0F };
+	// How strongly the star texture's shading shows on a fuelled core
+	private static final float FUELLED_CORE_SHADING = 0.4F;
 	private static final FloatBuffer MODELVIEW_BUFFER = BufferUtils.createFloatBuffer(16);
 
 	private static final ResourceLocation[] CITYLIGHTS = new ResourceLocation[] {
@@ -77,6 +86,12 @@ public class RenderCelestialSky extends IRenderHandler {
 
 	// Angular radius of a star-like point; bodies below this resolve into a point
 	private static final double POINT_RADIUS_DEG = 0.1D;
+	// Altitude band above the horizon over which bodies fade into the horizon colour
+	private static final double HORIZON_HAZE_DEGREES = 15.0D;
+	// The sun stays visible through rain, fog and horizon haze, so they only dim its rings, at most by this much
+	private static final float RING_WEATHER_FADE = 0.5F;
+	// Distance haze: under a full atmosphere the rings always blend this far into the sky colour, like far mountains
+	private static final float RING_DISTANCE_HAZE = 0.35F;
 
 	private static final Shader CRESCENT_SHADER = new Shader(new ResourceLocation(RefStrings.MODID, "shaders/crescent.frag"));
 	private static final Shader BODY_VEIL_SHADER = new Shader(new ResourceLocation(RefStrings.MODID, "shaders/body_veil.frag"));
@@ -165,6 +180,7 @@ public class RenderCelestialSky extends IRenderHandler {
 		CelestialBody sun = body.getStar();
 		CBT_Atmosphere atmosphere = frame.getAtmosphere();
 		float pressure = atmosphere != null ? (float) atmosphere.getPressure() : 0.0F;
+		float hazeStrength = MathHelper.clamp_float(pressure, 0.0F, 1.0F);
 		float visibility = atmosphere != null ? MathHelper.clamp_float(2.0F - pressure, 0.1F, 1.0F) : 1.0F;
 
 		double posY = mc.thePlayer.prevPosY + (mc.thePlayer.posY - mc.thePlayer.prevPosY) * partialTicks;
@@ -241,8 +257,10 @@ public class RenderCelestialSky extends IRenderHandler {
 		float siderealAngle = (float) OrbitalMechanics.calculateSiderealAngle(world, partialTicks, body);
 
 		double sunAngle = solarAngle * 360.0D;
-		skyLighting.reset(skyPressure, world.getRainStrength(partialTicks));
-		skyLighting.addLight(OrbitalMechanics.getStarMagnitude(frame.getStarDistanceKm()), getAltitude(body.axialTilt, sunAngle, null));
+		double sunAltitude = getAltitude(body.axialTilt, sunAngle, null);
+		float rain = world.getRainStrength(partialTicks);
+		skyLighting.reset(skyPressure, rain);
+		skyLighting.addLight(OrbitalMechanics.getStarMagnitude(frame.getStarDistanceKm()), sunAltitude);
 
 		for(AstroMetric metric : frame.getMetrics()) {
 			if(metric.distance == 0.0D || metric.body == null) continue;
@@ -258,8 +276,11 @@ public class RenderCelestialSky extends IRenderHandler {
 		// the atmosphere like the sun's texture, its shadow and haze also with the daylight sky like a
 		// planet's disk; rain and fog take both
 		float fogFade = 1.0F - BLACK_HOLE_FOG_EXTINCTION * fogBlend;
-		float holeEmission = (float) Math.min(1.0D, visibility * (1.0F - world.getRainStrength(partialTicks)) * fogFade * SkyView.getExposureGain());
+		float holeEmission = (float) Math.min(1.0D, visibility * (1.0F - rain) * fogFade * SkyView.getExposureGain());
 		float holeOcclusion = visibility * diskVisibility * fogFade;
+		float ringHaze = horizonHaze(hazeStrength, sunAltitude);
+		float ringVisibility = visibility * (1.0F - RING_DISTANCE_HAZE * hazeStrength) * (1.0F - RING_WEATHER_FADE * (1.0F - fogFade * (1.0F - rain) * (1.0F - ringHaze)));
+		Vec3 ringTint = hazeTint(planetTint, ringHaze);
 
 		renderSunset(partialTicks, world, mc, provider, solarAngle);
 		renderStars(partialTicks, world, mc, starBrightness, deepskyVisibility, solarAngle + siderealAngle, (float) body.axialTilt, sun);
@@ -279,12 +300,14 @@ public class RenderCelestialSky extends IRenderHandler {
 			OpenGlHelper.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ONE, GL11.GL_ZERO);
 
 			// Scale sun size for rendering (texture is 4 times larger than actual, for glow)
-			double sunSize = frame.getSunSize() * SolarSystem.SUN_RENDER_SCALE;
-			double coronaSize = sunSize * (3 - MathHelper.clamp_float(pressure, 0.0F, 1.0F));
+			double sunSize = frame.getSunSize() * SolarSystem.SUN_RENDER_SCALE * StarRingsClient.getRingShrink(sun);
+			double coronaSize = sunSize * (3 - hazeStrength);
 
+			renderStarRings(partialTicks, world, sun, provider, sunSize, ringTint, ringVisibility, -1);
 			renderSun(partialTicks, world, mc, sun, provider, sunSize, coronaSize, visibility, holeEmission, holeOcclusion, pressure, 0.0D, 0.0D);
+			renderStarRings(partialTicks, world, sun, provider, sunSize, ringTint, ringVisibility, 1);
 
-			renderCelestials(world, mc, frame, partialTicks, planetTint, visibility, diskVisibility);
+			renderCelestials(world, mc, frame, partialTicks, planetTint, visibility, diskVisibility, hazeStrength);
 
 			if(visibility > 0.2F) {
 				SatelliteSkyRenderer.renderSatellites(partialTicks, world, mc, solarAngle, visibility, diskVisibility);
@@ -419,7 +442,7 @@ public class RenderCelestialSky extends IRenderHandler {
 	 * {@link SkyView#getScale()}; the textured disk fades in once the real disk is larger than that
 	 * point. Sky lighting controls how visible they are.
 	 */
-	protected void renderCelestials(WorldClient world, Minecraft mc, SkyFrameState frame, float partialTicks, Vec3 planetTint, float visibility, float diskVisibility) {
+	protected void renderCelestials(WorldClient world, Minecraft mc, SkyFrameState frame, float partialTicks, Vec3 planetTint, float visibility, float diskVisibility, float hazeStrength) {
 		Tessellator tessellator = Tessellator.instance;
 
 		double maxSize = getMaxApparentSize();
@@ -434,6 +457,9 @@ public class RenderCelestialSky extends IRenderHandler {
 		double exposureMagnitudes = SkyView.getExposureMagnitudeGain();
 		double exposureBrightness = SkyView.getExposureGain();
 		double floor = POINT_RADIUS_DEG * scale;
+		double observerAxialTilt = frame.getBody().axialTilt;
+		double observerSolarAngle = frame.getSolarAngle() * 360.0D;
+		float[] starTint = StarRingsClient.getSystemTint(frame.getBody());
 
 		for(AstroMetric metric : frame.getMetrics()) {
 			// Ignore the observer itself, impossible magnitudes and anything far too faint
@@ -458,6 +484,13 @@ public class RenderCelestialSky extends IRenderHandler {
 			double x = 0.5D * Math.cbrt(lightRadiusDeg / Math.max(radiusDeg, POINT_RADIUS_DEG));
 			double diskBright = Math.min(1.0D, 2.0D * x / (x + 1.0D) * exposureBrightness);
 			float bodyVisibility = (float) Math.min(1.0D, visibility * diskVisibility * diskBright * resolve);
+			double haze = 0.0D;
+			if(hazeStrength > 0.0F) {
+				double altitude = getAltitude(observerAxialTilt, observerSolarAngle, metric);
+				haze = horizonHaze(hazeStrength, altitude);
+			}
+			Vec3 bodyTint = haze > 0 ? hazeTint(planetTint, haze) : planetTint;
+			bodyVisibility *= 1.0D - haze;
 
 			GL11.glPushMatrix();
 			{
@@ -481,15 +514,16 @@ public class RenderCelestialSky extends IRenderHandler {
 					double drawSize = SolarSystem.SKY_DISTANCE * Math.tan(Math.toRadians(radiusDeg));
 
 					double shadow = metric.inShadow;
+					float[] starLight = starTint != null && !body.universe ? starTint : WHITE_LIGHT;
 					// Back half of the ring, obscured by the body
-					if(body.hasRings) renderRings(tessellator, mc, body, metric, drawSize, true, bodyVisibility);
+					if(body.hasRings) renderRings(tessellator, mc, body, metric, drawSize, true, bodyVisibility, starLight);
 
 					renderAtmosphereGlow(tessellator, body, atmosphere, drawSize, bodyVisibility);
 
 					// Always blend so the texture's transparent pixels stay transparent
 					GL11.glEnable(GL11.GL_BLEND);
 					OpenGlHelper.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
-					GL11.glColor4f((float) ((1.0D - 0.5D * shadow) * resolve), (float) ((1.0D - 0.75D * shadow) * resolve), (float) ((1.0D - 0.875D * shadow) * resolve), 1.0F);
+					GL11.glColor4f((float) ((1.0D - 0.5D * shadow) * resolve) * starLight[0], (float) ((1.0D - 0.75D * shadow) * resolve) * starLight[1], (float) ((1.0D - 0.875D * shadow) * resolve) * starLight[2], 1.0F);
 					if(body.universe) {
 						if(UNIVERSE_SHADER.isLoaded()) {
 							UNIVERSE_SHADER.use();
@@ -511,7 +545,7 @@ public class RenderCelestialSky extends IRenderHandler {
 					}
 
 					float stormDarkness = AtmosphereRenderUtil.getCloudStormDarkness(weather, totalWorldTicks);
-					renderAtmosphereSurface(tessellator, body, atmosphere, uvOffset, patternOffset, drawSize, atmosphereTime, stormDarkness, nukeShocks, totalWorldTicks);
+					renderAtmosphereSurface(tessellator, body, atmosphere, uvOffset, patternOffset, drawSize, atmosphereTime, stormDarkness, nukeShocks, totalWorldTicks, starLight);
 					if(!body.universe) {
 						// The shadow is masked by the body texture, so it turns with the asteroid while the light turns back to stay on the sun's side
 						double spinRadians = Math.toRadians(spinDegrees);
@@ -539,7 +573,7 @@ public class RenderCelestialSky extends IRenderHandler {
 					OpenGlHelper.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ONE, GL11.GL_ZERO);
 
 					// Blend the body with the sky/atmosphere on top; RGB from the tint, alpha masked by the body texture
-					GL11.glColor4d(planetTint.xCoord, planetTint.yCoord, planetTint.zCoord, 1.0D - bodyVisibility);
+					GL11.glColor4d(bodyTint.xCoord, bodyTint.yCoord, bodyTint.zCoord, 1.0D - bodyVisibility);
 					if(body.universe) {
 						if(UNIVERSE_SHADER.isLoaded()) {
 							GL11.glDisable(GL11.GL_TEXTURE_2D);
@@ -562,8 +596,8 @@ public class RenderCelestialSky extends IRenderHandler {
 					}
 
 					// Front half of the ring, unobscured
-					if(body.hasRings) renderRings(tessellator, mc, body, metric, drawSize, false, bodyVisibility);
-					if("thehub".equals(body.id)) renderHubHoops(drawSize, celestialTime, shadow, resolve, bodyVisibility, planetTint, orbitingThis);
+					if(body.hasRings) renderRings(tessellator, mc, body, metric, drawSize, false, bodyVisibility, starLight);
+					if("thehub".equals(body.id)) renderHubHoops(drawSize, celestialTime, shadow, resolve, bodyVisibility, bodyTint, orbitingThis);
 
 					renderNukeShockOverlay(tessellator, drawSize, phase, lightDirection[0], lightDirection[1], nukeShocks, totalWorldTicks);
 
@@ -573,7 +607,7 @@ public class RenderCelestialSky extends IRenderHandler {
 				// An unresolved body is just a star-like point at its sky position; drawn after the
 				// body's disk passes so the now-opaque disk cannot cover it
 				if(resolve < 1.0D) {
-					StarFieldRenderer.renderPoint(metric.magnitude - gain, body.color[0], body.color[1], body.color[2], (float) Math.min(1.0D, (1.0D - resolve) * visibility * diskVisibility * exposureBrightness), scale);
+					StarFieldRenderer.renderPoint(metric.magnitude - gain, body.color[0], body.color[1], body.color[2], (float) (Math.min(1.0D, (1.0D - resolve) * visibility * diskVisibility * exposureBrightness) * (1.0D - haze)), scale);
 					// The remaining passes expect the additive blend function
 					OpenGlHelper.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ONE, GL11.GL_ZERO);
 				}
@@ -730,6 +764,17 @@ public class RenderCelestialSky extends IRenderHandler {
 		return from + (to - from) * t;
 	}
 
+	private static float horizonHaze(float strength, double altitudeDegrees) {
+		return (float) (strength * (1.0D - Library.smoothstep(altitudeDegrees, 0.0D, HORIZON_HAZE_DEGREES)));
+	}
+
+	private static Vec3 hazeTint(Vec3 planetTint, double haze) {
+		return Vec3.createVectorHelper(
+			lerp(planetTint.xCoord, ModEventHandlerRenderer.lastFogRed, haze),
+			lerp(planetTint.yCoord, ModEventHandlerRenderer.lastFogGreen, haze),
+			lerp(planetTint.zCoord, ModEventHandlerRenderer.lastFogBlue, haze));
+	}
+
 	// The eye elevation the black hole disk is viewed from at the given sun inclination
 	protected static float getBlackHoleElevation(double sunInclination) {
 		double incl = Math.toRadians(sunInclination);
@@ -780,10 +825,10 @@ public class RenderCelestialSky extends IRenderHandler {
 		return Math.toDegrees(Math.asin(MathHelper.clamp_double(y, -1.0D, 1.0D)));
 	}
 
-	private void renderRings(Tessellator tessellator, Minecraft mc, CelestialBody body, AstroMetric metric, double size, boolean back, float visibility) {
+	private void renderRings(Tessellator tessellator, Minecraft mc, CelestialBody body, AstroMetric metric, double size, boolean back, float visibility, float[] light) {
 		GL11.glPushMatrix();
 		{
-			GL11.glColor4f(body.ringColor[0], body.ringColor[1], body.ringColor[2], visibility);
+			GL11.glColor4f(body.ringColor[0] * light[0], body.ringColor[1] * light[1], body.ringColor[2] * light[2], visibility);
 			mc.renderEngine.bindTexture(RING_TEXTURE);
 
 			GL11.glDisable(GL11.GL_CULL_FACE);
@@ -814,55 +859,91 @@ public class RenderCelestialSky extends IRenderHandler {
 		GL11.glPopMatrix();
 	}
 
+	private static double diskRadius(double d) {
+		return 100.0D * d / Math.sqrt(100.0D * 100.0D + d * d);
+	}
+
 	private void renderHubHoops(double drawSize, double ticks, double shadow, double resolve, float visibility, Vec3 planetTint, boolean orbit) {
 		// The disk quad is at distance 100 with half-size drawSize, so its silhouette is the body's apparent radius
-		double half = 100.0D * drawSize / Math.sqrt(100.0D * 100.0D + drawSize * drawSize);
+		double half = diskRadius(drawSize);
 
-		GL11.glPushMatrix();
-		{
-			GL11.glEnable(GL11.GL_BLEND);
-			OpenGlHelper.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
-			// Uniform scale about the camera keeps the far side of the hoops inside the far plane; perspective is unchanged
-			GL11.glScalef(0.25F, 0.25F, 0.25F);
-			// The disk quad lies in the XZ plane at y=100 with the viewer at the origin, so this
-			// turns the helper's +Z (toward the viewer) into the sky's -Y
-			GL11.glTranslatef(0.0F, 100.0F, 0.0F);
-			GL11.glRotatef(90.0F, 1.0F, 0.0F, 0.0F);
+		boolean depth = beginDiskSpace();
 
-			boolean depth = GL11.glIsEnabled(GL11.GL_DEPTH_TEST);
-			GL11.glEnable(GL11.GL_DEPTH_TEST);
-			GL11.glDepthFunc(GL11.GL_LEQUAL);
-			GL11.glDepthMask(true);
-			GL11.glClear(GL11.GL_DEPTH_BUFFER_BIT);
+		// A depth-only quad at the disk plane hides the hoop parts behind the body per pixel
+		Tessellator tessellator = Tessellator.instance;
+		GL11.glColorMask(false, false, false, false);
+		GL11.glDisable(GL11.GL_TEXTURE_2D);
+		tessellator.startDrawingQuads();
+		tessellator.addVertex(-drawSize, -drawSize, 0.0D);
+		tessellator.addVertex(drawSize, -drawSize, 0.0D);
+		tessellator.addVertex(drawSize, drawSize, 0.0D);
+		tessellator.addVertex(-drawSize, drawSize, 0.0D);
+		tessellator.draw();
+		GL11.glColorMask(true, true, true, true);
+		GL11.glEnable(GL11.GL_TEXTURE_2D);
 
-			// A depth-only quad at the disk plane hides the hoop parts behind the body per pixel
-			Tessellator tessellator = Tessellator.instance;
-			GL11.glColorMask(false, false, false, false);
-			GL11.glDisable(GL11.GL_TEXTURE_2D);
-			tessellator.startDrawingQuads();
-			tessellator.addVertex(-drawSize, -drawSize, 0.0D);
-			tessellator.addVertex(drawSize, -drawSize, 0.0D);
-			tessellator.addVertex(drawSize, drawSize, 0.0D);
-			tessellator.addVertex(-drawSize, drawSize, 0.0D);
-			tessellator.draw();
-			GL11.glColorMask(true, true, true, true);
-			GL11.glEnable(GL11.GL_TEXTURE_2D);
+		// The hoops draw opaque; mix in the sky tint on the CPU so they fade with the daytime sky like the disk
+		double sky = 1.0D - visibility;
+		HubHoopRenderer.render(HubHoopRenderer.TEXTURE, half, ticks, orbit,
+			(float) ((1.0D - 0.5D * shadow) * resolve * visibility + planetTint.xCoord * sky),
+			(float) ((1.0D - 0.75D * shadow) * resolve * visibility + planetTint.yCoord * sky),
+			(float) ((1.0D - 0.875D * shadow) * resolve * visibility + planetTint.zCoord * sky),
+			1F);
 
-			// The hoops draw opaque; mix in the sky tint on the CPU so they fade with the daytime sky like the disk
-			double sky = 1.0D - visibility;
-			HubHoopRenderer.render(HubHoopRenderer.TEXTURE, half, ticks, orbit,
-				(float) ((1.0D - 0.5D * shadow) * resolve * visibility + planetTint.xCoord * sky),
-				(float) ((1.0D - 0.75D * shadow) * resolve * visibility + planetTint.yCoord * sky),
-				(float) ((1.0D - 0.875D * shadow) * resolve * visibility + planetTint.zCoord * sky),
-				1F);
+		endDiskSpace(depth);
+	}
 
-			GL11.glClear(GL11.GL_DEPTH_BUFFER_BIT);
-			GL11.glDepthMask(false);
-			if(!depth) GL11.glDisable(GL11.GL_DEPTH_TEST);
+	protected void renderStarRings(float partialTicks, WorldClient world, CelestialBody sun, WorldProviderCelestial provider, double sunSize, Vec3 planetTint, float visibility, int side) {
+		int sections = StarRingsClient.getSections(sun);
+		if(sections <= 0) return;
 
-			// The passes that follow expect the additive blend function
-			OpenGlHelper.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ONE, GL11.GL_ZERO);
+		long[] appeared = StarRingsClient.getAppeared(sun);
+
+		double disc = sunSize / SolarSystem.SUN_RENDER_SCALE;
+		// The inner hoop at 2.37 x 1.6 = 3.8 disc radii stays outside the brightest glow of the most fuelled sun, 1.6 x 2.23 = 3.6
+		double half = diskRadius(disc * 1.6D);
+
+		float[] sunColor = getSunDrawColor(provider, StarRingsClient.getFuelTint(sun));
+
+		boolean depth = beginDiskSpace();
+
+		double ticks = OrbitalMechanics.getCelestialTicks(world, partialTicks);
+		// Opaque rings; the veil dims both halves alike, so the near half stays solid in front of the sun
+		HubHoopRenderer.render(HubHoopRenderer.TEXTURE, half, ticks, sections, appeared, 0.15F, 1F, 0.45F, sunColor[0], sunColor[1], sunColor[2], 1F, side);
+
+		float veil = 1F - visibility;
+		if(veil > 0) {
+			HubHoopRenderer.renderVeil(half, ticks, sections, appeared, (float) planetTint.xCoord, (float) planetTint.yCoord, (float) planetTint.zCoord, veil, side);
 		}
+
+		endDiskSpace(depth);
+	}
+
+	private boolean beginDiskSpace() {
+		GL11.glPushMatrix();
+		GL11.glEnable(GL11.GL_BLEND);
+		OpenGlHelper.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
+		// Uniform scale about the camera keeps the far side of the hoops inside the far plane
+		GL11.glScalef(0.25F, 0.25F, 0.25F);
+		// Turns the helper's +Z (toward the viewer) into the sky's -Y
+		GL11.glTranslatef(0.0F, 100.0F, 0.0F);
+		GL11.glRotatef(90.0F, 1.0F, 0.0F, 0.0F);
+
+		boolean depth = GL11.glIsEnabled(GL11.GL_DEPTH_TEST);
+		GL11.glEnable(GL11.GL_DEPTH_TEST);
+		GL11.glDepthFunc(GL11.GL_LEQUAL);
+		GL11.glDepthMask(true);
+		GL11.glClear(GL11.GL_DEPTH_BUFFER_BIT);
+		return depth;
+	}
+
+	private void endDiskSpace(boolean depth) {
+		GL11.glClear(GL11.GL_DEPTH_BUFFER_BIT);
+		GL11.glDepthMask(false);
+		if(!depth) GL11.glDisable(GL11.GL_DEPTH_TEST);
+
+		// The passes that follow expect the additive blend function
+		OpenGlHelper.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ONE, GL11.GL_ZERO);
 		GL11.glPopMatrix();
 	}
 
@@ -879,13 +960,13 @@ public class RenderCelestialSky extends IRenderHandler {
 		GL11.glPopMatrix();
 	}
 
-	private void renderAtmosphereSurface(Tessellator tessellator, CelestialBody body, CBT_Atmosphere atmosphere, double uvOffset, double patternOffset, double size, float atmosphereTime, float stormDarkness, List<ShockStatus> nukeShocks, double shockTime) {
+	private void renderAtmosphereSurface(Tessellator tessellator, CelestialBody body, CBT_Atmosphere atmosphere, double uvOffset, double patternOffset, double size, float atmosphereTime, float stormDarkness, List<ShockStatus> nukeShocks, double shockTime, float[] light) {
 		if(!ATMOSPHERE_SHADER.isLoaded()) return;
 		if(AtmosphereRenderUtil.getAtmosphereSurfaceAlpha(body, atmosphere) <= 0.001F) return;
 
 		GL11.glEnable(GL11.GL_BLEND);
 		OpenGlHelper.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
-		GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
+		GL11.glColor4f(light[0], light[1], light[2], 1.0F);
 
 		ATMOSPHERE_SHADER.use();
 		AtmosphereRenderUtil.applyAtmosphereUniforms(ATMOSPHERE_SHADER, body, atmosphere, (float) uvOffset, (float) patternOffset, atmosphereTime, stormDarkness);
@@ -1170,8 +1251,29 @@ public class RenderCelestialSky extends IRenderHandler {
 				}
 				GL11.glPopMatrix();
 			}
+
+			renderArtificialSuns(starBrightness, star);
 		}
 		GL11.glPopMatrix();
+	}
+
+	/** Draws the artificial suns of the given system as tinted points at the places their frequencies give them. */
+	private static void renderArtificialSuns(float starBrightness, CelestialBody star) {
+		double gain = SkyView.getMagnitudeGain();
+		double scale = SkyView.getScale();
+		float brightness = (float) Math.min(1.0D, starBrightness * SkyView.getExposureGain());
+
+		List<StarRingsClient.ArtificialSun> suns = StarRingsClient.getArtificialSuns(star);
+		for(int i = 0; i < suns.size(); i++) {
+			StarRingsClient.ArtificialSun sun = suns.get(i);
+
+			GL11.glPushMatrix();
+			GL11.glRotatef((float) sun.distant.pitch, 1.0F, 0.0F, 0.0F);
+			GL11.glRotatef((float) sun.distant.roll, 0.0F, 0.0F, 1.0F);
+			StarFieldRenderer.renderTintedPoint(sun.magnitude - gain, sun.color[0], sun.color[1], sun.color[2], brightness, scale);
+			GL11.glPopMatrix();
+		}
+		OpenGlHelper.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
 	}
 
 	/**
@@ -1233,6 +1335,12 @@ public class RenderCelestialSky extends IRenderHandler {
 		GL11.glPopMatrix();
 	}
 
+	private static float[] getSunDrawColor(WorldProviderCelestial provider, float[] fuelTint) {
+		float[] color = provider != null ? provider.getSunColor() : new float[] { 1.0F, 1.0F, 1.0F };
+		if(fuelTint == null) fuelTint = DEFAULT_SUN_TINT;
+		return new float[] { color[0] * fuelTint[0], color[1] * fuelTint[1], color[2] * fuelTint[2] };
+	}
+
 	protected void renderSun(float partialTicks, WorldClient world, Minecraft mc, CelestialBody sun, WorldProviderCelestial provider, double sunSize, double coronaSize, float visibility, float holeEmission, float holeOcclusion, float pressure, double sunInclination, double starAzimuth) {
 		Tessellator tessellator = Tessellator.instance;
 
@@ -1249,6 +1357,10 @@ public class RenderCelestialSky extends IRenderHandler {
 			return;
 		}
 
+		double starScale = StarRingsClient.getSizeScale(sun);
+		sunSize *= starScale;
+		coronaSize *= starScale;
+
 		// Some blanking to conceal the stars
 		GL11.glDisable(GL11.GL_TEXTURE_2D);
 		GL11.glColor4f(0.0F, 0.0F, 0.0F, 1.0F);
@@ -1262,10 +1374,11 @@ public class RenderCelestialSky extends IRenderHandler {
 
 		GL11.glEnable(GL11.GL_TEXTURE_2D);
 
-		float[] sunColor = provider != null ? provider.getSunColor() : new float[] { 1.0F, 1.0F, 1.0F };
+		float[] fuelTint = StarRingsClient.getFuelTint(sun);
+		float[] sunColor = getSunDrawColor(provider, fuelTint);
 
 		GL11.glColor4f(sunColor[0], sunColor[1], sunColor[2], visibility);
-		mc.renderEngine.bindTexture(sun.texture);
+		mc.renderEngine.bindTexture(STAR_TEXTURE);
 
 		tessellator.startDrawingQuads();
 		tessellator.addVertexWithUV(-sunSize, 100.0D, -sunSize, 0.0D, 0.0D);
@@ -1286,6 +1399,36 @@ public class RenderCelestialSky extends IRenderHandler {
 		tessellator.addVertexWithUV(coronaSize, 99.9D, coronaSize, 1.0D, 1.0D);
 		tessellator.addVertexWithUV(-coronaSize, 99.9D, coronaSize, 0.0D, 1.0D);
 		tessellator.draw();
+
+		if(fuelTint != null) {
+			// A flat core in the fuel colour, drawn last so neither the additive core nor the corona
+			// washes it to white, with the star texture's shading laid lightly over it
+			double coreSize = sunSize / SolarSystem.SUN_RENDER_SCALE;
+
+			GL11.glDisable(GL11.GL_TEXTURE_2D);
+			OpenGlHelper.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
+			GL11.glColor4f(sunColor[0], sunColor[1], sunColor[2], visibility);
+
+			tessellator.startDrawingQuads();
+			tessellator.addVertex(-coreSize, 100.0D, -coreSize);
+			tessellator.addVertex(coreSize, 100.0D, -coreSize);
+			tessellator.addVertex(coreSize, 100.0D, coreSize);
+			tessellator.addVertex(-coreSize, 100.0D, coreSize);
+			tessellator.draw();
+
+			GL11.glEnable(GL11.GL_TEXTURE_2D);
+			mc.renderEngine.bindTexture(STAR_TEXTURE);
+			GL11.glColor4f(sunColor[0], sunColor[1], sunColor[2], visibility * FUELLED_CORE_SHADING);
+
+			tessellator.startDrawingQuads();
+			tessellator.addVertexWithUV(-coreSize, 100.0D, -coreSize, 0.375D, 0.375D);
+			tessellator.addVertexWithUV(coreSize, 100.0D, -coreSize, 0.625D, 0.375D);
+			tessellator.addVertexWithUV(coreSize, 100.0D, coreSize, 0.625D, 0.625D);
+			tessellator.addVertexWithUV(-coreSize, 100.0D, coreSize, 0.375D, 0.625D);
+			tessellator.draw();
+
+			OpenGlHelper.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ONE, GL11.GL_ZERO);
+		}
 	}
 
 	// Does anyone even play with 3D glasses anymore?

@@ -7,8 +7,6 @@ import com.hbm.interfaces.NotableComments;
 import com.hbm.items.weapon.ItemCustomMissilePart.PartSize;
 import com.hbm.tileentity.TileEntityMachineBase;
 import com.hbm.tileentity.bomb.TileEntityLaunchTable;
-import com.hbm.tileentity.machine.TileEntityCoreEmitter;
-import com.hbm.tileentity.machine.TileEntityCoreStabilizer;
 import com.hbm.tileentity.machine.TileEntityForceField;
 import com.hbm.tileentity.machine.TileEntityMachineMiningLaser;
 import com.hbm.tileentity.machine.TileEntityMachineMissileAssembly;
@@ -90,17 +88,6 @@ public class AuxButtonPacket implements IMessage {
 				if(te instanceof TileEntityLaunchTable) {
 					TileEntityLaunchTable launcher = (TileEntityLaunchTable)te;
 					launcher.padSize = PartSize.values()[m.value];
-				}
-				
-				if(te instanceof TileEntityCoreEmitter) {
-					TileEntityCoreEmitter core = (TileEntityCoreEmitter)te;
-					if(m.id == 0) core.watts = m.value;
-					if(m.id == 1) core.isOn = !core.isOn;
-				}
-				
-				if(te instanceof TileEntityCoreStabilizer) {
-					TileEntityCoreStabilizer core = (TileEntityCoreStabilizer)te;
-					if(m.id == 0) core.watts = m.value;
 				}
 				
 				if(te instanceof TileEntityBarrel) {

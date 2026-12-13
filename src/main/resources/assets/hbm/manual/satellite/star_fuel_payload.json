@@ -1,0 +1,13 @@
+{
+	"name": "Star Fuel Payload",
+	"icon": ["hbm:item.star_fuel_payload_empty"],
+	"trigger": [["hbm:item.star_fuel_payload", 1, 32767], ["hbm:item.star_fuel_payload_empty"]],
+	"title": {
+		"en_US": "Star Fuel Payload",
+		"ru_RU": "Топливный груз звезды"
+	},
+	"content": {
+		"en_US": "The star fuel payload is a set of osmiridium tanks that brings 128,000 mB of one star fuel to a star whose [[rings|Star Assembly: Osmiridium Rings]] are finished. It flies on the [[Lambda-98F]] on the frequency that owns the star. The star has two fuel stores and burns both at once, and each store keeps one fuel until it runs dry. The stronger the two fuels, the more power the star gives; they also set its colour and size, and the daylight on its planets takes that colour. A store holds two payloads, and one payload burns for about ten minutes. The power of the finished star is taken by [[Dyson receivers|Dyson Receiver]]. It also fuels an [[artificial sun|Dark Fusion Core]].<br><br>{{Template:SatOverview}}",
+		"ru_RU": "Топливный груз звезды - осмиридиевые баки, которые доставляют 128 000 mB одного звёздного топлива звезде с достроенными [[кольцами|Star Assembly: Osmiridium Rings]]. Он летит на [[«Лямбде-98F»|Lambda-98F]] на частоте, за которой закреплена звезда. У звезды два топливных запаса, она сжигает оба сразу, и каждый запас держит одно топливо, пока не опустеет. Чем сильнее оба топлива, тем больше мощность звезды; от них же зависят её цвет и размер, и дневной свет на её планетах принимает этот цвет. Запас вмещает два груза, один груз горит около десяти минут. Мощность готовой звезды забирают [[приёмники Дайсона|Dyson Receiver]]. Он также заправляет [[искусственное солнце|Dark Fusion Core]].<br><br>{{Template:SatOverview}}"
+	}
+}

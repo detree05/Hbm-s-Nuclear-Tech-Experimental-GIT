@@ -1,6 +1,7 @@
 package com.hbm.dim;
 
 import com.hbm.config.ClientConfig;
+import com.hbm.dim.state.StarRingsClient;
 import com.hbm.dim.trait.CBT_Atmosphere;
 import com.hbm.dim.trait.CBT_Atmosphere.FluidEntry;
 import com.hbm.dim.trait.CBT_Liquid;
@@ -29,6 +30,12 @@ import net.minecraftforge.client.event.EntityViewRenderEvent.FogDensity;
  * vanilla overworld sky.
  */
 public abstract class WorldProviderCelestial extends WorldProviderSurface {
+
+	private static final float SKY_STAR_TINT = 0.35F;
+	private static final float SKY_STAR_BRIGHTEN = 0.1F;
+	private static final float FOG_STAR_TINT = 0.35F;
+	private static final float CLOUD_STAR_TINT = 0.5F;
+	private static final float SUNSET_STAR_TINT = 0.5F;
 
 	@SideOnly(Side.CLIENT)
 	private IRenderHandler celestialRenderer;
@@ -219,6 +226,17 @@ public abstract class WorldProviderCelestial extends WorldProviderSurface {
 			color.zCoord *= 1 - eclipseAmount * 0.5D;
 		}
 
+		float[] starTint = StarRingsClient.getSystemTint(frame.getBody());
+		if(starTint != null) {
+			StarRingsClient.mixStarLight(color, starTint, SKY_STAR_TINT);
+
+			CelestialBody star = frame.getBody().getStar();
+			double brighten = 1.0D + SKY_STAR_BRIGHTEN * (StarRingsClient.getSizeScale(star) - 1.0D);
+			color.xCoord *= brighten;
+			color.yCoord *= brighten;
+			color.zCoord *= brighten;
+		}
+
 		// snowfall and dust storms wash the sky out to the colour of their fog
 		return WeatherParticles.INSTANCE.fog.tint(worldObj, partialTicks, color.xCoord, color.yCoord, color.zCoord);
 	}
@@ -248,6 +266,9 @@ public abstract class WorldProviderCelestial extends WorldProviderSurface {
 			color.yCoord += vanilla.yCoord * neutralShare;
 			color.zCoord += vanilla.zCoord * neutralShare;
 		}
+
+		float[] starTint = StarRingsClient.getSystemTint(frame.getBody());
+		if(starTint != null) StarRingsClient.mixStarLight(color, starTint, FOG_STAR_TINT);
 
 		// Add minimum fog colour, for night-time glow. The vanilla fog the neutral gases bring already has its own night floor
 		float nightDensity = MathHelper.clamp_float((float)totalPressure, 0.0F, 1.0F) * (1.0F - neutralShare);
@@ -330,6 +351,13 @@ public abstract class WorldProviderCelestial extends WorldProviderSurface {
 			break;
 		default:
 			break;
+		}
+
+		float[] starTint = StarRingsClient.getSystemTint(body);
+		if(starTint != null) {
+			for(int i = 0; i < 3; i++) {
+				colors[i] = StarRingsClient.mixStarLight(colors[i], starTint[i], SUNSET_STAR_TINT);
+			}
 		}
 
 		return colors;
@@ -431,12 +459,17 @@ public abstract class WorldProviderCelestial extends WorldProviderSurface {
 	@Override
 	@SideOnly(Side.CLIENT)
 	public Vec3 drawClouds(float partialTicks) {
-		// World.getCloudColour goes through drawClouds, so tinting here lets other cloud
-		// renderers (Angelica, Distant Horizons LOD clouds) get the same atmosphere tint as NTM's clouds
-		return AtmosphereRenderUtil.getTintedCloudColor(
-			CelestialState.getTrait(worldObj, CelestialRegistry.getBody(worldObj), CBT_Atmosphere.class),
+		// World.getCloudColour goes through here, so the atmosphere tint and star light also reach Angelica, DH LOD clouds and shader packs
+		CelestialBody body = CelestialRegistry.getBody(worldObj);
+		Vec3 color = AtmosphereRenderUtil.getTintedCloudColor(
+			CelestialState.getTrait(worldObj, body, CBT_Atmosphere.class),
 			super.drawClouds(partialTicks)
 		);
+
+		float[] starTint = StarRingsClient.getSystemTint(body);
+		if(starTint != null) StarRingsClient.mixStarLight(color, starTint, CLOUD_STAR_TINT);
+
+		return color;
 	}
 
 	@Override

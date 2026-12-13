@@ -274,6 +274,40 @@ public class OrbitalStation {
 		return eclipseAmount;
 	}
 
+	// Mirrors the orbit transforms in SkyTargets to test the distant star against the orbited body's disk.
+	public boolean hidesDistantStar(World world, SolarSystem.DistantStar distant) {
+		if(orbiting == null) return false;
+
+		List<AstroMetric> metrics = new ArrayList<AstroMetric>();
+		OrbitalMechanics.AstroPosition observer = new OrbitalMechanics.AstroPosition();
+
+		double altitude = OrbitalMechanics.getOrbitalAltitude(orbiting);
+		OrbitalMechanics.calculateMetricsFromSatellite(world, 0, orbiting, altitude, metrics, observer);
+
+		AstroMetric planet = null;
+		for(AstroMetric metric : metrics) {
+			if(metric.body == orbiting) { planet = metric; break; }
+		}
+		if(planet == null) return false;
+
+		double[] star = { 0.0D, 1.0D, 0.0D };
+		SolarSystem.rotateZ(star, distant.roll);
+		SolarSystem.rotateX(star, distant.pitch);
+		SolarSystem.rotateX(star, Math.toDegrees(Math.atan2(-observer.y, -observer.x)));
+
+		double[] body = { 0.0D, 1.0D, 0.0D };
+		SolarSystem.rotateY(body, 90.0D);
+		SolarSystem.rotateZ(body, planet.inclination);
+		SolarSystem.rotateX(body, planet.angle);
+
+		double dot = star[0] * body[0] + star[1] * body[1] + star[2] * body[2];
+		double angle = Math.acos(MathHelper.clamp_double(dot, -1.0D, 1.0D));
+		double size = MathHelper.clamp_double(planet.apparentSize, 0, SolarSystem.MAX_APPARENT_SIZE_ORBIT);
+		double radius = Math.atan(size / SolarSystem.SKY_DISTANCE);
+
+		return angle < radius;
+	}
+
 	// Finds a space station for a given set of coordinates
 	public static OrbitalStation getStationFromPosition(int x, int z) {
 		OrbitalStationSavedData data = OrbitalStationSavedData.get();

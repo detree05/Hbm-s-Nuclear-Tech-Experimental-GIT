@@ -1,0 +1,13 @@
+{
+    "name": "Stellar Flux",
+    "icon": ["hbm:item.fluid_icon", 1, 139],
+    "trigger": [["hbm:item.fluid_icon", 1, 139]],
+    "title": {
+        "en_US": "Stellar Flux",
+        "ru_RU": "Звёздная материя"
+    },
+    "content": {
+        "en_US": "Stellar flux is produced by the inertial confinement fusion reactor (ICF) while it fuses a pellet, faster the hotter it runs. It feeds the [[FTL warp thruster|FTL Warp Thruster]] of an orbital station, is spent on every launch of the [[Lambda-98F]], serves as plasma in the [[fusion reactor|Fusion Reactor]] and goes into many plasma forge recipes.",
+        "ru_RU": "Звёздная материя производится реактором инерциального термоядерного синтеза (ICF), пока он сжигает топливную пеллету, и тем быстрее, чем он горячее. Она питает [[FTL-варп-двигатель|FTL Warp Thruster]] орбитальной станции, расходуется при каждом запуске [[«Лямбды-98F»|Lambda-98F]], идёт на плазму [[термоядерного реактора|Fusion Reactor]] и нужна во многих рецептах плазменной кузницы."
+    }
+}

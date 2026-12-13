@@ -3,8 +3,10 @@ package com.hbm.tileentity.machine;
 import com.hbm.dim.CelestialRegistry;
 import com.hbm.dim.route.RouteLaunch;
 import com.hbm.entity.missile.EntityRocketLambda;
+import com.hbm.entity.missile.EntityRocketLambdaFtl;
 import com.hbm.interfaces.IControlReceiver;
 import com.hbm.inventory.container.ContainerLaunchpadLambda;
+import com.hbm.inventory.fluid.FluidType;
 import com.hbm.inventory.fluid.Fluids;
 import com.hbm.inventory.fluid.tank.FluidTank;
 import com.hbm.inventory.gui.GUILaunchpadLambda;
@@ -17,6 +19,7 @@ import com.hbm.sound.AudioWrapper;
 import com.hbm.tileentity.IGUIProvider;
 import com.hbm.tileentity.TileEntityMachineBase;
 import com.hbm.tileentity.TilePort.PortDef;
+import com.hbm.util.AchievementHandler;
 import com.hbm.util.BufferUtil;
 import com.hbm.util.Vec3NT;
 
@@ -73,8 +76,14 @@ public class TileEntityLaunchpadLambda extends TileEntityMachineBase implements 
 	public int countdown;
 
 	public static final int MAX_ROUTE_DELTA_V = 6_000;
+	public static final int MAX_ROUTE_DELTA_V_FTL = 24_000;
+	/** stellar flux spent on every Lambda-98F launch, in mB */
+	public static final int FTL_FLUX_PER_LAUNCH = 4_000;
+	public static final int FTL_FLUX_TANK = 16_000;
 	/** lang key of the reason the loaded plate can't be flown, synced for the GUI */
 	public String routeError;
+	/** synced for the renderer: the loaded rocket is the Lambda-98F */
+	public boolean ftlLoaded;
 
 	public TileEntityLaunchpadLambda() {
 		super(8);
@@ -111,7 +120,7 @@ public class TileEntityLaunchpadLambda extends TileEntityMachineBase implements 
 
 	@Override
 	public boolean isItemValidForSlot(int slot, ItemStack stack) {
-		if(slot == 0) return stack.getItem() == ModItems.missile_lambda;
+		if(slot == 0) return stack.getItem() == ModItems.missile_lambda || stack.getItem() == ModItems.missile_lambda_ftl;
 		if(slot == 1) return stack.getItem() instanceof ISatChip && !TileEntityLaunchpadRocket.needsOrbiter(stack);
 		if(slot == 2) return this.isFluidContainer(stack, tanks[0]);
 		if(slot == 3) return false;
@@ -137,9 +146,15 @@ public class TileEntityLaunchpadLambda extends TileEntityMachineBase implements 
 			this.setupAllPorts(getPorts());
 			this.updatePortPIFIFO();
 			
-			this.routeError = slots[1] == null ? null : RouteLaunch.check(worldObj, slots[7], slots[1], MAX_ROUTE_DELTA_V);
+			this.routeError = slots[1] == null ? null : RouteLaunch.check(worldObj, slots[7], slots[1], getMaxRouteDeltaV(), hasFtlLoaded());
 			
 			this.power = Library.chargeTEFromItems(slots, 6, power, maxPower);
+			
+			if(this.hasRocketLoaded()) {
+				boolean ftl = this.hasFtlLoaded();
+				setTank(0, ftl ? Fluids.BALEFIRE : Fluids.GASOLINE_LEADED, 64_000);
+				setTank(1, ftl ? Fluids.STELLAR_FLUX : Fluids.PEROXIDE, ftl ? FTL_FLUX_TANK : 64_000);
+			}
 			
 			tanks[0].loadTank(2, 3, slots);
 			tanks[1].loadTank(4, 5, slots);
@@ -201,6 +216,12 @@ public class TileEntityLaunchpadLambda extends TileEntityMachineBase implements 
 			if(this.wasMoving(INDEX_CLAMPS) && this.syncPositions[INDEX_CLAMPS] == 90F)
 				MainRegistry.proxy.playSoundClient(xCoord + 0.5F, yCoord + 12, zCoord + 0.5F, "hbm:door.sliding_seal_stop", 25F, 0.75F);
 		}
+	}
+	
+	/** switching the fluid empties the tank */
+	protected void setTank(int index, FluidType type, int size) {
+		tanks[index].setTankType(type);
+		tanks[index].changeTankSize(size);
 	}
 	
 	protected void handleSound(int index, boolean isRunning) {
@@ -339,17 +360,17 @@ public class TileEntityLaunchpadLambda extends TileEntityMachineBase implements 
 		double y = yCoord + 2;
 		double z = zCoord + 0.5;
 		
-		EntityRocketLambda soyuz = new EntityRocketLambda(worldObj);
+		EntityRocketLambda soyuz = this.hasFtlLoaded() ? new EntityRocketLambdaFtl(worldObj) : new EntityRocketLambda(worldObj);
 		soyuz.setLocationAndAngles(x, y, z, 0, 0);
 		worldObj.spawnEntityInWorld(soyuz);
 
-		int fuel = getFuelRequired();
-		tanks[0].setFill(tanks[0].getFill() - fuel);
-		tanks[1].setFill(tanks[1].getFill() - fuel);
+		tanks[0].setFill(tanks[0].getFill() - getFuelRequired());
+		tanks[1].setFill(tanks[1].getFill() - getOxidizerRequired());
 		
 		soyuz.setSat(slots[1]);
 		soyuz.setRoutePlate(slots[7] == null ? null : slots[7].copy());
 		
+		if(slots[1] != null && slots[1].getItem() == ModItems.dfc_core) AchievementHandler.triggerNear(worldObj, xCoord + 0.5, yCoord + 0.5, zCoord + 0.5, 64, MainRegistry.achArtificialSun);
 		slots[0] = null;
 		slots[1] = null;
 		
@@ -422,6 +443,7 @@ public class TileEntityLaunchpadLambda extends TileEntityMachineBase implements 
 		buf.writeBoolean(autolaunch);
 		buf.writeInt(countdown);
 		BufferUtil.writeString(buf, routeError);
+		buf.writeBoolean(hasFtlLoaded());
 
 		for(int i = 0; i < this.target.length; i++) buf.writeFloat(this.target[i]);
 		for(int i = 0; i < this.positions.length; i++) buf.writeFloat(this.positions[i]);
@@ -438,6 +460,7 @@ public class TileEntityLaunchpadLambda extends TileEntityMachineBase implements 
 		this.autolaunch = buf.readBoolean();
 		this.countdown = buf.readInt();
 		this.routeError = BufferUtil.readString(buf);
+		this.ftlLoaded = buf.readBoolean();
 
 		for(int i = 0; i < this.target.length; i++) this.target[i] = buf.readFloat();
 		for(int i = 0; i < this.positions.length; i++) {
@@ -526,7 +549,9 @@ public class TileEntityLaunchpadLambda extends TileEntityMachineBase implements 
 		return true;
 	}
 
-	public boolean hasRocketLoaded() { return slots[0] != null && slots[0].getItem() == ModItems.missile_lambda; }
+	public boolean hasRocketLoaded() { return slots[0] != null && (slots[0].getItem() == ModItems.missile_lambda || hasFtlLoaded()); }
+	public boolean hasFtlLoaded() { return slots[0] != null && slots[0].getItem() == ModItems.missile_lambda_ftl; }
+	public int getMaxRouteDeltaV() { return hasFtlLoaded() ? MAX_ROUTE_DELTA_V_FTL : MAX_ROUTE_DELTA_V; }
 	public boolean finishedMoving(int index) { return this.positions[index] == this.target[index]; }
 	public boolean wasMoving(int index) { return this.positions[index] != this.prevPositions[index]; }
 	
@@ -544,11 +569,15 @@ public class TileEntityLaunchpadLambda extends TileEntityMachineBase implements 
 	}
 
 	public int getFuelRequired() {
-		return RouteLaunch.routeFuel(slots[7], tanks[0].getMaxFill(), MAX_ROUTE_DELTA_V);
+		return RouteLaunch.routeFuel(slots[7], tanks[0].getMaxFill(), getMaxRouteDeltaV());
+	}
+
+	public int getOxidizerRequired() {
+		return hasFtlLoaded() ? FTL_FLUX_PER_LAUNCH : getFuelRequired();
 	}
 
 	public boolean hasJetFuel() { return this.tanks[0].getFill() >= getFuelRequired(); }
-	public boolean hasOxidizer() { return this.tanks[1].getFill() >= getFuelRequired(); }
+	public boolean hasOxidizer() { return this.tanks[1].getFill() >= getOxidizerRequired(); }
 
 	@Override public long getPower() { return this.power; }
 	@Override public void setPower(long power) { this.power = power; }

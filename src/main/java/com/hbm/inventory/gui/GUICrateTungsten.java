@@ -1,6 +1,5 @@
 package com.hbm.inventory.gui;
 
-import com.hbm.tileentity.machine.storage.TileEntityCrateTungsten;
 import net.minecraft.inventory.IInventory;
 import org.lwjgl.opengl.GL11;
 
@@ -15,7 +14,6 @@ import net.minecraft.util.ResourceLocation;
 public class GUICrateTungsten extends GuiCrateBase {
 
 	private static ResourceLocation texture = new ResourceLocation(RefStrings.MODID + ":textures/gui/storage/gui_crate_tungsten.png");
-	private static ResourceLocation texture_hot = new ResourceLocation(RefStrings.MODID + ":textures/gui/storage/gui_crate_tungsten_hot.png");
 	private IInventory diFurnace;
 
 	public GUICrateTungsten(InventoryPlayer invPlayer, IInventory tedf) {
@@ -41,16 +39,7 @@ public class GUICrateTungsten extends GuiCrateBase {
 	@Override
 	protected void drawGuiContainerBackgroundLayer(float p_146976_1_, int p_146976_2_, int p_146976_3_) {
 		GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
-
-		if (diFurnace instanceof TileEntityCrateTungsten) {
-			TileEntityCrateTungsten crate = (TileEntityCrateTungsten) diFurnace;
-			if(crate.getWorldObj().getBlockMetadata(crate.xCoord, crate.yCoord, crate.zCoord) == 0)
-				Minecraft.getMinecraft().getTextureManager().bindTexture(texture);
-			else
-				Minecraft.getMinecraft().getTextureManager().bindTexture(texture_hot);
-		} else
-			Minecraft.getMinecraft().getTextureManager().bindTexture(texture); // Assuming it's in the inventory, we don't need to worry about it somehow being heated :ayo:
-
+		Minecraft.getMinecraft().getTextureManager().bindTexture(texture);
 		drawTexturedModalRect(guiLeft, guiTop, 0, 0, xSize, ySize);
 	}
 }

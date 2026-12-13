@@ -29,6 +29,7 @@ import com.hbm.main.CraftingManager;
 import net.minecraft.init.Blocks;
 import net.minecraft.init.Items;
 import net.minecraft.item.ItemStack;
+import net.minecraftforge.oredict.OreDictionary;
 
 /**
  * For guns, ammo and the like
@@ -316,6 +317,7 @@ public class WeaponRecipes {
 
 		CraftingManager.addRecipeAuto(new ItemStack(ModBlocks.lamp_demon, 1), new Object[] { " D ", "S S", 'D', ModItems.demon_core_closed, 'S', STEEL.ingot() });
 
-		CraftingManager.addRecipeAuto(new ItemStack(ModItems.crucible, 1, 3), new Object[] { "MEM", "YDY", "YCY", 'M', ModItems.ingot_meteorite_forged, 'E', EUPH.ingot(), 'Y', ModItems.billet_yharonite, 'D', ModItems.demon_core_closed, 'C', ModItems.ingot_chainsteel });
+		CraftingManager.addRecipeAuto(new ItemStack(ModItems.crucible, 1, 0), new Object[] { "MEM", "YDY", "YCY", 'M', ModItems.ingot_meteorite_forged, 'E', EUPH.ingot(), 'Y', ModItems.billet_yharonite, 'D', ModItems.demon_core_closed, 'C', ModItems.ingot_chainsteel });
+		CraftingManager.addShapelessAuto(new ItemStack(ModItems.crucible, 1, 0), new Object[] { new ItemStack(ModItems.crucible, 1, OreDictionary.WILDCARD_VALUE), ModItems.billet_yharonite });
 	}
 }

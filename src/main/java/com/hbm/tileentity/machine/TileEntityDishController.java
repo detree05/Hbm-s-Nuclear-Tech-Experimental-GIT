@@ -31,7 +31,9 @@ import net.minecraft.world.World;
 
 public class TileEntityDishController extends TileEntityMachineBase implements IGUIProvider, IControlReceiver {
 
-	public static final int MAX_DISHES = 4;
+	public static final int MAX_DISHES = 3;
+	public static final int DISH_SPACING = 100;
+	public static final int DISH_TOLERANCE = 5;
 
 	public int dishCount;
 	public int[][] dishes = new int[MAX_DISHES][3];
@@ -304,25 +306,13 @@ public class TileEntityDishController extends TileEntityMachineBase implements I
 		}
 		if(dishCount != MAX_DISHES) return false;
 
-		double cx = 0;
-		double cz = 0;
 		for(int i = 0; i < MAX_DISHES; i++) {
-			cx += dishes[i][0];
-			cz += dishes[i][2];
-		}
-		cx /= MAX_DISHES;
-		cz /= MAX_DISHES;
+			for(int j = i + 1; j < MAX_DISHES; j++) {
+				double dx = dishes[i][0] - dishes[j][0];
+				double dz = dishes[i][2] - dishes[j][2];
 
-		boolean[] signs = new boolean[MAX_DISHES];
-		for(int i = 0; i < MAX_DISHES; i++) {
-			double dx = dishes[i][0] - cx;
-			double dz = dishes[i][2] - cz;
-
-			if(Math.abs(Math.abs(dx) - 50) > 5 || Math.abs(Math.abs(dz) - 50) > 5) return false;
-
-			int idx = (dx >= 0 ? 2 : 0) + (dz >= 0 ? 1 : 0);
-			if(signs[idx]) return false;
-			signs[idx] = true;
+				if(Math.abs(Math.sqrt(dx * dx + dz * dz) - DISH_SPACING) > DISH_TOLERANCE) return false;
+			}
 		}
 
 		for(int i = 0; i < MAX_DISHES; i++) {
@@ -419,17 +409,21 @@ public class TileEntityDishController extends TileEntityMachineBase implements I
 		for(int i = 0; i < dishCount; i++) dishes[i] = new int[] {arr[i * 3], arr[i * 3 + 1], arr[i * 3 + 2]};
 	}
 
-	@Override
-	public void writeToNBT(NBTTagCompound nbt) {
-		super.writeToNBT(nbt);
-
+	public int[] dishCoords() {
 		int[] arr = new int[dishCount * 3];
 		for(int i = 0; i < dishCount; i++) {
 			arr[i * 3] = dishes[i][0];
 			arr[i * 3 + 1] = dishes[i][1];
 			arr[i * 3 + 2] = dishes[i][2];
 		}
-		nbt.setIntArray("dishes", arr);
+		return arr;
+	}
+
+	@Override
+	public void writeToNBT(NBTTagCompound nbt) {
+		super.writeToNBT(nbt);
+
+		nbt.setIntArray("dishes", dishCoords());
 	}
 
 	private AxisAlignedBB bb;

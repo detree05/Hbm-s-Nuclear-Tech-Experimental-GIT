@@ -18,9 +18,9 @@ public class ItemSatChip extends Item implements ISatChip {
 	{
 		list.add(EnumChatFormatting.AQUA + I18nUtil.resolveKey("satchip.frequency") + ": " + getFreq(itemstack));
 
-		if (this == ModItems.sat_gerald) {
-			String[] lines = I18nUtil.resolveKeyArray("satchip.gerald.desc");
-			for (String line : lines) {
+		String key = this == ModItems.sat_gerald ? "satchip.gerald.desc" : this == ModItems.star_ring_payload ? "satchip.star_ring.desc" : null;
+		if(key != null) {
+			for(String line : I18nUtil.resolveKeyArray(key)) {
 				list.add(line);
 			}
 		}

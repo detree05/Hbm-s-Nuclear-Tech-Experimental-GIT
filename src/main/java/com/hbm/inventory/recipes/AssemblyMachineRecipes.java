@@ -39,6 +39,7 @@ import com.hbm.items.weapon.grenade.ItemGrenadeFuze.EnumGrenadeFuze;
 import com.hbm.items.weapon.grenade.ItemGrenadeShell.EnumGrenadeShell;
 import com.hbm.items.weapon.sedna.factory.GunFactory.EnumAmmo;
 import com.hbm.items.weapon.sedna.factory.GunFactory.EnumAmmoSecret;
+import com.hbm.saveddata.StarRingsSavedData;
 
 import cpw.mods.fml.common.Loader;
 import net.minecraft.block.Block;
@@ -1131,6 +1132,14 @@ public class AssemblyMachineRecipes extends GenericRecipes<GenericRecipe> {
 						new ComparableStack(ModItems.circuit, 4, EnumCircuitType.CONTROLLER),
 						new ComparableStack(ModItems.circuit, 2, EnumCircuitType.AEROSPACE),
 						new ComparableStack(ModItems.neutrino_lens, 1)));
+		this.register(new GenericRecipe("ass.starrelaysat").setup(1_200, 25_000).outputItems(new ItemStack(ModItems.satellite, 1, EnumSatType.STAR_RELAY.ordinal()))
+				.inputItems(new OreDictStack(OSMIRIDIUM.plateCast(), 8),
+						new ComparableStack(ModItems.photo_panel, 48),
+						new ComparableStack(ModItems.magnetron, 32),
+						new ComparableStack(ModItems.circuit, 16, EnumCircuitType.BISMOID),
+						new ComparableStack(ModItems.part_generic, 4, EnumPartType.LDE),
+						new ComparableStack(ModItems.circuit, 3, EnumCircuitType.CONTROLLER),
+						new ComparableStack(ModItems.circuit, 2, EnumCircuitType.AEROSPACE)));
 		this.register(new GenericRecipe("ass.astrominer").setup(1_200, 25_000).outputItems(new ItemStack(ModItems.satellite, 1, EnumSatType.MINER_ASTRO.ordinal()))
 				.inputItems(new OreDictStack(BIGMT.plateCast(), 16),
 						new ComparableStack(ModItems.photo_panel, 8),
@@ -1268,6 +1277,15 @@ public class AssemblyMachineRecipes extends GenericRecipes<GenericRecipe> {
 					.inputItems(new ComparableStack(ModItems.fluid_pack_empty)).inputFluids(new FluidStack(type, 32_000)));
 			this.register(new GenericRecipe("ass.unpackage" + type.getUnlocalizedName()).setup(40, 100).setIcon(ItemFluidIcon.make(type, 32_000)).outputItems(new ItemStack(ModItems.fluid_pack_empty))
 					.inputItems(new ComparableStack(ModItems.fluid_pack_full, 1, type.getID())).outputFluids(new FluidStack(type, 32_000)));
+		}
+
+		for(int i = 1; i < order.length; ++i) {
+			FluidType type = order[i];
+			if(StarRingsSavedData.getFuelEfficiency(type) <= 0) continue;
+			this.register(new GenericRecipe("ass.starpackage" + type.getUnlocalizedName()).setup(40, 100).outputItems(new ItemStack(ModItems.star_fuel_payload, 1, type.getID()))
+					.inputItems(new ComparableStack(ModItems.star_fuel_payload_empty)).inputFluids(new FluidStack(type, StarRingsSavedData.FUEL_PER_PAYLOAD)));
+			this.register(new GenericRecipe("ass.starunpackage" + type.getUnlocalizedName()).setup(40, 100).setIcon(ItemFluidIcon.make(type, StarRingsSavedData.FUEL_PER_PAYLOAD)).outputItems(new ItemStack(ModItems.star_fuel_payload_empty))
+					.inputItems(new ComparableStack(ModItems.star_fuel_payload, 1, type.getID())).outputFluids(new FluidStack(type, StarRingsSavedData.FUEL_PER_PAYLOAD)));
 		}
 
 		if(GeneralConfig.enableMekanismChanges && Loader.isModLoaded("Mekanism")) {

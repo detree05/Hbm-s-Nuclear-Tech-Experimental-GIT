@@ -6,6 +6,7 @@ import java.util.Comparator;
 import java.util.List;
 
 import com.hbm.dim.CelestialBody;
+import com.hbm.dim.CelestialRegistry;
 import com.hbm.dim.OrbitalMechanics;
 
 public final class RoutePlanner {
@@ -20,6 +21,10 @@ public final class RoutePlanner {
 	private static final double FLYBY_PERIAPSIS_FACTOR = 1.1D;
 
 	public static final long TICKS_PER_REAL_HOUR = 72_000L;
+	/** Ring orbit radius around a star, in star radii. */
+	private static final double STAR_ORBIT_RADII = 3.1D;
+	/** Fixed compressed flight time from any body to its own star. */
+	private static final long STAR_FLIGHT_TICKS = 12_000L;
 	private static final long MIN_HORIZON_TICKS = 24L * TICKS_PER_REAL_HOUR;
 	private static final long MAX_HORIZON_TICKS = 300L * TICKS_PER_REAL_HOUR;
 
@@ -35,6 +40,8 @@ public final class RoutePlanner {
 	public static RouteResult plan(CelestialBody from, CelestialBody target, List<CelestialBody> flybys) {
 		String error = validateRoute(from, target, flybys);
 		if(error != null) return RouteResult.invalid(error);
+
+		if(isStarTarget(from, target)) return planStar(from, target);
 
 		if(from == target) return RouteResult.valid(ascentBurn(from), ascentTicks(from), new long[] { 0L });
 		if(isLocal(from, target)) return planLocal(from, target);
@@ -82,7 +89,7 @@ public final class RoutePlanner {
 
 		boolean hasFlybys = flybys != null && !flybys.isEmpty();
 
-		if(from == target) return hasFlybys ? RouteResult.ERROR_FLYBYS : null;
+		if(from == target || isStarTarget(from, target)) return hasFlybys ? RouteResult.ERROR_FLYBYS : null;
 
 		if(from.isStandalone() || target.isStandalone() || from.parent == null || target.parent == null) {
 			return RouteResult.ERROR_BODY;
@@ -104,6 +111,39 @@ public final class RoutePlanner {
 		}
 
 		return null;
+	}
+
+	/** A body's own star, unless it is a black hole. */
+	public static boolean isStarTarget(CelestialBody from, CelestialBody target) {
+		if(from == null || target == null) return false;
+		if(from.parent == null || target.parent != null) return false;
+		if(target.blackHole) return false;
+
+		return from.getStar() == target;
+	}
+
+	private static RouteResult planStar(CelestialBody from, CelestialBody star) {
+		double r1 = from.getPlanet().semiMajorAxisKm * 1000.0D;
+		double r2 = STAR_ORBIT_RADII * star.radiusKm * 1000.0D;
+		double muStar = RouteMath.getMu(star);
+
+		if(r1 <= 0 || r2 <= 0 || muStar <= 0) return RouteResult.invalid(RouteResult.ERROR_ORBIT);
+
+		double deltaV = ascentBurn(from)
+			+ departureBurn(from, RouteMath.hohmannBurn1(r1, r2, muStar))
+			+ RouteMath.hohmannBurn2(r1, r2, muStar);
+
+		return RouteResult.fixedFlight(deltaV, STAR_FLIGHT_TICKS);
+	}
+
+	/** Lift-off and escape from the body, then from its planet for a moon; the FTL booster flies the interstellar leg. */
+	public static RouteResult planArtificial(CelestialBody from) {
+		if(from.parent == null || from.getStar() != CelestialRegistry.kerbol()) {
+			return RouteResult.invalid(RouteResult.ERROR_SYSTEM);
+		}
+
+		double deltaV = ascentBurn(from) + departureBurn(from, 0);
+		return RouteResult.fixedFlight(deltaV, STAR_FLIGHT_TICKS);
 	}
 
 	private static boolean isLocal(CelestialBody from, CelestialBody target) {

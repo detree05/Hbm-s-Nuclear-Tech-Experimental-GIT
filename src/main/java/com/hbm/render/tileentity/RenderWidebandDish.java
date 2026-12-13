@@ -24,6 +24,7 @@ public class RenderWidebandDish extends TileEntitySpecialRenderer implements IIt
 		GL11.glTranslated(x + 0.5D, y, z + 0.5D);
 		GL11.glEnable(GL11.GL_LIGHTING);
 		GL11.glEnable(GL11.GL_CULL_FACE);
+		GL11.glShadeModel(GL11.GL_SMOOTH);
 
 		float yaw = dish.prevYaw + (dish.yaw - dish.prevYaw) * interp;
 		float elevation = dish.prevPitch + (dish.pitch - dish.prevPitch) * interp;
@@ -51,6 +52,7 @@ public class RenderWidebandDish extends TileEntitySpecialRenderer implements IIt
 		OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, lastBrightnessX, lastBrightnessY);
 		GL11.glEnable(GL11.GL_LIGHTING);
 
+		GL11.glShadeModel(GL11.GL_FLAT);
 		GL11.glPopMatrix();
 	}
 

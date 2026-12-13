@@ -70,6 +70,8 @@ public class PacketDispatcher {
 		wrapper.registerMessage(CelestialSyncPacket.Handler.class, CelestialSyncPacket.class, i++, Side.CLIENT);
 		//Opens the space elevator linker GUI with the saved elevators
 		wrapper.registerMessage(SpaceElevatorLinkerPacket.Handler.class, SpaceElevatorLinkerPacket.class, i++, Side.CLIENT);
+		//Syncs the star ring sections and fuel state to clients
+		wrapper.registerMessage(StarRingsSyncPacket.Handler.class, StarRingsSyncPacket.class, i++, Side.CLIENT);
 	}
 
 }

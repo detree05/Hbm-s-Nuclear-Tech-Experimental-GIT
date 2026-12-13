@@ -13,7 +13,8 @@ import net.minecraft.util.ResourceLocation;
 /**
  * Draws the three chunky rectangular-section hoops in fixed orientations around The Hub. They only
  * spin about their own axes, so the texture slides along each band. The geometry is generated on
- * the CPU and is deliberately low poly to match the rest of the mod.
+ * the CPU and is deliberately low poly to match the rest of the mod; the star rings use two quads
+ * per section for a rounder look.
  *
  * Draws around the origin of the current GL matrix with +Z toward the viewer and the planet
  * axis along Y. The caller scales the body with {@code half}.
@@ -24,6 +25,7 @@ public final class HubHoopRenderer {
 	public static final ResourceLocation TEXTURE = new ResourceLocation(RefStrings.MODID, "textures/misc/space/thehub_hoop.png");
 
 	private static final int SEGMENTS = 12;
+	private static final int FINE_SEGMENTS = SEGMENTS * 2;
 	private static final double[] RADII = new double[] { 2.4D, 2.75D, 3.1D };
 	private static final double[] ORBIT_RADII = new double[] { 2.4D, 3.4D, 4.6D };
 	// Fixed tilt of each hoop in degrees: innermost 45, middle horizontal (0), outermost vertical (90)
@@ -31,9 +33,18 @@ public final class HubHoopRenderer {
 	// Rotation axis in the planet's XZ plane, in degrees
 	private static final double[] TILT_AXES = new double[] { 45.0D, 0.0D, 0.0D };
 	private static final double[] SPIN_PERIODS = new double[] { 6000.0D, -9000.0D, 13000.0D };
+	// Whole-hoop turning about Z, X and Y, periods this times the spin periods
+	private static final double PRECESSION_PERIOD_SCALE = 0.75D;
 	private static final double[][] TILT = new double[TILTS.length][];
+	private static final double[] VERTEX_COS = new double[FINE_SEGMENTS + 1];
+	private static final double[] VERTEX_SIN = new double[FINE_SEGMENTS + 1];
 
 	static {
+		for(int vertex = 0; vertex <= FINE_SEGMENTS; vertex++) {
+			double angle = 2.0D * Math.PI * vertex / FINE_SEGMENTS;
+			VERTEX_COS[vertex] = Math.cos(angle);
+			VERTEX_SIN[vertex] = Math.sin(angle);
+		}
 		for(int hoop = 0; hoop < TILTS.length; hoop++) {
 			TILT[hoop] = axisRotation(Math.toRadians(TILT_AXES[hoop]), Math.toRadians(TILTS[hoop]));
 		}
@@ -43,13 +54,17 @@ public final class HubHoopRenderer {
 	private static final double WIDTH = 0.33D;
 	private static final double THICKNESS = 0.03D;
 
-	private static final float RIM_SHADE = 0.85F;
-	private static final float INNER_SHADE = 0.7F;
+	public static final float RIM_SHADE = 0.85F;
+	public static final float INNER_SHADE = 0.7F;
 	// Centre of the first (light bevel) row of the 8-row band
 	private static final double RIM_V = 0.0625D;
 
-	// Scratch corner coordinates for the hoop being built, shared by neighbouring segments
-	private static final double[] RING = new double[(SEGMENTS + 1) * 4 * 3];
+	// A newly built section sweeps along its arc, then its additive glow fades out
+	private static final long SWEEP_MS = 1000L;
+	private static final long FLASH_MS = 3000L;
+
+	// Shared corner scratch for the hoop being built; slot FINE_SEGMENTS + 1 holds the end of a partly built section.
+	private static final double[] RING = new double[(FINE_SEGMENTS + 2) * 4 * 3];
 
 	private HubHoopRenderer() { }
 
@@ -57,7 +72,13 @@ public final class HubHoopRenderer {
 		return (RADII[RADII.length - 1] + THICKNESS) * half;
 	}
 
+	public static double innerExtent(double half) {
+		return (RADII[0] - THICKNESS) * half;
+	}
+
 	/**
+	 * The Hub's hoops, all sections, fixed orientation (no precession).
+	 *
 	 * @param texture texture to bind for the bands
 	 * @param half    half-extent of the body the hoops encircle
 	 * @param ticks   celestial time; reduced per period before converting to angles
@@ -65,56 +86,156 @@ public final class HubHoopRenderer {
 	 * @param alpha   vertex colour alpha, so the caller can fade the hoops with the hologram
 	 */
 	public static void render(ResourceLocation texture, double half, double ticks, boolean orbit, float red, float green, float blue, float alpha) {
+		render(texture, half, ticks, orbit, RADII.length * SEGMENTS, null, 1F, INNER_SHADE, RIM_SHADE, red, green, blue, alpha, 0, false);
+	}
+
+	/**
+	 * @param side 0 draws every section, 1 only those on the viewer side (+Z), -1 only the far ones
+	 */
+	public static void render(ResourceLocation texture, double half, double ticks, int sections, long[] appeared, float outerShade, float innerShade, float rimShade, float red, float green, float blue, float alpha, int side) {
+		render(texture, half, ticks, false, sections, appeared, outerShade, innerShade, rimShade, red, green, blue, alpha, side, true);
+	}
+
+	private static void render(ResourceLocation texture, double half, double ticks, boolean orbit, int sections, long[] appeared, float outerShade, float innerShade, float rimShade, float red, float green, float blue, float alpha, int side, boolean star) {
 		Minecraft.getMinecraft().getTextureManager().bindTexture(texture);
 		GL11.glEnable(GL11.GL_TEXTURE_2D);
 		boolean cull = GL11.glIsEnabled(GL11.GL_CULL_FACE);
 		GL11.glDisable(GL11.GL_CULL_FACE);
 
+		long now = Minecraft.getSystemTime();
 		Tessellator tessellator = Tessellator.instance;
+
 		tessellator.startDrawingQuads();
+		drawSections(tessellator, half, ticks, orbit, sections, appeared, outerShade, innerShade, rimShade, red, green, blue, alpha, now, false, side, star);
+		tessellator.draw();
 
-		double width = WIDTH * half;
-		double thickness = THICKNESS * half;
-		double[] radii = orbit ? ORBIT_RADII : RADII;
-
-		for(int hoop = 0; hoop < radii.length; hoop++) {
-			double radius = radii[hoop] * half;
-			double[] matrix = rotationMatrix(hoop, ticks);
-
-			// Corner sets at every vertex angle, shared by the neighbouring segments
-			for(int vertex = 0; vertex <= SEGMENTS; vertex++) {
-				double angle = 2.0D * Math.PI * vertex / SEGMENTS;
-				double cos = Math.cos(angle);
-				double sin = Math.sin(angle);
-				point(vertex * 4, matrix, (radius + thickness) * cos, width, (radius + thickness) * sin);
-				point(vertex * 4 + 1, matrix, (radius + thickness) * cos, -width, (radius + thickness) * sin);
-				point(vertex * 4 + 2, matrix, (radius - thickness) * cos, width, (radius - thickness) * sin);
-				point(vertex * 4 + 3, matrix, (radius - thickness) * cos, -width, (radius - thickness) * sin);
-			}
-
-			for(int segment = 0; segment < SEGMENTS; segment++) {
-				int outerTop0 = segment * 4;
-				int outerBottom0 = outerTop0 + 1;
-				int innerTop0 = outerTop0 + 2;
-				int innerBottom0 = outerTop0 + 3;
-				int outerTop1 = (segment + 1) * 4;
-				int outerBottom1 = outerTop1 + 1;
-				int innerTop1 = outerTop1 + 2;
-				int innerBottom1 = outerTop1 + 3;
-
-				emitQuad(tessellator, outerTop0, outerBottom0, outerBottom1, outerTop1, red, green, blue, alpha, 0.0D, 1.0D);
-				emitQuad(tessellator, innerTop0, innerBottom0, innerBottom1, innerTop1, red * INNER_SHADE, green * INNER_SHADE, blue * INNER_SHADE, alpha, 0.0D, 1.0D);
-				emitQuad(tessellator, outerTop0, innerTop0, innerTop1, outerTop1, red * RIM_SHADE, green * RIM_SHADE, blue * RIM_SHADE, alpha, RIM_V, RIM_V);
-				emitQuad(tessellator, outerBottom0, innerBottom0, innerBottom1, outerBottom1, red * RIM_SHADE, green * RIM_SHADE, blue * RIM_SHADE, alpha, RIM_V, RIM_V);
-			}
+		if(hasFlashing(sections, appeared, now)) {
+			// The glow is as bright on the shaded faces, so the near side of a hoop flashes too
+			drawOverlay(half, ticks, orbit, sections, appeared, red, green, blue, alpha, now, true, side, star);
 		}
 
-		tessellator.draw();
 		if(cull) GL11.glEnable(GL11.GL_CULL_FACE);
 	}
 
-	private static double[] rotationMatrix(int hoop, double ticks) {
-		return multiply(TILT[hoop], yRotation(angle(ticks, SPIN_PERIODS[hoop])));
+	public static void renderVeil(double half, double ticks, int sections, long[] appeared, float red, float green, float blue, float alpha, int side) {
+		drawOverlay(half, ticks, false, sections, appeared, red, green, blue, alpha, Minecraft.getSystemTime(), false, side, true);
+	}
+
+	private static void drawOverlay(double half, double ticks, boolean orbit, int sections, long[] appeared, float red, float green, float blue, float alpha, long now, boolean flashingOnly, int side, boolean star) {
+		GL11.glPushAttrib(GL11.GL_COLOR_BUFFER_BIT | GL11.GL_ENABLE_BIT);
+		GL11.glDisable(GL11.GL_TEXTURE_2D);
+		GL11.glDisable(GL11.GL_CULL_FACE);
+		GL11.glEnable(GL11.GL_BLEND);
+		GL11.glBlendFunc(GL11.GL_SRC_ALPHA, flashingOnly ? GL11.GL_ONE : GL11.GL_ONE_MINUS_SRC_ALPHA);
+
+		Tessellator tessellator = Tessellator.instance;
+		tessellator.startDrawingQuads();
+		drawSections(tessellator, half, ticks, orbit, sections, appeared, 1F, 1F, 1F, red, green, blue, alpha, now, flashingOnly, side, star);
+		tessellator.draw();
+
+		GL11.glPopAttrib();
+	}
+
+	private static void drawSections(Tessellator tessellator, double half, double ticks, boolean orbit, int sections, long[] appeared, float outerShade, float innerShade, float rimShade, float red, float green, float blue, float alpha, long now, boolean flashingOnly, int side, boolean star) {
+		double width = WIDTH * half;
+		double thickness = THICKNESS * half;
+		double[] radii = orbit ? ORBIT_RADII : RADII;
+		// Star rings precess and draw two quads per section; The Hub's hoops do neither
+		int split = star ? 2 : 1;
+		int fineStep = FINE_SEGMENTS / (SEGMENTS * split);
+
+		for(int hoop = 0; hoop < radii.length; hoop++) {
+			int first = hoop * SEGMENTS;
+			if(first >= sections) break;
+
+			double radius = radii[hoop] * half;
+			double[] matrix = rotationMatrix(hoop, ticks, star);
+			int last = Math.min(SEGMENTS, sections - first);
+
+			// Corner sets at every sub-quad boundary, shared by the neighbouring sub-quads
+			for(int vertex = 0; vertex <= last * split; vertex++) {
+				int fine = vertex * fineStep;
+				pointSet(fine * 4, matrix, radius, thickness, width, VERTEX_COS[fine], VERTEX_SIN[fine]);
+			}
+
+			for(int segment = 0; segment < last; segment++) {
+				int index = first + segment;
+				long sectionAge = age(appeared, index, now);
+				if(flashingOnly && sectionAge >= FLASH_MS) continue;
+
+				if(side != 0) {
+					int start = segment * (FINE_SEGMENTS / SEGMENTS);
+					int end = start + FINE_SEGMENTS / SEGMENTS;
+					double viewZ = matrix[6] * radius * (VERTEX_COS[start] + VERTEX_COS[end]) + matrix[8] * radius * (VERTEX_SIN[start] + VERTEX_SIN[end]);
+					if(side > 0 ? viewZ < 0.0D : viewZ >= 0.0D) continue;
+				}
+
+				double fraction = sectionAge < SWEEP_MS ? (double) sectionAge / SWEEP_MS : 1.0D;
+				if(fraction < 1.0D) {
+					double a = 2.0D * Math.PI * (segment + fraction) / SEGMENTS;
+					pointSet((FINE_SEGMENTS + 1) * 4, matrix, radius, thickness, width, Math.cos(a), Math.sin(a));
+				}
+
+				float quadAlpha = flashingOnly ? alpha * (1F - (float) sectionAge / FLASH_MS) : alpha;
+
+				for(int sub = 0; sub < split; sub++) {
+					double from = (double) sub / split;
+					if(from >= fraction) break;
+					double fullEnd = (double) (sub + 1) / split;
+					double to = Math.min(fullEnd, fraction);
+					int startSlot = (segment * split + sub) * fineStep * 4;
+					int endSlot = to >= fullEnd ? (segment * split + sub + 1) * fineStep * 4 : (FINE_SEGMENTS + 1) * 4;
+
+					int outerTop0 = startSlot;
+					int outerBottom0 = outerTop0 + 1;
+					int innerTop0 = outerTop0 + 2;
+					int innerBottom0 = outerTop0 + 3;
+					int outerTop1 = endSlot;
+					int outerBottom1 = outerTop1 + 1;
+					int innerTop1 = outerTop1 + 2;
+					int innerBottom1 = outerTop1 + 3;
+
+					emitQuad(tessellator, outerTop0, outerBottom0, outerBottom1, outerTop1, red * outerShade, green * outerShade, blue * outerShade, quadAlpha, from, to, 0.0D, 1.0D);
+					emitQuad(tessellator, innerTop0, innerBottom0, innerBottom1, innerTop1, red * innerShade, green * innerShade, blue * innerShade, quadAlpha, from, to, 0.0D, 1.0D);
+					emitQuad(tessellator, outerTop0, innerTop0, innerTop1, outerTop1, red * rimShade, green * rimShade, blue * rimShade, quadAlpha, from, to, RIM_V, RIM_V);
+					emitQuad(tessellator, outerBottom0, innerBottom0, innerBottom1, outerBottom1, red * rimShade, green * rimShade, blue * rimShade, quadAlpha, from, to, RIM_V, RIM_V);
+				}
+			}
+		}
+	}
+
+	private static boolean hasFlashing(int sections, long[] appeared, long now) {
+		if(appeared == null) return false;
+		for(int i = 0; i < sections; i++) {
+			if(age(appeared, i, now) < FLASH_MS) return true;
+		}
+		return false;
+	}
+
+	private static long age(long[] appeared, int index, long now) {
+		if(appeared == null) return Long.MAX_VALUE;
+		long at = appeared[index];
+		return at > 0L ? now - at : Long.MAX_VALUE;
+	}
+
+	private static void pointSet(int index, double[] matrix, double radius, double thickness, double width, double cos, double sin) {
+		point(index, matrix, (radius + thickness) * cos, width, (radius + thickness) * sin);
+		point(index + 1, matrix, (radius + thickness) * cos, -width, (radius + thickness) * sin);
+		point(index + 2, matrix, (radius - thickness) * cos, width, (radius - thickness) * sin);
+		point(index + 3, matrix, (radius - thickness) * cos, -width, (radius - thickness) * sin);
+	}
+
+	private static double[] rotationMatrix(int hoop, double ticks, boolean precess) {
+		double[] spin = yRotation(angle(ticks, SPIN_PERIODS[hoop]));
+		if(!precess) return multiply(TILT[hoop], spin);
+		return multiply(multiply(precession(hoop, ticks), TILT[hoop]), spin);
+	}
+
+	private static double[] precession(int hoop, double ticks) {
+		double a = angle(ticks, SPIN_PERIODS[hoop] * PRECESSION_PERIOD_SCALE);
+		if(hoop == 0) return axisRotation(Math.PI / 2, a);
+		if(hoop == 1) return axisRotation(0, a);
+		return yRotation(a);
 	}
 
 	// Full turns as radians, reduced before the conversion so huge tick counts keep their precision
@@ -163,12 +284,12 @@ public final class HubHoopRenderer {
 		return result;
 	}
 
-	private static void emitQuad(Tessellator tessellator, int i0, int i1, int i2, int i3, float red, float green, float blue, float alpha, double v0, double v1) {
+	private static void emitQuad(Tessellator tessellator, int i0, int i1, int i2, int i3, float red, float green, float blue, float alpha, double u0, double u1, double v0, double v1) {
 		tessellator.setColorRGBA_F(red, green, blue, alpha);
-		addVertex(tessellator, i0, 0.0D, v0);
-		addVertex(tessellator, i1, 0.0D, v1);
-		addVertex(tessellator, i2, 1.0D, v1);
-		addVertex(tessellator, i3, 1.0D, v0);
+		addVertex(tessellator, i0, u0, v0);
+		addVertex(tessellator, i1, u0, v1);
+		addVertex(tessellator, i2, u1, v1);
+		addVertex(tessellator, i3, u1, v0);
 	}
 
 	private static void addVertex(Tessellator tessellator, int index, double u, double v) {

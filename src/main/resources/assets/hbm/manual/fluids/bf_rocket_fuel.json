@@ -1,0 +1,13 @@
+{
+    "name": "BF Rocket Fuel",
+    "icon": ["hbm:item.fluid_icon", 1, 41],
+    "trigger": [["hbm:item.fluid_icon", 1, 41]],
+    "title": {
+        "en_US": "BF Rocket Fuel",
+        "ru_RU": "Ракетное жар-топливо"
+    },
+    "content": {
+        "en_US": "BF rocket fuel is made in the [[chemical plant|Chemical Plant]] from a balefire shard and [[kerosene|Kerosene]]. It fuels custom missiles and the [[Lambda-98F]], burns as a high-grade [[fuel|Fuels]], and together with [[antimatter|Antimatter]] serves as plasma in the [[fusion reactor|Fusion Reactor]].",
+        "ru_RU": "Ракетное жар-топливо производится в [[химической установке|Chemical Plant]] из жар-осколка и [[керосина|Kerosene]]. Оно служит топливом для пользовательских ракет и [[«Лямбды-98F»|Lambda-98F]], сгорает как [[топливо|Fuels]] высокого класса, а вместе с [[антиматерией|Antimatter]] идёт на плазму [[термоядерного реактора|Fusion Reactor]]."
+    }
+}

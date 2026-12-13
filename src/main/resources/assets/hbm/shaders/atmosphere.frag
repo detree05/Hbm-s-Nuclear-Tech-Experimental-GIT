@@ -211,5 +211,5 @@ void main() {
 	overlayAlpha *= 1.0 - nukeClearStrength;
 	float finalAlpha = clamp(overlayAlpha * alphaMask, 0.0, 1.0);
 
-	gl_FragColor = vec4(layeredColor, finalAlpha);
+	gl_FragColor = vec4(layeredColor * gl_Color.rgb, finalAlpha);
 }

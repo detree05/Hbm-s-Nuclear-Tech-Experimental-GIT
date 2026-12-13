@@ -28,6 +28,7 @@ import com.hbm.render.item.weapon.sedna.ItemRenderWeaponBase;
 import com.hbm.render.model.ModelMan;
 import com.hbm.render.shader.ShaderPackCompat;
 import com.hbm.render.util.RenderScreenOverlay;
+import com.hbm.render.world.StarLightmap;
 import com.hbm.render.world.weather.WeatherAtlas;
 import com.hbm.render.world.weather.WeatherFog;
 import com.hbm.render.world.weather.WeatherParticles;
@@ -725,6 +726,9 @@ public class ModEventHandlerRenderer {
 	}*/
 
 	public static float lastFogDensity;
+	public static float lastFogRed;
+	public static float lastFogGreen;
+	public static float lastFogBlue;
 
 	float renderSoot = 0;
 
@@ -821,6 +825,8 @@ public class ModEventHandlerRenderer {
 	@SubscribeEvent(priority = EventPriority.LOW)
 	public void tintFog(FogColors event) {
 
+		StarLightmap.update((float) event.renderPartialTicks);
+
 		EntityPlayer player = MainRegistry.proxy.me();
 		if(player.worldObj.getBlock((int) Math.floor(player.posX), (int) Math.floor(player.posY), (int) Math.floor(player.posZ)).getMaterial() != Material.water) {
 			Vec3 color = getFogBlendColor(player.worldObj, (int) Math.floor(player.posX), (int) Math.floor(player.posZ), event.red, event.green, event.blue, event.renderPartialTicks);
@@ -848,6 +854,10 @@ public class ModEventHandlerRenderer {
 			event.green = (float) weather.yCoord;
 			event.blue = (float) weather.zCoord;
 		}
+
+		lastFogRed = event.red;
+		lastFogGreen = event.green;
+		lastFogBlue = event.blue;
 	}
 
 	@SubscribeEvent(priority = EventPriority.HIGHEST)

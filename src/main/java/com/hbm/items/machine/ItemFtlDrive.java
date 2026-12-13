@@ -1,5 +1,6 @@
 package com.hbm.items.machine;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import com.hbm.util.i18n.I18nUtil;
@@ -34,5 +35,9 @@ public class ItemFtlDrive extends Item {
 		}
 
 		list.add(I18nUtil.resolveKey("desc.ftl_drive.count", stars.size()));
+
+		List<String> names = new ArrayList<String>();
+		for(String star : stars) names.add(I18nUtil.resolveKey("body." + star));
+		ItemHardDrive.addNameLines(list, names);
 	}
 }

@@ -7,6 +7,7 @@ import java.util.Locale;
 import com.hbm.dim.CelestialBody;
 import com.hbm.dim.CelestialRegistry;
 import com.hbm.dim.route.RouteResult;
+import com.hbm.saveddata.StarRingsSavedData;
 import com.hbm.util.i18n.I18nUtil;
 
 import cpw.mods.fml.relauncher.Side;
@@ -29,6 +30,7 @@ public class ItemRoutePlate extends Item {
 	private static final String KEY_TERMINAL = "terminal";
 	private static final String KEY_STATION_X = "stationX";
 	private static final String KEY_STATION_Z = "stationZ";
+	private static final String KEY_STAR = "star";
 
 	public ItemRoutePlate() {
 		this.setMaxStackSize(1);
@@ -125,6 +127,21 @@ public class ItemRoutePlate extends Item {
 		return CelestialRegistry.byId(getTargetId(stack));
 	}
 
+	public static void setStar(ItemStack stack, String key) {
+		stack.getTagCompound().setString(KEY_STAR, key);
+	}
+
+	public static String getStarKey(ItemStack stack) {
+		if(!isWritten(stack)) return "";
+		NBTTagCompound tag = stack.getTagCompound();
+		return tag.hasKey(KEY_STAR) ? tag.getString(KEY_STAR) : tag.getString(KEY_TARGET);
+	}
+
+	public static boolean isArtificial(ItemStack stack) {
+		if(stack == null || !stack.hasTagCompound()) return false;
+		return stack.getTagCompound().hasKey(KEY_STAR);
+	}
+
 	private static List<String> getFlybyIds(ItemStack stack) {
 		List<String> ids = new ArrayList<String>();
 		if(!isWritten(stack)) return ids;
@@ -162,7 +179,7 @@ public class ItemRoutePlate extends Item {
 			return;
 		}
 
-		list.add(I18nUtil.resolveKey("desc.route_plate.route", bodyName(getFromId(stack)), bodyName(getTargetId(stack))));
+		list.add(I18nUtil.resolveKey("desc.route_plate.route", bodyName(getFromId(stack)), targetName(stack)));
 
 		if(hasStation(stack)) {
 			list.add(I18nUtil.resolveKey("desc.route_plate.station", getStationX(stack), getStationZ(stack)));
@@ -193,5 +210,14 @@ public class ItemRoutePlate extends Item {
 	public static String bodyName(String id) {
 		if(id == null || id.isEmpty()) return "?";
 		return I18nUtil.resolveKey("body." + id);
+	}
+
+	@SideOnly(Side.CLIENT)
+	private static String targetName(ItemStack stack) {
+		if(!isArtificial(stack)) return bodyName(getTargetId(stack));
+
+		String key = getStarKey(stack);
+		if(StarRingsSavedData.NEW_ARTIFICIAL.equals(key)) return I18nUtil.resolveKey("star.artificial_new");
+		return I18nUtil.resolveKey("star.artificial", key.substring(1));
 	}
 }

@@ -30,6 +30,12 @@ public class RouteResult {
 		return new RouteResult(true, deltaV, compressedFlightTicks(trueFlightTicks), trueFlightTicks, trueEncounters, null);
 	}
 
+	/** A route with a fixed compressed flight time, no compression and no 600 tick floor. */
+	public static RouteResult fixedFlight(double deltaV, long compressedFlightTicks) {
+		return new RouteResult(true, deltaV, compressedFlightTicks, compressedFlightTicks,
+			new long[] { 0L, compressedFlightTicks }, null);
+	}
+
 	private static long[] buildOffsets(long[] trueEncounters, long compressedFlightTicks, long trueFlightTicks) {
 		if(trueEncounters == null) return null;
 

@@ -371,11 +371,8 @@ tile.machine_rtg_purple.name=Générateur à annihilation d'antimatière
 tile.machine_spp_bottom.name=Générateur de potentiel SPE (bas)
 tile.machine_spp_top.name=Générateur de potentiel SPE (en haut)
 
-tile.ams_limiter.name=Stabilisateur AMS [WIP]
 container.amsLimiter=Stabilisateur AMS [WIP]
-tile.ams_emitter.name=Emetteur AMS [WIP]
 container.amsEmitter=Emetteur AMS [WIP]
-tile.ams_base.name=Base AMS [WIP]
 container.amsBase=Base AMS [WIP]
 
 item.template_folder.name=Dossier de patrons
@@ -1458,40 +1455,6 @@ item.part_carbon.name=Boîte de poussière de carbone
 item.part_copper.name=Boîte de poussière de cuivre
 item.part_plutonium.name=Boîte de poussière de plutonium
 
-item.rune_blank.name=Matrice de catalyseur vide
-item.rune_isa.name=Matrice de catalyseur cool
-item.rune_dagaz.name=Matrice de catalyseur équilibrée
-item.rune_hagalaz.name=Matrice de catalyseur grossier
-item.rune_jera.name=Matrice de catalyseur multiplicatif
-item.rune_thurisaz.name=Matrice de catalyseur additif
-
-item.ams_catalyst_blank.name=Catalyseur de reaction vide
-item.ams_catalyst_aluminium.name=Catalyseur de reaction en aluminium
-item.ams_catalyst_beryllium.name=Catalyseur de reaction en beryllium
-item.ams_catalyst_caesium.name=Catalyseur de reaction en Caeseium
-item.ams_catalyst_cerium.name=Catalyseur de reaction en cérium
-item.ams_catalyst_cobalt.name=Catalyseur de reaction en cobalt
-item.ams_catalyst_copper.name=Catalyseur de reaction en cuivre
-item.ams_catalyst_euphemium.name=Catalyseur de reaction en Euphemium
-item.ams_catalyst_iron.name=Catalyseur de reaction en fer
-item.ams_catalyst_lithium.name=Catalyseur de reaction en lithium
-item.ams_catalyst_niobium.name=Catalyseur de reaction en niobium
-item.ams_catalyst_strontium.name=Catalyseur de reaction en strontium
-item.ams_catalyst_thorium.name=Catalyseur de reaction en thorium
-item.ams_catalyst_tungsten.name=Catalyseur de reaction en tungstene
-item.ams_catalyst_schrabidium.name=Catalyseur de reaction en Schrabidium
-item.ams_catalyst_dineutronium.name=Catalyseur de reaction en dineutronium
-
-item.ams_focus_blank.name=Focus du stabilisateur vide
-item.ams_focus_limiter.name=Focus de limitation du stabilisateur
-item.ams_focus_booster.name=Focus d'accélération du stabilisateur
-
-item.ams_muzzle.name=Ray-Emission Muzzle
-
-item.ams_core_sing.name=Singularité vibrante (AMS Core)
-item.ams_core_wormhole.name=Minuscule troue de verre (noyau AMS)
-item.ams_core_eyeofharmony.name=Œil d'harmonie (AMS Core)
-item.ams_core_thingy.name=Thingy (AMS Core)
 
 item.crystal_energy.name=Cristal d'énergie
 item.pellet_coolant.name=Pastille de liquide de refroidissement

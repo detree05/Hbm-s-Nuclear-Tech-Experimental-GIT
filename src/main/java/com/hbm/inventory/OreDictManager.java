@@ -220,6 +220,7 @@ public class OreDictManager {
 	public static final DictFrame ASBESTOS = new DictFrame("Asbestos");
 	public static final DictFrame OSMIRIDIUM = new DictFrame("Osmiridium");
 	public static final DictFrame DIRTY_OSMIRIDIUM = new DictFrame("DirtyOsmiridium");
+	public static final DictFrame YHARONITE = new DictFrame("Yharonite");
 	/*
 	 * DUST AND GEM ORES
 	 */
@@ -426,6 +427,7 @@ public class OreDictManager {
 		ASBESTOS	.asbestos(1F)											.ingot(ingot_asbestos)												.dust(powder_asbestos)											.block(block_asbestos)		.ore(ore_asbestos, ore_gneiss_asbestos, DictFrame.fromOne(ore_basalt, EnumBasaltOreType.ASBESTOS), DictFrame.fromOne(stone_resource, EnumStoneType.ASBESTOS));
 		OSMIRIDIUM	.nugget(nugget_osmiridium)								.ingot(ingot_osmiridium);
 		DIRTY_OSMIRIDIUM	.dust(powder_dirty_osmiridium);
+		YHARONITE			.ingot(ingot_yharonite).billet(billet_yharonite);
 
 		/*
 		 * DUST AND GEM ORES

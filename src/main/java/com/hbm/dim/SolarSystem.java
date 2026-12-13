@@ -1,5 +1,7 @@
 package com.hbm.dim;
 
+import java.util.Random;
+
 import com.hbm.config.SpaceConfig;
 import com.hbm.dim.trait.CBT_Atmosphere;
 import com.hbm.dim.trait.CBT_Liquid;
@@ -10,6 +12,7 @@ import com.hbm.util.AstronomyUtil;
 
 import net.minecraft.util.MathHelper;
 import net.minecraft.util.ResourceLocation;
+import net.minecraft.world.World;
 
 /**
  * The Kerbol system and the Kerr black hole system, defined in code.
@@ -36,20 +39,103 @@ public class SolarSystem {
 		public final double roll;
 		public final double magnitude;
 		public final float[] color;
+		public final double lightYears;
 
-		private DistantStar(double pitch, double roll, double magnitude, float[] color) {
+		private DistantStar(double pitch, double roll, double magnitude, float[] color, double lightYears) {
 			this.pitch = pitch;
 			this.roll = roll;
 			this.magnitude = magnitude;
 			this.color = color;
+			this.lightYears = lightYears;
 		}
 	}
 
 	/** Returns the other star system's star as seen from the given one, or null for any other body. */
 	public static DistantStar getDistantStar(CelestialBody star) {
-		if(star == kerbol) return new DistantStar(140.0D, -40.0D, -1.5D, new float[] { 0.25F, 0.55F, 1.0F });
-		if(star == kerr) return new DistantStar(140.0D, 140.0D, -1.0D, new float[] { 1.0F, 0.75F, 0.42F });
+		if(star == kerbol) return new DistantStar(140.0D, -40.0D, -1.5D, new float[] { 0.25F, 0.55F, 1.0F }, INTERSTELLAR_DISTANCE_LY);
+		if(star == kerr) return new DistantStar(140.0D, 140.0D, -1.0D, new float[] { 1.0F, 0.75F, 0.42F }, INTERSTELLAR_DISTANCE_LY);
 		return null;
+	}
+
+	/** The place of an artificial sun in the sky depends only on the frequency that lit it. */
+	public static DistantStar getArtificialStar(int freq) {
+		Random random = new Random(freq);
+		double roll = Math.toDegrees(Math.asin(2.0D * random.nextDouble() - 1.0D));
+		double pitch = 360.0D * random.nextDouble();
+		double lightYears = 0.5D + 0.5D * random.nextDouble();
+		return new DistantStar(pitch, roll, getArtificialMagnitude(lightYears), new float[] { 1.0F, 0.75F, 0.42F }, lightYears);
+	}
+
+	/** The same artificial sun as seen from the given star system: Kerbol-relative for Kerbol, Kerr-relative for Kerr, null for any other body. */
+	public static DistantStar getArtificialStar(int freq, CelestialBody star) {
+		if(star == kerbol) return getArtificialStar(freq);
+		if(star != kerr) return null;
+
+		DistantStar sun = getArtificialStar(freq);
+		DistantStar kerrStar = getDistantStar(kerbol);
+
+		double[] sunDirection = direction(sun);
+		double[] kerrDirection = direction(kerrStar);
+
+		double x = sunDirection[0] * sun.lightYears - kerrDirection[0] * kerrStar.lightYears;
+		double y = sunDirection[1] * sun.lightYears - kerrDirection[1] * kerrStar.lightYears;
+		double z = sunDirection[2] * sun.lightYears - kerrDirection[2] * kerrStar.lightYears;
+		double lightYears = Math.sqrt(x * x + y * y + z * z);
+		double roll = -Math.toDegrees(Math.asin(x / lightYears));
+		double pitch = Math.toDegrees(Math.atan2(z, y));
+		return new DistantStar(pitch, roll, getArtificialMagnitude(lightYears), sun.color, lightYears);
+	}
+
+	private static double getArtificialMagnitude(double lightYears) {
+		return -1.0D + 5.0D * Math.log10(lightYears / INTERSTELLAR_DISTANCE_LY);
+	}
+
+	/** World-space unit direction of a distant star as the sky draws it from the given body's surface. */
+	public static double[] getDistantStarDirection(World world, float partialTicks, CelestialBody body, DistantStar distant) {
+		double sidereal = world.getCelestialAngle(partialTicks) + OrbitalMechanics.calculateSiderealAngle(world, partialTicks, body);
+
+		double[] direction = direction(distant);
+		rotateX(direction, sidereal * 360.0D);
+		rotateY(direction, -90.0D);
+		rotateX(direction, body.axialTilt);
+		return direction;
+	}
+
+	private static double[] direction(DistantStar d) {
+		double[] direction = { 0.0D, 1.0D, 0.0D };
+		rotateZ(direction, d.roll);
+		rotateX(direction, d.pitch);
+		return direction;
+	}
+
+	public static void rotateX(double[] v, double degrees) {
+		double radians = Math.toRadians(degrees);
+		double cos = Math.cos(radians);
+		double sin = Math.sin(radians);
+		double y = v[1] * cos - v[2] * sin;
+		double z = v[1] * sin + v[2] * cos;
+		v[1] = y;
+		v[2] = z;
+	}
+
+	public static void rotateY(double[] v, double degrees) {
+		double radians = Math.toRadians(degrees);
+		double cos = Math.cos(radians);
+		double sin = Math.sin(radians);
+		double x = v[0] * cos + v[2] * sin;
+		double z = -v[0] * sin + v[2] * cos;
+		v[0] = x;
+		v[2] = z;
+	}
+
+	public static void rotateZ(double[] v, double degrees) {
+		double radians = Math.toRadians(degrees);
+		double cos = Math.cos(radians);
+		double sin = Math.sin(radians);
+		double x = v[0] * cos - v[1] * sin;
+		double y = v[0] * sin + v[1] * cos;
+		v[0] = x;
+		v[1] = y;
 	}
 
 	/** Returns the star of the other system for Kerbol or Kerr, or null for any other body. */

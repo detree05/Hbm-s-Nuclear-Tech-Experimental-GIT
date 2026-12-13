@@ -13,6 +13,17 @@ import net.minecraft.util.ResourceLocation;
 public class RenderLambdaRocket extends Render {
 	
 	protected static Vec3NT vec = new Vec3NT(0, 0, 0);
+	private final ResourceLocation texture;
+	private final float flareRed;
+	private final float flareGreen;
+	private final float flareBlue;
+
+	public RenderLambdaRocket(ResourceLocation texture, float flareRed, float flareGreen, float flareBlue) {
+		this.texture = texture;
+		this.flareRed = flareRed;
+		this.flareGreen = flareGreen;
+		this.flareBlue = flareBlue;
+	}
 
 	@Override
 	public void doRender(Entity entity, double x, double y, double z, float i, float j) {
@@ -23,7 +34,7 @@ public class RenderLambdaRocket extends Render {
 		GL11.glEnable(GL11.GL_CULL_FACE);
 		GL11.glShadeModel(GL11.GL_SMOOTH);
 		
-		this.bindTexture(ResourceManager.lambda_rocket_tex);
+		this.bindTexture(this.texture);
 		ResourceManager.lambda_rocket.renderAll();
 		
 		// move the flare one block towards the player so it doesn't clip into the model
@@ -31,7 +42,7 @@ public class RenderLambdaRocket extends Render {
 		GL11.glTranslated(vec.xCoord, vec.yCoord, vec.zCoord);
 		
 		GL11.glScaled(2, 2, 2);
-		LegoClient.renderFlare(entity, j, 1F, 0.75F, 0.5F);
+		LegoClient.renderFlare(entity, j, this.flareRed, this.flareGreen, this.flareBlue);
 		
 		GL11.glShadeModel(GL11.GL_FLAT);
 		GL11.glPopMatrix();
@@ -39,6 +50,6 @@ public class RenderLambdaRocket extends Render {
 
 	@Override
 	protected ResourceLocation getEntityTexture(Entity entity) {
-		return ResourceManager.lambda_rocket_tex;
+		return this.texture;
 	}
 }

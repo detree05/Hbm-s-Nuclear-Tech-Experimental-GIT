@@ -157,7 +157,6 @@ public class CompatEnergyControl {
 	public static final String I_PROGRESS =					"progress";
 	public static final String I_FLUX =						"flux";				// Research and Breeding Reactor flux
 	public static final String I_WATER =					"water";			// Research Reactor water gauge
-	public static final String L_DURABILITY =				"durability";		// DFC Stabilizer Lens
 	public static final String S_TANK =						"tank";
 	public static final String S_TANK2 =					"tank2";
 	public static final String S_TANK3 =					"tank3";

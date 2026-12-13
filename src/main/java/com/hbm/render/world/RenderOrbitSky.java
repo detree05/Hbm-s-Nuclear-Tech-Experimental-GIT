@@ -12,6 +12,7 @@ import com.hbm.dim.OrbitalMechanics;
 import com.hbm.dim.OrbitalMechanics.AstroMetric;
 import com.hbm.dim.SkyFrameState;
 import com.hbm.dim.SolarSystem;
+import com.hbm.dim.state.StarRingsClient;
 import com.hbm.dim.orbit.OrbitalStation;
 import com.hbm.dim.orbit.OrbitalStation.StationState;
 import com.hbm.dim.orbit.WorldProviderOrbit;
@@ -50,7 +51,6 @@ public class RenderOrbitSky extends RenderCelestialSky {
 	private static final ResourceLocation starfield = new ResourceLocation(RefStrings.MODID, "textures/misc/space/starfield.png");
 	private static final ResourceLocation ittyfield = new ResourceLocation(RefStrings.MODID, "textures/misc/space/ittyfield.png");
 	private static final ResourceLocation flare = new ResourceLocation(RefStrings.MODID, "textures/misc/space/flare.png");
-	private static final ResourceLocation star = new ResourceLocation(RefStrings.MODID, "textures/misc/space/star.png");
 	private static final ResourceLocation nightTexture = new ResourceLocation(RefStrings.MODID, "textures/misc/space/night.png");
 
 	// Each must fade to zero alpha before the edge or the quad shows. Not parallel to the palette.
@@ -332,20 +332,22 @@ public class RenderOrbitSky extends RenderCelestialSky {
 				float celestialPhase = (1 - (solarAngle + 0.5F) % 1) * 2 - 1;
 
 				// Sun size is already lerped between both orbits by the frame
-				double sunSize = frame.getSunSize() * SolarSystem.SUN_RENDER_SCALE * sunSizeScale;
+				double sunSize = frame.getSunSize() * SolarSystem.SUN_RENDER_SCALE * sunSizeScale * StarRingsClient.getRingShrink(body.getStar());
 				double coronaSize = sunSize * (3 - Library.smoothstep(Math.abs(celestialPhase), 0.7, 0.8));
 
 				GL11.glPushMatrix();
 				{
 					GL11.glRotated(getSunInclination(frame), 0.0, 0.0, 1.0);
+					renderStarRings(partialTicks, world, body.getStar(), null, sunSize, null, 1.0F, -1);
 					renderSun(partialTicks, world, mc, body.getStar(), null, sunSize, coronaSize, 1.0F, 1.0F, 1.0F, 0.0F, getSunInclination(frame), frame.getStarAzimuth());
+					renderStarRings(partialTicks, world, body.getStar(), null, sunSize, null, 1.0F, 1);
 				}
 				GL11.glPopMatrix();
 			}
 
 			if(drawCelestials) {
 				// No atmosphere and therefore no daylight: stars and disks are always fully visible
-				renderCelestials(world, mc, frame, partialTicks, Vec3.createVectorHelper(0, 0, 0), 1.0F, 1.0F);
+				renderCelestials(world, mc, frame, partialTicks, Vec3.createVectorHelper(0, 0, 0), 1.0F, 1.0F, 0.0F);
 			}
 		}
 		GL11.glPopMatrix();
@@ -493,7 +495,7 @@ public class RenderOrbitSky extends RenderCelestialSky {
 
 		// pass 0 is the flare glow, pass 1 the disc inside it; batched so each texture binds once
 		for(int pass = 0; pass < 2; pass++) {
-			mc.renderEngine.bindTexture(pass == 0 ? flare : star);
+			mc.renderEngine.bindTexture(pass == 0 ? flare : STAR_TEXTURE);
 
 			for(int i = 0; i < PASSING_STARS; i++) {
 				double cycle = now + (double)i / PASSING_STARS;
@@ -708,7 +710,7 @@ public class RenderOrbitSky extends RenderCelestialSky {
 		GL11.glColor4f(color[0], color[1], color[2], alpha * 0.55F);
 		renderFacingQuad(tessellator, STAR_DISTANCE, size * 2.4F);
 
-		mc.renderEngine.bindTexture(star);
+		mc.renderEngine.bindTexture(STAR_TEXTURE);
 
 		GL11.glColor4f(core[0], core[1], core[2], alpha);
 		renderFacingQuad(tessellator, STAR_DISTANCE, size * 0.8F);

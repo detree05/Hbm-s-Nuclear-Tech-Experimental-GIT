@@ -224,6 +224,20 @@ public class PlasmaForgeRecipes extends GenericRecipes<PlasmaForgeRecipe> {
 		this.register((PlasmaForgeRecipe) new PlasmaForgeRecipe("plsm.ftlemitter").setInputEnergy(1_000_000).setup(800, 10_000_000).outputItems(new ItemStack(ModBlocks.ftl_component, 1, 4))
 				.inputItems(new ComparableStack(ModItems.ingot_electronium, 2), new OreDictStack(BSCCO.wireDense(), 16), new OreDictStack(ANY_HARDPLASTIC.ingot(), 64), new ComparableStack(ModItems.circuit, 8, EnumCircuitType.AEROSPACE), new ComparableStack(ModItems.circuit, 2, EnumCircuitType.QUANTUM), new ComparableStack(ModItems.circuit, 16, EnumCircuitType.CRYSTAL), new OreDictStack(POLYIMIDE.ingot(), 16))
 				.inputItemsEx(new ComparableStack(ModItems.ingot_electronium, 4), new OreDictStack(BSCCO.wireDense(), 32), new ComparableStack(ModItems.item_expensive, 8, EnumExpensiveType.PLASTIC), new ComparableStack(ModItems.circuit, 16, EnumCircuitType.AEROSPACE), new ComparableStack(ModItems.circuit, 4, EnumCircuitType.QUANTUM), new ComparableStack(ModItems.circuit, 32, EnumCircuitType.CRYSTAL), new OreDictStack(POLYIMIDE.ingot(), 32)));
+		this.register((PlasmaForgeRecipe) new PlasmaForgeRecipe("plsm.lambdaftl").setInputEnergy(1_000_000).setup(600, 10_000_000).outputItems(new ItemStack(ModItems.missile_lambda_ftl, 1))
+				.inputItems(new ComparableStack(ModItems.missile_lambda, 1), new ComparableStack(ModBlocks.ftl_component, 2, 2), new OreDictStack(OSMIRIDIUM.plateCast(), 4), new OreDictStack(BSCCO.wireDense(), 16), new OreDictStack(POLYIMIDE.ingot(), 16), new ComparableStack(ModItems.circuit, 4, EnumCircuitType.AEROSPACE))
+				.inputItemsEx(new ComparableStack(ModItems.missile_lambda, 1), new ComparableStack(ModBlocks.ftl_component, 4, 2), new OreDictStack(OSMIRIDIUM.plateCast(), 4), new OreDictStack(BSCCO.wireDense(), 32), new OreDictStack(POLYIMIDE.ingot(), 32), new ComparableStack(ModItems.circuit, 8, EnumCircuitType.AEROSPACE)));
+		this.register((PlasmaForgeRecipe) new PlasmaForgeRecipe("plsm.starring").setInputEnergy(50_000_000).setup(1_200, 10_000_000).outputItems(new ItemStack(ModItems.star_ring_payload, 1))
+				.inputItems(new OreDictStack(OSMIRIDIUM.plateWelded(), 16), new OreDictStack(BSCCO.wireDense(), 16), new OreDictStack(ANY_HARDPLASTIC.ingot(), 32), new OreDictStack(ANY_RESISTANTALLOY.plateWelded(), 8), new ComparableStack(ModItems.circuit, 4, EnumCircuitType.AEROSPACE))
+				.inputItemsEx(new OreDictStack(OSMIRIDIUM.plateWelded(), 16), new OreDictStack(BSCCO.wireDense(), 32), new ComparableStack(ModItems.item_expensive, 8, EnumExpensiveType.PLASTIC), new ComparableStack(ModItems.item_expensive, 4, EnumExpensiveType.HEAVY_FRAME), new ComparableStack(ModItems.circuit, 8, EnumCircuitType.AEROSPACE))
+				.inputFluids(new FluidStack(Fluids.STELLAR_FLUX, 4_000)));
+		this.register((PlasmaForgeRecipe) new PlasmaForgeRecipe("plsm.starfuel").setInputEnergy(1_000_000).setup(600, 10_000_000).outputItems(new ItemStack(ModItems.star_fuel_payload_empty, 1))
+				.inputItems(new OreDictStack(OSMIRIDIUM.plateCast(), 4), new OreDictStack(STEEL.plateWelded(), 8), new OreDictStack(ANY_HARDPLASTIC.ingot(), 32))
+				.inputItemsEx(new OreDictStack(OSMIRIDIUM.plateCast(), 4), new ComparableStack(ModItems.item_expensive, 4, EnumExpensiveType.STEEL_PLATING), new ComparableStack(ModItems.item_expensive, 8, EnumExpensiveType.PLASTIC)));
+		this.register((PlasmaForgeRecipe) new PlasmaForgeRecipe("plsm.dysonreceiver").setInputEnergy(50_000_000).setup(6_000, 25_000_000).outputItems(new ItemStack(ModBlocks.dyson_receiver, 1))
+				.inputItems(new OreDictStack(OSMIRIDIUM.plateWelded(), 32), new OreDictStack(BSCCO.wireDense(), 64), new OreDictStack(ANY_RESISTANTALLOY.plateWelded(), 16), new ComparableStack(ModItems.part_generic, 64, EnumPartType.LASER_ARRAY), new ComparableStack(ModBlocks.fusion_torus, 1), new ComparableStack(ModItems.circuit, 16, EnumCircuitType.AEROSPACE))
+				.inputItemsEx(new OreDictStack(OSMIRIDIUM.plateWelded(), 32), new OreDictStack(BSCCO.wireDense(), 64), new ComparableStack(ModItems.item_expensive, 8, EnumExpensiveType.HEAVY_FRAME), new ComparableStack(ModItems.part_generic, 64, EnumPartType.LASER_ARRAY), new ComparableStack(ModBlocks.fusion_torus, 1), new ComparableStack(ModItems.circuit, 32, EnumCircuitType.AEROSPACE))
+				.inputFluids(new FluidStack(Fluids.STELLAR_FLUX, 8_000)));
 
 		// weapons
 		this.register((PlasmaForgeRecipe) new PlasmaForgeRecipe("plsm.schrabhammer").setInputEnergy(25_000_000).setup(6_000, 10_000_000).outputItems(new ItemStack(ModItems.schrabidium_hammer, 1))
@@ -356,16 +370,9 @@ public class PlasmaForgeRecipes extends GenericRecipes<PlasmaForgeRecipe> {
 						new ComparableStack(ModItems.item_expensive, 16, EnumExpensiveType.COMPUTER)));
 
 		// really, really boring fucking temp recipes
-		this.register((PlasmaForgeRecipe) new PlasmaForgeRecipe("plsm.dfccore").setInputEnergy(50_000_000).setup(12_000, 100_000_000).outputItems(new ItemStack(ModBlocks.dfc_core)).inputFluids(new FluidStack(Fluids.STELLAR_FLUX, 12_000))
-				.inputItems(new OreDictStack(OSMIRIDIUM.plateWelded(), 16), new OreDictStack(DNT.wireDense(), 16), new ComparableStack(ModItems.circuit, 12, EnumCircuitType.CONTROLLER_QUANTUM), new ComparableStack(ModItems.singularity, 1, EnumSingularityType.SPARK), new ComparableStack(ModItems.powder_chlorophyte, 64)));
-		this.register((PlasmaForgeRecipe) new PlasmaForgeRecipe("plsm.dfcemitter").setInputEnergy(50_000_000).setup(1_200, 10_000_000).outputItems(new ItemStack(ModBlocks.dfc_emitter)).inputFluids(new FluidStack(Fluids.STELLAR_FLUX, 4_000))
-				.inputItems(new OreDictStack(OSMIRIDIUM.plateWelded(), 16), new OreDictStack(STAR.wireDense(), 16), new ComparableStack(ModItems.circuit, 8, EnumCircuitType.CONTROLLER_QUANTUM), new ComparableStack(ModItems.circuit, 4, EnumCircuitType.CRYSTAL)));
-		this.register((PlasmaForgeRecipe) new PlasmaForgeRecipe("plsm.dfcreceiver").setInputEnergy(50_000_000).setup(1_200, 10_000_000).outputItems(new ItemStack(ModBlocks.dfc_receiver)).inputFluids(new FluidStack(Fluids.STELLAR_FLUX, 4_000))
-				.inputItems(new OreDictStack(OSMIRIDIUM.plateWelded(), 16), new OreDictStack(STAR.plateCast(), 16), new ComparableStack(ModItems.circuit, 8, EnumCircuitType.CONTROLLER_QUANTUM)));
-		this.register((PlasmaForgeRecipe) new PlasmaForgeRecipe("plsm.dfcinjector").setInputEnergy(50_000_000).setup(1_200, 10_000_000).outputItems(new ItemStack(ModBlocks.dfc_injector)).inputFluids(new FluidStack(Fluids.STELLAR_FLUX, 4_000))
-				.inputItems(new OreDictStack(OSMIRIDIUM.plateWelded(), 16), new OreDictStack(BIGMT.plateCast(), 16), new ComparableStack(ModItems.circuit, 4, EnumCircuitType.CONTROLLER_ADVANCED)));
-		this.register((PlasmaForgeRecipe) new PlasmaForgeRecipe("plsm.dfcstabilizer").setInputEnergy(50_000_000).setup(1_200, 10_000_000).outputItems(new ItemStack(ModBlocks.dfc_stabilizer)).inputFluids(new FluidStack(Fluids.STELLAR_FLUX, 4_000))
-				.inputItems(new OreDictStack(OSMIRIDIUM.plateWelded(), 16), new OreDictStack(SBD.wireDense(), 16), new ComparableStack(ModItems.circuit, 8, EnumCircuitType.CONTROLLER_QUANTUM)));
+		this.register((PlasmaForgeRecipe) new PlasmaForgeRecipe("plsm.dfccore").setInputEnergy(50_000_000).setup(12_000, 100_000_000).outputItems(new ItemStack(ModItems.dfc_core)).inputFluids(new FluidStack(Fluids.STELLAR_FLUX, 12_000))
+				.inputItems(new OreDictStack(OSMIRIDIUM.plateWelded(), 16), new OreDictStack(DNT.wireDense(), 16), new ComparableStack(ModItems.circuit, 12, EnumCircuitType.CONTROLLER_QUANTUM), new ComparableStack(ModItems.singularity, 1, EnumSingularityType.SPARK), new ComparableStack(ModItems.powder_chlorophyte, 64))
+				.inputItemsEx(new OreDictStack(OSMIRIDIUM.plateWelded(), 32), new OreDictStack(DNT.wireDense(), 32), new ComparableStack(ModItems.circuit, 24, EnumCircuitType.CONTROLLER_QUANTUM), new ComparableStack(ModItems.item_expensive, 4, EnumExpensiveType.COMPUTER), new ComparableStack(ModItems.singularity, 1, EnumSingularityType.SPARK), new ComparableStack(ModItems.powder_chlorophyte, 64)));
 	}
 
 	@Override

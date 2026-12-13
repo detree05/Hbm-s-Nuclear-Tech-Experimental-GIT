@@ -466,6 +466,7 @@ public class HazardRegistry {
 		HazardSystem.register(crystal_plutonium, makeData(RADIATION, pu * crystal));
 		HazardSystem.register(crystal_schraranium, makeData(RADIATION, sr * crystal));
 		HazardSystem.register(crystal_schrabidium, makeData(RADIATION, sa326 * crystal));
+		HazardSystem.register(ingot_schrabeedium, makeData().addEntry(RADIATION, sa326 * ingot).addEntry(BLINDING, 50F * ingot));
 		HazardSystem.register(crystal_phosphorus, makeData(HOT, 2F * crystal));
 		HazardSystem.register(crystal_lithium, makeData(HYDROACTIVE, 1F * crystal));
 		HazardSystem.register(ModItems.crystal_trixite, makeData(RADIATION, trx * crystal));

@@ -18,6 +18,10 @@ public class EntityRocketLambda extends EntityRocketBase {
 	protected ItemStack getRocketItem() {
 		return new ItemStack(ModItems.missile_lambda);
 	}
+
+	protected boolean balefireFlame() {
+		return false;
+	}
 	
 	@Override
 	public void onUpdate() {
@@ -33,6 +37,7 @@ public class EntityRocketLambda extends EntityRocketBase {
 		NBTTagCompound data = new NBTTagCompound();
 		data.setString("type", "exhaust");
 		data.setString("mode", "lambda");
+		data.setBoolean("balefire", balefireFlame());
 		data.setInteger("count", 1);
 		data.setDouble("width", 0);
 		data.setDouble("posX", x);
@@ -56,6 +61,7 @@ public class EntityRocketLambda extends EntityRocketBase {
 			data.setDouble("moY", this.motionY - 0.5);
 			data.setDouble("moZ", vec.zCoord * 1);
 			data.setInteger("maxAge", 60 + rand.nextInt(20));
+			if(balefireFlame()) data.setInteger("color", 0x26FF33);
 			MainRegistry.proxy.effectNT(data);
 		}
 	}

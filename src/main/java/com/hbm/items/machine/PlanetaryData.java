@@ -137,7 +137,7 @@ public class PlanetaryData {
 		return false;
 	}
 
-	private static void addBody(ItemStack disk, String id) {
+	public static void addBody(ItemStack disk, String id) {
 		NBTTagCompound tag = getOrCreateTag(disk);
 		NBTTagList list = tag.getTagList("bodies", 8);
 		list.appendTag(new NBTTagString(id));
@@ -184,7 +184,7 @@ public class PlanetaryData {
 		return false;
 	}
 
-	private static void addStar(ItemStack ftl, String id) {
+	public static void addStar(ItemStack ftl, String id) {
 		NBTTagCompound tag = getOrCreateTag(ftl);
 		NBTTagList list = tag.getTagList("stars", 8);
 		list.appendTag(new NBTTagString(id));

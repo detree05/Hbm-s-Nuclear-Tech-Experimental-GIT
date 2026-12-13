@@ -55,7 +55,7 @@ public class RenderLaunchpadLambda extends TileEntitySpecialRenderer implements 
 		GL11.glTranslated(0, 2, 0);
 		if(rocketFixed) {
 			GL11.glRotatef(-rotation, 0F, 1F, 0F);
-			bindTexture(ResourceManager.lambda_rocket_tex);
+			bindTexture(launchpad.ftlLoaded ? ResourceManager.lambda_ftl_rocket_tex : ResourceManager.lambda_rocket_tex);
 			ResourceManager.lambda_rocket.renderAll();
 		}
 		GL11.glPopMatrix();
@@ -137,7 +137,7 @@ public class RenderLaunchpadLambda extends TileEntitySpecialRenderer implements 
 
 		if(renderRocket && !rocketFixed) {
 			GL11.glRotatef(-rotation, 0F, 1F, 0F);
-			bindTexture(ResourceManager.lambda_rocket_tex);
+			bindTexture(launchpad.ftlLoaded ? ResourceManager.lambda_ftl_rocket_tex : ResourceManager.lambda_rocket_tex);
 			ResourceManager.lambda_rocket.renderAll();
 		}
 		

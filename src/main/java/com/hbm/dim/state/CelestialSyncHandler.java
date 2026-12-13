@@ -4,6 +4,8 @@ import java.util.List;
 
 import com.hbm.packet.PacketDispatcher;
 import com.hbm.packet.toclient.CelestialSyncPacket;
+import com.hbm.packet.toclient.StarRingsSyncPacket;
+import com.hbm.saveddata.StarRingsSavedData;
 
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 import cpw.mods.fml.common.gameevent.PlayerEvent.PlayerChangedDimensionEvent;
@@ -22,6 +24,7 @@ public class CelestialSyncHandler {
 	@SubscribeEvent
 	public void onPlayerLoggedIn(PlayerLoggedInEvent event) {
 		sendFullSync(event.player);
+		PacketDispatcher.wrapper.sendTo(new StarRingsSyncPacket(StarRingsSavedData.get().snapshot()), (EntityPlayerMP) event.player);
 	}
 
 	@SubscribeEvent
@@ -39,6 +42,12 @@ public class CelestialSyncHandler {
 		if(event.phase != TickEvent.Phase.END) return;
 		if(++tickCounter < SYNC_INTERVAL) return;
 		tickCounter = 0;
+
+		StarRingsSavedData stars = StarRingsSavedData.get();
+		stars.update();
+		if(stars.takeSyncDirty()) {
+			PacketDispatcher.wrapper.sendToAll(new StarRingsSyncPacket(stars.snapshot()));
+		}
 
 		SolarSystemSavedData data = SolarSystemSavedData.get();
 		if(data == null) return;

@@ -1,5 +1,7 @@
 package com.hbm.tileentity.machine;
 
+import java.util.Random;
+
 import com.hbm.module.portmanager.ModulePortManPower;
 import com.hbm.render.world.sky.SkyTargets;
 import com.hbm.saveddata.TriangulationSavedData;
@@ -7,12 +9,14 @@ import com.hbm.saveddata.TriangulationSavedData.Job;
 import com.hbm.tileentity.TileEntityLoadedBase;
 import com.hbm.tileentity.TilePort.PortDef;
 import com.hbm.util.BufferUtil;
+import com.hbm.util.Compat;
 
 import api.hbm.energymk2.IEnergyReceiverMK2;
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.AxisAlignedBB;
 import net.minecraft.util.MathHelper;
 import net.minecraftforge.common.util.ForgeDirection;
@@ -30,10 +34,16 @@ public class TileEntityWidebandDish extends TileEntityLoadedBase implements IEne
 	public int ctrlZ;
 
 	public boolean sky;
+	private boolean hubble;
 
 	public String targetBody = "";
 
 	private int skyTimer;
+
+	// client only: random but stable sky point tracked while linked to a Hubble terminal
+	private boolean skyPointReady;
+	private double skyInclination;
+	private double skyAngle;
 
 	protected ModulePortManPower modulePowerPorts;
 	private PortDef[] cachedPorts;
@@ -75,6 +85,7 @@ public class TileEntityWidebandDish extends TileEntityLoadedBase implements IEne
 
 		if(++skyTimer % 20 == 0) {
 			this.sky = checkSky();
+			this.hubble = checkHubble();
 		}
 
 		String newBody = "";
@@ -113,28 +124,46 @@ public class TileEntityWidebandDish extends TileEntityLoadedBase implements IEne
 		return true;
 	}
 
+	private boolean checkHubble() {
+		if(!hasController) return false;
+
+		TileEntity tile = Compat.getTileStandard(worldObj, ctrlX, ctrlY, ctrlZ);
+		return tile instanceof TileEntityHubbleTerminal && ((TileEntityHubbleTerminal) tile).isLinkedTo(xCoord, yCoord, zCoord);
+	}
+
 	@SideOnly(Side.CLIENT)
 	private void updateAim() {
 		float targetYaw = this.yaw;
 		float targetPitch = 90F;
 
+		double[] dir = null;
+
 		if(!this.targetBody.isEmpty()) {
-			double[] dir = SkyTargets.getBodyDirection(worldObj, 0F, this.targetBody);
-
-			if(dir != null) {
-				double dx = dir[0];
-				double dy = dir[1];
-				double dz = dir[2];
-
-				if(dy < 0.0D) {
-					dx = -dx;
-					dy = -dy;
-					dz = -dz;
-				}
-
-				targetYaw = (float) Math.toDegrees(Math.atan2(dx, dz));
-				targetPitch = (float) Math.toDegrees(Math.asin(MathHelper.clamp_double(dy, -1.0D, 1.0D)));
+			dir = SkyTargets.getBodyDirection(worldObj, 0F, this.targetBody);
+		} else if(this.hubble) {
+			if(!this.skyPointReady) {
+				this.skyPointReady = true;
+				Random random = new Random((long) xCoord * 341873128712L + (long) yCoord * 132897987541L + (long) zCoord);
+				this.skyInclination = random.nextDouble() * 120.0D - 60.0D;
+				this.skyAngle = random.nextDouble() * 360.0D;
 			}
+
+			dir = SkyTargets.getSkyPointDirection(worldObj, 0F, this.skyInclination, this.skyAngle);
+		}
+
+		if(dir != null) {
+			double dx = dir[0];
+			double dy = dir[1];
+			double dz = dir[2];
+
+			if(dy < 0.0D) {
+				dx = -dx;
+				dy = -dy;
+				dz = -dz;
+			}
+
+			targetYaw = (float) Math.toDegrees(Math.atan2(dx, dz));
+			targetPitch = (float) Math.toDegrees(Math.asin(MathHelper.clamp_double(dy, -1.0D, 1.0D)));
 		}
 
 		targetPitch = MathHelper.clamp_float(targetPitch, 15F, 90F);
@@ -220,6 +249,7 @@ public class TileEntityWidebandDish extends TileEntityLoadedBase implements IEne
 		BufferUtil.writeString(buf, targetBody);
 		buf.writeLong(power);
 		buf.writeBoolean(sky);
+		buf.writeBoolean(hubble);
 	}
 
 	@Override
@@ -229,6 +259,7 @@ public class TileEntityWidebandDish extends TileEntityLoadedBase implements IEne
 		targetBody = BufferUtil.readString(buf);
 		power = buf.readLong();
 		sky = buf.readBoolean();
+		hubble = buf.readBoolean();
 		if(!synced) {
 			synced = true;
 			aimed = false;

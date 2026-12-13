@@ -5,6 +5,7 @@ import com.hbm.dim.CelestialBody;
 import com.hbm.dim.CelestialRegistry;
 import com.hbm.dim.SkyFrameState;
 import com.hbm.dim.WorldProviderCelestial;
+import com.hbm.dim.state.StarRingsClient;
 import com.hbm.dim.orbit.WorldProviderOrbit;
 import com.hbm.dim.trait.CBT_Atmosphere;
 import com.hbm.lib.RefStrings;
@@ -109,7 +110,8 @@ public class ShaderPackParams {
 		data[0] = (9 << 24) | (72 << 16) | (66 << 8) | 77;
 
 		CelestialBody star = body != null && !body.isStandalone() ? body.getStar() : null;
-		float[] starColor = star != null ? star.color : WHITE;
+		float[] fuelTint = StarRingsClient.getFuelTint(star);
+		float[] starColor = fuelTint != null ? fuelTint : (star != null ? star.color : WHITE);
 		data[1] = argb(starColor[0], starColor[1], starColor[2], world.getSunBrightness(partialTicks));
 
 		float[] sunColor = celestial != null ? celestial.getSunColor() : WHITE;

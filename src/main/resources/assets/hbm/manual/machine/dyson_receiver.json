@@ -1,0 +1,13 @@
+{
+	"name": "Dyson Receiver",
+	"icon": ["hbm:tile.dyson_receiver", 1, 0],
+	"trigger": [["hbm:tile.dyson_receiver"]],
+	"title": {
+		"en_US": "Dyson Receiver",
+		"ru_RU": "Приёмник Дайсона"
+	},
+	"content": {
+		"en_US": "The Dyson receiver takes a share of the power of a star whose [[rings|Star Assembly: Osmiridium Rings]] are finished and turns it into plasma energy. It works on the surface or on a station, under open sky, with a satellite chip on the star's frequency: Kerbol's power reaches the Kerbol system, an [[artificial sun|Dark Fusion Core]]'s reaches the Kerbol and Kerr systems. At night, or while its station is in the shadow of its body, it needs a [[star relay|Star Relay Satellite]] around that body. An artificial sun has its own night: below its horizon, or while the planet a station orbits hides it, the receiver needs the star relay. The star's power is split equally between all working receivers.<br><br>The plasma leaves through the four fusion connectors around the plinth into [[MHD turbines|MHD Turbine]] or [[boilers|Fusion Reactor Boiler]] placed against them. One connected device gets 100% of the receiver's share, two get 62.5% each, three get 50% each, four get 43.75% each. Without a connected device the receiver takes no share.<br><br>See also:<br>[[Star Relay Satellite]]<br>[[MHD Turbine]]",
+		"ru_RU": "Приёмник Дайсона забирает долю мощности звезды с достроенными [[кольцами|Star Assembly: Osmiridium Rings]] и превращает её в энергию плазмы. Он работает на поверхности или на станции, под открытым небом, с чипом спутника на частоте звезды: мощность Кербола доходит до системы Кербола, мощность [[искусственного солнца|Dark Fusion Core]] - до систем Кербола и Керра. Ночью и пока его станция в тени своего тела ему нужно [[звёздное реле|Star Relay Satellite]] вокруг этого тела. У искусственного солнца своя ночь: под его горизонтом или пока его закрывает планета, вокруг которой летит станция, приёмнику нужно звёздное реле. Мощность звезды делится поровну между всеми работающими приёмниками.<br><br>Плазма уходит через четыре термоядерных разъёма по кругу цоколя в [[МГД-турбины|MHD Turbine]] или [[бойлеры|Fusion Reactor Boiler]], приставленные к ним. Одно подключённое устройство получает 100% доли приёмника, два - по 62,5% каждое, три - по 50% каждое, четыре - по 43,75% каждое. Без подключённого устройства приёмник не забирает долю.<br><br>См. также:<br>[[Спутник звёздного реле|Star Relay Satellite]]<br>[[МГД-турбина|MHD Turbine]]"
+	}
+}

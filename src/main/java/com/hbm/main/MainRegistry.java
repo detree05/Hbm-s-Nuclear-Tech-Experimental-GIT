@@ -231,6 +231,8 @@ public class MainRegistry {
 	public static Achievement achFtlCore;
 	public static Achievement achFtlJump;
 	public static Achievement achOsmiridium;
+	public static Achievement achStarRings;
+	public static Achievement achArtificialSun;
 	public static Achievement achCrystal;
 	public static Achievement achGerald;
 	public static Achievement achGroundLaser;
@@ -485,6 +487,8 @@ public class MainRegistry {
 		achGroundLaser = new Achievement("achievement.groundLaser", "groundLaser", 27, 9, new ItemStack(ModBlocks.machine_ground_laser), achMun).initIndependentStat().setSpecial().registerStat();
 		achFtlJump = new Achievement("achievement.ftlJump", "ftlJump", 29, 9, new ItemStack(ModBlocks.machine_ftl_warp_thruster), achGroundLaser).initIndependentStat().setSpecial().registerStat();
 		achOsmiridium = new Achievement("achievement.osmiridium", "osmiridium", 31, 9, ModItems.ingot_osmiridium, achFtlJump).initIndependentStat().registerStat();
+		achArtificialSun = new Achievement("achievement.artificialSun", "artificialSun", 32, 10, ModItems.dfc_core, achOsmiridium).initIndependentStat().setSpecial().registerStat();
+		achStarRings = new Achievement("achievement.starRings", "starRings", 33, 9, ModItems.star_ring_payload, achOsmiridium).initIndependentStat().setSpecial().registerStat();
 		achTantalum = new Achievement("achievement.tantalum", "tantalum", 7, 3, ModItems.gem_tantalium, achChemplant).initIndependentStat().setSpecial().registerStat();
 		achGasCent = new Achievement("achievement.gasCent", "gasCent", 13, 2, ModItems.ingot_uranium_fuel, achDesh).initIndependentStat().registerStat();
 		achCentrifuge = new Achievement("achievement.centrifuge", "centrifuge", 12, -2, new ItemStack(ModBlocks.machine_centrifuge), achPolymer).initIndependentStat().registerStat();
@@ -565,6 +569,8 @@ public class MainRegistry {
 			achGroundLaser,
 			achFtlJump,
 			achOsmiridium,
+			achArtificialSun,
+			achStarRings,
 			achTantalum,
 			achGasCent,
 			achCentrifuge,

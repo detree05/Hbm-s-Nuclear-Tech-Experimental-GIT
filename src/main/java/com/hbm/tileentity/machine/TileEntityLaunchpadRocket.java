@@ -180,7 +180,7 @@ public class TileEntityLaunchpadRocket extends TileEntityMachineBase implements 
 			if(hasApolloLoaded()) {
 				this.routeError = RouteLaunch.checkCrew(worldObj, slots[27], MAX_CREW_DELTA_V);
 			} else {
-				this.routeError = mode != MODE_SATELLITE || !hasPayload() ? null : RouteLaunch.check(worldObj, slots[27], getLoadedSatellites(), MAX_ROUTE_DELTA_V);
+				this.routeError = mode != MODE_SATELLITE || !hasPayload() ? null : RouteLaunch.check(worldObj, slots[27], getLoadedSatellites(), MAX_ROUTE_DELTA_V, false);
 			}
 			
 			this.power = Library.chargeTEFromItems(slots, 8, power, maxPower);

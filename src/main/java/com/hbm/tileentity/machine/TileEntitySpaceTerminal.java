@@ -20,6 +20,7 @@ import com.hbm.items.machine.PlanetaryData;
 import com.hbm.saveddata.LagrangeLaserSavedData;
 import com.hbm.saveddata.RouteTransitSavedData;
 import com.hbm.saveddata.SatelliteSavedData;
+import com.hbm.saveddata.StarRingsSavedData;
 import com.hbm.saveddata.satellites.SatelliteBase;
 import com.hbm.saveddata.satellites.XSatelliteRegistry;
 import com.hbm.tileentity.IGUIProvider;
@@ -290,6 +291,32 @@ public class TileEntitySpaceTerminal extends TileEntity implements IControlRecei
 		CelestialBody start = CBT_Temperature.getBodyAt(worldObj, xCoord, zCoord);
 		if(target == null || start == null) return;
 
+		String starKey = data.getString("star");
+		if(!starKey.isEmpty()) {
+			if(!StarRingsSavedData.NEW_ARTIFICIAL.equals(starKey)) {
+				if(!StarRingsSavedData.isArtificial(starKey)) return;
+
+				int frequency;
+				try {
+					frequency = Integer.parseInt(starKey.substring(1));
+				} catch(NumberFormatException ex) {
+					return;
+				}
+
+				if(!PlanetaryData.hasDiskSatId(disk, frequency)) return;
+				if(StarRingsSavedData.get().get(starKey) == null) return;
+			}
+
+			RouteResult result = RoutePlanner.planArtificial(start);
+			if(!result.valid) return;
+
+			ItemRoutePlate.write(plate, start, start.getStar(), new ArrayList<CelestialBody>(), result, worldObj.provider.dimensionId, xCoord, yCoord, zCoord);
+			ItemRoutePlate.setStar(plate, starKey);
+
+			this.markChanged();
+			return;
+		}
+
 		boolean sameBody = start == target;
 
 		boolean stationTarget = data.hasKey("stationX") && data.hasKey("stationZ");
@@ -308,7 +335,7 @@ public class TileEntitySpaceTerminal extends TileEntity implements IControlRecei
 			if(station == null || !satIds.contains(station.freq) || !station.orbits(target)) return;
 		}
 
-		if(!sameBody) {
+		if(!sameBody && !RoutePlanner.isStarTarget(start, target)) {
 			if(disk == null) return;
 			List<String> diskBodies = PlanetaryData.getDiskBodies(disk);
 			if(!stationTarget && !diskBodies.contains(targetId)) return;

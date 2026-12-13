@@ -1,9 +1,12 @@
 package com.hbm.saveddata;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.Map;
+
+import com.hbm.tileentity.machine.TileEntityDishController;
 
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
@@ -37,9 +40,10 @@ public class TriangulationSavedData extends WorldSavedData {
 		Job job = new Job();
 		job.body = bodyId;
 		job.progress = 0;
-		job.dishOk = new boolean[] {true, true, true, true};
-		job.dishes = new int[4][];
-		for(int i = 0; i < 4; i++) job.dishes[i] = dishes[i].clone();
+		job.dishOk = new boolean[TileEntityDishController.MAX_DISHES];
+		Arrays.fill(job.dishOk, true);
+		job.dishes = new int[TileEntityDishController.MAX_DISHES][];
+		for(int i = 0; i < TileEntityDishController.MAX_DISHES; i++) job.dishes[i] = dishes[i].clone();
 
 		jobs.put(key, job);
 		markDirty();
@@ -65,7 +69,7 @@ public class TriangulationSavedData extends WorldSavedData {
 
 	public static boolean isRunning(Job job) {
 		if(job.progress >= TOTAL_TICKS) return false;
-		for(int i = 0; i < 4; i++) if(!job.dishOk[i]) return false;
+		for(int i = 0; i < TileEntityDishController.MAX_DISHES; i++) if(!job.dishOk[i]) return false;
 		return true;
 	}
 
@@ -75,7 +79,7 @@ public class TriangulationSavedData extends WorldSavedData {
 
 	public static int indexOfDish(Job job, int x, int y, int z) {
 		if(job == null) return -1;
-		for(int i = 0; i < 4; i++) {
+		for(int i = 0; i < TileEntityDishController.MAX_DISHES; i++) {
 			int[] dish = job.dishes[i];
 			if(dish[0] == x && dish[1] == y && dish[2] == z) return i;
 		}
@@ -94,11 +98,11 @@ public class TriangulationSavedData extends WorldSavedData {
 			job.progress = tag.getDouble("progress");
 			job.chipFreq = tag.getInteger("chipFreq");
 			job.accuracyBonusSum = tag.getDouble("accuracyBonusSum");
-			job.dishOk = new boolean[4];
-			for(int j = 0; j < 4; j++) job.dishOk[j] = tag.getBoolean("ok" + j);
-			job.dishes = new int[4][3];
+			job.dishOk = new boolean[TileEntityDishController.MAX_DISHES];
+			for(int j = 0; j < TileEntityDishController.MAX_DISHES; j++) job.dishOk[j] = tag.getBoolean("ok" + j);
+			job.dishes = new int[TileEntityDishController.MAX_DISHES][3];
 			int[] dishes = tag.getIntArray("dishes");
-			for(int j = 0; j < 4; j++) {
+			for(int j = 0; j < TileEntityDishController.MAX_DISHES; j++) {
 				job.dishes[j][0] = dishes[j * 3];
 				job.dishes[j][1] = dishes[j * 3 + 1];
 				job.dishes[j][2] = dishes[j * 3 + 2];
@@ -120,10 +124,10 @@ public class TriangulationSavedData extends WorldSavedData {
 			tag.setDouble("progress", job.progress);
 			tag.setInteger("chipFreq", job.chipFreq);
 			tag.setDouble("accuracyBonusSum", job.accuracyBonusSum);
-			for(int j = 0; j < 4; j++) tag.setBoolean("ok" + j, job.dishOk[j]);
+			for(int j = 0; j < TileEntityDishController.MAX_DISHES; j++) tag.setBoolean("ok" + j, job.dishOk[j]);
 
-			int[] dishes = new int[12];
-			for(int j = 0; j < 4; j++) {
+			int[] dishes = new int[TileEntityDishController.MAX_DISHES * 3];
+			for(int j = 0; j < TileEntityDishController.MAX_DISHES; j++) {
 				dishes[j * 3] = job.dishes[j][0];
 				dishes[j * 3 + 1] = job.dishes[j][1];
 				dishes[j * 3 + 2] = job.dishes[j][2];

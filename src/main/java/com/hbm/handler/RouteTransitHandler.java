@@ -3,6 +3,7 @@ package com.hbm.handler;
 import com.hbm.dim.CelestialBody;
 import com.hbm.dim.CelestialRegistry;
 import com.hbm.dim.route.RouteLaunch;
+import com.hbm.items.machine.ItemRoutePlate;
 import com.hbm.saveddata.RouteTransitSavedData;
 import com.hbm.saveddata.RouteTransitSavedData.Flight;
 
@@ -35,7 +36,7 @@ public class RouteTransitHandler {
 
 			if(target != null && launchWorld != null) {
 				for(ItemStack satellite : flight.satellites) {
-					RouteLaunch.arrive(launchWorld, satellite, target, flight.x, flight.y, flight.z);
+					RouteLaunch.arrive(launchWorld, satellite, target, ItemRoutePlate.getStarKey(flight.plate), flight.x, flight.y, flight.z);
 				}
 			}
 

@@ -398,6 +398,7 @@ public class ClientProxy extends ServerProxy {
 		ClientRegistry.bindTileEntitySpecialRenderer(TileEntityMachineVacuumDistill.class, new RenderVacuumDistill());
 		ClientRegistry.bindTileEntitySpecialRenderer(TileEntityMachineThermalWell.class, new RenderThermalWell());
 		ClientRegistry.bindTileEntitySpecialRenderer(TileEntityMachineGroundLaser.class, new RenderGroundLaser());
+		ClientRegistry.bindTileEntitySpecialRenderer(TileEntityDysonReceiver.class, new RenderDysonReceiver());
 		ClientRegistry.bindTileEntitySpecialRenderer(TileEntityMachineSpaceElevator.class, new RenderSpaceElevator());
 		ClientRegistry.bindTileEntitySpecialRenderer(TileEntityMachineCatalyticReformer.class, new RenderCatalyticReformer());
 		ClientRegistry.bindTileEntitySpecialRenderer(TileEntityMachineHydrotreater.class, new RenderHydrotreater());
@@ -428,12 +429,6 @@ public class ClientProxy extends ServerProxy {
 		//ZIRNOX
 		ClientRegistry.bindTileEntitySpecialRenderer(TileEntityReactorZirnox.class, new RenderZirnox());
 		ClientRegistry.bindTileEntitySpecialRenderer(TileEntityZirnoxDestroyed.class, new RenderZirnoxDestroyed());
-		//DFC
-		ClientRegistry.bindTileEntitySpecialRenderer(TileEntityCoreEmitter.class, new RenderCoreComponent());
-		ClientRegistry.bindTileEntitySpecialRenderer(TileEntityCoreReceiver.class, new RenderCoreComponent());
-		ClientRegistry.bindTileEntitySpecialRenderer(TileEntityCoreInjector.class, new RenderCoreComponent());
-		ClientRegistry.bindTileEntitySpecialRenderer(TileEntityCoreStabilizer.class, new RenderCoreComponent());
-		ClientRegistry.bindTileEntitySpecialRenderer(TileEntityCore.class, new RenderCore());
 		//missile blocks
 		ClientRegistry.bindTileEntitySpecialRenderer(TileEntityLaunchPad.class, new RenderLaunchPad());
 		ClientRegistry.bindTileEntitySpecialRenderer(TileEntityLaunchPadRusted.class, new RenderLaunchPadRusted());
@@ -722,7 +717,8 @@ public class ClientProxy extends ServerProxy {
 		RenderingRegistry.registerEntityRenderingHandler(EntityRocketApollo.class, new RenderApollo());
 		RenderingRegistry.registerEntityRenderingHandler(EntityApolloModule.class, new RenderApolloModule());
 		RenderingRegistry.registerEntityRenderingHandler(EntityDropPod.class, new RenderDropPod());
-		RenderingRegistry.registerEntityRenderingHandler(EntityRocketLambda.class, new RenderLambdaRocket());
+		RenderingRegistry.registerEntityRenderingHandler(EntityRocketLambda.class, new RenderLambdaRocket(ResourceManager.lambda_rocket_tex, 1F, 0.75F, 0.5F));
+		RenderingRegistry.registerEntityRenderingHandler(EntityRocketLambdaFtl.class, new RenderLambdaRocket(ResourceManager.lambda_ftl_rocket_tex, 0.5F, 1F, 0.5F));
 		RenderingRegistry.registerEntityRenderingHandler(EntitySoyuzCapsule.class, new RenderSoyuzCapsule());
 		RenderingRegistry.registerEntityRenderingHandler(EntityParachuteCrate.class, new RenderParachuteCrate());
 		RenderingRegistry.registerEntityRenderingHandler(EntityMissileTaint.class, new RenderMissileTaint());
@@ -1173,8 +1169,11 @@ public class ClientProxy extends ServerProxy {
 
 			if("lambda".equals(mode)) {
 
+				boolean balefire = data.getBoolean("balefire");
+
 				for(int i = 0; i < count; i++) {
 					ParticleRocketFlame fx = new ParticleRocketFlame(man, world, x + rand.nextGaussian() * width, y, z + rand.nextGaussian() * width).setScale(1.5F);
+					if(balefire) fx.setCustomColor(0.15F, 1F, 0.2F);
 					fx.motionY = -1 + rand.nextDouble() * 0.25;
 					Minecraft.getMinecraft().effectRenderer.addEffect(fx);
 				}

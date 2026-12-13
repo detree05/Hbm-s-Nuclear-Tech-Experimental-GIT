@@ -19,6 +19,8 @@ import com.hbm.dim.CelestialBody;
 import com.hbm.dim.CelestialRegistry;
 import com.hbm.dim.OrbitalMechanics;
 import com.hbm.dim.OrbitalMechanics.AstroPosition;
+import com.hbm.dim.SolarSystem;
+import com.hbm.dim.state.StarRingsClient;
 import com.hbm.dim.trait.CBT_Temperature;
 import com.hbm.items.machine.PlanetaryData;
 import com.hbm.lib.Library;
@@ -28,6 +30,7 @@ import com.hbm.render.item.ItemRenderBase;
 import com.hbm.render.util.CelestialBodyIconRenderer;
 import com.hbm.render.util.HubHoopRenderer;
 import com.hbm.render.world.RenderCelestialSky;
+import com.hbm.saveddata.StarRingsSavedData;
 import com.hbm.tileentity.machine.TileEntitySpaceTerminal;
 import com.hbm.util.Clock;
 
@@ -38,6 +41,7 @@ import net.minecraft.client.renderer.tileentity.TileEntitySpecialRenderer;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.tileentity.TileEntity;
+import net.minecraft.util.MathHelper;
 import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.client.IItemRenderer;
 
@@ -131,7 +135,16 @@ public class RenderSpaceTerminal extends TileEntitySpecialRenderer implements II
 
 		drawLightColumn(holo.holoY, flicker);
 		drawOrbits(root, holo.holoY, holo.v, ticks, scratch, diskBodies);
-		drawBodies(root, root, flicker, holo.holoY, diskBodies, ticks);
+		drawBodies(root, root, flicker, holo.holoY, diskBodies, ticks, holo.starRingHalf);
+
+		int sections = StarRingsClient.getSections(root.body);
+		if(sections > 0) {
+			GL11.glPushMatrix();
+			GL11.glTranslated(root.x, holo.holoY + root.y, root.z);
+			HubHoopRenderer.render(holoTexture("thehub_hoop"), holo.starRingHalf, ticks, sections, StarRingsClient.getAppeared(root.body), 1F, HubHoopRenderer.INNER_SHADE, HubHoopRenderer.RIM_SHADE, 1F, 1F, 1F, flicker, 0);
+			GL11.glPopMatrix();
+		}
+
 		drawRings(root, root, flicker, holo.holoY, diskBodies);
 
 		OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, lastBrightnessX, lastBrightnessY);
@@ -192,6 +205,120 @@ public class RenderSpaceTerminal extends TileEntitySpecialRenderer implements II
 		drawBodyIcons(root, scale, visibleBodies, holo.innerPeriapsis);
 
 		GL11.glPopAttrib();
+	}
+
+	/** Kerbol's icon covers 0.8 of the closest artificial sun, which is at least 0.5 light years out. */
+	public static double galaxySunSize(double scale) {
+		return 0.4D * scale;
+	}
+
+	/**
+	 * Draws the galaxy map for a GUI: Kerbol in the centre, the artificial suns on their polar
+	 * positions, the selected route and the artificial flights. The caller positions the origin
+	 * (typically the centre of the screen) and supplies pixels per light year.
+	 */
+	public static void renderGalaxyMap(CelestialBody star, List<GalaxyStar> stars, String selectedKey, List<GalaxyFlight> flights, double scale, double ticks) {
+		double sunSize = galaxySunSize(scale);
+		float flicker = (float) (0.8D + 0.08D * Math.sin(ticks * 0.02D) + 0.04D * Math.sin(ticks * 0.07D));
+
+		GL11.glPushAttrib(GL11.GL_ENABLE_BIT | GL11.GL_COLOR_BUFFER_BIT | GL11.GL_DEPTH_BUFFER_BIT | GL11.GL_LINE_BIT | GL11.GL_POINT_BIT | GL11.GL_CURRENT_BIT);
+
+		GL11.glDisable(GL11.GL_DEPTH_TEST);
+		GL11.glDisable(GL11.GL_LIGHTING);
+		GL11.glDisable(GL11.GL_ALPHA_TEST);
+		GL11.glDisable(GL11.GL_CULL_FACE);
+		GL11.glEnable(GL11.GL_BLEND);
+		GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
+
+		GL11.glDisable(GL11.GL_TEXTURE_2D);
+
+		for(int i = 0; i < flights.size(); i++) {
+			GalaxyFlight flight = flights.get(i);
+			flight.markerVisible = false;
+
+			GalaxyStar target = findGalaxyStar(stars, flight.starKey);
+			if(target == null) continue;
+
+			double x = target.x * scale;
+			double y = target.y * scale;
+			long span = flight.arrival - flight.launch;
+			double progress = span > 0L ? MathHelper.clamp_double((ticks - flight.launch) / (double) span, 0D, 1D) : 1D;
+
+			GL11.glLineWidth(1.5F);
+			GL11.glColor4f(0.2F, 0.7F, 0.95F, 0.5F * flicker);
+			GL11.glBegin(GL11.GL_LINES);
+			GL11.glVertex2d(0D, 0D);
+			GL11.glVertex2d(x, y);
+			GL11.glEnd();
+
+			double markerX = x * progress;
+			double markerY = y * progress;
+			GL11.glColor4f(0.55F, 1F, 1F, 0.95F * flicker);
+			GL11.glBegin(GL11.GL_LINES);
+			GL11.glVertex2d(0D, 0D);
+			GL11.glVertex2d(markerX, markerY);
+			GL11.glEnd();
+
+			double length = Math.hypot(x, y);
+			if(length > 1.0e-9D && progress > 0D) {
+				flight.markerVisible = true;
+				flight.markerX = markerX;
+				flight.markerY = markerY;
+				flight.markerDirX = x / length;
+				flight.markerDirY = y / length;
+			}
+		}
+
+		if(selectedKey != null && !StarRingsSavedData.KERBOL.equals(selectedKey)) {
+			GalaxyStar selected = findGalaxyStar(stars, selectedKey);
+			if(selected != null) {
+				double x = selected.x * scale;
+				double y = selected.y * scale;
+				GL11.glLineWidth(1.5F);
+				GL11.glColor4f(1F, 0.85F, 0.35F, 0.95F * flicker);
+				GL11.glBegin(GL11.GL_LINES);
+				GL11.glVertex2d(0D, 0D);
+				GL11.glVertex2d(x, y);
+				GL11.glEnd();
+			}
+		}
+
+		for(int i = 0; i < stars.size(); i++) {
+			GalaxyStar galaxyStar = stars.get(i);
+			if(galaxyStar.lit || galaxyStar.sections <= 0) continue;
+
+			double x = galaxyStar.x * scale;
+			double y = galaxyStar.y * scale;
+
+			GL11.glPushMatrix();
+			GL11.glTranslated(x, y, 0D);
+			GL11.glRotatef(90F, 1F, 0F, 0F);
+			HubHoopRenderer.render(holoTexture("thehub_hoop"), sunSize * 0.2D, ticks, galaxyStar.sections, galaxyStar.appeared,
+				1F, HubHoopRenderer.INNER_SHADE, HubHoopRenderer.RIM_SHADE, 1F, 1F, 1F, 1F, 0);
+			GL11.glPopMatrix();
+		}
+
+		drawGalaxySun(star, 0D, 0D, sunSize, 1F, 1F, 1F);
+		for(int i = 0; i < stars.size(); i++) {
+			GalaxyStar galaxyStar = stars.get(i);
+			drawGalaxySun(star, galaxyStar.x * scale, galaxyStar.y * scale, sunSize, galaxyStar.tint[0], galaxyStar.tint[1], galaxyStar.tint[2]);
+		}
+
+		GL11.glPopAttrib();
+	}
+
+	private static void drawGalaxySun(CelestialBody star, double x, double y, double size, float red, float green, float blue) {
+		GL11.glEnable(GL11.GL_TEXTURE_2D);
+		GL11.glColor4f(1F, 1F, 1F, 1F);
+		CelestialBodyIconRenderer.drawTerminalBodyIcon(star, x - size / 2D, y - size / 2D, size, red, green, blue, 1F);
+		GL11.glColor4f(1F, 1F, 1F, 1F);
+	}
+
+	private static GalaxyStar findGalaxyStar(List<GalaxyStar> stars, String key) {
+		for(int i = 0; i < stars.size(); i++) {
+			if(stars.get(i).key.equals(key)) return stars.get(i);
+		}
+		return null;
 	}
 
 	/**
@@ -482,6 +609,8 @@ public class RenderSpaceTerminal extends TileEntitySpecialRenderer implements II
 
 		for(int i = 0; i < route.points.length; i++) {
 			RoutePoint point = route.points[i];
+			// the star icon is drawn by the map itself
+			if(point.node.body.parent == null) continue;
 			drawGhost(point.node, point.x * scale, point.z * scale, scale, innerPeriapsis);
 		}
 	}
@@ -961,7 +1090,7 @@ public class RenderSpaceTerminal extends TileEntitySpecialRenderer implements II
 		}
 	}
 
-	private void drawBodies(Node node, Node root, float flicker, double holoY, Set<String> diskBodies, double ticks) {
+	private void drawBodies(Node node, Node root, float flicker, double holoY, Set<String> diskBodies, double ticks, double starRingHalf) {
 		if(diskBodies.contains(node.body.id)) {
 			GL11.glPushMatrix();
 			GL11.glTranslated(node.x, holoY + node.y, node.z);
@@ -977,10 +1106,16 @@ public class RenderSpaceTerminal extends TileEntitySpecialRenderer implements II
 			} else {
 				GL11.glEnable(GL11.GL_TEXTURE_2D);
 				GL11.glEnable(GL11.GL_CULL_FACE);
-				GL11.glColor4f(1F, 1F, 1F, flicker);
+
+				float[] tint = StarRingsClient.getFuelTint(node.body);
+				if(tint != null) GL11.glColor4f(tint[0], tint[1], tint[2], flicker);
+				else GL11.glColor4f(1F, 1F, 1F, flicker);
 
 				rotateBody(node.body, spin);
 				double size = node.radius * 0.8D;
+				if(StarRingsClient.getSections(node.body) > 0) {
+					size = Math.min(size, 0.95D * HubHoopRenderer.innerExtent(starRingHalf) / Math.sqrt(3D));
+				}
 				GL11.glScalef((float) size, (float) size, (float) size);
 
 				bindTexture(holoTexture(node.body.id));
@@ -998,7 +1133,7 @@ public class RenderSpaceTerminal extends TileEntitySpecialRenderer implements II
 			}
 		}
 
-		for(Node child : node.children) drawBodies(child, root, flicker, holoY, diskBodies, ticks);
+		for(Node child : node.children) drawBodies(child, root, flicker, holoY, diskBodies, ticks, starRingHalf);
 	}
 
 	private void drawBlackHole(double spin, float flicker) {
@@ -1160,8 +1295,9 @@ public class RenderSpaceTerminal extends TileEntitySpecialRenderer implements II
 
 		pack(root);
 		double innerPeriapsis = innermostPeriapsis(root);
+		double starRingHalf = starRingHalf(root);
 		double v = verticalScale(root);
-		return new Holo(root, v, holoY(root, v, new AstroPosition()), innerPeriapsis);
+		return new Holo(root, v, holoY(root, v, new AstroPosition()), innerPeriapsis, starRingHalf);
 	}
 
 	private static double innermostPeriapsis(Node root) {
@@ -1170,6 +1306,15 @@ public class RenderSpaceTerminal extends TileEntitySpecialRenderer implements II
 			periapsis = Math.min(periapsis, child.lane * (1D - dispE(child.body, false)));
 		}
 		return periapsis;
+	}
+
+	// Each hoop stays clear of every planet's cube at periapsis; the cube's bounding sphere is sqrt(3) times its half
+	private static double starRingHalf(Node root) {
+		double clearance = Double.MAX_VALUE;
+		for(Node child : root.children) {
+			clearance = Math.min(clearance, child.lane * (1D - dispE(child.body, false)) - Math.sqrt(3D) * 0.8D * child.radius);
+		}
+		return 0.95D * clearance / HubHoopRenderer.extent(1D);
 	}
 
 	private static Node layoutSystem(CelestialBody body, boolean moon) {
@@ -1344,17 +1489,73 @@ public class RenderSpaceTerminal extends TileEntitySpecialRenderer implements II
 		}
 	}
 
+	public static class GalaxyStar {
+		public final String key;
+		public final String name;
+		public final SolarSystem.DistantStar distant;
+		public final int sections;
+		public final long[] appeared;
+		public final boolean lit;
+		public final float[] tint;
+		public final double x;
+		public final double y;
+
+		public GalaxyStar(String key, String name, SolarSystem.DistantStar distant, int sections, long[] appeared, boolean lit, float[] tint) {
+			this.key = key;
+			this.name = name;
+			this.distant = distant;
+			this.sections = sections;
+			this.appeared = appeared;
+			this.lit = lit;
+			this.tint = tint;
+
+			if(distant != null) {
+				double[] point = { 0.0D, 1.0D, 0.0D };
+				SolarSystem.rotateZ(point, distant.roll);
+				SolarSystem.rotateX(point, distant.pitch);
+				double angle = Math.atan2(point[2], point[0]);
+				this.x = Math.cos(angle) * distant.lightYears;
+				this.y = Math.sin(angle) * distant.lightYears;
+			} else {
+				this.x = 0.0D;
+				this.y = 0.0D;
+			}
+		}
+	}
+
+	public static class GalaxyFlight {
+		public final String starKey;
+		public final long launch;
+		public final long arrival;
+		public final ItemStack rocket;
+
+		public boolean markerVisible;
+		public double markerX;
+		public double markerY;
+		public double markerDirX;
+		public double markerDirY;
+
+		public GalaxyFlight(String starKey, long launch, long arrival, ItemStack rocket) {
+			this.starKey = starKey;
+			this.launch = launch;
+			this.arrival = arrival;
+			this.rocket = rocket;
+		}
+	}
+
 	private static class Holo {
 		final Node root;
 		final double v;
 		final double holoY;
 		final double innerPeriapsis;
+		final double starRingHalf;
 
-		Holo(Node root, double v, double holoY, double innerPeriapsis) {
+		Holo(Node root, double v, double holoY, double innerPeriapsis, double starRingHalf) {
 			this.root = root;
 			this.v = v;
 			this.holoY = holoY;
 			this.innerPeriapsis = innerPeriapsis;
+			this.starRingHalf = starRingHalf;
 		}
 	}
 

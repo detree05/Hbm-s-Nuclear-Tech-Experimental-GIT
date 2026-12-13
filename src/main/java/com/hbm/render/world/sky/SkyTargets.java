@@ -110,9 +110,9 @@ public final class SkyTargets {
 		CelestialBody star = body.getStar();
 		if(star != null) {
 			double[] direction = { 0.0D, 1.0D, 0.0D };
-			rotateX(direction, solarDegrees);
-			rotateY(direction, -90.0D);
-			rotateX(direction, body.axialTilt);
+			SolarSystem.rotateX(direction, solarDegrees);
+			SolarSystem.rotateY(direction, -90.0D);
+			SolarSystem.rotateX(direction, body.axialTilt);
 
 			addTarget(targets, starId(star), direction);
 		}
@@ -189,10 +189,10 @@ public final class SkyTargets {
 	/** Sun direction of the orbit sky, matching RenderOrbitSky.renderOrbitBodies. */
 	private static double[] orbitStarDirection(SkyFrameState frame) {
 		double[] direction = { 0.0D, 1.0D, 0.0D };
-		rotateZ(direction, frame.getSunInclination() + frame.getArrivalHoldRoll());
-		rotateX(direction, frame.getTravelSolarAngle() * 360.0D);
-		rotateY(direction, -90.0D);
-		rotateX(direction, OrbitalMechanics.ORBITAL_TILT);
+		SolarSystem.rotateZ(direction, frame.getSunInclination() + frame.getArrivalHoldRoll());
+		SolarSystem.rotateX(direction, frame.getTravelSolarAngle() * 360.0D);
+		SolarSystem.rotateY(direction, -90.0D);
+		SolarSystem.rotateX(direction, OrbitalMechanics.ORBITAL_TILT);
 		return direction;
 	}
 
@@ -200,26 +200,44 @@ public final class SkyTargets {
 		double axialTilt = metric.body == orbiting ? 0.0D : metric.body.axialTilt;
 
 		double[] direction = { 0.0D, 1.0D, 0.0D };
-		rotateY(direction, axialTilt + 90.0D);
-		rotateZ(direction, metric.inclination);
-		rotateX(direction, metric.angle);
-		rotateX(direction, frame.getTravelSolarAngle() * 360.0D);
-		rotateY(direction, -90.0D);
-		rotateX(direction, OrbitalMechanics.ORBITAL_TILT);
+		SolarSystem.rotateY(direction, axialTilt + 90.0D);
+		SolarSystem.rotateZ(direction, metric.inclination);
+		SolarSystem.rotateX(direction, metric.angle);
+		SolarSystem.rotateX(direction, frame.getTravelSolarAngle() * 360.0D);
+		SolarSystem.rotateY(direction, -90.0D);
+		SolarSystem.rotateX(direction, OrbitalMechanics.ORBITAL_TILT);
 		return direction;
 	}
 
 	private static double[] virtualDistantStarDirection(SkyFrameState frame, CelestialBody star) {
-		SolarSystem.DistantStar distant = SolarSystem.getDistantStar(star);
+		return virtualDistantStarDirection(frame, SolarSystem.getDistantStar(star));
+	}
+
+	private static double[] virtualDistantStarDirection(SkyFrameState frame, SolarSystem.DistantStar distant) {
 		if(distant == null) return null;
 
 		double[] direction = { 0.0D, 1.0D, 0.0D };
-		rotateZ(direction, distant.roll);
-		rotateX(direction, distant.pitch);
-		rotateX(direction, frame.getStarFieldAngle() * 360.0D);
-		rotateY(direction, -90.0D);
-		rotateX(direction, OrbitalMechanics.ORBITAL_TILT);
+		SolarSystem.rotateZ(direction, distant.roll);
+		SolarSystem.rotateX(direction, distant.pitch);
+		SolarSystem.rotateX(direction, frame.getStarFieldAngle() * 360.0D);
+		SolarSystem.rotateY(direction, -90.0D);
+		SolarSystem.rotateX(direction, OrbitalMechanics.ORBITAL_TILT);
 		return direction;
+	}
+
+	/** World-space unit direction of an artificial sun as the current sky draws it. */
+	public static double[] getArtificialStarDirection(World world, float partialTicks, SolarSystem.DistantStar distant) {
+		SkyFrameState frame = SkyFrameState.get(world, partialTicks);
+
+		if(world.provider instanceof WorldProviderOrbit) {
+			return virtualDistantStarDirection(frame, distant);
+		}
+
+		if(world.provider instanceof WorldProviderCelestial && frame.getBody() != null) {
+			return SolarSystem.getDistantStarDirection(world, partialTicks, frame.getBody(), distant);
+		}
+
+		return null;
 	}
 
 	/**
@@ -241,7 +259,7 @@ public final class SkyTargets {
 
 		CelestialBody other = SolarSystem.getOtherStar(star);
 		if(other != null && bodyId.equals(other.id)) {
-			return surfaceDistantStarDirection(world, partialTicks, frame, body);
+			return surfaceDistantStarDirection(world, partialTicks, body);
 		}
 
 		double solarDegrees = frame.getSolarAngle() * 360.0D;
@@ -253,6 +271,21 @@ public final class SkyTargets {
 		}
 
 		return null;
+	}
+
+	/** World-space unit direction of a point fixed on the celestial sphere at the given inclination and angle. */
+	public static double[] getSkyPointDirection(World world, float partialTicks, double inclination, double angle) {
+		double[] direction = { 0.0D, 1.0D, 0.0D };
+		SolarSystem.rotateZ(direction, inclination);
+		SolarSystem.rotateX(direction, angle);
+
+		SkyFrameState frame = SkyFrameState.get(world, partialTicks);
+
+		if(world.provider instanceof WorldProviderCelestial && frame.getBody() != null) {
+			return skyRotation(direction, frame.getSolarAngle() * 360.0D, frame.getBody().axialTilt);
+		}
+
+		return skyRotation(direction, world.getCelestialAngle(partialTicks) * 360.0D, 0.0D);
 	}
 
 	/** World-space unit direction of the sun as the current sky draws it. */
@@ -268,51 +301,48 @@ public final class SkyTargets {
 		}
 
 		double[] direction = { 0.0D, 1.0D, 0.0D };
-		rotateX(direction, world.getCelestialAngle(partialTicks) * 360.0D);
-		rotateY(direction, -90.0D);
+		SolarSystem.rotateX(direction, world.getCelestialAngle(partialTicks) * 360.0D);
+		SolarSystem.rotateY(direction, -90.0D);
 		return direction;
 	}
 
 	private static double[] surfaceStarDirection(SkyFrameState frame, CelestialBody body) {
 		double[] direction = { 0.0D, 1.0D, 0.0D };
-		rotateX(direction, frame.getSolarAngle() * 360.0D);
-		rotateY(direction, -90.0D);
-		rotateX(direction, body.axialTilt);
+		SolarSystem.rotateX(direction, frame.getSolarAngle() * 360.0D);
+		SolarSystem.rotateY(direction, -90.0D);
+		SolarSystem.rotateX(direction, body.axialTilt);
 		return direction;
 	}
 
 	// Matches the star pass's transform chain in RenderCelestialSky, where the distant star is a point at +Y
-	private static double[] surfaceDistantStarDirection(World world, float partialTicks, SkyFrameState frame, CelestialBody body) {
+	private static double[] surfaceDistantStarDirection(World world, float partialTicks, CelestialBody body) {
 		SolarSystem.DistantStar distant = SolarSystem.getDistantStar(body.getStar());
 		if(distant == null) return null;
 
-		double sidereal = frame.getSolarAngle() + OrbitalMechanics.calculateSiderealAngle(world, partialTicks, body);
-
-		double[] direction = { 0.0D, 1.0D, 0.0D };
-		rotateZ(direction, distant.roll);
-		rotateX(direction, distant.pitch);
-		rotateX(direction, sidereal * 360.0D);
-		rotateY(direction, -90.0D);
-		rotateX(direction, body.axialTilt);
-		return direction;
+		return SolarSystem.getDistantStarDirection(world, partialTicks, body, distant);
 	}
 
 	private static double[] metricDirection(AstroMetric metric, double solarDegrees, CelestialBody body) {
 		double[] direction = { 0.0D, 1.0D, 0.0D };
-		rotateZ(direction, metric.inclination);
-		rotateX(direction, metric.angle);
-		rotateX(direction, solarDegrees);
-		rotateY(direction, -90.0D);
-		rotateX(direction, body.axialTilt);
+		SolarSystem.rotateZ(direction, metric.inclination);
+		SolarSystem.rotateX(direction, metric.angle);
+		return skyRotation(direction, solarDegrees, body.axialTilt);
+	}
+
+	// The sky-turning rotations shared by planets and points fixed on the celestial sphere
+	private static double[] skyRotation(double[] direction, double solarDegrees, double axialTilt) {
+		SolarSystem.rotateX(direction, solarDegrees);
+		SolarSystem.rotateY(direction, -90.0D);
+		SolarSystem.rotateX(direction, axialTilt);
 		return direction;
 	}
 
 	private static double[] orbitDirection(SatelliteOrbit orbit, double worldTicks, int frequency, CelestialBody body) {
 		double[] direction = { 0.0D, 1.0D, 0.0D };
-		rotateX(direction, orbit.getAngle(worldTicks, frequency));
-		rotateZ(direction, orbit.inclination);
-		rotateY(direction, -90.0D);
-		rotateX(direction, body.axialTilt);
+		SolarSystem.rotateX(direction, orbit.getAngle(worldTicks, frequency));
+		SolarSystem.rotateZ(direction, orbit.inclination);
+		SolarSystem.rotateY(direction, -90.0D);
+		SolarSystem.rotateX(direction, body.axialTilt);
 		return direction;
 	}
 
@@ -320,36 +350,6 @@ public final class SkyTargets {
 		if(direction[1] < 0.0D) return;
 
 		targets.add(new SkyTarget(id, direction[0], direction[1], direction[2], getVisibility(id)));
-	}
-
-	private static void rotateX(double[] v, double degrees) {
-		double radians = Math.toRadians(degrees);
-		double cos = Math.cos(radians);
-		double sin = Math.sin(radians);
-		double y = v[1] * cos - v[2] * sin;
-		double z = v[1] * sin + v[2] * cos;
-		v[1] = y;
-		v[2] = z;
-	}
-
-	private static void rotateY(double[] v, double degrees) {
-		double radians = Math.toRadians(degrees);
-		double cos = Math.cos(radians);
-		double sin = Math.sin(radians);
-		double x = v[0] * cos + v[2] * sin;
-		double z = -v[0] * sin + v[2] * cos;
-		v[0] = x;
-		v[2] = z;
-	}
-
-	private static void rotateZ(double[] v, double degrees) {
-		double radians = Math.toRadians(degrees);
-		double cos = Math.cos(radians);
-		double sin = Math.sin(radians);
-		double x = v[0] * cos - v[1] * sin;
-		double y = v[0] * sin + v[1] * cos;
-		v[0] = x;
-		v[1] = y;
 	}
 
 	/** A targetable sky object with a stable id and a world-space direction. */

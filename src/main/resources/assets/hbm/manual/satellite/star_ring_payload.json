@@ -1,0 +1,13 @@
+{
+	"name": "Star Assembly: Osmiridium Rings",
+	"icon": ["hbm:item.star_ring_payload"],
+	"trigger": [["hbm:item.star_ring_payload"]],
+	"title": {
+		"en_US": "Star Assembly: Osmiridium Rings",
+		"ru_RU": "Звёздная сборка: Осмиридиевые кольца"
+	},
+	"content": {
+		"en_US": "This star assembly carries two sections of the osmiridium rings that are built around a star. A [[route board|Route Board]] sends it on the [[Lambda-98F]] to the star, where it adds two permanent sections on its chip's frequency. The first section claims the star for that frequency, and from then on the star takes sections and fuel only from it. Full rings are 36 sections, or 18 assemblies; after that the star takes fuel from the [[star fuel payload|Star Fuel Payload]]. The power of the finished star is taken by [[Dyson receivers|Dyson Receiver]]. The same assemblies also build an [[artificial sun|Dark Fusion Core]] once a dark fusion core lights it.<br><br>{{Template:SatOverview}}",
+		"ru_RU": "Эта звёздная сборка несёт две секции осмиридиевых колец, которые строят вокруг звезды. [[Плата маршрута|Route Board]] отправляет её на [[«Лямбде-98F»|Lambda-98F]] к звезде, где она добавляет две постоянные секции на частоте своего чипа. Первая секция закрепляет звезду за этой частотой, и дальше звезда принимает секции и топливо только с неё. Полные кольца - 36 секций, то есть 18 сборок; после этого звезде возят топливо [[топливным грузом звезды|Star Fuel Payload]]. Мощность готовой звезды забирают [[приёмники Дайсона|Dyson Receiver]]. Эти же сборки строят и [[искусственное солнце|Dark Fusion Core]], когда его зажигает ядро реактора тёмного синтеза.<br><br>{{Template:SatOverview}}"
+	}
+}

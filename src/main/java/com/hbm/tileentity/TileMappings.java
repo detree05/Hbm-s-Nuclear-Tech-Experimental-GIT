@@ -161,11 +161,6 @@ public class TileMappings {
 		put(TileEntityMachineSatDock.class, "tileentity_miner_dock");
 		put(TileEntityMachineEPress.class, "tileentity_electric_press");
 		put(TileEntityConveyorPress.class, "tileentity_conveyor_press");
-		put(TileEntityCoreEmitter.class, "tileentity_v0_emitter");
-		put(TileEntityCoreReceiver.class, "tileentity_v0_receiver");
-		put(TileEntityCoreInjector.class, "tileentity_v0_injector");
-		put(TileEntityCoreStabilizer.class, "tileentity_v0_stabilizer");
-		put(TileEntityCore.class, "tileentity_v0");
 		put(TileEntityMachineHephaestus.class, "tileentity_hephaestus");
 		put(TileEntityGeysir.class, "tileentity_geysir");
 		put(TileEntityMachineMissileAssembly.class, "tileentity_missile_assembly");
@@ -380,6 +375,7 @@ public class TileMappings {
 		put(TileEntityMachineRefinery.class, "tileentity_refinery");
 		put(TileEntityMachineVacuumDistill.class, "tileentity_vacuuum_distill");
 		put(TileEntityMachineGroundLaser.class, "tileentity_ground_laser");
+		put(TileEntityDysonReceiver.class, "tileentity_dyson_receiver");
 		put(TileEntityMachineSpaceElevator.class, "tileentity_space_elevator");
 		put(TileEntityMachineFractionTower.class, "tileentity_fraction_tower");
 		put(TileEntitySpacer.class, "tileentity_fraction_spacer");

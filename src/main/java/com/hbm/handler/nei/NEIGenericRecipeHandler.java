@@ -81,7 +81,7 @@ public abstract class NEIGenericRecipeHandler extends TemplateRecipeHandler impl
 			inputSize = 0; // just gonna reuse this because fuck it why not
 			
 			if(recipe.inputItem != null) for(int i = 0; i < recipe.inputItem.length; i++) {
-				this.input[i] = new PositionedStack(recipe.inputItem[i].extractForNEI(), inPos[i][0] + inputOffset, inPos[i][1]);
+				this.input[i] = new PositionedStack(getInputStacks(recipe, i), inPos[i][0] + inputOffset, inPos[i][1]);
 				inputSize = i + 1;
 			}
 			if(recipe.inputFluid != null) for(int i = 0; i < recipe.inputFluid.length; i++) {
@@ -93,7 +93,7 @@ public abstract class NEIGenericRecipeHandler extends TemplateRecipeHandler impl
 			outputSize = 0;
 			
 			if(recipe.outputItem != null) for(int i = 0; i < recipe.outputItem.length; i++) {
-				this.output[i] = new PositionedStack(recipe.outputItem[i].getAllPossibilities(), outPos[i][0] + outputOffset, outPos[i][1]);
+				this.output[i] = new PositionedStack(getOutputStacks(recipe, i), outPos[i][0] + outputOffset, outPos[i][1]);
 				outputSize = i + 1;
 			}
 			if(recipe.outputFluid != null) for(int i = 0; i < recipe.outputFluid.length; i++) {
@@ -132,6 +132,8 @@ public abstract class NEIGenericRecipeHandler extends TemplateRecipeHandler impl
 	public int getOutputXOffset(GenericRecipe recipe, int outputCount) { return 0; }
 	public int getMachineXOffset(GenericRecipe recipe) { return 0; }
 	public ItemStack[] getMachines(GenericRecipe recipe) { return this.machines; }
+	public Object getInputStacks(GenericRecipe recipe, int index) { return recipe.inputItem[index].extractForNEI(); }
+	public Object getOutputStacks(GenericRecipe recipe, int index) { return recipe.outputItem[index].getAllPossibilities(); }
 	
 	// ✨ magic number vomit land ✨
 	public int[][] getInputSlotPositions(int count) {
