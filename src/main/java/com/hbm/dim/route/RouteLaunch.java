@@ -1,5 +1,6 @@
 package com.hbm.dim.route;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import com.hbm.dim.CelestialBody;
@@ -9,6 +10,7 @@ import com.hbm.dim.OrbitalMechanics;
 import com.hbm.dim.orbit.OrbitalStation;
 import com.hbm.dim.orbit.OrbitalStationSavedData;
 import com.hbm.dim.trait.CBT_Atmosphere;
+import com.hbm.inventory.fluid.FluidType;
 import com.hbm.items.ISatChip;
 import com.hbm.items.ModItems;
 import com.hbm.items.machine.ItemRoutePlate;
@@ -22,6 +24,7 @@ import com.hbm.saveddata.satellites.SatelliteConstellation;
 import com.hbm.saveddata.satellites.SatelliteLunarMiner;
 import com.hbm.saveddata.satellites.XSatelliteRegistry;
 
+import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.world.World;
 import net.minecraft.world.WorldServer;
@@ -82,13 +85,17 @@ public final class RouteLaunch {
 		if(ItemRoutePlate.isArtificial(plate) || target.parent == null) {
 			if(!starRocket) return ERROR_STAR_ROCKET;
 
+			List<ItemStack> inFlight = RouteTransitSavedData.get().starPayloads(starKey);
+
 			if(StarRingsSavedData.NEW_ARTIFICIAL.equals(starKey)) {
 				StarRingsSavedData data = StarRingsSavedData.get();
 
 				for(ItemStack satellite : satellites) {
 					if(satellite == null) continue;
 					if(satellite.getItem() != ModItems.dfc_core) return ERROR_STAR_NEW;
-					if(!data.canLight(ISatChip.getFreqS(satellite))) return ERROR_STAR_LIT;
+					int frequency = ISatChip.getFreqS(satellite);
+					if(!data.canLight(frequency)) return ERROR_STAR_LIT;
+					if(hasInFlight(inFlight, ModItems.dfc_core, frequency)) return ERROR_STAR_LIT;
 				}
 
 				return null;
@@ -96,7 +103,7 @@ public final class RouteLaunch {
 
 			for(ItemStack satellite : satellites) {
 				if(satellite == null) continue;
-				String starError = checkStarPayload(starKey, satellite);
+				String starError = checkStarPayload(starKey, satellite, inFlight);
 				if(starError != null) return starError;
 			}
 
@@ -146,8 +153,15 @@ public final class RouteLaunch {
 		return null;
 	}
 
+	private static boolean hasInFlight(List<ItemStack> payloads, Item item, int frequency) {
+		for(ItemStack payload : payloads) {
+			if(payload.getItem() == item && ISatChip.getFreqS(payload) == frequency) return true;
+		}
+		return false;
+	}
+
 	/** Validates one payload for a star target. @return {@code null} when it can be delivered, otherwise a lang key. */
-	private static String checkStarPayload(String key, ItemStack payload) {
+	private static String checkStarPayload(String key, ItemStack payload, List<ItemStack> inFlight) {
 		StarRingsSavedData data = StarRingsSavedData.get();
 		int frequency = ISatChip.getFreqS(payload);
 
@@ -157,18 +171,37 @@ public final class RouteLaunch {
 		if(StarRingsSavedData.KERBOL.equals(key) && payload.getItem() == ModItems.star_ring_payload) {
 			String owner = data.getOwnedKey(frequency);
 			if(owner != null && StarRingsSavedData.isArtificial(owner)) return ERROR_STAR_LIT;
+			if(hasInFlight(RouteTransitSavedData.get().starPayloads(StarRingsSavedData.NEW_ARTIFICIAL), ModItems.dfc_core, frequency)) return ERROR_STAR_LIT;
 		}
 
 		if(!data.canUse(key, frequency)) return ERROR_STAR_TAKEN;
 
 		StarRingsSavedData.Star existing = data.get(key);
 		if(payload.getItem() == ModItems.star_ring_payload) {
-			if(existing != null && existing.isComplete()) return ERROR_STAR_COMPLETE;
+			int pending = 0;
+			for(ItemStack queued : inFlight) {
+				if(queued.getItem() != ModItems.star_ring_payload) continue;
+				if(ISatChip.getFreqS(queued) != frequency) {
+					if(existing == null) return ERROR_STAR_TAKEN;
+					continue;
+				}
+				pending += StarRingsSavedData.SECTIONS_PER_PAYLOAD;
+			}
+
+			int sections = existing == null ? 0 : existing.sections;
+			if(sections + pending >= StarRingsSavedData.SECTIONS) return ERROR_STAR_COMPLETE;
 			return null;
 		}
 
 		if(existing == null || !existing.isComplete()) return ERROR_STAR_UNFINISHED;
-		if(!data.canAcceptFuel(key, frequency, ItemStarFuelPayload.getFuel(payload), StarRingsSavedData.FUEL_PER_PAYLOAD)) return ERROR_STAR_FUEL;
+
+		List<FluidType> pending = new ArrayList<FluidType>();
+		for(ItemStack queued : inFlight) {
+			if(queued.getItem() == ModItems.star_fuel_payload && ISatChip.getFreqS(queued) == frequency) {
+				pending.add(ItemStarFuelPayload.getFuel(queued));
+			}
+		}
+		if(!data.canAcceptFuel(key, frequency, ItemStarFuelPayload.getFuel(payload), pending)) return ERROR_STAR_FUEL;
 		return null;
 	}
 

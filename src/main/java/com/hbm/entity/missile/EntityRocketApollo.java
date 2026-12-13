@@ -3,9 +3,7 @@ package com.hbm.entity.missile;
 import java.util.UUID;
 
 import com.hbm.dim.route.RouteLaunch;
-import com.hbm.items.ModItems;
 
-import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.world.World;
 
@@ -59,11 +57,6 @@ public class EntityRocketApollo extends EntityRocketBase implements EntityCrewSe
 	/** Ground beside the pad, handed over before lift-off; used when a seat or the whole rocket is lost. */
 	public void setGroundExit(double[] exit) {
 		this.groundExit = new double[] { exit[0], exit[1], exit[2] };
-	}
-
-	@Override
-	protected ItemStack getRocketItem() {
-		return new ItemStack(ModItems.missile_apollo);
 	}
 
 	@Override

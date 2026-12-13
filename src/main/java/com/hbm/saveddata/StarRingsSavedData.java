@@ -3,6 +3,7 @@ package com.hbm.saveddata;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 import com.hbm.inventory.fluid.FluidType;
@@ -132,6 +133,15 @@ public class StarRingsSavedData extends WorldSavedData {
 		return -1;
 	}
 
+	private static boolean putFuel(Star star, FluidType type, int amount) {
+		int tank = fuelTank(star, type, amount);
+		if(tank < 0) return false;
+
+		star.fuel[tank] = type;
+		star.fill[tank] += amount;
+		return true;
+	}
+
 	public synchronized Star get(String key) {
 		Star star = stars.get(key);
 		if(star == null) return null;
@@ -198,12 +208,19 @@ public class StarRingsSavedData extends WorldSavedData {
 		}
 	}
 
-	public synchronized boolean canAcceptFuel(String key, int freq, FluidType type, int amount) {
+	/** Pending payloads are simulated on a copy in arrival order, without crediting burn during transit. */
+	public synchronized boolean canAcceptFuel(String key, int freq, FluidType type, List<FluidType> pending) {
 		Star star = stars.get(key);
 		if(star == null || star.frequency != freq) return false;
 
 		burn(star, now());
-		return fuelTank(star, type, amount) >= 0;
+
+		Star copy = star.copy();
+		for(FluidType queued : pending) {
+			if(!putFuel(copy, queued, FUEL_PER_PAYLOAD)) return false;
+		}
+
+		return putFuel(copy, type, FUEL_PER_PAYLOAD);
 	}
 
 	public synchronized void addFuel(String key, int freq, FluidType type, int amount) {
@@ -211,11 +228,8 @@ public class StarRingsSavedData extends WorldSavedData {
 		if(star == null || star.frequency != freq) return;
 
 		burn(star, now());
-		int tank = fuelTank(star, type, amount);
-		if(tank < 0) return;
+		if(!putFuel(star, type, amount)) return;
 
-		star.fuel[tank] = type;
-		star.fill[tank] += amount;
 		star.lit = true;
 		syncDirty = true;
 		markDirty();

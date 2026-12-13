@@ -31,7 +31,6 @@ public class EntityRocketSoyuz extends EntityRocketBase {
 		this.setSize(5.0F, 50.0F);
 	}
 
-	@Override
 	protected ItemStack getRocketItem() {
 		return new ItemStack(ModItems.missile_soyuz);
 	}

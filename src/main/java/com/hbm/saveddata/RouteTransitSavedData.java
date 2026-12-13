@@ -1,7 +1,11 @@
 package com.hbm.saveddata;
 
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
 import java.util.List;
+
+import com.hbm.items.machine.ItemRoutePlate;
 
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
@@ -33,6 +37,31 @@ public class RouteTransitSavedData extends WorldSavedData {
 
 	public synchronized List<Flight> flights() {
 		return new ArrayList<Flight>(flights);
+	}
+
+	/** Satellites on flights to the given star key, ordered by arrival. */
+	public synchronized List<ItemStack> starPayloads(String starKey) {
+		List<Flight> matching = new ArrayList<Flight>();
+		for(Flight flight : flights) {
+			if(!starKey.equals(ItemRoutePlate.getStarKey(flight.plate))) continue;
+			matching.add(flight);
+		}
+
+		Collections.sort(matching, new Comparator<Flight>() {
+			@Override
+			public int compare(Flight a, Flight b) {
+				return Long.compare(a.arrivalTick, b.arrivalTick);
+			}
+		});
+
+		List<ItemStack> payloads = new ArrayList<ItemStack>();
+		for(Flight flight : matching) {
+			for(ItemStack satellite : flight.satellites) {
+				payloads.add(satellite);
+			}
+		}
+
+		return payloads;
 	}
 
 	public synchronized void addFlight(List<ItemStack> satellites, ItemStack rocket, ItemStack plate, long launchTick, int launchDimension, String targetBody, long arrivalTick, double x, double y, double z) {

@@ -1,5 +1,7 @@
 package com.hbm.tileentity.machine;
 
+import java.util.Collections;
+
 import com.hbm.dim.CelestialRegistry;
 import com.hbm.dim.route.RouteLaunch;
 import com.hbm.entity.missile.EntityRocketLambda;
@@ -348,8 +350,10 @@ public class TileEntityLaunchpadLambda extends TileEntityMachineBase implements 
 			
 			if(this.countdown <= 0) {
 				this.markChanged();
-				worldObj.playSoundEffect(xCoord, yCoord, zCoord, "hbm:entity.soyuzTakeoff", 100F, 1.1F);
-				this.liftOff();
+				if(this.canLaunch()) {
+					worldObj.playSoundEffect(xCoord, yCoord, zCoord, "hbm:entity.soyuzTakeoff", 100F, 1.1F);
+					this.liftOff();
+				}
 			}
 		}
 	}
@@ -367,8 +371,7 @@ public class TileEntityLaunchpadLambda extends TileEntityMachineBase implements 
 		tanks[0].setFill(tanks[0].getFill() - getFuelRequired());
 		tanks[1].setFill(tanks[1].getFill() - getOxidizerRequired());
 		
-		soyuz.setSat(slots[1]);
-		soyuz.setRoutePlate(slots[7] == null ? null : slots[7].copy());
+		RouteLaunch.deliver(worldObj, Collections.singletonList(slots[1]), slots[0], slots[7], x, 600, z);
 		
 		if(slots[1] != null && slots[1].getItem() == ModItems.dfc_core) AchievementHandler.triggerNear(worldObj, xCoord + 0.5, yCoord + 0.5, zCoord + 0.5, 64, MainRegistry.achArtificialSun);
 		slots[0] = null;

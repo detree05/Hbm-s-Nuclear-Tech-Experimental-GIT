@@ -1,11 +1,7 @@
 package com.hbm.entity.missile;
 
-import java.util.Collections;
 import java.util.List;
 
-import com.hbm.dim.CelestialRegistry;
-import com.hbm.dim.route.RouteLaunch;
-import com.hbm.items.ISatChip;
 import com.hbm.lib.ModDamageSource;
 import com.hbm.main.MainRegistry;
 import com.hbm.sound.AudioWrapper;
@@ -55,10 +51,6 @@ public abstract class EntityRocketBase extends Entity {
 		}
 	}
 
-	public void setSat(ItemStack stack) {
-		this.payload[0] = stack;
-	}
-	
 	public void setRoutePlate(ItemStack stack) {
 		this.routePlate = stack;
 	}
@@ -70,19 +62,7 @@ public abstract class EntityRocketBase extends Entity {
 		}
 	}
 	
-	protected void deployPayload() {
-		
-		if(payload != null && payload[0] != null) {
-			
-			ItemStack load = payload[0];
-			
-			if(load.getItem() instanceof ISatChip && CelestialRegistry.canHoldSatellites(worldObj)) {
-				RouteLaunch.deliver(worldObj, Collections.singletonList(load), getRocketItem(), routePlate, posX, posY, posZ);
-			}
-		}
-	}
-
-	protected abstract ItemStack getRocketItem();
+	protected void deployPayload() { }
 
 	/** Kerosene engine plume of the Soyuz and Apollo stacks, client only. */
 	public static void spawnKeroseneExhaust(World world, double x, double y, double z) {
