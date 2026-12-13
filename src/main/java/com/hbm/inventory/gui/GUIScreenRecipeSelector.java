@@ -10,6 +10,7 @@ import org.lwjgl.opengl.GL12;
 
 import com.hbm.interfaces.IControlReceiver;
 import com.hbm.inventory.gui.element.GUIElements;
+import com.hbm.inventory.recipes.SuperComputerRecipes;
 import com.hbm.inventory.recipes.loader.GenericRecipe;
 import com.hbm.inventory.recipes.loader.GenericRecipes;
 import com.hbm.lib.RefStrings;
@@ -20,6 +21,7 @@ import cpw.mods.fml.common.FMLCommonHandler;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.audio.PositionedSoundRecord;
 import net.minecraft.client.gui.FontRenderer;
+import net.minecraft.client.gui.Gui;
 import net.minecraft.client.gui.GuiScreen;
 import net.minecraft.client.gui.GuiTextField;
 import net.minecraft.client.renderer.OpenGlHelper;
@@ -34,6 +36,7 @@ import net.minecraft.util.ResourceLocation;
 public class GUIScreenRecipeSelector extends GuiScreen {
 
 	protected static final ResourceLocation texture = new ResourceLocation(RefStrings.MODID + ":textures/gui/processing/gui_recipe_selector.png");
+	protected static final ResourceLocation fluidDrop = new ResourceLocation(RefStrings.MODID + ":textures/gui/processing/fluid_drop.png");
 	
 	//basic GUI setup
 	protected int xSize = 176;
@@ -219,13 +222,37 @@ public class GUIScreenRecipeSelector extends GuiScreen {
 			GenericRecipe recipe = recipes.get(i);
 			
 			this.renderItem(recipe.getIcon(), 8 + 18 * (ind % 8), 18 + 18 * (ind / 8));
+			renderFluidIcon(this.recipeSet, recipe, guiLeft + 8 + 18 * (ind % 8), guiTop + 18 + 18 * (ind / 8));
 			this.mc.getTextureManager().bindTexture(texture);
 		}
 		
 		if(this.selection != null && this.recipeSet.recipeNameMap.containsKey(selection)) {
 			GenericRecipe recipe = (GenericRecipe) this.recipeSet.recipeNameMap.get(selection);
 			this.renderItem(recipe.getIcon(), 152, 72);
+			renderFluidIcon(this.recipeSet, recipe, guiLeft + 152, guiTop + 72);
+			this.mc.getTextureManager().bindTexture(texture);
 		}
+	}
+	
+	public static void renderFluidIcon(GenericRecipes recipeSet, GenericRecipe recipe, int x, int y) {
+		if(recipeSet != SuperComputerRecipes.INSTANCE || recipe == null || recipe.inputFluid == null || recipe.inputFluid.length <= 0 || "com.klaus".equals(recipe.getInternalName())) return;
+		
+		int color = recipe.inputFluid[0].type.getColor();
+		if(color < 0) color = 0xFFFFFF;
+		float r = (color >> 16 & 255) / 255F;
+		float g = (color >> 8 & 255) / 255F;
+		float b = (color & 255) / 255F;
+		
+		Minecraft.getMinecraft().getTextureManager().bindTexture(fluidDrop);
+		
+		GL11.glPushMatrix();
+		GL11.glTranslatef(0F, 0F, 300F);
+		GL11.glColor4f(r, g, b, 1.0F);
+		GL11.glEnable(GL11.GL_ALPHA_TEST);
+		GL11.glDisable(GL11.GL_LIGHTING);
+		Gui.func_146110_a(x + 11, y + 10, 0, 0, 5, 6, 16, 16);
+		GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
+		GL11.glPopMatrix();
 	}
 	
 	public void renderItem(ItemStack stack, int x, int y) {

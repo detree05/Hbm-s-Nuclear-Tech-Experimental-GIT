@@ -69,6 +69,12 @@ public class GUIMachineSuperComputer extends GuiInfoContainerProcessor {
 		GenericRecipe recipe = computer.computerModule.getRecipe();
 		this.renderStandardLEDs(computer.didProcess, recipe, computer.power, 51, 76, 195, 0);
 		this.renderRecipeIcons();
+		
+		int[][] selectors = this.getSelectorPositions();
+		for(int i = 0; i < selectors.length; i++) {
+			GUIScreenRecipeSelector.renderFluidIcon(this.processorModule[i].getRecipeSet(), this.processorModule[i].getRecipe(), guiLeft + selectors[i][0] + 1, guiTop + selectors[i][1] + 1);
+		}
+		Minecraft.getMinecraft().getTextureManager().bindTexture(texture);
 
 		computer.inputTank.renderTank(guiLeft + 8, guiTop + 70, this.zLevel, 52, 16, 1);
 		computer.outputTank.renderTank(guiLeft + 80, guiTop + 70, this.zLevel, 52, 16, 1);
