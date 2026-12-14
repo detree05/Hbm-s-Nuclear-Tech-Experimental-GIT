@@ -108,6 +108,7 @@ class WeatherSpawner {
 
 			int blockX = MathHelper.floor_double(particleX);
 			int blockZ = MathHelper.floor_double(particleZ);
+			if(world.getChunkFromBlockCoords(blockX, blockZ).isEmpty()) continue;
 			int height = world.getPrecipitationHeight(blockX, blockZ);
 
 			if(particleY < height) continue;
