@@ -46,6 +46,7 @@ uniform mat4 dhProjection;
 #include "/lib/hbm_params.glsl"
 #include "/lib/fog.glsl"
 #include "/lib/light.glsl"
+#include "/lib/lamp_light.glsl"
 #include "/lib/atmosphere.glsl"
 #include "/lib/clouds.glsl"
 #ifdef TERRAIN
@@ -236,9 +237,12 @@ void main() {
 	float ownLight = light.x;
 #endif
 
+	float worldBlockLevel = light.x * 15.0;
+	float heldLevel = 0.0;
 #if defined(HANDHELD_LIGHT) && !defined(DH)
 	// Vanilla-like falloff of one level per block from the camera, taken after the fullbright test so nothing near a torch turns into a 240 glow.
-	light.x = max(light.x, clamp((float(max(heldBlockLightValue, heldBlockLightValue2)) - length(playerPos)) / 15.0, 0.0, 1.0));
+	heldLevel = clamp(float(max(heldBlockLightValue, heldBlockLightValue2)) - length(playerPos), 0.0, 15.0);
+	light.x = max(light.x, heldLevel / 15.0);
 #endif
 
 	vec3 normal = normalize(worldNormal);
@@ -347,7 +351,11 @@ void main() {
 
 			vec3 shadeNormal = diffuseOverride >= 0.0 ? vec3(0.0, 1.0, 0.0) : normal;
 			vec3 linearAlbedo = toLinear(albedo.rgb);
-			vec3 lit = linearAlbedo * shadeLight(light, ambientColor, directLight, skyless, shadeNormal, lightShare * shadow * foliageBoost, lightShare, length(viewPos));
+			vec4 lamp = vec4(0.0);
+#ifndef DH
+			lamp = lampLight(cameraPosition + playerPos, normal, worldBlockLevel, heldLevel);
+#endif
+			vec3 lit = linearAlbedo * shadeLight(light, ambientColor, directLight, skyless, shadeNormal, lightShare * shadow * foliageBoost, lightShare, length(viewPos), lamp);
 #ifdef TERRAIN
 			// BountifulStars' subsurface highlight, added in its display-like units, not tinted by the albedo.
 			if(againstLight > 0.0) {
@@ -380,7 +388,7 @@ void main() {
 #endif
 			color = mix(toneMap(lit), albedo.rgb, fullbright);
 #ifdef NO_SUN_OUT
-			vec3 litNoSun = linearAlbedo * shadeLight(light, ambientColor, directLight, skyless, shadeNormal, 0.0, lightShare, length(viewPos));
+			vec3 litNoSun = linearAlbedo * shadeLight(light, ambientColor, directLight, skyless, shadeNormal, 0.0, lightShare, length(viewPos), lamp);
 			litNoSun += wetSheen(normal, viewDir, lightDir, lightColor, skyFactor, 0.0, wet);
 			litNoSun += glow;
 			colorNoSun = mix(toneMap(litNoSun), albedo.rgb, fullbright);

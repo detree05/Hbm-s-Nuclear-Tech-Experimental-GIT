@@ -192,7 +192,7 @@ vec4 shadeWater(vec3 vertexColor, vec3 textureSample, vec2 light, vec3 geometric
 
 	// The water body itself, lit as a surface.
 	float sunUp = max(lightDir.y, 0.0);
-	vec3 bodyLight = shadeLight(light, ambientColor, lightColor, skyless, vec3(0.0, 1.0, 0.0), sunUp * shadow, sunUp, length(viewPos));
+	vec3 bodyLight = shadeLight(light, ambientColor, lightColor, skyless, vec3(0.0, 1.0, 0.0), sunUp * shadow, sunUp, length(viewPos), vec4(0.0));
 	vec3 deep = toLinear(toneMap(toLinear(surfaceColor) * WATER_SCATTER * bodyLight));
 
 	// The surface keeps its geometric normal turned toward the viewer: the plane stays flat and both copies of

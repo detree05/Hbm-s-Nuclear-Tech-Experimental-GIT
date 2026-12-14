@@ -39,6 +39,9 @@ const float RAIN_LIGHT = 2.5; // strength of the rainy light
 const vec3 DAY_RAIN_AMBIENT = vec3(0.2, 0.2, 0.25); // ambient light under a rainy day
 const vec3 NIGHT_RAIN_AMBIENT = vec3(0.16, 0.2, 0.3); // ambient light in a rainy night
 const vec3 BLOCK_LIGHT_COLOR = vec3(0.1775, 0.104, 0.077); // warm torch light
+const vec3 LAMP_WHITE_COLOR = vec3(0.118); // fluorescent and halogen lamps, floodlights, reinforced lamp, lantern: neutral white as bright as the torch light
+const vec3 LAMP_GREEN_COLOR = vec3(0.06, 0.14, 0.05); // green tritium lamp
+const vec3 LAMP_BLUE_COLOR = vec3(0.07, 0.12, 0.2); // blue tritium lamp, demon core lamp, space terminal
 const vec3 CAVE_LIGHT_COLOR = vec3(0.45, 0.475, 0.6); // cold floor of the shade in caves
 const vec3 NIGHT_VISION_LIGHT = vec3(0.5, 0.5, 0.75); // light night vision adds
 const float NO_SKY_AMBIENT = 0.6; // the Nether and other skyless worlds, lit by their fog colour (the End has its own light)
@@ -172,7 +175,7 @@ float shadowSoftness() {
 // normal = world normal (up for plants and particles), directShare = share of the direct light (side shading
 // times shadow), lightShare = share of the direct light by side shading alone (before shadows), viewDist in
 // blocks; mixes like BountifulStars in its display-like units and returns the linear factor of the linear albedo.
-vec3 shadeLight(vec2 light, vec3 ambient, vec3 celestial, float skyless, vec3 normal, float directShare, float lightShare, float viewDist) {
+vec3 shadeLight(vec2 light, vec3 ambient, vec3 celestial, float skyless, vec3 normal, float directShare, float lightShare, float viewDist, vec4 lamp) {
 	vec3 f = dayFactors();
 	float brightness = clamp(screenBrightness, 0.0, 1.0);
 	float rain = rainStrength * (1.0 - skyless);
@@ -218,7 +221,7 @@ vec3 shadeLight(vec2 light, vec3 ambient, vec3 celestial, float skyless, vec3 no
 	vec3 scene = lightColor * mix(directShare, 1.0, leak) + ambientColor * ambientMult;
 	// Block light fades under open daylight.
 	float blockCurve = pow(pow(light.x, 8.0) * (3.8 - 0.6 * brightness) + light.x * (1.8 + 0.6 * brightness), 2.25);
-	vec3 block = BLOCK_LIGHT_COLOR * blockCurve;
+	vec3 block = mix(BLOCK_LIGHT_COLOR, lamp.rgb, lamp.a) * blockCurve;
 	if(airLight) {
 		float noonDark = 1.0 - f.z;
 		float daylight = (f.x * 0.4 + 0.6 - 0.6 * noonDark * noonDark) * (6.0 - 5.0 * rain);

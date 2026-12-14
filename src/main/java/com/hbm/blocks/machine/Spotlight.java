@@ -35,6 +35,7 @@ public class Spotlight extends Block implements ISpotlight, INBTBlockTransformab
 	public static final int META_YELLOW = 0;
 	public static final int META_GREEN = 1;
 	public static final int META_BLUE = 2;
+	public static final int META_WHITE = 3;
 
 	public static boolean disableOnGeneration = true;
 
@@ -231,7 +232,7 @@ public class Spotlight extends Block implements ISpotlight, INBTBlockTransformab
 		if(!isOn) return;
 
 		ForgeDirection dir = getDirection(world, x, y, z);
-		propagateBeam(world, x, y, z, dir, beamLength, META_YELLOW);
+		propagateBeam(world, x, y, z, dir, beamLength, type == LightType.INCANDESCENT ? META_YELLOW : META_WHITE);
 	}
 
 	public ForgeDirection getDirection(IBlockAccess world, int x, int y, int z) {

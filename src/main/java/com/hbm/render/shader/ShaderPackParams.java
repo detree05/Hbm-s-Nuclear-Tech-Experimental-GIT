@@ -34,8 +34,8 @@ import net.minecraft.world.biome.BiomeGenBase;
  * The texture is 32 by 1 RGBA texels in a single row. The shaderpack reads it with
  * customTexture.hbmParams=hbm:shaderpack/params and texelFetch. Any layout change must bump the version texel.
  *
- * Layout v9, texel index x, RGB | A:
- * 0: magic 'H','B','M' (72, 66, 77) | layout version 9
+ * Layout v11, texel index x, RGB | A:
+ * 0: magic 'H','B','M' (72, 66, 77) | layout version 11
  * 1: star colour | sun brightness
  * 2: atmosphere sun colour | star brightness
  * 3: atmosphere tint | neutral share
@@ -45,7 +45,7 @@ import net.minecraft.world.biome.BiomeGenBase;
  * 7: sun direction, high bytes of x, y, z | direct sunlight factor (1 - eclipse, times thick-atmosphere dimming)
  * 8: sun direction, low bytes of x, y, z | 0
  * 9: profiling mask, bits 0-7 in R, bits 8-15 in G, B 0 (bits in lib/hbm_params.glsl, zero outside a profiling run) | 0
- * 10: reserved, zero
+ * 10: lamp light window min X / 16 as 24-bit two's complement, high byte in R | min Y / 16 + 128 (zero while the window is not valid)
  * 11: cloud map cell size in blocks times 16 as 16-bit fixed point, high byte in R, low in G; B layer thickness in blocks | 0
  * 12 + 3i (layer i = 0..2): X of the cloud map origin as a 24-bit fraction of the map period (cell size times map width), high byte in R | layer opacity, 0 = no layer
  * 13 + 3i: Z of the origin, same encoding | 0
@@ -54,13 +54,17 @@ import net.minecraft.world.biome.BiomeGenBase;
  * 22: star irradiance relative to Kerbin's, 16-bit fixed point times 4096, high byte in R, low in G, B 0 | 0
  * 23: cloud colour, World.getCloudColour (time of day, rain, atmosphere tint) | 0
  * 24: density of the mod's GL fog (ModEventHandlerRenderer.lastFogDensity, 0 while the mod sets none) times 16384 as 16-bit fixed point, high byte in R, low in G, B 0 | 0
- * 25-31: reserved, zero
+ * 25: lamp light window min Z / 16, same encoding | 255 while the window is valid, else 0
+ * 26: colour code of the lamp in the player's hand in R (ShaderPackLights: 1 white, 2 green, 3 blue, 0 none), G and B 0 | 0
+ * 27-31: reserved, zero
  *
  * The sun direction is a world-space unit vector as the sky draws it (axial tilt and orbit included). Each
  * component c is stored as round((c + 1) / 2 * 65535), split into a high and a low byte.
  *
  * The cloud map itself is the texture hbm:shaderpack/clouds (R coverage, G 255); texel (x, z) covers
  * origin + x * cell along X and origin + z * cell along Z, and it repeats.
+ *
+ * The lamp light window is the texture hbm:shaderpack/lights, with the layout described in ShaderPackLights.
  *
  * Client only. Does nothing while no shaderpack is in use.
  */
@@ -96,6 +100,7 @@ public class ShaderPackParams {
 		}
 
 		ShaderPackClouds.update(mc);
+		ShaderPackLights.INSTANCE.update(mc);
 		fill(texture.getTextureData(), world, event.renderTickTime);
 		texture.updateDynamicTexture();
 	}
@@ -107,7 +112,7 @@ public class ShaderPackParams {
 		WorldProvider provider = world.provider;
 		WorldProviderCelestial celestial = provider instanceof WorldProviderCelestial ? (WorldProviderCelestial) provider : null;
 
-		data[0] = (9 << 24) | (72 << 16) | (66 << 8) | 77;
+		data[0] = (11 << 24) | (72 << 16) | (66 << 8) | 77;
 
 		CelestialBody star = body != null && !body.isStandalone() ? body.getStar() : null;
 		float[] fuelTint = StarRingsClient.getFuelTint(star);
@@ -172,6 +177,7 @@ public class ShaderPackParams {
 		data[24] = (((fogFixed >> 8) & 0xFF) << 16) | ((fogFixed & 0xFF) << 8);
 
 		ShaderPackClouds.fill(data);
+		ShaderPackLights.INSTANCE.fill(data);
 	}
 
 	private static void putSunDirection(int[] data, double[] direction, float alpha) {

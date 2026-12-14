@@ -1,11 +1,11 @@
 /*
- * HBM shaderpack parameters, layout v9.
+ * HBM shaderpack parameters, layout v11.
  *
  * The same table lives in com.hbm.render.shader.ShaderPackParams next to the code that fills it;
  * a layout change must bump the version in both places.
  *
  * The texture is 32 by 1 RGBA texels in a single row. Texel index x, RGB | A:
- * 0: magic 'H','B','M' (72, 66, 77) | layout version 9
+ * 0: magic 'H','B','M' (72, 66, 77) | layout version 11
  * 1: star colour | sun brightness
  * 2: atmosphere sun colour | star brightness
  * 3: atmosphere tint | neutral share
@@ -15,7 +15,7 @@
  * 7: sun direction, high bytes of x, y, z | direct sunlight factor (1 - eclipse, times thick-atmosphere dimming)
  * 8: sun direction, low bytes of x, y, z | 0
  * 9: profiling mask, bits 0-7 in R, bits 8-15 in G, B 0 (bits in lib/hbm_params.glsl, zero outside a profiling run) | 0
- * 10: reserved, zero
+ * 10: lamp light window min X / 16 as 24-bit two's complement, high byte in R | min Y / 16 + 128 (zero while the window is not valid)
  * 11: cloud map cell size in blocks times 16 as 16-bit fixed point, high byte in R, low in G; B layer thickness in blocks | 0
  * 12 + 3i (layer i = 0..2): X of the cloud map origin as a 24-bit fraction of the map period (cell size times map width), high byte in R | layer opacity, 0 = no layer
  * 13 + 3i: Z of the origin, same encoding | 0
@@ -24,16 +24,20 @@
  * 22: star irradiance relative to Kerbin's, 16-bit fixed point times 4096, high byte in R, low in G, B 0 | 0
  * 23: cloud colour, World.getCloudColour (time of day, rain, atmosphere tint) | 0
  * 24: density of the mod's GL fog (ModEventHandlerRenderer.lastFogDensity, 0 while the mod sets none) times 16384 as 16-bit fixed point, high byte in R, low in G, B 0 | 0
- * 25-31: reserved, zero
+ * 25: lamp light window min Z / 16, same encoding | 255 while the window is valid, else 0
+ * 26: colour code of the lamp in the player's hand in R (1 white, 2 green, 3 blue, 0 none), G and B 0 | 0
+ * 27-31: reserved, zero
  *
  * The sun direction is a world-space unit vector as the sky draws it (axial tilt and orbit included). Each component c is stored as round((c + 1) / 2 * 65535), split into a high and a low byte.
  *
  * The cloud map itself is the texture hbm:shaderpack/clouds (R coverage, G 255); texel (x, z) covers origin + x * cell along X and origin + z * cell along Z, and it repeats.
  *
+ * The lamp light window is the texture hbm:shaderpack/lights, layout in ShaderPackLights.
+ *
  * Without the mod, or with another layout version, the accessors return vanilla-like fallbacks.
  */
 
-#define HBM_PARAMS_VERSION 9
+#define HBM_PARAMS_VERSION 11
 
 #define HBM_PARAMS_NONE 0
 #define HBM_PARAMS_OK 1
@@ -72,6 +76,29 @@ int hbmParamsState() {
 
 bool hbmParamsOk() {
 	return hbmParamsState() == HBM_PARAMS_OK;
+}
+
+// The mod has written a valid lamp light window.
+bool hbmLampsOk() {
+	return hbmParamsOk() && hbmTexel(25).a > 0.5;
+}
+
+// Colour code of the lamp in the player's hand: 1 white, 2 green, 3 blue, 0 none.
+int hbmHeldLampColour() {
+	return hbmParamsOk() ? int(round(hbmTexel(26).r * 255.0)) : 0;
+}
+
+// Min corner of the lamp light window: x and z are 24-bit two's complement counts of 16-block steps, y is offset by 128 steps.
+ivec3 hbmLampOrigin() {
+	vec4 xTexel = hbmTexel(10);
+	ivec3 x = ivec3(round(xTexel.rgb * 255.0));
+	ivec3 z = ivec3(round(hbmTexel(25).rgb * 255.0));
+	int xSteps = x.r * 65536 + x.g * 256 + x.b;
+	int zSteps = z.r * 65536 + z.g * 256 + z.b;
+	if(xSteps >= 8388608) xSteps -= 16777216;
+	if(zSteps >= 8388608) zSteps -= 16777216;
+	int ySteps = int(round(xTexel.a * 255.0)) - 128;
+	return ivec3(xSteps, ySteps, zSteps) * 16;
 }
 
 // The effect is switched off by the mod's profiling command; always false without the DEBUG_PROFILE option.

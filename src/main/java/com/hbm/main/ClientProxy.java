@@ -72,6 +72,7 @@ import com.hbm.render.loader.HFRModelReloader;
 import com.hbm.render.loader.HmfModelLoader;
 import com.hbm.render.model.ModelPigeon;
 import com.hbm.render.shader.ShaderPackChunkMask;
+import com.hbm.render.shader.ShaderPackLights;
 import com.hbm.render.shader.ShaderPackParams;
 import com.hbm.render.shader.ShaderPackProfiler;
 import com.hbm.render.shader.ShadowDistanceRenderer;
@@ -182,6 +183,7 @@ public class ClientProxy extends ServerProxy {
 		registerClientEventHandler(ShaderPackParams.INSTANCE);
 		registerClientEventHandler(ShaderPackProfiler.INSTANCE);
 		registerClientEventHandler(ShaderPackChunkMask.INSTANCE);
+		registerClientEventHandler(ShaderPackLights.INSTANCE);
 		registerClientEventHandler(theInfoSystem);
 		registerClientEventHandler(LoopedSoundManager.getInstance());
 		registerClientEventHandler(FluorescentHum.INSTANCE);
