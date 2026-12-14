@@ -1021,6 +1021,7 @@ public class AssemblyMachineRecipes extends GenericRecipes<GenericRecipe> {
 		
 		this.register(new GenericRecipe("ass.soyuz").setup(6_000, 25_000).outputItems(new ItemStack(ModItems.missile_soyuz, 1))
 				.inputItems(new OreDictStack(TI.shell(), 32),
+						new ComparableStack(ModItems.part_generic, 64, EnumPartType.ALCLAD),
 						new OreDictStack(RUBBER.ingot(), 64),
 						new ComparableStack(ModItems.rocket_fuel, 64),
 						new ComparableStack(ModItems.thruster_small, 12),
@@ -1031,6 +1032,7 @@ public class AssemblyMachineRecipes extends GenericRecipes<GenericRecipe> {
 		this.register(new GenericRecipe("ass.apollo").setup(9_000, 50_000).outputItems(new ItemStack(ModItems.missile_apollo, 1))
 				.inputItems(new OreDictStack(AL.shell(), 32),
 						new OreDictStack(TI.shell(), 32),
+						new ComparableStack(ModItems.part_generic, 64, EnumPartType.ALCLAD),
 						new OreDictStack(RUBBER.ingot(), 64),
 						new ComparableStack(ModItems.rocket_fuel, 64),
 						new ComparableStack(ModItems.thruster_medium, 16),
