@@ -1,0 +1,13 @@
+{
+	"name": "Heat-Resistant Polymer",
+	"icon": ["hbm:item.ingot_polyimide", 1, 0],
+	"trigger": [["hbm:item.ingot_polyimide"]],
+	"title": {
+		"en_US": "Heat-Resistant Polymer",
+		"ru_RU": "Термостойкий полимер"
+	},
+	"content": {
+		"en_US": "Heat-resistant polymer is a polyimide plastic that holds its shape under strong heat. It is made from polycyclic aromatic hydrocarbons, which only the Mun's [[crude regolith distillate|Crude Regolith Distillate]] yields. Every part of the [[FTL warp thruster|FTL Warp Thruster]] needs it.",
+		"ru_RU": "Термостойкий полимер - полиимидный пластик, который держит форму при сильном нагреве. Его делают из полициклических ароматических углеводородов, которые даёт только [[сырой реголитовый дистиллят|Crude Regolith Distillate]] Муна. Он нужен для каждой детали [[FTL-варп-двигателя|FTL Warp Thruster]]."
+	}
+}
