@@ -15,15 +15,38 @@ uniform sampler2D shadowtex0; // shadowtex1 plus water, plain depth
 
 #define SHADOW_BIAS 0.03 // depth bias in blocks
 
-// Share of light reaching the point, 0..1. shadowPos comes from shadowSpace (normal offset already applied),
-// radius is the edge blur in blocks, cosTheta is the receiver angle to the light (1 when it has no normal).
-float sampleShadow(vec3 shadowPos, float radius, float cosTheta) {
-	float tanTheta = min(sqrt(max(1.0 - cosTheta * cosTheta, 0.0)) / max(cosTheta, 0.05), 4.0);
-	// Filter taps away from the centre sit higher on a sloped receiver, raise the reference depth to match.
-	float depth = shadowPos.z * 0.5 + 0.5 - (SHADOW_BIAS + radius * tanTheta) / (2.0 * SHADOW_DEPTH_RANGE);
+#ifdef PIXELATED_SHADOWS
+const float BS_SHADOW_DISTORTION = 1.0 - 25.6 / shadowDistance; // BountifulStars' shadowMapBias
+// Screen-space step to the centre of the texture pixel under the fragment.
+vec3 pixelatedShadowPos(vec3 shadowPos, vec2 uv, vec2 texels) {
+	texels /= SHADOW_PIXEL_SIZE;
+	vec2 dUV = (floor(uv * texels) + 0.5) / texels - uv;
+	vec2 dx = dFdx(uv);
+	vec2 dy = dFdy(uv);
+	float det = dx.x * dy.y - dy.x * dx.y;
+	if(det == 0.0) return shadowPos;
+	vec2 st = vec2(dUV.x * dy.y - dUV.y * dy.x, dUV.y * dx.x - dUV.x * dx.y) / det;
+	vec3 limit = vec3(vec2(1.0 / shadowDistance), 1.0 / SHADOW_DEPTH_RANGE);
+	return shadowPos + clamp(dFdx(shadowPos) * st.x + dFdy(shadowPos) * st.y, -limit, limit);
+}
+#endif
 
+// Share of light reaching the point, 0..1. shadowPos comes from shadowSpace (normal offset already applied),
+// radius is the edge blur in blocks (BountifulStars' map units with PIXELATED_SHADOWS),
+// cosTheta is the receiver angle to the light (1 when it has no normal).
+float sampleShadow(vec3 shadowPos, float radius, float cosTheta) {
+#ifdef PIXELATED_SHADOWS
+	float f = shadowDistortFactor(shadowPos.xy, BS_SHADOW_DISTORTION);
+	vec2 q = shadowPos.xy / f;
+	float reach = 2.0 * radius * shadowDistance * f * f / (1.0 - BS_SHADOW_DISTORTION);
+#else
 	float angle = shadowNoise() * 6.2831853;
 	mat2 rotation = mat2(cos(angle), sin(angle), -sin(angle), cos(angle));
+	float reach = radius;
+#endif
+	float tanTheta = min(sqrt(max(1.0 - cosTheta * cosTheta, 0.0)) / max(cosTheta, 0.05), 4.0);
+	// Filter taps away from the centre sit higher on a sloped receiver, raise the reference depth to match.
+	float depth = shadowPos.z * 0.5 + 0.5 - (SHADOW_BIAS + reach * tanTheta) / (2.0 * SHADOW_DEPTH_RANGE);
 
 	int samples = hbmProfileOff(HBM_PROFILE_SHADOW_FILTER) ? 1 : SHADOW_SAMPLES;
 	float lit = 0.0;
@@ -31,11 +54,15 @@ float sampleShadow(vec3 shadowPos, float radius, float cosTheta) {
 #if DEBUG_VIEW == 4
 		debugWork += 1.0;
 #endif
-		float r = sqrt((float(i) + 0.5) / float(SHADOW_SAMPLES));
 		float a = float(i) * 2.3999632; // golden angle, a Vogel disk
-		vec2 offset = rotation * vec2(cos(a), sin(a)) * r * radius / shadowDistance;
-		vec2 uv = shadowDistort(shadowPos.xy + offset) * 0.5 + 0.5;
-		lit += texture(shadowtex1, vec3(uv, depth));
+		vec2 dir = vec2(cos(a), sin(a));
+#ifdef PIXELATED_SHADOWS
+		vec2 tq = q + (float(i) + 0.5) / float(samples) * 2.0 * radius * dir;
+		vec2 p = shadowUndistort(tq, BS_SHADOW_DISTORTION);
+#else
+		vec2 p = shadowPos.xy + rotation * dir * sqrt((float(i) + 0.5) / float(SHADOW_SAMPLES)) * radius / shadowDistance;
+#endif
+		lit += texture(shadowtex1, vec3(shadowDistort(p) * 0.5 + 0.5, depth));
 	}
 
 	return lit / float(samples);

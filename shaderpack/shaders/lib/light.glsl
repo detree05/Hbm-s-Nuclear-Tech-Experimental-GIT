@@ -163,9 +163,9 @@ vec3 ambientLight() {
 }
 
 // Thin air scatters little light around the sun, shadows stay hard in vacuum.
-float shadowRadiusBlocks() {
+float shadowSoftness() {
 	float air = (hbmFlags() & HBM_FLAG_ORBIT) != 0 ? 0.0 : clamp(hbmPressure(), 0.0, 1.0);
-	return SHADOW_SOFTNESS * SHADOW_RADIUS * mix(0.15, 1.0, air);
+	return SHADOW_SOFTNESS * mix(0.15, 1.0, air);
 }
 
 // Everything in a lit fragment's colour except the albedo. light.x block light, light.y sky light 0..1;

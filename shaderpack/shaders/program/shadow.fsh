@@ -33,7 +33,7 @@ void main() {
 	// Cut-out textures cast shadows only where opaque.
 	if(texture(gtexture, texcoord).a * vertexAlpha < 0.1) discard;
 #ifdef PLANE_DEPTH
-	vec2 u = shadowUndistort(gl_FragCoord.xy / float(shadowMapResolution) * 2.0 - 1.0);
+	vec2 u = shadowUndistort(gl_FragCoord.xy / float(shadowMapResolution) * 2.0 - 1.0, SHADOW_DISTORTION);
 	float z = casterPos.z;
 	if(abs(n.z) > 0.1 * length(n))
 		z -= (n.x * (u.x - casterPos.x) + n.y * (u.y - casterPos.y)) / n.z;

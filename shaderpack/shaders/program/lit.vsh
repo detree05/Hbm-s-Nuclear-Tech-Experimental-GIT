@@ -1,6 +1,7 @@
 /*
  * Shared lit vertex program. Defines:
  *   TERRAIN       block ids 10001-10009 from lib/block_ids.glsl (glowing variants are mapped back to their category), full direct light for 10001-10004 (crossed plants, hanging vines), blade side for the fragment stage, wind sway with WAVING (lib/waving.glsl)
+ *   BLOCK_ENTITY  gbuffers_block (TESR machines): BountifulStars' block-entity shadow blur with PIXELATED_SHADOWS
  *   ENTITY        entity ids (entityId) from lib/block_ids.glsl, so glowing entities glow
  *   ITEM_GLOW     item ids (currentRenderedItemId) from lib/block_ids.glsl, so glowing items glow
  *   FLAT_NORMAL   no usable normal, particles: diffuse 1
@@ -185,19 +186,42 @@ void main() {
 #endif
 
 #ifndef NO_SHADOW_MAP
-	shadowRadius = shadowRadiusBlocks();
+#ifdef PIXELATED_SHADOWS
+	// BountifulStars' filter radius in its shadow map's texture units (Medium quality with TAA; our block entities cast, so no x4).
+#if defined(TERRAIN) || defined(BLOCK_ENTITY)
+	float offset = 0.00098 * 0.75 * 1.3875;
+#else
+	float offset = 0.00098 * 0.75 * 0.69375;
+#endif
+#if defined(TERRAIN) && !defined(WATER)
+	if(category > BLOCK_PLANT - 0.5 && category < BLOCK_PLANT_RIGID + 0.5) {
+		offset = (0.0005235 * smoothstep(1.0 / 32.0, 31.0 / 32.0, lmcoord.y) + 0.0009765) * 1.3875;
+	} else {
+		offset *= 1.0 + worldNormal.z * worldNormal.z;
+	}
+#endif
+	offset *= hbmEnd() ? 3.0 : 1.0 + 2.0 * rainStrength * rainStrength;
+	shadowRadius = 1.4 * offset * shadowSoftness();
+#else
+	shadowRadius = SHADOW_RADIUS * shadowSoftness();
 #ifdef TERRAIN
 	// BountifulStars blurs foliage shadows up to 1.53 times more under open sky.
 	if(category > BLOCK_PLANT - 0.5 && category < BLOCK_PLANT_RIGID + 0.5) {
 		shadowRadius *= 1.0 + 0.53 * smoothstep(1.0 / 32.0, 31.0 / 32.0, lmcoord.y);
 	}
 #endif
+#endif
 	// Normal offset: look the shadow up a little above the surface, more at grazing light and on coarse texels.
 	vec3 offsetDir = diffuseOverride < 0.0 ? worldNormal : lightDir;
 	float cosTheta = clamp(dot(offsetDir, lightDir), 0.0, 1.0);
 	mat3 basis = shadowBasis(lightDir);
 	float texel = shadowTexelSize(shadowSpace(playerPos, basis).xy);
-	shadowPos = shadowSpace(playerPos + offsetDir * texel * (1.0 + 2.0 * (1.0 - cosTheta)), basis);
+	vec3 pos = playerPos + offsetDir * texel * (1.0 + 2.0 * (1.0 - cosTheta));
+#if defined(PIXELATED_SHADOWS) && defined(TERRAIN)
+	// Vanilla sinks tall grass up to 0.2: keep its bottom pixel row out of the ground's shadow.
+	if(isBlock(category, BLOCK_PLANT)) pos.y += 0.05;
+#endif
+	shadowPos = shadowSpace(pos, basis);
 #endif
 
 	gl_Position = ftransform();

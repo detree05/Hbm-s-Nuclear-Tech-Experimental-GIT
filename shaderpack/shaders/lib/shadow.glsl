@@ -32,21 +32,21 @@ vec3 shadowSpace(vec3 playerPos, mat3 basis) {
 	return vec3(p.xy / shadowDistance, -p.z / SHADOW_DEPTH_RANGE);
 }
 
-float shadowDistortFactor(vec2 p) {
-	return length(p) * SHADOW_DISTORTION + (1.0 - SHADOW_DISTORTION);
+float shadowDistortFactor(vec2 p, float d) {
+	return length(p) * d + (1.0 - d);
 }
 
 vec2 shadowDistort(vec2 p) {
-	return p / shadowDistortFactor(p);
+	return p / shadowDistortFactor(p, SHADOW_DISTORTION);
 }
 
-// Exact inverse of shadowDistort.
-vec2 shadowUndistort(vec2 q) {
-	return q * (1.0 - SHADOW_DISTORTION) / (1.0 - SHADOW_DISTORTION * length(q));
+// Exact inverse of the distortion with strength d.
+vec2 shadowUndistort(vec2 q, float d) {
+	return q * (1.0 - d) / (1.0 - d * length(q));
 }
 
 // Size in blocks of one shadow texel around an undistorted position, along the radius (the coarser direction).
 float shadowTexelSize(vec2 p) {
-	float f = shadowDistortFactor(p);
+	float f = shadowDistortFactor(p, SHADOW_DISTORTION);
 	return 2.0 * shadowDistance / float(shadowMapResolution) * f * f / (1.0 - SHADOW_DISTORTION);
 }

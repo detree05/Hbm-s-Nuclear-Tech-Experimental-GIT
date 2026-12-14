@@ -163,6 +163,14 @@ bool vanillaDrawsSection(float blockY) {
 #endif
 
 void main() {
+	// First: pixelatedShadowPos needs derivatives, undefined after a discard or in branches.
+#ifndef NO_SHADOW_MAP
+#ifdef PIXELATED_SHADOWS
+	vec3 litShadowPos = pixelatedShadowPos(shadowPos, texcoord, vec2(textureSize(gtexture, 0)));
+#else
+	vec3 litShadowPos = shadowPos;
+#endif
+#endif
 	// No block clouds or DH clouds in worlds without a sky, with or without SOFT_CLOUDS.
 #ifdef CLOUDS
 	if((hbmFlags() & HBM_FLAG_NO_SKY) != 0) discard;
@@ -278,7 +286,7 @@ void main() {
 #ifdef NO_SHADOW_MAP
 			shadow = skyGuess;
 #else
-			float fade = shadowFade(shadowPos);
+			float fade = shadowFade(litShadowPos);
 #ifdef TERRAIN
 			// Past the map, foliage keeps the shade its blades would cast on each other.
 			if(foliage) {
@@ -287,7 +295,7 @@ void main() {
 			}
 #endif
 			bool shadowMapOn = !hbmProfileOff(HBM_PROFILE_SHADOW_MAP);
-			float mapped = fade < 1.0 && shadowMapOn ? sampleShadow(shadowPos, shadowRadius, diffuseOverride >= 0.0 ? 1.0 : diffuse) : 1.0;
+			float mapped = fade < 1.0 && shadowMapOn ? sampleShadow(litShadowPos, shadowRadius, diffuseOverride >= 0.0 ? 1.0 : diffuse) : 1.0;
 			shadow = mix(mapped, skyGuess, fade);
 #ifdef TERRAIN
 			// Light shines through the blades when looking towards it.
@@ -296,7 +304,7 @@ void main() {
 
 			// Light that comes through water loses colour along the way and is focused into caustics.
 			if(fade < 1.0 && shadowMapOn) {
-				float waterPath = waterAlongLight(shadowPos);
+				float waterPath = waterAlongLight(litShadowPos);
 				if(waterPath > 0.0) {
 					vec3 underWater = lightColor * exp(-waterExtinction(waterColorAtCamera()) * waterPath);
 					underWater *= caustics(cameraPosition + playerPos, lightDir, waterPath);

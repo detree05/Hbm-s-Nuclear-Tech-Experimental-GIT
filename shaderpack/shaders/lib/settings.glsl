@@ -24,6 +24,8 @@ const int shadowMapResolution = 2048; // Shadow map size in texels [1024 2048 30
 const float shadowDistance = 128.0; // Shadow range in blocks [64.0 96.0 128.0 160.0 192.0 256.0]
 #define SHADOW_SAMPLES 12 // Shadow filter samples per pixel, more is smoother and slower [4 8 12 16 24]
 #define SHADOW_SOFTNESS 1.0 // Shadow edge blur, kept harder in thin air and space [0.0 0.5 1.0 1.5 2.0]
+#define PIXELATED_SHADOWS // Sun and moon shadows snap to the pixels of the texture they fall on
+#define SHADOW_PIXEL_SIZE 1.0 // Pixelated shadow pixel size in texture pixels [0.25 0.5 1.0 2.0 4.0 8.0 16.0]
 #define SHADOW_LIGHT 80 // Light in shadows in percent: below 100 less sky light in full shade, above 100 sunlight scattered into it [50 60 70 80 90 100 150 200 250 300]
 
 #if DEBUG_VIEW > 0
