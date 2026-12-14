@@ -216,6 +216,8 @@ class WeatherSpawner {
 			Vec3 color;
 
 			if(column == WeatherFX.Column.DUST) {
+				// craters: no dust haze, only the small dust
+				if(spawn == WeatherFX.Spawn.SURFACE && biome instanceof BiomeGenCraterBase) continue;
 				color = dustColor(world, biome, blockX, height, blockZ);
 			} else if(column == WeatherFX.Column.RAIN && fogColor != null && soil(world, blockX, height, blockZ)) {
 				color = fogColor;
