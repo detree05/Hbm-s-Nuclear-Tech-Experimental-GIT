@@ -88,6 +88,7 @@ import com.hbm.render.world.weather.WeatherAtlas;
 import com.hbm.render.world.weather.WeatherParticles;
 import com.hbm.sound.AudioWrapper;
 import com.hbm.sound.AudioWrapperClient;
+import com.hbm.sound.FluorescentHum;
 import com.hbm.sound.LoopedSoundManager;
 import com.hbm.tileentity.TileEntityDoorGeneric;
 import com.hbm.tileentity.bomb.*;
@@ -183,6 +184,7 @@ public class ClientProxy extends ServerProxy {
 		registerClientEventHandler(ShaderPackChunkMask.INSTANCE);
 		registerClientEventHandler(theInfoSystem);
 		registerClientEventHandler(LoopedSoundManager.getInstance());
+		registerClientEventHandler(FluorescentHum.INSTANCE);
 
 		registerTileEntitySpecialRenderer();
 		registerItemRenderer();

@@ -130,6 +130,7 @@ public class NTMSounds {
 	public static final String TURBINE_LEVI_LOOP = "hbm:block.chungusTurbineRunning"; // big chungus
 	public static final String FEL_LOOP = "hbm:block.fel";
 	public static final String ELECTRIC_HUM_LOOP = "hbm:block.electricHum";
+	public static final String FLUORESCENT_HUM_LOOP = "hbm:block.fluorescentHum";
 	public static final String FUSION_REACTOR_LOOP = "hbm:block.fusionReactorRunning";
 	public static final String BOILER_LOOP = "hbm:block.boiler";
 	public static final String BOILER_GROAN = "hbm:block.boilerGroan";
