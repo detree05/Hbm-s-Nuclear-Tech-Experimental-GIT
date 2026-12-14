@@ -24,7 +24,7 @@ public class CloudProviderCelestial extends IRenderHandler {
 
 	private static final float CLOUD_BASE_ALPHA = 0.8F;
 	private static final float CLOUD_HEIGHT_SHIFT = 0.33F;
-	private static final float CLOUD_SCROLL_SPEED = 0.03F;
+	private static final float CLOUD_SCROLL_SPEED = 0.015F;
 
 	private static final float FAST_CLOUD_TILE_SIZE = 32.0F;
 	private static final int FAST_CLOUD_RADIUS = 256 / (int) FAST_CLOUD_TILE_SIZE;
