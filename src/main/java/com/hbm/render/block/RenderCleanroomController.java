@@ -33,6 +33,7 @@ public class RenderCleanroomController implements ISimpleBlockRenderingHandler {
 		block.setBlockBoundsForItemRender();
 		renderer.setRenderBoundsFromBlock(block);
 		GL11.glRotatef(90.0F, 0.0F, 1.0F, 0.0F);
+		if(block instanceof BlockCleanroomController) GL11.glScalef(0.85F, 0.85F, 0.85F);
 		GL11.glTranslatef(-0.5F, -0.5F, -0.5F);
 
 		boolean ao = renderer.enableAO;
