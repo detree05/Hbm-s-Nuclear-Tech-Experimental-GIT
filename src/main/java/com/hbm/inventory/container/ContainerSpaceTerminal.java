@@ -10,9 +10,9 @@ public class ContainerSpaceTerminal extends ContainerBase {
 	public ContainerSpaceTerminal(InventoryPlayer invPlayer, IInventory terminal) {
 		super(invPlayer, terminal);
 
-		this.addSlotToContainer(new SlotNonRetarded(terminal, 0, 0, 0));
-		this.addSlotToContainer(new SlotNonRetarded(terminal, 1, 0, 0));
+		this.addSlotToContainer(new SlotNonRetarded(terminal, 0, 8, 140));
+		this.addSlotToContainer(new SlotNonRetarded(terminal, 1, 26, 140));
 
-		playerInv(invPlayer, 0, 18);
+		playerInv(invPlayer, 48, 174);
 	}
 }

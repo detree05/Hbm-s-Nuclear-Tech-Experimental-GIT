@@ -206,10 +206,8 @@ public class RenderSpaceTerminal extends TileEntitySpecialRenderer implements II
 		GL11.glPopAttrib();
 	}
 
-	/** Kerbol's icon is about 8 px at minimum zoom, the size of the galaxy list icons. */
-	public static double galaxySunSize(double scale) {
-		return 0.12D * scale;
-	}
+	/** Fixed sun icon size on the galaxy map; the system map's star never gets smaller than this, so Kerbol keeps its size across the zoom switch. */
+	public static final double GALAXY_SUN_SIZE = 8D;
 
 	/**
 	 * Draws the galaxy map for a GUI: Kerbol in the centre, the artificial suns on their polar
@@ -217,7 +215,6 @@ public class RenderSpaceTerminal extends TileEntitySpecialRenderer implements II
 	 * (typically the centre of the screen) and supplies pixels per light year.
 	 */
 	public static void renderGalaxyMap(CelestialBody star, List<GalaxyStar> stars, String selectedKey, List<GalaxyFlight> flights, double scale, double ticks) {
-		double sunSize = galaxySunSize(scale);
 		float flicker = (float) (0.8D + 0.08D * Math.sin(ticks * 0.02D) + 0.04D * Math.sin(ticks * 0.07D));
 
 		GL11.glPushAttrib(GL11.GL_ENABLE_BIT | GL11.GL_COLOR_BUFFER_BIT | GL11.GL_DEPTH_BUFFER_BIT | GL11.GL_LINE_BIT | GL11.GL_POINT_BIT | GL11.GL_CURRENT_BIT);
@@ -292,17 +289,23 @@ public class RenderSpaceTerminal extends TileEntitySpecialRenderer implements II
 			GL11.glPushMatrix();
 			GL11.glTranslated(x, y, 0D);
 			GL11.glRotatef(90F, 1F, 0F, 0F);
-			HubHoopRenderer.render(holoTexture("thehub_hoop"), sunSize * galaxyStar.size * 0.2D, ticks, galaxyStar.sections, galaxyStar.appeared,
+			HubHoopRenderer.render(holoTexture("thehub_hoop"), GALAXY_SUN_SIZE * galaxyStar.size * 0.2D, ticks, galaxyStar.sections, galaxyStar.appeared,
 				1F, HubHoopRenderer.INNER_SHADE, HubHoopRenderer.RIM_SHADE, 1F, 1F, 1F, 1F, 0);
 			GL11.glPopMatrix();
 		}
 
 		GL11.glEnable(GL11.GL_TEXTURE_2D);
-		CelestialBodyIconRenderer.drawTerminalBodyIcon(star, -sunSize / 2D, -sunSize / 2D, sunSize, 1F, 1F, 1F, 1F);
+		CelestialBodyIconRenderer.drawTerminalBodyIcon(star, -GALAXY_SUN_SIZE / 2D, -GALAXY_SUN_SIZE / 2D, GALAXY_SUN_SIZE, 1F, 1F, 1F, 1F);
 		for(int i = 0; i < stars.size(); i++) {
 			GalaxyStar galaxyStar = stars.get(i);
-			double size = sunSize * galaxyStar.size;
-			CelestialBodyIconRenderer.drawTintedStarIcon(galaxyStar.x * scale - size / 2D, galaxyStar.y * scale - size / 2D, size, galaxyStar.tint[0], galaxyStar.tint[1], galaxyStar.tint[2]);
+			double size = GALAXY_SUN_SIZE * galaxyStar.size;
+			double x = galaxyStar.x * scale - size / 2D;
+			double y = galaxyStar.y * scale - size / 2D;
+			if(StarRingsSavedData.NEW_ARTIFICIAL.equals(galaxyStar.key)) {
+				CelestialBodyIconRenderer.drawBodyIcon(SolarSystem.kerr, x, y, size);
+			} else {
+				CelestialBodyIconRenderer.drawTintedStarIcon(x, y, size, galaxyStar.tint[0], galaxyStar.tint[1], galaxyStar.tint[2]);
+			}
 		}
 
 		GL11.glPopAttrib();
@@ -330,24 +333,6 @@ public class RenderSpaceTerminal extends TileEntitySpecialRenderer implements II
 		PickResult result = new PickResult();
 		pickBodyAtNode(holo.root, scale, visibleBodies, mapX, mapY, result, holo.innerPeriapsis);
 		return result.body;
-	}
-
-	/**
-	 * Position and near-field radius of a body on the system map, in the same pixel space as
-	 * {@link #renderSystemMap}: origin at the map centre, before the caller's pan translation.
-	 * The radius covers the body and the orbits of its moons, for framing a zoomed view.
-	 */
-	public static double[] bodyMapPosition(CelestialBody star, CelestialBody body, double ticks, double scale) {
-		if(star == null || star.satellites.isEmpty() || body == null) return null;
-
-		Holo holo = getHoloRoot(star);
-		Node node = findNode(holo.root, body);
-		if(node == null) return null;
-
-		AstroPosition scratch = new AstroPosition();
-		computePositions(holo.root, null, ticks, holo.v, scratch);
-
-		return new double[] { node.x * scale, node.z * scale, Math.max(node.extent, node.radius * 3D) * scale };
 	}
 
 	/**
@@ -393,7 +378,7 @@ public class RenderSpaceTerminal extends TileEntitySpecialRenderer implements II
 		}
 
 		for(Node child : node.children) {
-			if(child.moon && !isMoonVisible(node, child, scale, innerPeriapsis)) continue;
+			if(!isChildVisible(node, child, scale, innerPeriapsis)) continue;
 			pickBodyAtNode(child, scale, visibleBodies, mapX, mapY, result, innerPeriapsis);
 		}
 	}
@@ -402,7 +387,7 @@ public class RenderSpaceTerminal extends TileEntitySpecialRenderer implements II
 		GL11.glDisable(GL11.GL_TEXTURE_2D);
 
 		for(Node child : node.children) {
-			if(child.moon && !isMoonVisible(node, child, scale, innerPeriapsis)) continue;
+			if(!isChildVisible(node, child, scale, innerPeriapsis)) continue;
 
 			if(visibleBodies.contains(child.body.id)) {
 				GL11.glLineWidth(child.moon ? 1.0F : 1.5F);
@@ -686,11 +671,12 @@ public class RenderSpaceTerminal extends TileEntitySpecialRenderer implements II
 
 		GL11.glDisable(GL11.GL_TEXTURE_2D);
 		GL11.glLineWidth(1.0F);
-		GL11.glColor4f(0.35F, 0.75F, 1F, 0.1F);
 
 		for(int i = 0; i < route.moonGhosts.length; i++) {
 			MoonGhost ghost = route.moonGhosts[i];
 			if(!visibleBodies.contains(ghost.parent.body.id)) continue;
+			float[] color = ghost.moon.body.color;
+			GL11.glColor4f(color[0], color[1], color[2], 0.1F);
 			drawOrbitLoop2D(ghost.moon, ghost.x, ghost.z, scale, scratch);
 		}
 	}
@@ -699,7 +685,8 @@ public class RenderSpaceTerminal extends TileEntitySpecialRenderer implements II
 		double eccentricity = dispE(node.body, node.moon);
 		double meanAnomaly = OrbitalMechanics.getMeanAnomaly(node.body, ticks);
 		double arc = 2D * Math.PI * 0.25D;
-		float alpha = node.moon ? 0.2F : 0.35F;
+		float alpha = 0.4F;
+		float[] color = node.body.color;
 
 		GL11.glPushAttrib(GL11.GL_CURRENT_BIT | GL11.GL_EVAL_BIT);
 		GL11.glShadeModel(GL11.GL_SMOOTH);
@@ -707,7 +694,7 @@ public class RenderSpaceTerminal extends TileEntitySpecialRenderer implements II
 		GL11.glBegin(GL11.GL_LINE_STRIP);
 		for(int i = 0; i <= 32; i++) {
 			double t = i / (double) 32;
-			GL11.glColor4f(0.35F, 0.75F, 1F, alpha * (1F - (float) t));
+			GL11.glColor4f(color[0], color[1], color[2], alpha * (1F - (float) t));
 			OrbitalMechanics.calculateOrbitPosition(node.body, meanAnomaly - arc * t, node.lane, eccentricity, scratch);
 			GL11.glVertex2d((originX + scratch.x) * scale, (originZ - scratch.y) * scale);
 		}
@@ -995,7 +982,7 @@ public class RenderSpaceTerminal extends TileEntitySpecialRenderer implements II
 	}
 
 	private static double parkingRadius(Node node, double scale, double innerPeriapsis) {
-		return Math.max(4D, mapIconSize(node, scale, innerPeriapsis) * 1.1D);
+		return Math.max(Math.min(4D, 0.64D * innerPeriapsis * scale), mapIconSize(node, scale, innerPeriapsis) * 1.1D);
 	}
 
 	private static void drawBodyIcons(Node node, double scale, Set<String> visibleBodies, double innerPeriapsis) {
@@ -1019,7 +1006,7 @@ public class RenderSpaceTerminal extends TileEntitySpecialRenderer implements II
 		if(visibleBodies.contains(node.body.id)) icons.add(node);
 
 		for(Node child : node.children) {
-			if(child.moon && !isMoonVisible(node, child, scale, innerPeriapsis)) continue;
+			if(!isChildVisible(node, child, scale, innerPeriapsis)) continue;
 			collectBodyIcons(child, scale, visibleBodies, innerPeriapsis, icons);
 		}
 	}
@@ -1062,15 +1049,15 @@ public class RenderSpaceTerminal extends TileEntitySpecialRenderer implements II
 	}
 
 	private static double mapIconSize(Node node, double scale, double innerPeriapsis) {
-		// everything scales with the map like a picture; only a floor keeps tiny bodies visible
+		// icons scale with the map; the floors shrink with the star's natural size below the fit zoom
 		// the star square is 0.8x the innermost periapsis, so even its corners (x sqrt 2) stay inside the first orbit
-		if(node.body.parent == null) return 0.8D * innerPeriapsis * scale;
-		return Math.max(node.moon ? 2D : 3D, node.radius * 0.8D * scale);
+		if(node.body.parent == null) return Math.max(0.8D * innerPeriapsis * scale, GALAXY_SUN_SIZE);
+		return Math.max(Math.min(node.moon ? 2D : 3D, 0.48D * innerPeriapsis * scale), node.radius * 0.8D * scale);
 	}
 
-	// a moon and its whole subtree only fit on the map when its lane clears the parent icon
-	private static boolean isMoonVisible(Node parent, Node moon, double scale, double innerPeriapsis) {
-		return moon.lane * scale >= mapIconSize(parent, scale, innerPeriapsis) / 2D + mapIconSize(moon, scale, innerPeriapsis);
+	// a child and its whole subtree only fit on the map when its lane clears the parent icon
+	private static boolean isChildVisible(Node parent, Node child, double scale, double innerPeriapsis) {
+		return child.lane * scale >= mapIconSize(parent, scale, innerPeriapsis) / 2D + mapIconSize(child, scale, innerPeriapsis);
 	}
 
 	private static Node findNode(Node node, CelestialBody body) {
@@ -1551,17 +1538,25 @@ public class RenderSpaceTerminal extends TileEntitySpecialRenderer implements II
 			this.tint = tint;
 			this.size = size;
 
-			if(distant != null) {
-				double[] point = { 0.0D, 1.0D, 0.0D };
-				SolarSystem.rotateZ(point, distant.roll);
-				SolarSystem.rotateX(point, distant.pitch);
-				double angle = Math.atan2(point[2], point[0]);
-				this.x = Math.cos(angle) * distant.lightYears;
-				this.y = Math.sin(angle) * distant.lightYears;
-			} else {
-				this.x = 0.0D;
-				this.y = 0.0D;
-			}
+			double[] point = { 0.0D, 1.0D, 0.0D };
+			SolarSystem.rotateZ(point, distant.roll);
+			SolarSystem.rotateX(point, distant.pitch);
+			double angle = Math.atan2(point[2], point[0]);
+			this.x = Math.cos(angle) * distant.lightYears;
+			this.y = Math.sin(angle) * distant.lightYears;
+		}
+
+		public GalaxyStar(String key, String name, double x, double y) {
+			this.key = key;
+			this.name = name;
+			this.distant = null;
+			this.sections = 0;
+			this.appeared = null;
+			this.lit = false;
+			this.tint = null;
+			this.size = 1.0D;
+			this.x = x;
+			this.y = y;
 		}
 	}
 
