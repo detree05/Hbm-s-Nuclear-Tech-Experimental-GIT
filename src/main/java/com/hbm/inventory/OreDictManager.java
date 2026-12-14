@@ -220,6 +220,8 @@ public class OreDictManager {
 	public static final DictFrame ASBESTOS = new DictFrame("Asbestos");
 	public static final DictFrame OSMIRIDIUM = new DictFrame("Osmiridium");
 	public static final DictFrame DIRTY_OSMIRIDIUM = new DictFrame("DirtyOsmiridium");
+	public static final DictFrame PALLADIUM = new DictFrame("Palladium");
+	public static final DictFrame IRIDIUM = new DictFrame("Iridium");
 	public static final DictFrame YHARONITE = new DictFrame("Yharonite");
 	/*
 	 * DUST AND GEM ORES
@@ -263,6 +265,8 @@ public class OreDictManager {
 	 * RARE METALS
 	 */
 	public static final DictFrame AUSTRALIUM = new DictFrame("Australium");
+	public static final DictFrame TASMANITE = new DictFrame("Tasmanite");
+	public static final DictFrame AYERITE = new DictFrame("Ayerite");
 	/*
 	 * RARE EARTHS
 	 */
@@ -427,6 +431,8 @@ public class OreDictManager {
 		ASBESTOS	.asbestos(1F)											.ingot(ingot_asbestos)												.dust(powder_asbestos)											.block(block_asbestos)		.ore(ore_asbestos, ore_gneiss_asbestos, DictFrame.fromOne(ore_basalt, EnumBasaltOreType.ASBESTOS), DictFrame.fromOne(stone_resource, EnumStoneType.ASBESTOS));
 		OSMIRIDIUM	.nugget(nugget_osmiridium)								.ingot(ingot_osmiridium);
 		DIRTY_OSMIRIDIUM	.dust(powder_dirty_osmiridium);
+		PALLADIUM	.ingot(ingot_palladium);
+		IRIDIUM		.ingot(ingot_iridium);
 		YHARONITE			.ingot(ingot_yharonite).billet(billet_yharonite);
 
 		/*
@@ -469,6 +475,8 @@ public class OreDictManager {
 		 * RARE METALS
 		 */
 		AUSTRALIUM	.nugget(nugget_australium)	.billet(billet_australium)	.ingot(ingot_australium)	.dust(powder_australium)	.block(block_australium)	.ore(ore_australium);
+		TASMANITE	.nugget(nugget_australium_lesser)	.billet(billet_australium_lesser)	.ingot(ingot_australium_lesser);
+		AYERITE		.nugget(nugget_australium_greater)	.billet(billet_australium_greater)	.ingot(ingot_australium_greater);
 
 		/*
 		 * RARE EARTHS

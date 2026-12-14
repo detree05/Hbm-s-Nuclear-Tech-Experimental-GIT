@@ -113,6 +113,9 @@ public class Mats {
 	public static final NTMMaterial MAT_SCHRABIDATE	= makeSmeltable(12600,		SBD,		0x77C0D7, 0x39005E, 0x6589B4).setAutogen(DUST, DENSEWIRE, CASTPLATE, BLOCK).m();
 	public static final NTMMaterial MAT_SCHRARANIUM	= makeSmeltable(12601,		SRN,		0x2B3227, 0x2B3227, 0x24AFAC).setAutogen(BLOCK).m();
 	public static final NTMMaterial MAT_GHIORSIUM	= makeSmeltable(12836,		GH336,		0xF4EFE1, 0x2A3306, 0xC6C6A1).setAutogen(BILLET, BLOCK).m();
+	public static final NTMMaterial MAT_AUSTRALIUM	= makeSmeltable(13800,		AUSTRALIUM,	0xFFFF00, 0x935B00, 0xFFFF00).m();
+	public static final NTMMaterial MAT_TASMANITE	= makeSmeltable(13895,		TASMANITE,	0xFFFF00, 0x935B00, 0xFFFF00).m();
+	public static final NTMMaterial MAT_AYERITE		= makeSmeltable(13851,		AYERITE,	0xFFFF00, 0x935B00, 0xFFFF00).m();
 
 	//Base metals
 	public static final NTMMaterial MAT_TITANIUM		= makeSmeltable(2200,		TI,				0xF7F3F2, 0x4F4C4B, 0xA99E79).setAutogen(FRAGMENT, NUGGET, DUST, PLATE, DENSEWIRE, CASTPLATE, WELDEDPLATE, SHELL, BLOCK).m();
@@ -149,6 +152,8 @@ public class Mats {
 	public static final NTMMaterial MAT_ASBESTOS		= makeSmeltable(1401,		ASBESTOS,		0xD8D9CF, 0x616258, 0xB0B3A8).setAutogen(FRAGMENT, BLOCK).n();
 	public static final NTMMaterial MAT_OSMIRIDIUM		= makeSmeltable(7699,		OSMIRIDIUM, 	0xDBE3EF, 0x7891BE, 0xACBDD9).setAutogen(CASTPLATE, WELDEDPLATE).m();
 	public static final NTMMaterial MAT_DIRTY_OSMIRIDIUM	= makeNonSmeltable(7698,	DIRTY_OSMIRIDIUM,	0x9CA8BA, 0x3A3F45, 0x707A88).setAutogen(FRAGMENT, DUST).n();
+	public static final NTMMaterial MAT_PALLADIUM		= makeSmeltable(4600,		PALLADIUM,		0xF2F3F5, 0x3A3D44, 0xB6BAC0).setAutogen(FRAGMENT, WIRE).m();
+	public static final NTMMaterial MAT_IRIDIUM			= makeSmeltable(7700,		IRIDIUM,		0xFAFBFF, 0x424C72, 0xB8D0FF).setAutogen(FRAGMENT, CASTPLATE).m();
 	public static final NTMMaterial MAT_YHARONITE		= makeNonSmeltable(7697,		YHARONITE,			0xF2773D, 0x4A0A0A, 0xC92D0E).setAutogen(FRAGMENT).n();
 
 	//Alloys
