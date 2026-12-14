@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 import org.lwjgl.opengl.GL11;
 
@@ -27,7 +28,16 @@ public class RenderInfoSystem {
 	
 	@SubscribeEvent
 	public void clientTick(ClientTickEvent event) {
-		messages.putAll(inbox);
+		// an empty row clears its id (ItemAtmosphereScanner wipes unused lines this way)
+		for(Map.Entry<Integer, InfoEntry> entry : inbox.entrySet()) {
+			Integer id = entry.getKey();
+			InfoEntry value = entry.getValue();
+			if(value.text.isEmpty()) {
+				messages.remove(id);
+			} else {
+				messages.put(id, value);
+			}
+		}
 		inbox.clear();
 		
 		List<Integer> keys = new ArrayList(messages.keySet());
