@@ -480,15 +480,18 @@ public class AtmosphereBlob implements Runnable {
 
 	public void decompress(ThreeInts pos, ForgeDirection dir) {
 		World world = handler.getWorld();
+		ForgeDirection flow = dir.getOpposite();
 
 		// Cleanroom leaks only hiss when the pressure difference is significant
 		if(handler instanceof TileEntityCleanroomController) {
 			double inside = ((TileEntityCleanroomController) handler).getTotalPressure();
 			double outside = ChunkAtmosphereManager.proxy.getCelestialAtmosphere(world).getPressure();
 			if(Math.abs(inside - outside) < TileEntityCleanroomController.DEPRESS_PRESSURE_DIFF) return;
+			// Air rushes into a cleanroom holding vacuum
+			if(inside < outside) flow = dir;
 		}
 
-		EntityDepress depress = new EntityDepress(world, dir.getOpposite(), 20);
+		EntityDepress depress = new EntityDepress(world, flow, 20);
 		depress.posX = pos.x + 0.5;
 		depress.posY = pos.y + 0.5;
 		depress.posZ = pos.z + 0.5;
