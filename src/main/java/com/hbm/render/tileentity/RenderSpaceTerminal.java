@@ -23,7 +23,6 @@ import com.hbm.dim.SolarSystem;
 import com.hbm.dim.state.StarRingsClient;
 import com.hbm.dim.trait.CBT_Temperature;
 import com.hbm.items.machine.PlanetaryData;
-import com.hbm.lib.Library;
 import com.hbm.lib.RefStrings;
 import com.hbm.main.ResourceManager;
 import com.hbm.render.item.ItemRenderBase;
@@ -740,9 +739,9 @@ public class RenderSpaceTerminal extends TileEntitySpecialRenderer implements II
 		for(int i = 0; i < route.legs.length; i++) {
 			RouteLeg leg = route.legs[i];
 
-			Arc arc = computeArc(leg, direction, scale, innerPeriapsis);
 			boolean departure = i == 0;
 			boolean arrival = i == lastIndex;
+			Arc arc = computeArc(leg, direction, scale, innerPeriapsis, departure, arrival);
 
 			if(departure) appendAscent(leg, arc, direction, scale, out, innerPeriapsis);
 
@@ -782,7 +781,7 @@ public class RenderSpaceTerminal extends TileEntitySpecialRenderer implements II
 		} else {
 			centerX = leg.fromX * scale;
 			centerZ = leg.fromZ * scale;
-			thetaDep = Math.atan2(arc.startNormalY, arc.startNormalX);
+			thetaDep = arc.exitAngle;
 		}
 
 		appendAscentPoints(out, centerX, centerZ, arc.startParking, mapIconSize(leg.from, scale, innerPeriapsis), thetaDep, direction);
@@ -819,7 +818,7 @@ public class RenderSpaceTerminal extends TileEntitySpecialRenderer implements II
 		} else {
 			centerX = leg.toX * scale;
 			centerZ = leg.toZ * scale;
-			thetaArr = Math.atan2(arc.endNormalY, arc.endNormalX);
+			thetaArr = arc.entryAngle;
 		}
 
 		appendArrivalLoop(out, centerX, centerZ, arc.endParking, thetaArr, direction);
@@ -835,7 +834,7 @@ public class RenderSpaceTerminal extends TileEntitySpecialRenderer implements II
 		}
 	}
 
-	private static Arc computeArc(RouteLeg leg, int direction, double scale, double innerPeriapsis) {
+	private static Arc computeArc(RouteLeg leg, int direction, double scale, double innerPeriapsis, boolean departure, boolean arrival) {
 		Arc arc = new Arc();
 
 		arc.centerX = leg.centerX * scale;
@@ -872,39 +871,58 @@ public class RenderSpaceTerminal extends TileEntitySpecialRenderer implements II
 
 		arc.startParking = parkingRadius(leg.from, scale, innerPeriapsis);
 		arc.endParking = parkingRadius(leg.to, scale, innerPeriapsis);
+		arc.sIn = 1D;
 
 		double[] point = new double[2];
 
-		// unit direction of the arc at s=0, used to make the departure tangent to the parking circle
-		double sample = 1.0e-3D;
-		arcBasePoint(arc, 0D, point, direction);
-		double startBaseX = point[0];
-		double startBaseY = point[1];
-		arcBasePoint(arc, sample, point, direction);
-		double startDirX = point[0] - startBaseX;
-		double startDirY = point[1] - startBaseY;
-		double startDirLen = Math.hypot(startDirX, startDirY);
-		if(startDirLen > 0D) {
-			startDirX /= startDirLen;
-			startDirY /= startDirLen;
+		if(departure && !arc.startsAtCenter) {
+			arc.sOut = 1D;
+			for(int i = 0; i <= 96; i++) {
+				double s = i / 96.0D;
+				arcBasePoint(arc, s, point, direction);
+				if(Math.hypot(point[0] - startX, point[1] - startY) >= 2D * arc.startParking) {
+					arc.sOut = s;
+					break;
+				}
+			}
 		}
-		arc.startNormalX = direction * startDirY;
-		arc.startNormalY = -direction * startDirX;
 
-		// unit direction of the arc at s=1, used to make the arrival tangent to the parking circle
-		arcBasePoint(arc, 1D - sample, point, direction);
-		double endBaseX = point[0];
-		double endBaseY = point[1];
-		arcBasePoint(arc, 1D, point, direction);
-		double endDirX = point[0] - endBaseX;
-		double endDirY = point[1] - endBaseY;
-		double endDirLen = Math.hypot(endDirX, endDirY);
-		if(endDirLen > 0D) {
-			endDirX /= endDirLen;
-			endDirY /= endDirLen;
+		if(arrival && !arc.endsAtCenter) {
+			arc.sIn = 0D;
+			for(int i = 96; i >= 0; i--) {
+				double s = i / 96.0D;
+				arcBasePoint(arc, s, point, direction);
+				if(Math.hypot(point[0] - endX, point[1] - endY) >= 2D * arc.endParking) {
+					arc.sIn = s;
+					break;
+				}
+			}
 		}
-		arc.endNormalX = direction * endDirY;
-		arc.endNormalY = -direction * endDirX;
+
+		if(arc.sIn < arc.sOut) {
+			double mid = (arc.sOut + arc.sIn) / 2D;
+			arc.sOut = mid;
+			arc.sIn = mid;
+		}
+
+		if(departure && !arc.startsAtCenter) {
+			// leave the parking circle at the tangent point so the line never cuts across the body
+			arcBasePoint(arc, arc.sOut, point, direction);
+			double dx = point[0] - startX;
+			double dy = point[1] - startY;
+			arc.exitAngle = Math.atan2(dy, dx) - direction * Math.acos(Math.min(1D, arc.startParking / Math.hypot(dx, dy)));
+			arc.exitX = startX + Math.cos(arc.exitAngle) * arc.startParking;
+			arc.exitY = startY + Math.sin(arc.exitAngle) * arc.startParking;
+		}
+
+		if(arrival && !arc.endsAtCenter) {
+			arcBasePoint(arc, arc.sIn, point, direction);
+			double dx = point[0] - endX;
+			double dy = point[1] - endY;
+			arc.entryAngle = Math.atan2(dy, dx) + direction * Math.acos(Math.min(1D, arc.endParking / Math.hypot(dx, dy)));
+			arc.entryX = endX + Math.cos(arc.entryAngle) * arc.endParking;
+			arc.entryY = endY + Math.sin(arc.entryAngle) * arc.endParking;
+		}
 
 		return arc;
 	}
@@ -912,11 +930,52 @@ public class RenderSpaceTerminal extends TileEntitySpecialRenderer implements II
 	private static void appendArc(List<double[]> out, Arc arc, boolean departure, boolean arrival, int direction) {
 		double[] point = new double[2];
 
+		if(departure && !arc.startsAtCenter) {
+			double[] start = new double[] { arc.exitX, arc.exitY };
+			double[] end = new double[2];
+			arcBasePoint(arc, arc.sOut, end, direction);
+			double[] startTangent = new double[] { -direction * Math.sin(arc.exitAngle), direction * Math.cos(arc.exitAngle) };
+			appendBezier(out, start, startTangent, end, arcTangent(arc, arc.sOut, direction));
+		}
+
 		for(int i = 0; i <= 96; i++) {
-			double s = i / 96.0D;
-			arcDrawnPoint(arc, s, departure, arrival, point, direction);
+			double s = arc.sOut + (arc.sIn - arc.sOut) * i / 96.0D;
+			arcBasePoint(arc, s, point, direction);
 			addPoint(out, point[0], point[1]);
 		}
+
+		if(arrival && !arc.endsAtCenter) {
+			double[] start = new double[2];
+			arcBasePoint(arc, arc.sIn, start, direction);
+			double[] end = new double[] { arc.entryX, arc.entryY };
+			double[] endTangent = new double[] { -direction * Math.sin(arc.entryAngle), direction * Math.cos(arc.entryAngle) };
+			appendBezier(out, start, arcTangent(arc, arc.sIn, direction), end, endTangent);
+		}
+	}
+
+	private static void appendBezier(List<double[]> out, double[] start, double[] t0, double[] end, double[] t1) {
+		double h = Math.hypot(end[0] - start[0], end[1] - start[1]) / 3D;
+		double p1x = start[0] + t0[0] * h;
+		double p1y = start[1] + t0[1] * h;
+		double p2x = end[0] - t1[0] * h;
+		double p2y = end[1] - t1[1] * h;
+
+		for(int i = 1; i <= 24; i++) {
+			double t = i / 24.0D;
+			double u = 1D - t;
+			double x = u * u * u * start[0] + 3D * u * u * t * p1x + 3D * u * t * t * p2x + t * t * t * end[0];
+			double y = u * u * u * start[1] + 3D * u * u * t * p1y + 3D * u * t * t * p2y + t * t * t * end[1];
+			addPoint(out, x, y);
+		}
+	}
+
+	private static double[] arcTangent(Arc arc, double s, int direction) {
+		double[] a = new double[2];
+		double[] b = new double[2];
+		arcBasePoint(arc, s - 1.0e-3D, a, direction);
+		arcBasePoint(arc, s + 1.0e-3D, b, direction);
+		double len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+		return new double[] { (b[0] - a[0]) / len, (b[1] - a[1]) / len };
 	}
 
 	private static void arcBasePoint(Arc arc, double s, double[] out, int direction) {
@@ -925,20 +984,6 @@ public class RenderSpaceTerminal extends TileEntitySpecialRenderer implements II
 		double radius = arc.radiusA + (arc.radiusB - arc.radiusA) * blend;
 		out[0] = arc.centerX + Math.cos(angle) * radius;
 		out[1] = arc.centerY + Math.sin(angle) * radius;
-	}
-
-	private static void arcDrawnPoint(Arc arc, double s, boolean departure, boolean arrival, double[] out, int direction) {
-		arcBasePoint(arc, s, out, direction);
-
-		if(departure && !arc.startsAtCenter && s < 0.15D) {
-			double weight = 1D - Library.smoothstep(s, 0D, 0.15D);
-			out[0] += arc.startParking * arc.startNormalX * weight;
-			out[1] += arc.startParking * arc.startNormalY * weight;
-		} else if(arrival && !arc.endsAtCenter && s > 0.85D) {
-			double weight = Library.smoothstep(s, 0.85D, 1D);
-			out[0] += arc.endParking * arc.endNormalX * weight;
-			out[1] += arc.endParking * arc.endNormalY * weight;
-		}
 	}
 
 	private static void addPoint(List<double[]> out, double x, double y) {
@@ -1614,10 +1659,14 @@ public class RenderSpaceTerminal extends TileEntitySpecialRenderer implements II
 		double sweep;
 		double startParking;
 		double endParking;
-		double startNormalX;
-		double startNormalY;
-		double endNormalX;
-		double endNormalY;
+		double sOut;
+		double sIn;
+		double exitAngle;
+		double entryAngle;
+		double exitX;
+		double exitY;
+		double entryX;
+		double entryY;
 		boolean startsAtCenter;
 		boolean endsAtCenter;
 	}
