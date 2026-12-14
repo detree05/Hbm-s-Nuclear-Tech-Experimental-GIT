@@ -23,8 +23,8 @@ import net.minecraftforge.common.util.ForgeDirection;
 
 public class TileEntityWidebandDish extends TileEntityLoadedBase implements IEnergyReceiverMK2 {
 
-	public static final long CONSUMPTION = 100_000L;
-	public static final long maxPower = 2_000_000L;
+	public static final long CONSUMPTION = 1_000_000L;
+	public static final long maxPower = 20_000_000L;
 
 	public long power;
 
