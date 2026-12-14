@@ -23,6 +23,7 @@ public class RenderBlockCT implements ISimpleBlockRenderingHandler {
 		rbct.prepWorld(world);
 		
 		CTContext.loadContext(world, x, y, z, block);
+		rbct.renderAllFaces = renderer.renderAllFaces; // callers such as WDMla's block preview ask for every face
 		rbct.renderStandardBlock(block, x, y, z);
 		CTContext.dropContext();
 		

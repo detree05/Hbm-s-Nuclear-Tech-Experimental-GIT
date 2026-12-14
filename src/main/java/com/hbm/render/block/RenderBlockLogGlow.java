@@ -71,12 +71,12 @@ public class RenderBlockLogGlow implements ISimpleBlockRenderingHandler {
 		float intensity = 1.0F - (meta & 3) * 0.2F; // gradient baked into meta: 100% at the earth line, 40% at the crown
 		tess.setColorOpaque_F(intensity, intensity, intensity);
 
-		if(draws(log, world, x, y, z, meta, 0)) { tess.setNormal(0.0F, -1.0F, 0.0F); renderer.renderFaceYNeg(block, x, y, z, glow); }
-		if(draws(log, world, x, y, z, meta, 1)) { tess.setNormal(0.0F, 1.0F, 0.0F); renderer.renderFaceYPos(block, x, y, z, glow); }
-		if(draws(log, world, x, y, z, meta, 2)) { tess.setNormal(0.0F, 0.0F, -1.0F); renderer.renderFaceZNeg(block, x, y, z, glow); }
-		if(draws(log, world, x, y, z, meta, 3)) { tess.setNormal(0.0F, 0.0F, 1.0F); renderer.renderFaceZPos(block, x, y, z, glow); }
-		if(draws(log, world, x, y, z, meta, 4)) { tess.setNormal(-1.0F, 0.0F, 0.0F); renderer.renderFaceXNeg(block, x, y, z, glow); }
-		if(draws(log, world, x, y, z, meta, 5)) { tess.setNormal(1.0F, 0.0F, 0.0F); renderer.renderFaceXPos(block, x, y, z, glow); }
+		if(draws(log, world, x, y, z, meta, 0, renderer)) { tess.setNormal(0.0F, -1.0F, 0.0F); renderer.renderFaceYNeg(block, x, y, z, glow); }
+		if(draws(log, world, x, y, z, meta, 1, renderer)) { tess.setNormal(0.0F, 1.0F, 0.0F); renderer.renderFaceYPos(block, x, y, z, glow); }
+		if(draws(log, world, x, y, z, meta, 2, renderer)) { tess.setNormal(0.0F, 0.0F, -1.0F); renderer.renderFaceZNeg(block, x, y, z, glow); }
+		if(draws(log, world, x, y, z, meta, 3, renderer)) { tess.setNormal(0.0F, 0.0F, 1.0F); renderer.renderFaceZPos(block, x, y, z, glow); }
+		if(draws(log, world, x, y, z, meta, 4, renderer)) { tess.setNormal(-1.0F, 0.0F, 0.0F); renderer.renderFaceXNeg(block, x, y, z, glow); }
+		if(draws(log, world, x, y, z, meta, 5, renderer)) { tess.setNormal(1.0F, 0.0F, 0.0F); renderer.renderFaceXPos(block, x, y, z, glow); }
 
 		renderer.uvRotateSouth = 0;
 		renderer.uvRotateEast = 0;
@@ -89,8 +89,9 @@ public class RenderBlockLogGlow implements ISimpleBlockRenderingHandler {
 	}
 
 	/** Bark faces only, and only where the base pass drew one to sit on. */
-	private boolean draws(BlockLogNT log, IBlockAccess world, int x, int y, int z, int meta, int side) {
+	private boolean draws(BlockLogNT log, IBlockAccess world, int x, int y, int z, int meta, int side, RenderBlocks renderer) {
 		if(!log.isBarkFace(side, meta)) return false;
+		if(renderer.renderAllFaces) return true;
 
 		switch(side) {
 		case 0: return log.shouldSideBeRendered(world, x, y - 1, z, 0);

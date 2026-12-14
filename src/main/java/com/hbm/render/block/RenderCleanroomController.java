@@ -67,6 +67,7 @@ public class RenderCleanroomController implements ISimpleBlockRenderingHandler {
 		rbct.prepWorld(world);
 
 		CTContext.loadContext(world, x, y, z, block);
+		rbct.renderAllFaces = renderer.renderAllFaces;
 		rbct.renderStandardBlock(block, x, y, z);
 		CTContext.dropContext();
 
