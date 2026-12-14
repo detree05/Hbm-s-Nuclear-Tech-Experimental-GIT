@@ -1,0 +1,13 @@
+{
+	"name": "Palladium",
+	"icon": ["hbm:item.ingot_palladium", 1, 0],
+	"trigger": [["hbm:item.ingot_palladium"], ["hbm:item.wire_fine", 1, 4600]],
+	"title": {
+		"en_US": "Palladium",
+		"ru_RU": "Палладий"
+	},
+	"content": {
+		"en_US": "Palladium is a platinum-group metal from the Mun's heavy bedrock ore. It goes into crystal circuit boards, so the [[FTL warp thruster|FTL Warp Thruster]], the [[ground laser station|Ground Laser Station]] and [[Gerald|Gerald The Construction Android]] cannot be built without it.",
+		"ru_RU": "Палладий - металл платиновой группы из тяжёлой бедроковой руды Муны. Он идёт в кристаллические печатные платы, поэтому без него не построить [[FTL-варп-двигатель|FTL Warp Thruster]], [[наземную лазерную станцию|Ground Laser Station]] и [[Геральда|Gerald The Construction Android]]."
+	}
+}

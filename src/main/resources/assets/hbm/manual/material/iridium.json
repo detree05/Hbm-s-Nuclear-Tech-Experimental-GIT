@@ -1,0 +1,13 @@
+{
+	"name": "Iridium",
+	"icon": ["hbm:item.ingot_iridium", 1, 0],
+	"trigger": [["hbm:item.ingot_iridium"], ["hbm:item.plate_cast", 1, 7700]],
+	"title": {
+		"en_US": "Iridium",
+		"ru_RU": "Иридий"
+	},
+	"content": {
+		"en_US": "Iridium is a dense, heat-resistant platinum-group metal from the Mun's heavy bedrock ore. It goes into heavy duty elements and the hottest parts of late space technology, such as the [[FTL warp thruster|FTL Warp Thruster]].",
+		"ru_RU": "Иридий - плотный жаростойкий металл платиновой группы из тяжёлой бедроковой руды Муны. Он идёт в элементы повышенной прочности и самые горячие узлы поздней космической техники, например [[FTL-варп-двигателя|FTL Warp Thruster]]."
+	}
+}

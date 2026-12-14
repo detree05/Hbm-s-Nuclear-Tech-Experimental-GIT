@@ -39,15 +39,17 @@ public class PrecAssRecipes extends GenericRecipes<GenericRecipe> {
 	public void registerDefaults() {
 		
 		this.register(new GenericRecipe("precass.crystalcircuit").setup(600, 20_000L)
-				.inputItems(new ComparableStack(ModItems.circuit, 4, EnumCircuitType.CHIP_QUANTUM),
+				.inputItems(new OreDictStack(GOLD.wireFine(), 32),
+						new OreDictStack(PALLADIUM.wireFine(), 8),
 						new ComparableStack(ModItems.ingot_cft, 4),
-						new ComparableStack(ModItems.circuit, 16, EnumCircuitType.PCB),
-						new OreDictStack(GOLD.wireFine(), 32))
-				.inputItemsEx(new ComparableStack(ModItems.circuit, 8, EnumCircuitType.CHIP_QUANTUM),
+						new ComparableStack(ModItems.circuit, 4, EnumCircuitType.CHIP_QUANTUM),
+						new ComparableStack(ModItems.circuit, 16, EnumCircuitType.PCB))
+				.inputItemsEx(new OreDictStack(BSCCO.wireDense(), 4),
+						new OreDictStack(PALLADIUM.wireFine(), 16),
+						new ComparableStack(ModItems.ingot_cft, 4),
+						new ComparableStack(ModItems.circuit, 8, EnumCircuitType.CHIP_QUANTUM),
 						new ComparableStack(ModItems.circuit, 16, EnumCircuitType.CAPACITOR_TANTALIUM),
-						new ComparableStack(ModItems.ingot_cft, 4),
-						new ComparableStack(ModItems.circuit, 16, EnumCircuitType.PCB),
-						new OreDictStack(BSCCO.wireDense(), 4))
+						new ComparableStack(ModItems.circuit, 16, EnumCircuitType.PCB))
 				.outputItems(DictFrame.fromOne(ModItems.orbital_assembly, EnumOrbitalAssembly.CRYSTAL_CIRCUIT)));
 		
 		this.register(new GenericRecipe("precass.singularity").setup(600, 20_000L)
@@ -63,8 +65,8 @@ public class PrecAssRecipes extends GenericRecipes<GenericRecipe> {
 				.outputItems(DictFrame.fromOne(ModItems.orbital_assembly, EnumOrbitalAssembly.SINGULARITY)));
 
 		this.register(new GenericRecipe("precass.ftlcore").setup(600, 20_000L)
-				.inputItems(new ComparableStack(ModItems.circuit, 16, EnumCircuitType.QUANTUM), new ComparableStack(ModItems.circuit, 16, EnumCircuitType.AEROSPACE), new OreDictStack(BIGMT.plateCast(), 16), new OreDictStack(ANY_HARDPLASTIC.ingot(), 64), new ComparableStack(ModItems.drive, 16, EnumDriveType.FLASH_FLIGHTSIM), new ComparableStack(ModItems.drive, 16, EnumDriveType.FLASH_PARTICLESIM))
-				.inputItemsEx(new ComparableStack(ModItems.item_expensive, 2, EnumExpensiveType.COMPUTER), new ComparableStack(ModItems.item_expensive, 16, EnumExpensiveType.PLASTIC), new ComparableStack(ModItems.circuit, 32, EnumCircuitType.QUANTUM), new ComparableStack(ModItems.circuit, 32, EnumCircuitType.AEROSPACE), new ComparableStack(ModItems.drive, 32, EnumDriveType.FLASH_FLIGHTSIM), new ComparableStack(ModItems.drive, 32, EnumDriveType.FLASH_PARTICLESIM))
+				.inputItems(new OreDictStack(BIGMT.plateCast(), 16), new OreDictStack(IRIDIUM.plateCast(), 16), new OreDictStack(ANY_HARDPLASTIC.ingot(), 64), new OreDictStack(PALLADIUM.ingot(), 16), new ComparableStack(ModItems.circuit, 16, EnumCircuitType.QUANTUM), new ComparableStack(ModItems.circuit, 16, EnumCircuitType.AEROSPACE), new ComparableStack(ModItems.drive, 16, EnumDriveType.FLASH_FLIGHTSIM), new ComparableStack(ModItems.drive, 16, EnumDriveType.FLASH_PARTICLESIM))
+				.inputItemsEx(new OreDictStack(IRIDIUM.plateCast(), 32), new ComparableStack(ModItems.item_expensive, 16, EnumExpensiveType.PLASTIC), new OreDictStack(PALLADIUM.ingot(), 32), new ComparableStack(ModItems.item_expensive, 2, EnumExpensiveType.COMPUTER), new ComparableStack(ModItems.circuit, 32, EnumCircuitType.QUANTUM), new ComparableStack(ModItems.circuit, 32, EnumCircuitType.AEROSPACE), new ComparableStack(ModItems.drive, 32, EnumDriveType.FLASH_FLIGHTSIM), new ComparableStack(ModItems.drive, 32, EnumDriveType.FLASH_PARTICLESIM))
 				.outputItems(DictFrame.fromOne(ModItems.orbital_assembly, EnumOrbitalAssembly.FTL_CORE)));
 
 		// i cast: bleeding anus
