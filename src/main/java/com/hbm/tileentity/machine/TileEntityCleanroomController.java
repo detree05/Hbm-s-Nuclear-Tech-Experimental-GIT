@@ -60,6 +60,7 @@ public class TileEntityCleanroomController extends TileEntityMachineBase impleme
 
 	private final Map<FluidType, Double> composition = new LinkedHashMap<>();
 	private volatile double totalPressure;
+	private volatile boolean rootFront;
 
 	public Status status = Status.UNSEALED;
 	public ThreeInts badShellPos;
@@ -89,10 +90,15 @@ public class TileEntityCleanroomController extends TileEntityMachineBase impleme
 
 		boolean sizeChanged = updateBlob();
 
-		// No sealed room: retry the flood from the same back root periodically
-		if((currentBlob == null || currentBlob.getBlobSize() <= 0) && worldObj.getTotalWorldTime() % 20 == 0) {
-			ChunkAtmosphereManager.proxy.unregisterAtmosphere(this);
-			ChunkAtmosphereManager.proxy.registerAtmosphere(this);
+		if(worldObj.getTotalWorldTime() % 20 == 0) {
+			boolean noRoom = currentBlob == null || currentBlob.getBlobSize() <= 0;
+			boolean probeOtherSide = !noRoom && badShellPos != null && worldObj.getTotalWorldTime() % 200 == 0;
+			if(noRoom || probeOtherSide) {
+				if(probeOtherSide) resetBlob();
+				rootFront = !rootFront;
+				ChunkAtmosphereManager.proxy.unregisterAtmosphere(this);
+				ChunkAtmosphereManager.proxy.registerAtmosphere(this);
+			}
 		}
 
 		if(sizeChanged || worldObj.getTotalWorldTime() % SHELL_CHECK_INTERVAL == 0) {
@@ -121,11 +127,7 @@ public class TileEntityCleanroomController extends TileEntityMachineBase impleme
 
 		if(size <= 0) {
 			if(currentBlob != null) {
-				currentBlob = null;
-				composition.clear();
-				lastSize = 0;
-				co2OxygenRemainder = 0;
-				badShellPos = null;
+				resetBlob();
 				return true;
 			}
 			return false;
@@ -156,6 +158,14 @@ public class TileEntityCleanroomController extends TileEntityMachineBase impleme
 		}
 
 		return false;
+	}
+
+	private void resetBlob() {
+		currentBlob = null;
+		composition.clear();
+		lastSize = 0;
+		co2OxygenRemainder = 0;
+		badShellPos = null;
 	}
 
 	private void addPlanetAtmosphere(int blocks) {
@@ -339,6 +349,7 @@ public class TileEntityCleanroomController extends TileEntityMachineBase impleme
 
 	@Override
 	public void onBlobCreated(AtmosphereBlob blob) {
+		if(!blob.contains(getRootPosition())) return;
 		currentBlob = blob;
 	}
 
@@ -351,8 +362,8 @@ public class TileEntityCleanroomController extends TileEntityMachineBase impleme
 	public ThreeInts getRootPosition() {
 		int meta = getBlockMetadata();
 		ForgeDirection dir = meta < 2 || meta > 5 ? ForgeDirection.NORTH : ForgeDirection.getOrientation(meta);
-		// The screen faces outside, so the room is always behind it
-		dir = dir.getOpposite();
+		// The controller tries both sides
+		if(!rootFront) dir = dir.getOpposite();
 		return new ThreeInts(xCoord + dir.offsetX, yCoord + dir.offsetY, zCoord + dir.offsetZ);
 	}
 
@@ -422,6 +433,7 @@ public class TileEntityCleanroomController extends TileEntityMachineBase impleme
 	public void readFromNBT(NBTTagCompound nbt) {
 		super.readFromNBT(nbt);
 		lastSize = nbt.getInteger("size");
+		rootFront = nbt.getBoolean("rootFront");
 		co2OxygenRemainder = nbt.getDouble("co2OxygenRemainder");
 
 		composition.clear();
@@ -440,6 +452,7 @@ public class TileEntityCleanroomController extends TileEntityMachineBase impleme
 	public void writeToNBT(NBTTagCompound nbt) {
 		super.writeToNBT(nbt);
 		nbt.setInteger("size", lastSize);
+		nbt.setBoolean("rootFront", rootFront);
 		nbt.setDouble("co2OxygenRemainder", co2OxygenRemainder);
 
 		NBTTagList list = new NBTTagList();
