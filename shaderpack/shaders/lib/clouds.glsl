@@ -5,6 +5,29 @@
  */
 
 uniform sampler2D hbmClouds;
+#ifdef SOFT_CLOUDS
+uniform sampler2D hbmCloudShape;
+#define CLOUD_MAP hbmCloudShape
+#else
+#define CLOUD_MAP hbmClouds
+#endif
+
+#ifdef SOFT_CLOUDS
+const float SOFT_CLOUD_LAYER_STEP = 96.0; // blocks between the centres of the soft cloud layers
+const float SOFT_CLOUD_CELL = 14.0; // blocks per texel of the pack's cloud shape map
+const float SOFT_CLOUD_CELL_HEIGHT = 128.0; // height above sea level where a cell is SOFT_CLOUD_CELL blocks
+const float SOFT_CLOUD_SEA_LEVEL = 64.0; // sea level; lower layers keep the smallest cells
+
+// Centre height of soft cloud layer i, in blocks.
+float softCloudCentre(int i) {
+	return CLOUD_HEIGHT + SOFT_CLOUD_LAYER_STEP * float(i);
+}
+
+// Blocks per shape texel at a layer's centre height: cells grow with the height above sea level, so a centre at 192 keeps SOFT_CLOUD_CELL.
+float softCloudCell(float centre) {
+	return SOFT_CLOUD_CELL * max(centre - SOFT_CLOUD_SEA_LEVEL, SOFT_CLOUD_CELL_HEIGHT) / SOFT_CLOUD_CELL_HEIGHT;
+}
+#endif
 
 const float CLOUD_SHADOW_STRENGTH = 0.75; // light a full cloud takes away
 const float CLOUD_SHADOW_BLUR = 48.0; // most blocks a shadow edge blurs over on either side of a cloud cell border; smaller cells blur over one cell
@@ -31,10 +54,10 @@ float cloudCoverage(vec2 texel, ivec2 size, float soft) {
 	vec2 f = p - i;
 	vec2 w = smoothstep(vec2(0.5 - soft), vec2(0.5 + soft), f);
 	vec2 s = vec2(size);
-	float c00 = texelFetch(hbmClouds, ivec2(mod(i, s)), 0).r;
-	float c10 = texelFetch(hbmClouds, ivec2(mod(i + vec2(1.0, 0.0), s)), 0).r;
-	float c01 = texelFetch(hbmClouds, ivec2(mod(i + vec2(0.0, 1.0), s)), 0).r;
-	float c11 = texelFetch(hbmClouds, ivec2(mod(i + vec2(1.0, 1.0), s)), 0).r;
+	float c00 = texelFetch(CLOUD_MAP, ivec2(mod(i, s)), 0).r;
+	float c10 = texelFetch(CLOUD_MAP, ivec2(mod(i + vec2(1.0, 0.0), s)), 0).r;
+	float c01 = texelFetch(CLOUD_MAP, ivec2(mod(i + vec2(0.0, 1.0), s)), 0).r;
+	float c11 = texelFetch(CLOUD_MAP, ivec2(mod(i + vec2(1.0, 1.0), s)), 0).r;
 	return mix(mix(c00, c10, w.x), mix(c01, c11, w.x), w.y);
 }
 
@@ -58,7 +81,7 @@ float cloudShadowCoverage(vec2 texel, ivec2 size, float cell) {
 	float c = 0.0;
 	for(int y = 0; y < 3; y++) {
 		for(int x = 0; x < 3; x++) {
-			c += w[x].x * w[y].y * texelFetch(hbmClouds, ivec2(mod(i + vec2(x - 1, y - 1), s)), 0).r;
+			c += w[x].x * w[y].y * texelFetch(CLOUD_MAP, ivec2(mod(i + vec2(x - 1, y - 1), s)), 0).r;
 		}
 	}
 	return smoothstep(0.0, CLOUD_SHADOW_FULL, c);
@@ -73,16 +96,28 @@ bool cloudMapActive() {
 float cloudShadow(vec3 worldPos, vec3 lightDir) {
 	if(lightDir.y < 0.03 || !cloudMapActive()) return 1.0;
 
+#ifdef SOFT_CLOUDS
+	ivec2 size = textureSize(hbmCloudShape, 0);
+#else
 	ivec2 size = textureSize(hbmClouds, 0);
 	float cell = hbmCloudCell();
 	vec2 period = vec2(size) * cell;
 	float thickness = hbmCloudThickness();
+#endif
 
 	float light = 1.0;
 	for(int i = 0; i < 3; i++) {
 		vec4 layer = hbmCloudLayer(i);
+#ifdef SOFT_CLOUDS
+		float centre = softCloudCentre(i);
+		if(layer.w <= 0.0 || worldPos.y >= centre) continue;
+		float cell = softCloudCell(centre);
+		vec2 period = vec2(size) * cell;
+		float t = (centre - worldPos.y) / lightDir.y;
+#else
 		if(layer.w <= 0.0 || worldPos.y >= layer.z) continue;
 		float t = (layer.z + thickness * 0.5 - worldPos.y) / lightDir.y;
+#endif
 		vec2 hit = worldPos.xz + lightDir.xz * t;
 		light *= 1.0 - cloudShadowCoverage((hit - layer.xy * period) / cell, size, cell) * layer.w * CLOUD_SHADOW_STRENGTH;
 	}

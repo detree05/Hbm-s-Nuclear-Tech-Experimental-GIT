@@ -6,6 +6,7 @@
 #define WAVING // Plants and leaves sway in the wind
 #define SOFT_CLOUDS // Clouds are soft rounded volumes instead of blocks
 #define CLOUD_QUALITY 2 // Soft cloud detail: cells walked, samples per cell and refine steps [0 1 2]
+#define CLOUD_HEIGHT 192 // Height of the soft clouds' lowest layer in blocks [128 144 160 176 192 208 224 240 256 288 320 352 384]
 #define HANDHELD_LIGHT // A light source in your hand lights up your surroundings
 #define NETHER_SMOKE // Red haze fills the Nether
 #define END_BEAMS // Glowing purple beams fill the End's sky

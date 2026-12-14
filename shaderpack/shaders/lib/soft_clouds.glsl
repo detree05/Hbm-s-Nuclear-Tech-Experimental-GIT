@@ -4,10 +4,10 @@
  * one point from its height and two samples of the map towards the light, then shades and fades it
  * into the sky; deferred composites the layers over the frame.
  * Unlike BountifulStars the cloud keeps its own shading and only fades into the sky towards the far
- * end of the range; its light is white by day and warm only near sunset.
- * The walk is deterministic: cell walls and the slab top and bottom are hit exactly, a covered cell is
- * sampled at fixed fractions of it and the first crossing is refined by bisection. The pack has no TAA,
- * so a per-pixel dithered march would show as grain.
+ * end of the range and towards the sun; its light is white by day and warm only near sunset.
+ * The walk is deterministic: cell walls and the slab top and bottom are hit exactly, a reachable cell is
+ * sampled at fixed fractions of it and the first crossing is refined by bisection. The chord the ray
+ * keeps inside the cloud over one march step sets how solid the hit's silhouette is.
  * Inside a layer the walk starts a sample step from the camera, leaving a small clear zone, and geometry
  * takes only part of the cloud's alpha so the ground shows through.
  * Needs /lib/settings.glsl, /lib/hbm_params.glsl, /lib/fog.glsl, /lib/light.glsl,
@@ -16,27 +16,30 @@
 
 #if CLOUD_QUALITY == 0
 const int SOFT_CLOUD_MAX_CELLS = 64; // most map cells walked per layer along one ray
-const int SOFT_CLOUD_CELL_SAMPLES = 4; // samples along the part of a ray inside one covered cell
+const int SOFT_CLOUD_CELL_SAMPLES = 4; // samples along the part of a ray inside one walked cell
 const int SOFT_CLOUD_REFINE = 3; // bisection steps that refine the first crossing found in a cell
+const int SOFT_CLOUD_EDGE_SAMPLES = 3; // samples past the hit that measure how solid its silhouette is
 #elif CLOUD_QUALITY == 1
 const int SOFT_CLOUD_MAX_CELLS = 96;
 const int SOFT_CLOUD_CELL_SAMPLES = 6;
 const int SOFT_CLOUD_REFINE = 4;
+const int SOFT_CLOUD_EDGE_SAMPLES = 4;
 #else
 const int SOFT_CLOUD_MAX_CELLS = 128;
 const int SOFT_CLOUD_CELL_SAMPLES = 8;
 const int SOFT_CLOUD_REFINE = 6;
+const int SOFT_CLOUD_EDGE_SAMPLES = 6;
 #endif
-const float SOFT_CLOUD_MARGIN = 0.06; // share of a cell sampled past a covered cell's border, where its rounded edge reaches into the neighbour
-const float SOFT_CLOUD_HEIGHT = 0.6; // cloud height as a share of the map cell where the reported layer is thinner
+const float SOFT_CLOUD_HEIGHT = 0.6; // cloud height as a share of the map cell
 const float SOFT_CLOUD_ROUNDNESS = 0.125; // half-width of the blend across a cell border as a share of the cell: lower keeps edges straighter and corners sharper
 const float SOFT_CLOUD_LIGHT_STEP = 0.08; // share of a cell between the map samples towards the light
 const float SOFT_CLOUD_SUN = 1.3; // clouds take 1.3 times the light, like BountifulStars
+const float SOFT_CLOUD_SUN_SKY = 0.5; // share of the sky colour, with its sun glare, clouds take near the sun
 const vec3 SOFT_CLOUD_NIGHT_SKY = vec3(0.07, 0.14, 0.24); // night sky colour the clouds fade into, on top of the mod's sky colour
 const float SOFT_CLOUD_FAR = 4000.0; // horizontal range of the clouds in blocks; under DISTANT_HORIZONS at least the render distance
 const float SOFT_CLOUD_FOG_LIFT = 32.0; // blocks added to the horizontal distance for the mod's GL fog, so overhead clouds stay faintly visible in thick air
 const float SOFT_CLOUD_BASE_GREY = 0.5; // share of the sky light's colour the cloud bottoms lose by day, so they read grey instead of sky blue
-const float SOFT_CLOUD_BASE_LIGHT = 0.75; // sky light on the clouds by day, lower darkens the bottoms under the white tops
+const float SOFT_CLOUD_BASE_SKY = 1.15; // day cloud bottoms' luminance as a multiple of the sky's, so they stay brighter than the sky
 const float SOFT_CLOUD_BORDER_SKY = 0.7; // skyFade from which geometry deep in the border fog counts as sky
 const float SOFT_CLOUD_STEP_SIZE = 8.0; // blocks a long span is walked with per step, so the near clear zone is about this deep
 const float SOFT_CLOUD_MIN_STEPS = 12.0; // fewest steps a layer's span is walked with, so a thin slab still gets covered
@@ -63,14 +66,16 @@ vec3 softCloudShade(vec3 base, vec3 pHit, vec4 layer, float centre, float halfHe
 	float light = 2.0 - (c1 + c2) * occlusion;
 	float shade = (max(dot(dir, lightDir), 0.0) * shadowTime * 0.25 + 0.5 * up + 0.08) * light;
 	vec3 ambient = skyLight * (f.x * (0.55 + 0.17 * f.z) + 0.35);
-	// By day the bottoms lose the sky's blue and darken under the white tops.
-	ambient = mix(ambient, mix(ambient, vec3(luminance(ambient)), SOFT_CLOUD_BASE_GREY) * SOFT_CLOUD_BASE_LIGHT, f.x);
+	// By day the bottoms lose the sky's blue and take a brightness set by the sky's own.
+	vec3 dayAmbient = mix(ambient, vec3(luminance(ambient)), SOFT_CLOUD_BASE_GREY);
+	dayAmbient *= SOFT_CLOUD_BASE_SKY * luminance(skyColor) / max(luminance(dayAmbient), 1e-3);
+	ambient = mix(ambient, dayAmbient, f.x);
 	return (ambient * 0.95 * (1.0 - 0.35 * shade) + cloudLight * SOFT_CLOUD_SUN * 0.9 * (0.1 + shade)) * lightHue(base);
 }
 
-// The sky the clouds fade into, painted like BountifulStars' (deep blue overhead, bright horizon, sunset band,
-// its night sky, glow around the light) from the mod's sky and light colours, in the same units as
-// softCloudShade; the visible sky stays the mod's.
+// The sky the clouds fade into and their glow towards the sun, painted like BountifulStars' (deep blue
+// overhead, bright horizon, sunset band, its night sky, glow around the light) from the mod's sky and
+// light colours, in the same units as softCloudShade; the visible sky stays the mod's.
 vec3 softCloudSky(vec3 dir, vec3 lightDir, vec3 cloudLight, float shadowTime) {
 	float vu = dir.y;
 	float vs = max(dot(dir, lightDir), 0.0);
@@ -103,11 +108,7 @@ vec4 softClouds(vec3 dir, float sceneDist, out float frontDist) {
 	frontDist = 0.0;
 	if(!cloudMapActive() || isEyeInWater != 0) return vec4(0.0);
 
-	ivec2 size = textureSize(hbmClouds, 0);
-	float cell = hbmCloudCell();
-	vec2 period = vec2(size) * cell;
-	float thickness = hbmCloudThickness();
-	float halfHeight = max(thickness, SOFT_CLOUD_HEIGHT * cell) * 0.5;
+	ivec2 size = textureSize(hbmCloudShape, 0);
 	vec3 lightDir = hbmShadowLightDirection();
 	// Light and sky light in BountifulStars' display-like units; shadowTime fades the light's direction effects at sunrise and sunset, 1 at day and night.
 	vec3 cloudLight = toDisplay(celestialLightWith(NIGHT_CLOUD_LIGHT, 1.0));
@@ -155,7 +156,10 @@ vec4 softClouds(vec3 dir, float sceneDist, out float frontDist) {
 		vec4 layer = hbmCloudLayer(i);
 		if(layer.w <= 0.0) continue;
 
-		float centre = layer.z + thickness * 0.5;
+		float centre = softCloudCentre(i);
+		float cell = softCloudCell(centre);
+		vec2 period = vec2(size) * cell;
+		float halfHeight = SOFT_CLOUD_HEIGHT * cell * 0.5;
 		float top = centre + halfHeight;
 		float bottom = centre - halfHeight;
 		float t0;
@@ -185,7 +189,7 @@ vec4 softClouds(vec3 dir, float sceneDist, out float frontDist) {
 
 		// Walk the map cells the ray crosses. The origin is reduced into one map period so the cell
 		// coordinates stay small at large world coordinates; walls and the slab ends are hit exactly
-		// and every pixel samples a covered cell at the same fractions, so no dither is needed.
+		// and every pixel samples a reachable cell at the same fractions, so no dither is needed.
 		vec2 origin = layer.xy * period;
 		vec2 start = mod(cameraPosition.xz - origin, period);
 		ivec2 cellIndex = ivec2(floor((start + dir.xz * (t0 + 1e-3)) / cell));
@@ -198,7 +202,6 @@ vec4 softClouds(vec3 dir, float sceneDist, out float frontDist) {
 		if(abs(dir.x) > 1e-6) tMax.x = ((stepDir.x > 0 ? float(cellIndex.x + 1) : float(cellIndex.x)) * cell - start.x) / dir.x;
 		if(abs(dir.z) > 1e-6) tMax.y = ((stepDir.y > 0 ? float(cellIndex.y + 1) : float(cellIndex.y)) * cell - start.y) / dir.z;
 
-		float lastEnd = t0;
 		float t = t0;
 		float tHit = -1.0;
 		for(int n = 0; n < SOFT_CLOUD_MAX_CELLS && t < t1; n++) {
@@ -207,23 +210,20 @@ vec4 softClouds(vec3 dir, float sceneDist, out float frontDist) {
 #endif
 			float ta = t;
 			float tb = min(min(tMax.x, tMax.y), t1);
-			if(texelFetch(hbmClouds, ivec2(mod(vec2(cellIndex), vec2(size))), 0).r > 0.0) {
-				// A covered cell tests fixed points of the stretch of the ray inside it, widened by the
-				// margin where its rounded edge reaches into the neighbour; lastEnd keeps adjacent cells
-				// from testing the same stretch twice. Uncovered cells are skipped without sampling.
-				float marginT = SOFT_CLOUD_MARGIN * cell / max(horizontalShare, 1e-3);
-				float sa = max(ta - marginT, lastEnd);
-				float sb = min(tb + marginT, t1);
-				if(sb > sa) {
-					float previous = sa;
+			if(texelFetch(hbmCloudShape, ivec2(mod(vec2(cellIndex), vec2(size))), 0).b > 0.0) {
+				// Cells the map marks reachable are walked: covered cells and the side neighbours their
+				// rounded edges reach into. Each tests fixed points of the stretch of the ray inside it;
+				// other cells are skipped without sampling.
+				if(tb > ta) {
+					float previous = ta;
 					for(int s = 0; s < SOFT_CLOUD_CELL_SAMPLES; s++) {
-						float ts = sa + float(s) * (sb - sa) / float(SOFT_CLOUD_CELL_SAMPLES - 1);
+						float ts = ta + float(s) * (tb - ta) / float(SOFT_CLOUD_CELL_SAMPLES - 1);
 #if DEBUG_VIEW == 1
 						debugWork += 1.0;
 #endif
 						if(softCloudShape(cameraPosition + dir * ts, layer, centre, halfHeight, cell, period, size) > 0.0) {
 							if(s == 0) {
-								tHit = sa;
+								tHit = ta;
 							} else {
 								// Bisect the last outside point and this one for the first crossing.
 								float lo = previous;
@@ -245,7 +245,6 @@ vec4 softClouds(vec3 dir, float sceneDist, out float frontDist) {
 						}
 						previous = ts;
 					}
-					if(tHit < 0.0) lastEnd = sb;
 				}
 			}
 			if(tHit >= 0.0) break;
@@ -260,14 +259,36 @@ vec4 softClouds(vec3 dir, float sceneDist, out float frontDist) {
 		}
 		if(tHit < 0.0) continue;
 
+		// The reference's dithered march, averaged by TAA, makes thin rims translucent; measure how far
+		// the ray stays inside the cloud over the next step and fade the hit by that chord.
+		float chord = marchStep;
+		float previousT = tHit;
+		float previousShape = 0.0;
+		for(int s = 1; s <= SOFT_CLOUD_EDGE_SAMPLES; s++) {
+			float ts = tHit + marchStep * float(s) / float(SOFT_CLOUD_EDGE_SAMPLES);
+#if DEBUG_VIEW == 1
+			debugWork += 1.0;
+#endif
+			float shape = softCloudShape(cameraPosition + dir * ts, layer, centre, halfHeight, cell, period, size);
+			if(shape <= 0.0) {
+				chord = previousT - tHit + (ts - previousT) * previousShape / max(previousShape - shape, 1e-6);
+				break;
+			}
+			previousT = ts;
+			previousShape = shape;
+		}
+
 		// First hit only; the air between camera and cloud is sky colour.
 		vec3 pHit = cameraPosition + dir * tHit;
 		float ratio = clamp((cloudFar - horizontalShare * tHit) / cloudFar, 0.0, 1.0);
 		// Haze fades the cloud into the sky only towards the far end, so near clouds keep their shading.
 		float haze = (1.0 - ratio) * (1.0 - ratio);
-		vec3 cloudHdr = toLinear(mix(softCloudShade(base, pHit, layer, centre, halfHeight, cell, period, size, dir, lightDir, cloudLight, skyLight, shadowTime), softCloudSky(dir, lightDir, cloudLight, shadowTime), haze));
+		// Near the sun the cloud takes the sky colour with its glare; away it keeps its own.
+		float sunGlow = SOFT_CLOUD_SUN_SKY * pow(max(dot(dir, lightDir), 0.0), 8.0) * shadowTime;
+		vec3 cloudHdr = toLinear(mix(softCloudShade(base, pHit, layer, centre, halfHeight, cell, period, size, dir, lightDir, cloudLight, skyLight, shadowTime), softCloudSky(dir, lightDir, cloudLight, shadowTime), max(haze, sunGlow)));
 		vec3 cloudColor = toneMap(cloudHdr);
 		float a = sqrt(min(ratio, 0.75) / 0.75) * (layer.w / topOpacity);
+		a *= chord / marchStep;
 		// Geometry takes about half the cloud's alpha so blocks show through; a hit behind near geometry
 		// does not count, and only the far border fog counts as sky.
 		float aboveClouds = clamp((cameraPosition.y - bottom) * 0.05, 0.0, 1.0);
