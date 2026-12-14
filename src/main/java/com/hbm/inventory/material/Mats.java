@@ -153,7 +153,7 @@ public class Mats {
 	public static final NTMMaterial MAT_OSMIRIDIUM		= makeSmeltable(7699,		OSMIRIDIUM, 	0xDBE3EF, 0x7891BE, 0xACBDD9).setAutogen(CASTPLATE, WELDEDPLATE).m();
 	public static final NTMMaterial MAT_DIRTY_OSMIRIDIUM	= makeNonSmeltable(7698,	DIRTY_OSMIRIDIUM,	0x9CA8BA, 0x3A3F45, 0x707A88).setAutogen(FRAGMENT, DUST).n();
 	public static final NTMMaterial MAT_PALLADIUM		= makeSmeltable(4600,		PALLADIUM,		0xF2F3F5, 0x3A3D44, 0xB6BAC0).setAutogen(FRAGMENT, WIRE).m();
-	public static final NTMMaterial MAT_IRIDIUM			= makeSmeltable(7700,		IRIDIUM,		0xFAFBFF, 0x424C72, 0xB8D0FF).setAutogen(FRAGMENT, CASTPLATE).m();
+	public static final NTMMaterial MAT_IRIDIUM			= makeSmeltable(7700,		IRIDIUM,		0xFAFBFF, 0x424C72, 0xB8D0FF).setAutogen(FRAGMENT, CASTPLATE, WELDEDPLATE).m();
 	public static final NTMMaterial MAT_YHARONITE		= makeNonSmeltable(7697,		YHARONITE,			0xF2773D, 0x4A0A0A, 0xC92D0E).setAutogen(FRAGMENT).n();
 
 	//Alloys

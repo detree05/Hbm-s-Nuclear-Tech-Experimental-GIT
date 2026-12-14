@@ -140,6 +140,10 @@ public class PlasmaForgeRecipes extends GenericRecipes<PlasmaForgeRecipe> {
 				.outputItems(new ItemStack(ModItems.plate_welded, 1, Mats.MAT_CDALLOY.id))
 				.inputItems(new OreDictStack(CDALLOY.plateCast(), 2))
 				.inputFluids(new FluidStack(Fluids.OXYGEN, 1_000)).setGroup(autoPlate, this));
+		this.register((PlasmaForgeRecipe) new PlasmaForgeRecipe("plsm.weldiridium").setInputEnergy(500_000).setup(600, 2_000_000L)
+				.outputItems(new ItemStack(ModItems.plate_welded, 1, Mats.MAT_IRIDIUM.id))
+				.inputItems(new OreDictStack(IRIDIUM.plateCast(), 2))
+				.inputFluids(new FluidStack(Fluids.OXYGEN, 1_000)).setGroup(autoPlate, this));
 		this.register((PlasmaForgeRecipe) new PlasmaForgeRecipe("plsm.weldtungsten").setInputEnergy(500_000).setup(600, 250_000L)
 				.outputItems(new ItemStack(ModItems.plate_welded, 1, Mats.MAT_TUNGSTEN.id))
 				.inputItems(new OreDictStack(W.plateCast(), 2))
@@ -235,8 +239,8 @@ public class PlasmaForgeRecipes extends GenericRecipes<PlasmaForgeRecipe> {
 				.inputItems(new OreDictStack(OSMIRIDIUM.plateCast(), 4), new OreDictStack(STEEL.plateWelded(), 8), new OreDictStack(ANY_HARDPLASTIC.ingot(), 32))
 				.inputItemsEx(new OreDictStack(OSMIRIDIUM.plateCast(), 4), new ComparableStack(ModItems.item_expensive, 4, EnumExpensiveType.STEEL_PLATING), new ComparableStack(ModItems.item_expensive, 8, EnumExpensiveType.PLASTIC)));
 		this.register((PlasmaForgeRecipe) new PlasmaForgeRecipe("plsm.dysonreceiver").setInputEnergy(50_000_000).setup(6_000, 25_000_000).outputItems(new ItemStack(ModBlocks.dyson_receiver, 1))
-				.inputItems(new ComparableStack(ModItems.part_generic, 64, EnumPartType.LASER_ARRAY), new ComparableStack(ModBlocks.fusion_torus, 1), new OreDictStack(OSMIRIDIUM.plateWelded(), 32), new OreDictStack(IRIDIUM.plateCast(), 32), new OreDictStack(ANY_RESISTANTALLOY.plateWelded(), 16), new OreDictStack(BSCCO.wireDense(), 64), new ComparableStack(ModItems.circuit, 16, EnumCircuitType.AEROSPACE))
-				.inputItemsEx(new ComparableStack(ModItems.part_generic, 64, EnumPartType.LASER_ARRAY), new ComparableStack(ModBlocks.fusion_torus, 1), new OreDictStack(OSMIRIDIUM.plateWelded(), 32), new OreDictStack(IRIDIUM.plateCast(), 64), new ComparableStack(ModItems.item_expensive, 8, EnumExpensiveType.HEAVY_FRAME), new OreDictStack(BSCCO.wireDense(), 64), new ComparableStack(ModItems.circuit, 32, EnumCircuitType.AEROSPACE))
+				.inputItems(new ComparableStack(ModBlocks.fusion_torus, 1), new ComparableStack(ModItems.part_generic, 64, EnumPartType.LASER_ARRAY), new OreDictStack(OSMIRIDIUM.plateWelded(), 32), new OreDictStack(IRIDIUM.plateCast(), 32), new OreDictStack(IRIDIUM.plateWelded(), 16), new OreDictStack(BSCCO.wireDense(), 64), new ComparableStack(ModItems.circuit, 16, EnumCircuitType.AEROSPACE))
+				.inputItemsEx(new ComparableStack(ModBlocks.fusion_torus, 1), new ComparableStack(ModItems.part_generic, 64, EnumPartType.LASER_ARRAY), new OreDictStack(OSMIRIDIUM.plateWelded(), 32), new OreDictStack(IRIDIUM.plateCast(), 64), new ComparableStack(ModItems.item_expensive, 8, EnumExpensiveType.HEAVY_FRAME), new OreDictStack(BSCCO.wireDense(), 64), new ComparableStack(ModItems.circuit, 32, EnumCircuitType.AEROSPACE))
 				.inputFluids(new FluidStack(Fluids.STELLAR_FLUX, 2_000)));
 
 		// weapons
@@ -310,7 +314,7 @@ public class PlasmaForgeRecipes extends GenericRecipes<PlasmaForgeRecipe> {
 						new ComparableStack(ModItems.part_generic, 64, EnumPartType.LASER_ARRAY),
 						new ComparableStack(ModItems.part_generic, 64, EnumPartType.HDE),
 						new ComparableStack(ModItems.part_generic, 64, EnumPartType.HDE),
-						new OreDictStack(ANY_RESISTANTALLOY.plateWelded(), 64),
+						new OreDictStack(IRIDIUM.plateWelded(), 64),
 						new OreDictStack(CMB.plateWelded(), 32),
 						new OreDictStack(SBD.wireDense(), 64),
 						new OreDictStack(SBD.wireDense(), 64),
@@ -332,7 +336,7 @@ public class PlasmaForgeRecipes extends GenericRecipes<PlasmaForgeRecipe> {
 
 		this.register((PlasmaForgeRecipe) new PlasmaForgeRecipe("plsm.terraformer").setInputEnergy(25_000_000).setup(12_000, 50_000_000).outputItems(new ItemStack(ModBlocks.machine_terraformer, 1))
 				.inputItems(new ComparableStack(ModItems.part_generic, 64, EnumPartType.HDE),
-						new OreDictStack(ANY_RESISTANTALLOY.plateWelded(), 64),
+						new OreDictStack(IRIDIUM.plateWelded(), 64),
 						new OreDictStack(AL.plateWelded(), 32),
 						new OreDictStack(SBD.wireDense(), 64),
 						new OreDictStack(SBD.wireDense(), 64),
@@ -341,7 +345,7 @@ public class PlasmaForgeRecipes extends GenericRecipes<PlasmaForgeRecipe> {
 						new ComparableStack(ModItems.circuit, 32, EnumCircuitType.CONTROLLER_QUANTUM),
 						new ComparableStack(ModItems.circuit, 16, EnumCircuitType.CRYSTAL))
 				.inputItemsEx(new ComparableStack(ModItems.part_generic, 64, EnumPartType.HDE),
-						new OreDictStack(ANY_RESISTANTALLOY.plateWelded(), 64),
+						new OreDictStack(IRIDIUM.plateWelded(), 64),
 						new ComparableStack(ModItems.item_expensive, 64, EnumExpensiveType.CMB_TUBES),
 						new ComparableStack(ModItems.item_expensive, 32, EnumExpensiveType.HEAVY_FRAME),
 						new OreDictStack(AL.plateWelded(), 32),

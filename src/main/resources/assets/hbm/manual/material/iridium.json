@@ -1,7 +1,7 @@
 {
 	"name": "Iridium",
 	"icon": ["hbm:item.ingot_iridium", 1, 0],
-	"trigger": [["hbm:item.ingot_iridium"], ["hbm:item.plate_cast", 1, 7700]],
+	"trigger": [["hbm:item.ingot_iridium"], ["hbm:item.plate_cast", 1, 7700], ["hbm:item.plate_welded", 1, 7700]],
 	"title": {
 		"en_US": "Iridium",
 		"ru_RU": "Иридий"
