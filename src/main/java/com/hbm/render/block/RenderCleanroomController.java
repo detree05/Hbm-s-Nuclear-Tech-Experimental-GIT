@@ -55,6 +55,7 @@ public class RenderCleanroomController implements ISimpleBlockRenderingHandler {
 		if(block instanceof BlockCleanroomController) {
 			tessellator.startDrawingQuads();
 			renderKeyboard(tessellator, (BlockCleanroomController) block, meta, 0.0D, 0.0D, 0.0D, 0, false);
+			renderKeyboard(tessellator, (BlockCleanroomController) block, meta ^ 1, 0.0D, 0.0D, 0.0D, 0, false);
 			tessellator.draw();
 		}
 
@@ -75,18 +76,14 @@ public class RenderCleanroomController implements ISimpleBlockRenderingHandler {
 		renderOverlays(world, x, y, z, block, metadata, renderer);
 
 		if(block instanceof BlockCleanroomController && metadata >= 2 && metadata <= 5) {
-			int bx = x;
-			int bz = z;
-
-			switch(metadata) {
-			case 2: bz--; break;
-			case 4: bx--; break;
-			case 5: bx++; break;
-			default: bz++; break;
+			for(int face : new int[] { metadata, metadata ^ 1 }) {
+				ForgeDirection dir = ForgeDirection.getOrientation(face);
+				int bx = x + dir.offsetX;
+				int bz = z + dir.offsetZ;
+				if(!renderer.renderAllFaces && !block.shouldSideBeRendered(world, bx, y, bz, face)) continue;
+				int brightness = block.getMixedBrightnessForBlock(world, bx, y, bz);
+				renderKeyboard(Tessellator.instance, (BlockCleanroomController) block, face, x, y, z, brightness, true);
 			}
-
-			int brightness = block.getMixedBrightnessForBlock(world, bx, y, bz);
-			renderKeyboard(Tessellator.instance, (BlockCleanroomController) block, metadata, x, y, z, brightness, true);
 		}
 
 		return true;

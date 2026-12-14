@@ -46,7 +46,7 @@ public class BlockCleanroomController extends BlockContainer implements ICleanro
 	@SideOnly(Side.CLIENT)
 	public IIcon getCleanroomOverlay(IBlockAccess world, int x, int y, int z, int side, int metadata) {
 		if(metadata < 2 || metadata > 5) return null;
-		return side == metadata ? this.iconFront : null;
+		return side == metadata || side == (metadata ^ 1) ? this.iconFront : null;
 	}
 
 	@SideOnly(Side.CLIENT)
