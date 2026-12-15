@@ -151,6 +151,11 @@ public class BlockCablePaintable extends BlockContainer implements IToolable, IB
 		private int lastMeta;
 
 		@Override
+		public boolean canUpdate() {
+			return true;
+		}
+
+		@Override
 		public void updateEntity() {
 			super.updateEntity();
 

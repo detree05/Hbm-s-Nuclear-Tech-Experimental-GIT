@@ -56,7 +56,7 @@ public abstract class TileEntityPipelineBase extends TileEntityLoadedBase {
 	}
 
 	protected void linkNode(GenNode<?> node, int x, int y, int z) {
-		node.recentlyChanged = true;
+		node.markChanged();
 		node.addConnection(new DirPos(x, y, z, ForgeDirection.UNKNOWN));
 	}
 

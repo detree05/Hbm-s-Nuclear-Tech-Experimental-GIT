@@ -20,7 +20,7 @@ public class FluidNetMK2 extends NodeNet<IFluidReceiverMK2, IFluidProviderMK2, F
 	public FluidNetMK2(FluidType type) {
 		this.type = type;
 		for(int i = 0; i < IFluidUserMK2.HIGHEST_VALID_PRESSURE + 1; i++) providers[i] = new ArrayList();
-		for(int i = 0; i < IFluidUserMK2.HIGHEST_VALID_PRESSURE + 1; i++) for(int j = 0; j < ConnectionPriority.values().length; j++) receivers[i][j] = new ArrayList();
+		for(int i = 0; i < IFluidUserMK2.HIGHEST_VALID_PRESSURE + 1; i++) for(int j = 0; j < ConnectionPriority.VALUES.length; j++) receivers[i][j] = new ArrayList();
 	}
 	
 	@Override public void resetTrackers() { this.fluidTracker = 0; }
@@ -42,8 +42,8 @@ public class FluidNetMK2 extends NodeNet<IFluidReceiverMK2, IFluidProviderMK2, F
 	public long totalFluidInNetwork;
 	public long[] fluidAvailable = new long[IFluidUserMK2.HIGHEST_VALID_PRESSURE + 1];
 	public List<Pair<IFluidProviderMK2, Long>>[] providers = new ArrayList[IFluidUserMK2.HIGHEST_VALID_PRESSURE + 1];
-	public long[][] fluidDemand = new long[IFluidUserMK2.HIGHEST_VALID_PRESSURE + 1][ConnectionPriority.values().length];
-	public List<Pair<IFluidReceiverMK2, Long>>[][] receivers = new ArrayList[IFluidUserMK2.HIGHEST_VALID_PRESSURE + 1][ConnectionPriority.values().length];
+	public long[][] fluidDemand = new long[IFluidUserMK2.HIGHEST_VALID_PRESSURE + 1][ConnectionPriority.VALUES.length];
+	public List<Pair<IFluidReceiverMK2, Long>>[][] receivers = new ArrayList[IFluidUserMK2.HIGHEST_VALID_PRESSURE + 1][ConnectionPriority.VALUES.length];
 	public long[] transfered = new long[IFluidUserMK2.HIGHEST_VALID_PRESSURE + 1];
 	
 	public void setupFluidProviders() {
@@ -57,10 +57,11 @@ public class FluidNetMK2 extends NodeNet<IFluidReceiverMK2, IFluidProviderMK2, F
 			if(isBadLink(provider)) { iterator.remove(); continue; }
 			int[] pressureRange = provider.getProvidingPressureRange(type);
 			for(int p = pressureRange[0]; p <= pressureRange[1]; p++) {
-				long available = Math.min(provider.getFluidAvailable(type, p), provider.getProviderSpeed(type, p));
+				long fluid = provider.getFluidAvailable(type, p);
+				long available = Math.min(fluid, provider.getProviderSpeed(type, p));
 				providers[p].add(new Pair(provider, available));
 				fluidAvailable[p] += available;
-				totalFluidInNetwork += provider.getFluidAvailable(type, p);
+				totalFluidInNetwork += fluid;
 			}
 		}
 	}
@@ -90,7 +91,7 @@ public class FluidNetMK2 extends NodeNet<IFluidReceiverMK2, IFluidProviderMK2, F
 			
 			long totalAvailable = fluidAvailable[p];
 			
-			for(int i = ConnectionPriority.values().length - 1; i >= 0; i--) {
+			for(int i = ConnectionPriority.VALUES.length - 1; i >= 0; i--) {
 				
 				long toTransfer = Math.min(fluidDemand[p][i], totalAvailable);
 				if(toTransfer <= 0) continue;
@@ -154,7 +155,7 @@ public class FluidNetMK2 extends NodeNet<IFluidReceiverMK2, IFluidProviderMK2, F
 			providers[i].clear();
 			transfered[i] = 0;
 			
-			for(int j = 0; j < ConnectionPriority.values().length; j++) {
+			for(int j = 0; j < ConnectionPriority.VALUES.length; j++) {
 				fluidDemand[i][j] = 0;
 				receivers[i][j].clear();
 			}

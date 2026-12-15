@@ -12,6 +12,11 @@ import net.minecraftforge.common.util.ForgeDirection;
 public class TileEntityPylon extends TileEntityPylonBase {
 
 	@Override
+	public boolean canUpdate() {
+		return true;
+	}
+
+	@Override
 	public void updateEntity() {
 		
 		// migration

@@ -8,6 +8,7 @@ import com.hbm.main.NTMSounds;
 import com.hbm.packet.toclient.BufPacket;
 import com.hbm.sound.AudioWrapper;
 import com.hbm.tileentity.TilePort.PortDef;
+import com.hbm.util.NearbyPlayers;
 import com.hbm.util.fauxpointtwelve.BlockPos;
 
 import api.hbm.energymk2.IEnergyProviderMK2;
@@ -61,8 +62,12 @@ public class TileEntityLoadedBase extends TileEntity implements ILoadedTile, IBu
 
 	/** Sets up  fluid in (if valid) and fluid out (if valid) ports */
 	@Deprecated public void setupFluidPorts(PortDef[] ports) {
-		if(this instanceof IFluidStandardReceiverMK2) this.setupFluidInPorts(((IFluidStandardReceiverMK2) this).getReceivingTanks(), PortDef.combine(ports));
-		if(this instanceof IFluidStandardSenderMK2) this.setupFluidOutPorts(((IFluidStandardSenderMK2) this).getSendingTanks(), PortDef.combine(ports));
+		boolean needIn = this instanceof IFluidStandardReceiverMK2 && fluidInPorts == null;
+		boolean needOut = this instanceof IFluidStandardSenderMK2 && fluidOutPorts == null;
+		if(!needIn && !needOut) return;
+		PortDef combined = PortDef.combine(ports);
+		if(needIn) this.setupFluidInPorts(((IFluidStandardReceiverMK2) this).getReceivingTanks(), combined);
+		if(needOut) this.setupFluidOutPorts(((IFluidStandardSenderMK2) this).getSendingTanks(), combined);
 	}
 	
 	@Deprecated public void setupFluidInPorts(FluidTank[] tanks, PortDef ports) {
@@ -206,6 +211,10 @@ public class TileEntityLoadedBase extends TileEntity implements ILoadedTile, IBu
 	/** Sends a sync packet that uses ByteBuf for efficient information-cramming */
 	public void networkPackNT(int range) {
 		if(worldObj.isRemote) return;
+		if(!NearbyPlayers.anyWithin(worldObj, xCoord, yCoord, zCoord, range)) {
+			this.lastPackedBuf = null;
+			return;
+		}
 
 		BufPacket packet = new BufPacket(xCoord, yCoord, zCoord, this);
 

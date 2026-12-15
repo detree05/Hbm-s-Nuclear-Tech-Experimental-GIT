@@ -182,6 +182,11 @@ public class FluidDuctPaintable extends FluidDuctBase implements IToolable, IBlo
 		private int lastMeta;
 
 		@Override
+		public boolean canUpdate() {
+			return true;
+		}
+
+		@Override
 		public void updateEntity() {
 			super.updateEntity();
 

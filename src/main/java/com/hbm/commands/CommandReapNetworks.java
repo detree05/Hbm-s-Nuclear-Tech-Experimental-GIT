@@ -33,6 +33,14 @@ public class CommandReapNetworks extends CommandBase {
 				net.receiverEntries.clear();
 			});
 			UniNodespace.activeNodeNets.clear();
+			for(UniNodespace.UniNodeWorld nodeWorld : UniNodespace.worlds.values()) {
+				for(GenNode node : nodeWorld.nodes.values()) {
+					node.expired = true;
+					if(node.holder != null) UniNodespace.requestNode(node.holder);
+				}
+				nodeWorld.changedNodes.clear();
+				nodeWorld.nodes.clear();
+			}
 			UniNodespace.worlds.clear();
 
 			sender.addChatMessage(new ChatComponentText(EnumChatFormatting.YELLOW + "Nodespace cleared :)"));

@@ -12,6 +12,7 @@ import api.hbm.fluidmk2.IFluidPipeSingle;
 import com.hbm.inventory.fluid.tank.FluidTank;
 import com.hbm.tileentity.IFluidCopiable;
 import com.hbm.tileentity.TileEntityLoadedBase;
+import com.hbm.uninos.INodeHolder;
 import com.hbm.uninos.UniNodespace;
 
 import net.minecraft.entity.player.EntityPlayer;
@@ -23,34 +24,52 @@ import net.minecraft.world.World;
 import net.minecraft.world.WorldServer;
 import net.minecraftforge.common.util.ForgeDirection;
 
-public class TileEntityPipeBaseNT extends TileEntityLoadedBase implements IFluidPipeSingle, IFluidCopiable {
+public class TileEntityPipeBaseNT extends TileEntityLoadedBase implements IFluidPipeSingle, IFluidCopiable, INodeHolder {
 
 	protected FluidNode node;
 	protected FluidType type = Fluids.NONE;
 	protected FluidType lastType = Fluids.NONE;
 
 	@Override
+	public boolean canUpdate() {
+		return false;
+	}
+
+	@Override
+	public void validate() {
+		super.validate();
+		if(!worldObj.isRemote) UniNodespace.requestNode(this);
+	}
+
+	@Override
 	public void updateEntity() {
 
-		if(worldObj.isRemote && lastType != type) {
-			worldObj.markBlockForUpdate(xCoord, yCoord, zCoord);
-			lastType = type;
-		}
-
 		if(!worldObj.isRemote) {
+			ensureNode();
+		}
+	}
 
-			if(this.node == null || this.node.expired) {
+	@Override
+	public void ensureNode() {
 
-				if(this.shouldCreateNode()) {
-					this.node = (FluidNode) UniNodespace.getNode(worldObj, xCoord, yCoord, zCoord, type.getNetworkProvider());
+		if(this.node == null || this.node.expired) {
 
-					if(this.node == null || this.node.expired) {
-						this.node = this.createNode(type);
-						UniNodespace.createNode(worldObj, this.node);
-					}
+			if(this.shouldCreateNode()) {
+				this.node = (FluidNode) UniNodespace.getNode(worldObj, xCoord, yCoord, zCoord, type.getNetworkProvider());
+
+				if(this.node == null || this.node.expired) {
+					this.node = this.createNode(type);
+					UniNodespace.createNode(worldObj, this.node);
 				}
+
+				this.node.holder = this;
 			}
 		}
+	}
+
+	@Override
+	public boolean isNodeHolderValid() {
+		return !this.isInvalid() && this.isLoaded;
 	}
 
 	public boolean shouldCreateNode() {
@@ -76,6 +95,8 @@ public class TileEntityPipeBaseNT extends TileEntityLoadedBase implements IFluid
 		if(this.node != null) {
 			this.node = null;
 		}
+
+		if(!worldObj.isRemote) UniNodespace.requestNode(this);
 	}
 
 	@Override
@@ -104,6 +125,10 @@ public class TileEntityPipeBaseNT extends TileEntityLoadedBase implements IFluid
 	@Override
 	public void onDataPacket(NetworkManager net, S35PacketUpdateTileEntity pkt) {
 		this.readFromNBT(pkt.func_148857_g());
+		if(lastType != type) {
+			worldObj.markBlockForUpdate(xCoord, yCoord, zCoord);
+			lastType = type;
+		}
 	}
 
 	@Override

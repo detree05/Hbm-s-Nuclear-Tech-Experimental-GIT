@@ -20,6 +20,10 @@ public class TileEntityFluidValve extends TileEntityPipeBaseNT {
 			UniNodespace.destroyNode(worldObj, xCoord, yCoord, zCoord, this.getType().getNetworkProvider());
 			this.node = null;
 		}
+
+		if(!worldObj.isRemote && this.getBlockMetadata() == 1) {
+			UniNodespace.requestNode(this);
+		}
 	}
 
 	@Override

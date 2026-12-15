@@ -294,6 +294,7 @@ public class TileEntityPWRController extends TileEntityMachineBase implements IG
 			}
 
 			this.networkPackNT(150);
+			this.isPrinting = false;
 		} else {
 
 			if(amountLoaded > 0) {
@@ -400,7 +401,6 @@ public class TileEntityPWRController extends TileEntityMachineBase implements IG
 		buf.writeBoolean(isPrinting);
 		if(isPrinting) {
 			ItemPWRPrinter.serialize(worldObj, buf);
-			isPrinting = false;
 			return;
 		}
 

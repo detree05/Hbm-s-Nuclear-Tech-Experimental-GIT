@@ -30,6 +30,7 @@ public class TileEntityPABeamline extends TileEntityLoadedBase implements IParti
 			
 		} else {
 			this.networkPackNT(150);
+			this.didPass = false;
 		}
 	}
 
@@ -38,7 +39,6 @@ public class TileEntityPABeamline extends TileEntityLoadedBase implements IParti
 		super.serialize(buf);
 		buf.writeBoolean(window);
 		buf.writeBoolean(didPass);
-		didPass = false;
 	}
 
 	@Override

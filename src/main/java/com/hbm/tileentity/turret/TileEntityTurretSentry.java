@@ -160,6 +160,11 @@ public class TileEntityTurretSentry extends TileEntityTurretBaseNT implements IG
 		}
 
 		super.updateEntity();
+
+		if(!worldObj.isRemote) {
+			this.didJustShootLeft = false;
+			this.didJustShootRight = false;
+		}
 	}
 
 	boolean shotSide = false;
@@ -246,8 +251,6 @@ public class TileEntityTurretSentry extends TileEntityTurretBaseNT implements IG
 		super.serialize(buf);
 		buf.writeBoolean(didJustShootLeft);
 		buf.writeBoolean(didJustShootRight);
-		didJustShootLeft = false;
-		didJustShootRight = false;
 	}
 
 	@Override

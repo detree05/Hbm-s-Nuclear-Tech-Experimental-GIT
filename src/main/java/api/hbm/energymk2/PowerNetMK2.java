@@ -47,9 +47,9 @@ public class PowerNetMK2 extends NodeNet<IEnergyReceiverMK2, IEnergyProviderMK2,
 		}
 		
 		// sum up total demand, categorized by priority
-		List<Pair<IEnergyReceiverMK2, Long>>[] receivers = new ArrayList[ConnectionPriority.values().length];
+		List<Pair<IEnergyReceiverMK2, Long>>[] receivers = new ArrayList[ConnectionPriority.VALUES.length];
 		for(int i = 0; i < receivers.length; i++) receivers[i] = new ArrayList();
-		long[] demand = new long[ConnectionPriority.values().length];
+		long[] demand = new long[ConnectionPriority.VALUES.length];
 		long totalDemand = 0;
 
 		Iterator<IEnergyReceiverMK2> recIt = receiverEntries.iterator();
@@ -70,7 +70,7 @@ public class PowerNetMK2 extends NodeNet<IEnergyReceiverMK2, IEnergyProviderMK2,
 		long energyUsed = 0;
 		
 		// add power to receivers, ordered by priority
-		for(int i = ConnectionPriority.values().length - 1; i >= 0; i--) {
+		for(int i = ConnectionPriority.VALUES.length - 1; i >= 0; i--) {
 			List<Pair<IEnergyReceiverMK2, Long>> list = receivers[i];
 			long priorityDemand = demand[i];
 			
@@ -114,7 +114,6 @@ public class PowerNetMK2 extends NodeNet<IEnergyReceiverMK2, IEnergyProviderMK2,
 			IEnergyProviderMK2 entry = provIt2.next();
 			long src = Math.max(entry.getPower(), 0);
 			if(src > 0) {
-				providers.add(new Pair(entry, src));
 				powerAvailableAfter += src;
 			}
 		}

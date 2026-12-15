@@ -22,6 +22,11 @@ public class TileEntityFluidCounterValve extends TileEntityPipeBaseNT implements
 	private long lastCounterUpdate = -1;
 
 	@Override
+	public boolean canUpdate() {
+		return true;
+	}
+
+	@Override
 	public void updateEntity() {
 		super.updateEntity();
 

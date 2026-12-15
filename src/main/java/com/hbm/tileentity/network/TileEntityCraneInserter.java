@@ -26,6 +26,8 @@ public class TileEntityCraneInserter extends TileEntityCraneBase implements IGUI
 	
 	public boolean destroyer = true;
 	public static final int[] access = new int[] { 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20 };
+	private int cooldown = 0;
+	private int lastCooldown = 0;
 
 	public TileEntityCraneInserter() {
 		super(21);
@@ -41,59 +43,88 @@ public class TileEntityCraneInserter extends TileEntityCraneBase implements IGUI
 		super.updateEntity();
 		if(!worldObj.isRemote) {
 
-			if(!this.worldObj.isBlockIndirectlyGettingPowered(xCoord, yCoord, zCoord)) {ForgeDirection outputSide = getOutputSide();
-				TileEntity te = Compat.getTileStandard(worldObj, xCoord + outputSide.offsetX, yCoord + outputSide.offsetY, zCoord + outputSide.offsetZ);
-				
-				int[] access = null;
-				
-				if(te instanceof ISidedInventory) {
-					ISidedInventory sided = (ISidedInventory) te;
-					access = InventoryUtil.masquerade(sided, outputSide.getOpposite().ordinal());
+			boolean hasItems = false;
+			for(int i = 0; i < slots.length; i++) {
+				if(slots[i] != null) {
+					hasItems = true;
+					break;
 				}
-				
-				boolean didSomething = false;
-				
-				if(te instanceof IInventory) {
-					for(int i = 0; i < slots.length; i++) {
-						
-						ItemStack stack = slots[i];
-						
-						if(stack != null) {
-							ItemStack ret = CraneInserter.addToInventory((IInventory) te, access, stack.copy(), outputSide.getOpposite().ordinal());
+			}
+
+			if(hasItems) {
+				if(cooldown > 0) {
+					cooldown--;
+				} else if(!this.worldObj.isBlockIndirectlyGettingPowered(xCoord, yCoord, zCoord)) {ForgeDirection outputSide = getOutputSide();
+					TileEntity te = Compat.getTileStandard(worldObj, xCoord + outputSide.offsetX, yCoord + outputSide.offsetY, zCoord + outputSide.offsetZ);
+					
+					int[] access = null;
+					
+					if(te instanceof ISidedInventory) {
+						ISidedInventory sided = (ISidedInventory) te;
+						access = InventoryUtil.masquerade(sided, outputSide.getOpposite().ordinal());
+					}
+					
+					boolean didSomething = false;
+					
+					if(te instanceof IInventory) {
+						for(int i = 0; i < slots.length; i++) {
 							
-							if(ret == null || ret.stackSize != stack.stackSize) {
-								slots[i] = ret;
-								this.markDirty();
-								didSomething = true;
-								break;
+							ItemStack stack = slots[i];
+							
+							if(stack != null) {
+								ItemStack ret = CraneInserter.addToInventory((IInventory) te, access, stack.copy(), outputSide.getOpposite().ordinal());
+								
+								if(ret == null || ret.stackSize != stack.stackSize) {
+									slots[i] = ret;
+									this.markDirty();
+									didSomething = true;
+									break;
+								}
+							}
+						}
+						
+						//if the previous operation fails, repeat but use single items instead of the whole stack instead
+						//this should fix cases where the inserter can't insert into something that has a stack size limitation
+						if(!didSomething) for(int i = 0; i < slots.length; i++) {
+							
+							ItemStack stack = slots[i];
+							
+							if(stack != null) {
+								stack = stack.copy();
+								stack.stackSize = 1;
+								
+								ItemStack ret = CraneInserter.addToInventory((IInventory) te, access, stack.copy(), outputSide.getOpposite().ordinal());
+								
+								if(ret == null || ret.stackSize != stack.stackSize) {
+									this.decrStackSize(i, 1);
+									this.markDirty();
+									didSomething = true;
+									break;
+								}
 							}
 						}
 					}
 					
-					//if the previous operation fails, repeat but use single items instead of the whole stack instead
-					//this should fix cases where the inserter can't insert into something that has a stack size limitation
-					if(!didSomething) for(int i = 0; i < slots.length; i++) {
-						
-						ItemStack stack = slots[i];
-						
-						if(stack != null) {
-							stack = stack.copy();
-							stack.stackSize = 1;
-							
-							ItemStack ret = CraneInserter.addToInventory((IInventory) te, access, stack.copy(), outputSide.getOpposite().ordinal());
-							
-							if(ret == null || ret.stackSize != stack.stackSize) {
-								this.decrStackSize(i, 1);
-								this.markDirty();
-								didSomething = true;
-								break;
-							}
-						}
+					if(didSomething) {
+						cooldown = 0;
+						lastCooldown = 0;
+					} else {
+						cooldown = Math.min(Math.max(lastCooldown * 2, 1), 20);
+						lastCooldown = cooldown;
 					}
 				}
 			}
 
 			this.networkPackNT(15);
+		}
+	}
+
+	@Override
+	public void setInventorySlotContents(int i, ItemStack itemStack) {
+		super.setInventorySlotContents(i, itemStack);
+		if(itemStack != null) {
+			cooldown = 0;
+			lastCooldown = 0;
 		}
 	}
 

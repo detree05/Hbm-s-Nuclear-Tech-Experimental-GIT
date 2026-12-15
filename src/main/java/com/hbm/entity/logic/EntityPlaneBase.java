@@ -3,11 +3,11 @@ package com.hbm.entity.logic;
 import java.util.ArrayList;
 import java.util.List;
 
-import com.google.common.collect.ImmutableSet;
 import com.hbm.explosion.vanillant.ExplosionVNT;
 import com.hbm.lib.ModDamageSource;
 import com.hbm.main.MainRegistry;
 import com.hbm.particle.helper.ExplosionSmallCreator;
+import com.hbm.util.ChunkShapeHelper;
 import com.hbm.util.ParticleUtil;
 
 import cpw.mods.fml.relauncher.Side;
@@ -195,12 +195,9 @@ public abstract class EntityPlaneBase extends Entity implements IChunkLoader {
 
 	public void loadNeighboringChunks(int newChunkX, int newChunkZ) {
 		if(!worldObj.isRemote && loaderTicket != null) {
-			for(ChunkCoordIntPair chunk : ImmutableSet.copyOf(loaderTicket.getChunkList())) {
-				ForgeChunkManager.unforceChunk(loaderTicket, chunk);
-			}
 			loadedChunks.clear();
 			loadedChunks.add(new ChunkCoordIntPair(newChunkX, newChunkZ));
-			for(ChunkCoordIntPair chunk : loadedChunks) ForgeChunkManager.forceChunk(loaderTicket, chunk);
+			ChunkShapeHelper.setForcedChunks(loaderTicket, loadedChunks);
 		}
 	}
 	

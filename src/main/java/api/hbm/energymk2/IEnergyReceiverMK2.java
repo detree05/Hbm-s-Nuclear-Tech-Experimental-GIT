@@ -23,7 +23,8 @@ public interface IEnergyReceiverMK2 extends IEnergyHandlerMK2 {
 		LOW,
 		NORMAL,
 		HIGH,
-		HIGHEST
+		HIGHEST;
+		public static final ConnectionPriority[] VALUES = values();
 	}
 	
 	public default ConnectionPriority getPriority() {

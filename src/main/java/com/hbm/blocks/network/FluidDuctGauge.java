@@ -122,6 +122,11 @@ public class FluidDuctGauge extends FluidDuctBase implements IBlockMultiPass, IN
 		private long deltaLastSecond = 0;
 
 		@Override
+		public boolean canUpdate() {
+			return true;
+		}
+
+		@Override
 		public void updateEntity() {
 			super.updateEntity();
 

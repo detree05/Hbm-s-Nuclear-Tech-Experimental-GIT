@@ -5,7 +5,7 @@ import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;
-import java.util.Map.Entry;
+import java.util.concurrent.ConcurrentLinkedQueue;
 
 import com.hbm.util.Tuple.Pair;
 import com.hbm.util.fauxpointtwelve.BlockPos;
@@ -55,19 +55,31 @@ public class UniNodespace {
 		}
 	}
 
+	private static final ConcurrentLinkedQueue<INodeHolder> nodeRequests = new ConcurrentLinkedQueue<>();
+
+	public static void requestNode(INodeHolder holder) {
+		nodeRequests.add(holder);
+	}
+
 	private static int reapTimer = 0;
 	public static void updateNodespace() {
+
+		INodeHolder holder;
+		while((holder = nodeRequests.poll()) != null) {
+			if(holder.isNodeHolderValid()) holder.ensureNode();
+		}
 
 		for(World world : MinecraftServer.getServer().worldServers) {
 			UniNodeWorld nodeWorld = worlds.get(world);
 
 			if(nodeWorld == null) continue;
 
-			for(Entry<Pair<BlockPos, INetworkProvider>, GenNode> entry : nodeWorld.nodes.entrySet()) {
-				GenNode node = entry.getValue();
-				INetworkProvider provider = entry.getKey().getValue();
+			int toCheck = nodeWorld.changedNodes.size();
+			for(int i = 0; i < toCheck; i++) {
+				GenNode node = nodeWorld.changedNodes.poll();
+				if(node.expired || !nodeWorld.isMapped(node)) continue;
 				if(!node.hasValidNet() || node.recentlyChanged) {
-					checkNodeConnection(world, node, provider);
+					checkNodeConnection(world, node, node.networkProvider);
 					node.recentlyChanged = false;
 				}
 			}
@@ -144,12 +156,22 @@ public class UniNodespace {
 	public static class UniNodeWorld {
 
 		public HashMap<Pair<BlockPos, INetworkProvider>, GenNode> nodes = new LinkedHashMap<>();
+		public ConcurrentLinkedQueue<GenNode> changedNodes = new ConcurrentLinkedQueue<>();
 
 		/** Adds a node at all its positions to the nodespace */
 		public void pushNode(GenNode node) {
+			node.nodeWorld = this;
+			node.markChanged();
 			for(BlockPos pos : node.positions) {
 				nodes.put(new Pair(pos, node.networkProvider), node);
 			}
+		}
+
+		private boolean isMapped(GenNode node) {
+			for(BlockPos pos : node.positions) {
+				if(nodes.get(new Pair(pos, node.networkProvider)) == node) return true;
+			}
+			return false;
 		}
 
 		/** Removes the specified node from all positions from nodespace */
@@ -160,6 +182,7 @@ public class UniNodespace {
 				nodes.remove(new Pair(pos, node.networkProvider));
 			}
 			node.expired = true;
+			if(node.holder != null) requestNode(node.holder);
 		}
 	}
 }

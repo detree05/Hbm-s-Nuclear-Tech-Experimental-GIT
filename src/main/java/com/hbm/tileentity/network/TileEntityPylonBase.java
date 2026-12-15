@@ -87,7 +87,7 @@ public abstract class TileEntityPylonBase extends TileEntityCableBaseNT {
 		this.linkedTiles = null;
 
 		PowerNode node = Nodespace.getNode(worldObj, xCoord, yCoord, zCoord);
-		node.recentlyChanged = true;
+		node.markChanged();
 		node.addConnection(new DirPos(x, y, z, ForgeDirection.UNKNOWN));
 
 		this.markDirty();

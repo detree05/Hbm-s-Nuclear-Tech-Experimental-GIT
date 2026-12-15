@@ -1,5 +1,7 @@
 package com.hbm.tileentity.network;
 
+import com.hbm.uninos.UniNodespace;
+
 import api.hbm.energymk2.Nodespace;
 
 public class TileEntityCableSwitch extends TileEntityCableBaseNT {
@@ -11,6 +13,10 @@ public class TileEntityCableSwitch extends TileEntityCableBaseNT {
 		if(this.getBlockMetadata() == 0 && this.node != null) {
 			Nodespace.destroyNode(worldObj, xCoord, yCoord, zCoord);
 			this.node = null;
+		}
+
+		if(!worldObj.isRemote && this.getBlockMetadata() == 1) {
+			UniNodespace.requestNode(this);
 		}
 	}
 	

@@ -15,6 +15,10 @@ public class GenNode<N extends NodeNet> {
 	public boolean recentlyChanged = true;
 	/** Used for distinguishing the node type when saving it to UNINOS' node map */
 	public INetworkProvider networkProvider;
+	/** The node world this node was pushed into, used to enqueue change checks */
+	public UniNodespace.UniNodeWorld nodeWorld;
+	/** The TE that created or adopted this node, if it can recreate the node when popped */
+	public INodeHolder holder;
 	
 	public GenNode(INetworkProvider<N> provider, BlockPos... positions) {
 		this.networkProvider = provider;
@@ -51,6 +55,13 @@ public class GenNode<N extends NodeNet> {
 	
 	public void setNet(N net) {
 		this.net = net;
+		this.markChanged();
+	}
+
+	public void markChanged() {
 		this.recentlyChanged = true;
+		if(this.nodeWorld != null) {
+			this.nodeWorld.changedNodes.add(this);
+		}
 	}
 }

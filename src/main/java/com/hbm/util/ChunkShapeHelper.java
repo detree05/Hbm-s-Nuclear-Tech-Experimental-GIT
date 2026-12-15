@@ -2,10 +2,27 @@ package com.hbm.util;
 
 import java.util.List;
 import java.util.ArrayList;
+import java.util.Collection;
+import java.util.HashSet;
+import java.util.Set;
 
 import net.minecraft.world.ChunkCoordIntPair;
+import net.minecraftforge.common.ForgeChunkManager;
+import net.minecraftforge.common.ForgeChunkManager.Ticket;
 
 public class ChunkShapeHelper {
+
+	public static void setForcedChunks(Ticket ticket, Collection<ChunkCoordIntPair> wanted) {
+		Set<ChunkCoordIntPair> current = new HashSet<ChunkCoordIntPair>(ticket.getChunkList());
+		Set<ChunkCoordIntPair> wantedSet = new HashSet<ChunkCoordIntPair>(wanted);
+
+		for(ChunkCoordIntPair chunk : current) {
+			if(!wantedSet.contains(chunk)) ForgeChunkManager.unforceChunk(ticket, chunk);
+		}
+		for(ChunkCoordIntPair chunk : wanted) {
+			if(current.add(chunk)) ForgeChunkManager.forceChunk(ticket, chunk);
+		}
+	}
 
 
 	// Help what are projections

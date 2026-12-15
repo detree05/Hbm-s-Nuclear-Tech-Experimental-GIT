@@ -650,6 +650,7 @@ public class ModEventHandler {
 	@SubscribeEvent
 	public void onUnload(WorldEvent.Unload event) {
 		NeutronNodeWorld.streamWorlds.remove(event.world);
+		if(!event.world.isRemote) NearbyPlayers.forget(event.world);
 	}
 
 	public static boolean didSit = false;
@@ -660,6 +661,7 @@ public class ModEventHandler {
 		
 		World world = event.world;
 		long time = world.getTotalWorldTime();
+		if(event.phase == Phase.START && !world.isRemote) NearbyPlayers.snapshot(world);
 
 		if(event.phase == Phase.START && !world.isRemote && SpaceConfig.inOrbit(world)) {
 			for(Object o : world.loadedEntityList) {
