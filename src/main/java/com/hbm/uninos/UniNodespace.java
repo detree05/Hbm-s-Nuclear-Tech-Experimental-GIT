@@ -94,6 +94,8 @@ public class UniNodespace {
 		for(NodeNet net : activeNodeNets) net.resetTrackers(); //reset has to be done before everything else
 		for(NodeNet net : activeNodeNets) net.update();
 		
+		NetStats.tick();
+		
 		if(reapTimer <= 0) {
 			activeNodeNets.forEach((net) -> { net.links.removeIf((link) -> { return ((GenNode) link).expired; }); });
 			activeNodeNets.removeIf((net) -> { return net.links.size() <= 0; }); // reap empty networks
