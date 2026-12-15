@@ -46,6 +46,7 @@ public class FluidNetMK2 extends NodeNet<IFluidReceiverMK2, IFluidProviderMK2, F
 	public long[][] fluidDemand = new long[IFluidUserMK2.HIGHEST_VALID_PRESSURE + 1][ConnectionPriority.VALUES.length];
 	public List<Pair<IFluidReceiverMK2, Long>>[][] receivers = new ArrayList[IFluidUserMK2.HIGHEST_VALID_PRESSURE + 1][ConnectionPriority.VALUES.length];
 	public long[] transfered = new long[IFluidUserMK2.HIGHEST_VALID_PRESSURE + 1];
+	private int usedPressures = 0;
 	
 	public void setupFluidProviders() {
 		
@@ -63,6 +64,7 @@ public class FluidNetMK2 extends NodeNet<IFluidReceiverMK2, IFluidProviderMK2, F
 				providers[p].add(new Pair(provider, available));
 				fluidAvailable[p] += available;
 				totalFluidInNetwork += fluid;
+				usedPressures |= 1 << p;
 			}
 		}
 	}
@@ -79,6 +81,7 @@ public class FluidNetMK2 extends NodeNet<IFluidReceiverMK2, IFluidProviderMK2, F
 				int priority = receiver.getFluidPriority().ordinal();
 				receivers[p][priority].add(new Pair(receiver, required));
 				fluidDemand[p][priority] += required;
+				usedPressures |= 1 << p;
 			}
 		}
 	}
@@ -151,7 +154,11 @@ public class FluidNetMK2 extends NodeNet<IFluidReceiverMK2, IFluidProviderMK2, F
 	}
 	
 	public void cleanUp() {
-		for(int i = 0; i < IFluidUserMK2.HIGHEST_VALID_PRESSURE + 1; i++) {
+		int mask = usedPressures;
+		usedPressures = 0;
+		while(mask != 0) {
+			int i = Integer.numberOfTrailingZeros(mask);
+			mask &= mask - 1;
 			fluidAvailable[i] = 0;
 			providers[i].clear();
 			transfered[i] = 0;
