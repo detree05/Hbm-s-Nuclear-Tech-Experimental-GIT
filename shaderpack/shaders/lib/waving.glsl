@@ -8,7 +8,7 @@ const float WAVE_SKY_MIN = 0.5; // sky light below which plants hold still
 const float WAVE_SKY_MAX = 0.9; // sky light above which plants sway fully
 
 vec2 windAt(vec3 p) {
-	float t = frameTimeCounter;
+	float t = frameTimeCounter * WAVING_SPEED;
 	float gust = 0.5 + 0.5 * sin(t * 0.6 + p.x * 0.05 + p.z * 0.03);
 	vec2 sway = vec2(sin(t * 1.9 + p.x * 0.6 + p.z * 0.35), sin(t * 1.5 + p.z * 0.55 - p.x * 0.3));
 	vec2 flutter = vec2(sin(t * 4.3 + p.z * 1.7 + p.y * 0.9), sin(t * 3.7 + p.x * 1.9 + p.y * 1.3));
@@ -17,7 +17,11 @@ vec2 windAt(vec3 p) {
 
 // Zero in vacuum, on orbit, in the nether and the end; more in rain, less under a roof.
 float windStrength(float skyLight) {
-	return clamp(hbmPressure(), 0.0, 1.0) * (1.0 + WAVE_RAIN * rainStrength) * smoothstep(WAVE_SKY_MIN, WAVE_SKY_MAX, skyLight);
+	float strength = clamp(hbmPressure(), 0.0, 1.0) * (1.0 + WAVE_RAIN * float(WAVING_RAIN) / 100.0 * rainStrength) * WAVING_STRENGTH;
+#ifndef WAVING_INDOORS
+	strength *= smoothstep(WAVE_SKY_MIN, WAVE_SKY_MAX, skyLight);
+#endif
+	return strength;
 }
 
 // World-space offset of a terrain vertex; midBlock = at_midBlock.xyz = (block centre - vertex) * 64, normal = the vertex's world-axis normal.
@@ -28,6 +32,9 @@ vec3 waveOffset(float entity, vec3 worldPos, vec3 midBlock, float skyLight, vec3
 	bool vine = isBlock(entity, BLOCK_WALL_VINE);
 	bool hanging = isBlock(entity, BLOCK_HANGING);
 	if(!plant && !foliage && !vine && !hanging) return vec3(0.0);
+#ifndef WAVING_LEAVES
+	if(!plant) return vec3(0.0);
+#endif
 
 	float strength = windStrength(skyLight);
 	if(strength <= 0.0) return vec3(0.0);

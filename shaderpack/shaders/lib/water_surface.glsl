@@ -25,12 +25,12 @@ uniform mat4 gbufferProjectionInverse;
 const float WATER_SCATTER = 0.5; // share of the water colour the lit body shows
 const float WATER_SHININESS = 400.0; // tightness of the star's glint on the surface
 const float WATER_SPECULAR = 1.0; // strength of that glint
-const float WATER_DENSITY = 0.06; // extinction per block of water depth under the surface (vertical): the see-through share falls by e every ~17 blocks
-const float WATER_SURFACE_OPACITY = 0.2; // opacity of the water over a zero-depth bottom
+const float WATER_DENSITY = 0.06 * float(WATER_FOG) / 100.0; // extinction per block of water depth under the surface (vertical): the see-through share falls by e every ~17 blocks
+const float WATER_SURFACE_OPACITY = 0.2 * float(WATER_OPACITY) / 100.0; // opacity of the water over a zero-depth bottom
 const float WATER_TEXTURE_LUMA = 0.297; // dividing by it makes the luma ratio average about 1 before squaring
 const float WATER_BELOW_TINT = 0.25; // opacity of the surface seen from below
 const float WATER_VOID_DEPTH = 64.0; // vertical depth assumed where nothing is behind the surface
-const float WATER_FOAM = 0.5; // strength of the shore foam
+const float WATER_FOAM = 0.5 * float(WATER_FOAM_STRENGTH) / 100.0; // strength of the shore foam
 const float WATER_FOAM_DEPTH = 0.6; // blocks of water under the surface where foam shows
 #ifdef DH_WATER
 // DH's average of vanilla's water texture; dividing it out leaves the biome tint.

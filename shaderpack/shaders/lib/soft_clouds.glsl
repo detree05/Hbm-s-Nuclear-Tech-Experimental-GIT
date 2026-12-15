@@ -77,6 +77,7 @@ vec3 softCloudShade(vec3 base, vec3 pHit, vec4 layer, float centre, float halfHe
 // overhead, bright horizon, sunset band, its night sky, glow around the light) from the mod's sky and
 // light colours, in the same units as softCloudShade; the visible sky stays the mod's.
 vec3 softCloudSky(vec3 dir, vec3 lightDir, vec3 cloudLight, float shadowTime) {
+	vec3 atmSky = atmSkyColor();
 	float vu = dir.y;
 	float vs = max(dot(dir, lightDir), 0.0);
 	float vs2 = vs * vs;
@@ -84,11 +85,11 @@ vec3 softCloudSky(vec3 dir, vec3 lightDir, vec3 cloudLight, float shadowTime) {
 	vec3 f = dayFactors();
 	float day = f.x;
 	float dusk = (1.0 - f.z) * (1.0 - f.z);
-	vec3 noonUp = pow(skyColor, vec3(1.45)) * vec3(0.85, 0.92, 0.81);
-	vec3 noonMiddle = pow(skyColor, vec3(0.75)) * 1.3 + noonUp * 0.65;
-	vec3 dayUp = mix(noonUp, skyColor * vec3(0.72, 0.52, 0.47), dusk);
-	vec3 dayMiddle = mix(noonMiddle, skyColor * vec3(1.8, 1.3, 1.2), dusk);
-	vec3 nightUp = pow(SOFT_CLOUD_NIGHT_SKY * clamp(atmosphereIntensity(), 0.2, 0.9) + skyColor, vec3(0.9)) * 0.45;
+	vec3 noonUp = pow(atmSky, vec3(1.45)) * vec3(0.85, 0.92, 0.81);
+	vec3 noonMiddle = pow(atmSky, vec3(0.75)) * 1.3 + noonUp * 0.65;
+	vec3 dayUp = mix(noonUp, atmSky * vec3(0.72, 0.52, 0.47), dusk);
+	vec3 dayMiddle = mix(noonMiddle, atmSky * vec3(1.8, 1.3, 1.2), dusk);
+	vec3 nightUp = pow(SOFT_CLOUD_NIGHT_SKY * clamp(atmosphereIntensity(), 0.2, 0.9) + atmSky, vec3(0.9)) * 0.45;
 	vec3 nightMiddle = sqrt(nightUp) * 0.65;
 	vec3 up = mix(nightUp, dayUp, day);
 	vec3 middle = mix(nightMiddle, dayMiddle * (1.0 + 0.3 * vs4), day);
@@ -98,7 +99,7 @@ vec3 softCloudSky(vec3 dir, vec3 lightDir, vec3 cloudLight, float shadowTime) {
 	band *= (0.7 + 0.3 * vs2) * dusk * dusk * day;
 	sky = mix(sky, lightHue(cloudLight) * 1.45 * (1.0 + 0.3 * vs2), band);
 	float ground = smoothstep(0.0, 1.0, clamp((0.08 - vu) / 0.35, 0.0, 1.0));
-	sky = mix(sky, skyColor * 0.9 + up * 0.25, ground);
+	sky = mix(sky, atmSky * 0.9 + up * 0.25, ground);
 	float glare = 0.075 / (1.0 - 0.925 * pow(vs, 2.55)) - 0.075;
 	return sky + cloudLight * (glare * shadowTime);
 }
@@ -310,10 +311,11 @@ vec4 softClouds(vec3 dir, float sceneDist, out float frontDist) {
 	if(alpha < 0.001) return vec4(0.0);
 
 	vec3 cloudColor = sum / weight;
+	cloudColor *= CLOUD_TINT;
 	frontDist = distanceSum / weight;
 	float fogDensityMod = hbmFogDensity();
 	if(fogDensityMod > 0.0) {
-		cloudColor = mix(fogColor, cloudColor, exp(-fogDensityMod * (horizontalShare * frontDist + SOFT_CLOUD_FOG_LIFT)));
+		cloudColor = mix(atmFogColor(), cloudColor, exp(-fogDensityMod * (horizontalShare * frontDist + SOFT_CLOUD_FOG_LIFT)));
 	}
 	return vec4(cloudColor, alpha);
 }

@@ -12,6 +12,7 @@ const int colortex7Format = RG16F; // deferred's soft clouds: R alpha, G mean di
 
 #include "/lib/settings.glsl"
 #include "/lib/hbm_params.glsl"
+#include "/lib/color_mults.glsl"
 #include "/lib/fog.glsl"
 #include "/lib/light.glsl"
 #include "/lib/post.glsl"
@@ -142,6 +143,37 @@ vec3 debugHeatMap(vec3 color) {
 }
 #endif
 
+// Tone maps by luminance so bright colours keep their hue instead of fading to white.
+vec3 encodeHue(vec3 hdr) {
+	float L = luminance(hdr);
+	return clamp(toDisplay(hdr * ((1.0 - exp(-L)) / max(L, 1e-5))), 0.0, 1.0);
+}
+
+// Grades the display image; every step is an identity at its default.
+vec3 gradeColor(vec3 c, float linearLuminance) {
+	c = clamp(c, 0.0, 1.0);
+	if(TM_CONTRAST != 1.0) {
+		float k = TM_CONTRAST;
+		c = pow(c, vec3(k)) / (pow(c, vec3(k)) + pow(1.0 - c, vec3(k)));
+	}
+	if(TM_DARK_DESATURATION > 0.0) c = mix(c, vec3(luminance(c)), TM_DARK_DESATURATION * (1.0 - smoothstep(0.0, 0.1, linearLuminance)));
+	float maxC = max(max(c.r, c.g), c.b);
+	float s = (maxC - min(min(c.r, c.g), c.b)) / max(maxC, 1e-4);
+	if(TM_VIBRANCE != 1.0) c = mix(vec3(luminance(c)), c, 1.0 + (TM_VIBRANCE - 1.0) * (1.0 - s));
+	if(TM_SATURATION != 1.0) c = mix(vec3(luminance(c)), c, TM_SATURATION);
+#ifdef COLOR_GRADING
+	vec3 rowR = vec3(float(GRADE_RR), float(GRADE_RG), float(GRADE_RB));
+	vec3 rowG = vec3(float(GRADE_GR), float(GRADE_GG), float(GRADE_GB));
+	vec3 rowB = vec3(float(GRADE_BR), float(GRADE_BG), float(GRADE_BB));
+	vec3 graded = vec3(
+		dot(c, rowR) / max(rowR.r + rowR.g + rowR.b, 1e-4),
+		dot(c, rowG) / max(rowG.r + rowG.g + rowG.b, 1e-4),
+		dot(c, rowB) / max(rowB.r + rowB.g + rowB.b, 1e-4));
+	c = pow(graded, vec3(1.0 / GRADE_RC, 1.0 / GRADE_GC, 1.0 / GRADE_BC));
+#endif
+	return clamp(c, 0.0, 1.0);
+}
+
 void main() {
 	vec4 frame = texture(colortex0, texcoord);
 
@@ -155,7 +187,10 @@ void main() {
 #ifdef AUTO_EXPOSURE
 	hdr *= texelFetch(colortex6, exposureTexel(), 0).r;
 #endif
+	hdr *= TM_EXPOSURE;
 	vec3 color = encodeHdr(hdr);
+	if(TM_WHITE_PATH < 1.0) color = mix(encodeHue(hdr), color, TM_WHITE_PATH);
+	color = gradeColor(color, luminance(hdr));
 
 #if DEBUG_VIEW > 0
 	color = debugHeatMap(color);

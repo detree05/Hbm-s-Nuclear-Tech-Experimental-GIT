@@ -37,6 +37,7 @@
 #ifdef TERRAIN_WAVING
 #include "/lib/waving.glsl"
 #endif
+#include "/lib/color_mults.glsl"
 #include "/lib/fog.glsl"
 #include "/lib/light.glsl"
 #ifdef WATER

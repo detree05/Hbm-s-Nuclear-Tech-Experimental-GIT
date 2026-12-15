@@ -10,6 +10,7 @@
 /* RENDERTARGETS: 0 */
 #endif
 #include "/lib/hbm_params.glsl"
+#include "/lib/color_mults.glsl"
 #include "/lib/fog.glsl"
 
 in vec4 vertexColor;

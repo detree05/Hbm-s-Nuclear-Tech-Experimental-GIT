@@ -15,6 +15,7 @@
 /* RENDERTARGETS: 0,4,7 */
 #endif
 #include "/lib/hbm_params.glsl"
+#include "/lib/color_mults.glsl"
 #include "/lib/fog.glsl"
 #include "/lib/light.glsl"
 #include "/lib/atmosphere.glsl"
@@ -111,8 +112,9 @@ void main() {
 		if(hbmNether()) {
 			color.rgb = netherColor();
 		} else if(hbmEnd()) {
-			color.rgb = encodeHdr(toLinear(END_SKY_COLOR + endStars(dir)));
+			color.rgb = encodeHdr(toLinear(endSkyColor() + endStars(dir)));
 		} else {
+			color.rgb = encodeHdr(decodeHdr(color.rgb) * toLinear(atmColorMult()));
 			color.rgb = applySkyHaze(color.rgb, dir, hazeDensity(), hazeGlow(celestialLight()), hbmSunDirection());
 		}
 	}

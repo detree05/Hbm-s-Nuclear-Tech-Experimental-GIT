@@ -22,13 +22,13 @@ vec3 waterExtinction(vec3 waterColor) {
 
 // Wave strength, 0 in vacuum, on orbit, in the nether and the end; more in rain, less under a roof.
 float waterWaveStrength(float skyLight) {
-	return clamp(hbmPressure(), 0.0, 1.0) * (1.0 + rainStrength) * mix(WATER_WAVE_SHELTERED, 1.0, smoothstep(0.5, 0.9, skyLight));
+	return clamp(hbmPressure(), 0.0, 1.0) * (1.0 + rainStrength) * mix(WATER_WAVE_SHELTERED, 1.0, smoothstep(0.5, 0.9, skyLight)) * float(WATER_WAVES) / 100.0;
 }
 
 #ifdef WATER_CAUSTICS
 // One layer of the caustic network: thin bright ridges where the warped sine crosses zero.
 float causticLayer(vec2 p, float scale, vec2 drift, float seed) {
-	vec2 q = p * scale + drift * frameTimeCounter;
+	vec2 q = p * scale + drift * frameTimeCounter * WATER_WAVE_SPEED;
 	// A small domain warp bends the lines so they do not read as a grid.
 	q += 0.4 * vec2(sin(q.y * 1.7 + seed), sin(q.x * 1.3 - seed));
 	float a = 1.0 - abs(sin(q.x + 0.5 * sin(q.y)));
@@ -60,7 +60,7 @@ float caustics(vec3 worldPos, vec3 lightDir, float depth) {
 vec2 waterWaveSlope(vec2 xz, vec2 dir, float wavelength, float amplitude) {
 	dir = normalize(dir);
 	float k = 6.2831853 / wavelength;
-	float phase = k * dot(dir, xz) + sqrt(9.8 * k) * frameTimeCounter * 0.3;
+	float phase = k * dot(dir, xz) + sqrt(9.8 * k) * frameTimeCounter * WATER_WAVE_SPEED * 0.3;
 	return dir * (amplitude * k * cos(phase));
 }
 
@@ -81,21 +81,22 @@ vec3 waterWaveNormal(vec2 xz, float strength) {
 float waterBob(vec3 worldPos, float skyLight) {
 	float exposure = clamp(hbmPressure(), 0.0, 1.0) * smoothstep(0.87, 0.97, skyLight);
 	if(exposure <= 0.0) return 0.0;
-	float t = frameTimeCounter;
+	float t = frameTimeCounter * WATER_WAVE_SPEED;
 	vec2 dirA = normalize(vec2(1.0, 0.5));
 	vec2 dirB = normalize(vec2(-0.4, 1.0));
 	float a = sin(dot(worldPos.xz, dirA) * (6.2831853 / WATER_BOB_SWELL_A) + t * (6.2831853 / WATER_BOB_PERIOD_A));
 	float b = sin(dot(worldPos.xz, dirB) * (6.2831853 / WATER_BOB_SWELL_B) + t * (6.2831853 / WATER_BOB_PERIOD_B));
-	return WATER_BOB * 0.5 * (a + b) * exposure;
+	return WATER_BOB * 0.5 * (a + b) * exposure * float(WATER_WAVES) / 100.0;
 }
 
 // Display colour of the sky in a world direction: the pack's sky and fog colours, darker below the horizon,
 // plus the sunset glow toward the star.
 vec3 skyReflection(vec3 dir) {
 	float up = dir.y;
+	vec3 atmFog = atmFogColor();
 	vec3 sky = up >= 0.0
-		? mix(fogColor, skyColor, smoothstep(0.0, 0.4, up))
-		: fogColor * mix(1.0, 0.4, smoothstep(0.0, 0.4, -up));
+		? mix(atmFog, atmSkyColor(), smoothstep(0.0, 0.4, up))
+		: atmFog * mix(1.0, 0.4, smoothstep(0.0, 0.4, -up));
 	vec4 sunset = hbmSunset();
 	if(sunset.a > 0.0) {
 		vec3 sun = hbmSunDirection();

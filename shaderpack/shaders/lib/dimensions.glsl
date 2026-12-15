@@ -5,11 +5,10 @@
 
 uniform sampler2D noisetex; // textures/noise.png: R white noise (Nether smoke), B blue noise (End beams)
 
-const float END_BEAM_CENTER = 68.0; // height of the middle of the End's beam band, blocks
+const float END_BEAM_CENTER = float(END_BEAM_ALTITUDE); // height of the middle of the End's beam band, blocks
 const float END_BEAM_BAND = 200.0; // the End's stars fade towards the horizon while the camera is within this many blocks of the beam band
-const float NETHER_SMOKE_BOTTOM = 28.0; // height where the smoke is thickest, blocks
-const float NETHER_SMOKE_HEIGHT = 200.0; // it thins out over this many blocks above, ten times faster below
-const float NETHER_SMOKE_DENSITY = 0.4; // BountifulStars' opacity per 8 blocks of coverage
+const float NETHER_SMOKE_BOTTOM = float(NETHER_SMOKE_ALTITUDE); // height where the smoke is thickest, blocks
+const float NETHER_SMOKE_DENSITY = 0.4 * float(NETHER_SMOKE_STRENGTH) / 100.0; // BountifulStars' opacity per 8 blocks of coverage
 const float NETHER_SMOKE_STEP = 2.0; // spacing of the world planes the samples sit between, blocks: BountifulStars' TAA averages its 8-block samples, ours must be dense enough alone
 const float NETHER_SMOKE_FINE = 0.0223; // mean (noise^2)^4 of the linearly filtered white noise, what the fine octaves average to
 const int NETHER_SMOKE_MAX_STEPS = int(NETHER_FOG_RANGE / NETHER_SMOKE_STEP) + 2; // upper bound of a netherSmoke march, the longer of the two dimension marches
@@ -31,13 +30,13 @@ vec3 endStars(vec3 dir) {
 	float star = endStarHash(cell) * endStarHash(cell + 0.1) * endStarHash(cell + 0.23);
 	star = max(star - 0.7, 0.0);
 	star *= star;
-	vec3 stars = star * END_SKY_COLOR * 3000.0;
+	vec3 stars = star * endSkyColor() * 3000.0;
 	float up = abs(dir.y);
 	float low = (1.0 - up) * (1.0 - up);
 	stars *= min(low + 0.015, 0.05) + 0.015;
 	float band = max(END_BEAM_BAND - abs(END_BEAM_CENTER - cameraPosition.y), 0.0) / END_BEAM_BAND;
 	stars *= pow(smoothstep(0.0, 0.25, up), min(band + 0.001, 1.0));
-	return stars;
+	return stars * END_STAR_STRENGTH;
 }
 
 // Beam colour at a camera-relative position, a purple band with faint orange veins. Measured on BountifulStars'
@@ -158,7 +157,7 @@ vec4 netherSmoke(vec3 dir, float dist) {
 		vec3 pos = cameraPosition + dir * t;
 		float height = abs(pos.y - NETHER_SMOKE_BOTTOM);
 		if(pos.y < NETHER_SMOKE_BOTTOM) height *= 10.0;
-		float altitude = 1.0 - min(height / NETHER_SMOKE_HEIGHT, 1.0);
+		float altitude = 1.0 - min(height / float(NETHER_SMOKE_HEIGHT), 1.0);
 		float fadeOut = 1.0 - max(1.0 - t / range, 0.0);
 		fadeOut = 1.0 - fadeOut * fadeOut;
 		vec3 wind = vec3(frameTimeCounter * 0.002);

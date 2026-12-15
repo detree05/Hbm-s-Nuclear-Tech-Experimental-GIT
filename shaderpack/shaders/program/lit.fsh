@@ -44,6 +44,7 @@ uniform mat4 dhProjection;
 #define NO_SHADOW_MAP
 #endif
 #include "/lib/hbm_params.glsl"
+#include "/lib/color_mults.glsl"
 #include "/lib/fog.glsl"
 #include "/lib/light.glsl"
 #include "/lib/lamp_light.glsl"

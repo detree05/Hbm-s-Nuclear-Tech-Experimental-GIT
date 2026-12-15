@@ -6,9 +6,9 @@ uniform ivec2 eyeBrightnessSmooth;
 uniform float wetness;
 uniform int biome_precipitation;
 
-const float HAZE_DENSITY = 0.0004; // haze extinction per block at sea level in 1 atm
+const float HAZE_DENSITY = 0.0004 * float(HAZE_STRENGTH) / 100.0; // haze extinction per block at sea level in 1 atm
 const float HAZE_SCALE_HEIGHT = 120.0; // blocks over which haze thins by e
-const float HAZE_BASE = 63.0; // sea level, haze does not thicken below it
+const float HAZE_BASE = float(HAZE_ALTITUDE); // sea level, haze does not thicken below it
 const float HAZE_MAX_PRESSURE = 8.0; // thicker air adds no haze, the mod's GL fog takes over
 const float HAZE_SUN_GLOW = 0.6; // extra haze brightness looking at the sun
 const float HAZE_SUN_POWER = 6.0; // how tight that glow is
@@ -32,7 +32,7 @@ vec3 hazeGlow(vec3 lightColor) {
 // The haze colour along dir, brighter when looking at the sun.
 vec3 hazeColor(vec3 dir, vec3 glow, vec3 lightDir) {
 	float g = pow(max(dot(dir, lightDir), 0.0), HAZE_SUN_POWER);
-	return min(toDisplay(toLinear(fogColor) * (1.0 + glow * g)), vec3(1.0));
+	return min(toDisplay(toLinear(atmFogColor()) * (1.0 + glow * g)), vec3(1.0));
 }
 
 vec3 applyHaze(vec3 color, vec3 playerPos, float density, vec3 glow, vec3 lightDir) {
@@ -61,14 +61,14 @@ vec3 applySkyHaze(vec3 color, vec3 dir, float density, vec3 glow, vec3 lightDir)
 
 float wetAmount(vec2 light, vec3 normal) {
 	if(biome_precipitation != 1) return 0.0;
-	return wetness * smoothstep(0.86, 0.97, light.y) * (normal.y < -0.5 ? 0.0 : mix(0.6, 1.0, max(normal.y, 0.0)));
+	return wetness * float(RAIN_WETNESS) / 100.0 * smoothstep(0.86, 0.97, light.y) * (normal.y < -0.5 ? 0.0 : mix(0.6, 1.0, max(normal.y, 0.0)));
 }
 
 vec3 wetSheen(vec3 normal, vec3 viewDir, vec3 lightDir, vec3 lightColor, float skyFactor, float shadow, float wet) {
 	float up = smoothstep(0.5, 0.9, normal.y);
 	if(wet * up <= 0.0) return vec3(0.0);
 	float F = fresnel(max(dot(normal, viewDir), 0.0), 0.04);
-	vec3 sky = toLinear(skyColor) * (skyFactor * F * WET_SHEEN);
+	vec3 sky = toLinear(atmSkyColor()) * (skyFactor * F * WET_SHEEN);
 	vec3 spec = lightColor * (pow(max(dot(reflect(-viewDir, normal), lightDir), 0.0), WET_SHININESS) * WET_SPECULAR * shadow);
 	return (sky + spec) * (wet * up) * toLinear(hbmWeatherColor());
 }

@@ -12,6 +12,7 @@
 /* RENDERTARGETS: 0,5 */
 #endif
 #include "/lib/hbm_params.glsl"
+#include "/lib/color_mults.glsl"
 #include "/lib/fog.glsl"
 #include "/lib/light.glsl"
 #if defined(SHADOWS) && defined(END_BEAMS)
@@ -80,7 +81,7 @@ void main() {
 	if(hbmEnd() && isEyeInWater != 2 && !hbmProfileOff(HBM_PROFILE_DIMENSION_FX)) {
 		vec3 beams = endBeams(dir, sceneDist, sky);
 		if(isEyeInWater == 1) beams *= pow(vec3(0.80, 0.87, 0.97) * 0.55, vec3(2.0));
-		hdr += beams;
+		hdr += beams * END_BEAM_STRENGTH;
 		frame.rgb = encodeHdr(hdr);
 	}
 #endif

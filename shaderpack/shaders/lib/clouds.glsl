@@ -13,7 +13,7 @@ uniform sampler2D hbmCloudShape;
 #endif
 
 #ifdef SOFT_CLOUDS
-const float SOFT_CLOUD_LAYER_STEP = 96.0; // blocks between the centres of the soft cloud layers
+const float SOFT_CLOUD_LAYER_STEP = float(CLOUD_LAYER_SPACING); // blocks between the centres of the soft cloud layers
 const float SOFT_CLOUD_CELL = 14.0; // blocks per texel of the pack's cloud shape map
 const float SOFT_CLOUD_CELL_HEIGHT = 128.0; // height above sea level where a cell is SOFT_CLOUD_CELL blocks
 const float SOFT_CLOUD_SEA_LEVEL = 64.0; // sea level; lower layers keep the smallest cells
@@ -29,13 +29,14 @@ float softCloudCell(float centre) {
 }
 #endif
 
-const float CLOUD_SHADOW_STRENGTH = 0.75; // light a full cloud takes away
+const float CLOUD_SHADOW_STRENGTH = float(CLOUD_SHADOWS) / 100.0; // light a full cloud takes away
 const float CLOUD_SHADOW_BLUR = 48.0; // most blocks a shadow edge blurs over on either side of a cloud cell border; smaller cells blur over one cell
 const float CLOUD_SHADOW_FULL = 0.8; // blurred coverage that already casts the full shadow, so a lone small cell (0.5625 at most) stays dark
 const float CLOUD_BOTTOM = 0.62; // underside of a DH cloud box, top is 1
 const float CLOUD_AWAY = 0.8; // side away from the sun
 const float CLOUD_TOWARD = 1.12; // side facing the sun
 const float CLOUD_SUN_TINT = 0.35; // share of the light's own colour on sunlit sides
+const vec3 CLOUD_TINT = vec3(CLOUD_R, CLOUD_G, CLOUD_B) / 100.0; // colour multiplier of the clouds from the settings
 
 // Redistributes a cloud's vertex colour by the direction its face points.
 vec3 cloudShade(vec3 color, vec3 normal, vec3 lightDir, vec3 lightColor, float faceShading) {
@@ -44,7 +45,7 @@ vec3 cloudShade(vec3 color, vec3 normal, vec3 lightDir, vec3 lightColor, float f
 	float faces = mix(1.0, mix(CLOUD_BOTTOM, 1.0, 0.5 + 0.5 * normal.y), faceShading);
 	float sun = mix(1.0, mix(CLOUD_AWAY, CLOUD_TOWARD, 0.5 + 0.5 * ndl), direct);
 	vec3 tint = mix(vec3(1.0), lightHue(lightColor), CLOUD_SUN_TINT * max(ndl, 0.0) * direct);
-	return clamp(color * faces * sun * tint, 0.0, 1.0);
+	return clamp(color * faces * sun * tint, 0.0, 1.0) * CLOUD_TINT;
 }
 
 // Coverage at a map texel coordinate, bilinearly filtered with a soft edge.

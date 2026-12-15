@@ -1,6 +1,7 @@
 /*
  * Lighting model of the lit programs.
- * Needs /lib/settings.glsl, /lib/hbm_params.glsl and /lib/fog.glsl (fogColor) first.
+ * Needs /lib/settings.glsl, /lib/hbm_params.glsl and /lib/color_mults.glsl before /lib/fog.glsl (fogColor).
+ * The light is tinted by lightColorMult().
  *
  * Colours are linear inside, the mod's colours and textures are display values; the result is
  * tone-mapped back to display values per fragment so the buffer stays in the same space as the
@@ -14,7 +15,6 @@
  * reimplemented on the mod's parameters. There is no light at night but starlight.
  */
 
-uniform vec3 skyColor;
 uniform float screenBrightness;
 uniform float nightVision;
 
@@ -97,24 +97,13 @@ float fresnel(float cosTheta, float f0) {
 	return f0 + (1.0 - f0) * pow(1.0 - c, 5.0);
 }
 
-// x day share (sunVisibility squared), y direct-light fade at the horizon (shadowTime, 1 in orbit: no horizon), z noonFactor
-vec3 dayFactors() {
-	float sunY = hbmSunDirection().y;
-	float visibility = clamp((sunY + 0.0625) / 0.125, 0.0, 1.0);
-	float t = max(visibility - 0.5, 0.0) * 2.0;
-	t *= t;
-	bool orbit = (hbmFlags() & HBM_FLAG_ORBIT) != 0;
-	float day = orbit ? 1.0 : visibility * visibility;
-	return vec3(day, orbit ? 1.0 : t * t, sqrt(max(sunY, 0.0)));
-}
-
 // how much air shapes light: 1 from 1/6 atm up
 float atmosphereIntensity() {
 	return min(hbmPressure() * 6.0, 1.0);
 }
 
-// The light's colour with a night light and a horizon fade of the caller's choice.
-vec3 celestialLightWith(vec3 nightLight, float fade) {
+// The light's colour with a night light and a horizon fade of the caller's choice, before lightColorMult().
+vec3 celestialLightBase(vec3 nightLight, float fade) {
 	// The End's light, the same all the time, dimmer at higher brightness settings like BountifulStars (the ambient grows instead).
 	if(hbmEnd()) return toLinear(END_LIGHT_COLOR * (0.35 - 0.2 * clamp(screenBrightness, 0.0, 1.0)));
 	int flags = hbmFlags();
@@ -142,12 +131,16 @@ vec3 celestialLightWith(vec3 nightLight, float fade) {
 	return toLinear(light) * tint * strength;
 }
 
+vec3 celestialLightWith(vec3 nightLight, float fade) {
+	return celestialLightBase(nightLight, fade) * lightColorMult();
+}
+
 // The ground's light along hbmShadowLightDirection(), zero at night, fading at the horizon.
 vec3 celestialLight() {
 	return celestialLightWith(vec3(0.0), dayFactors().y);
 }
 
-vec3 ambientLight() {
+vec3 ambientLightBase() {
 	if(hbmEnd()) return toLinear(END_LIGHT_COLOR * (0.2 + 0.2 * clamp(screenBrightness, 0.0, 1.0)));
 	int flags = hbmFlags();
 	if((flags & HBM_FLAG_NO_SKY) != 0) return toLinear(fogColor) * NO_SKY_AMBIENT;
@@ -163,6 +156,10 @@ vec3 ambientLight() {
 	vec3 night = NIGHT_AMBIENT * (1.55 + 0.77 * brightness) * clamp(air, 0.5, 1.0);
 	vec3 rain = mix(NIGHT_RAIN_AMBIENT * (0.75 + 0.6 * brightness), DAY_RAIN_AMBIENT * (1.8 + 0.5 * brightness), f.x);
 	return toLinear(mix(mix(night, day, f.x), rain, rainStrength));
+}
+
+vec3 ambientLight() {
+	return ambientLightBase() * lightColorMult();
 }
 
 // Thin air scatters little light around the sun, shadows stay hard in vacuum.
@@ -220,15 +217,17 @@ vec3 shadeLight(vec2 light, vec3 ambient, vec3 celestial, float skyless, vec3 no
 	lightColor *= 1.0 + 0.75 * east2;
 	vec3 scene = lightColor * mix(directShare, 1.0, leak) + ambientColor * ambientMult;
 	// Block light fades under open daylight.
-	float blockCurve = pow(pow(light.x, 8.0) * (3.8 - 0.6 * brightness) + light.x * (1.8 + 0.6 * brightness), 2.25);
-	vec3 block = mix(BLOCK_LIGHT_COLOR, lamp.rgb, lamp.a) * blockCurve;
+	float level = pow(light.x, BLOCK_LIGHT_CURVE);
+	float blockCurve = pow(pow(level, 8.0) * (3.8 - 0.6 * brightness) + level * (1.8 + 0.6 * brightness), 2.25);
+	vec3 block = mix(BLOCK_LIGHT_COLOR * vec3(BLOCK_LIGHT_R, BLOCK_LIGHT_G, BLOCK_LIGHT_B), lamp.rgb, lamp.a) * blockCurve;
 	if(airLight) {
 		float noonDark = 1.0 - f.z;
 		float daylight = (f.x * 0.4 + 0.6 - 0.6 * noonDark * noonDark) * (6.0 - 5.0 * rain);
 		daylight *= sky2 + sky2 * 2.0 * directCapped * directCapped;
 		block *= pow(blockCurve / 60.0 + 0.001, 0.09 * daylight);
 	}
-	vec3 minimum = (0.005625 + 0.043 * brightness) * CAVE_LIGHT_COLOR * (1.0 - skyM) + NIGHT_VISION_LIGHT * nightVision;
+	block *= BLOCK_LIGHT_I;
+	vec3 minimum = (0.005625 + 0.043 * brightness) * CAVE_LIGHT_COLOR * (1.0 - skyM) * (float(CAVE_LIGHTING) / 100.0) + NIGHT_VISION_LIGHT * nightVision;
 	// The root of the summed squares, then 2.2 to linear.
 	return pow(max(directionShade * directionShade * (block + scene * scene + minimum), 0.0), vec3(1.1));
 }
@@ -250,5 +249,5 @@ vec3 glowEmission(vec3 albedo) {
 	float minC = min(min(albedo.r, albedo.g), albedo.b);
 	float saturation = (maxC - minC) / max(maxC, 1e-3);
 	float mask = smoothstep(GLOW_TEXEL_MIN, GLOW_TEXEL_MAX, maxC) * mix(GLOW_GREY, 1.0, saturation);
-	return toLinear(albedo) * (mask * GLOW_INTENSITY);
+	return toLinear(albedo) * (mask * GLOW_INTENSITY * float(GLOW_STRENGTH) / 100.0);
 }
