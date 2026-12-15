@@ -16,6 +16,7 @@ public abstract class NodeNet<R, P, L extends GenNode> {
 	public static Random rand = new Random();
 	
 	public boolean valid = true;
+	public boolean inUpdateList = false;
 	public Set<L> links = new LinkedHashSet();
 
 	public Set<R> receiverEntries = new HashSet();
@@ -27,13 +28,20 @@ public abstract class NodeNet<R, P, L extends GenNode> {
 
 	/// SUBSCRIBER HANDLING ///
 	public boolean isSubscribed(R receiver) { return this.receiverEntries.contains(receiver); }
-	public void addReceiver(R receiver) { this.receiverEntries.add(receiver); }
+	public void addReceiver(R receiver) { this.receiverEntries.add(receiver); addToUpdateList(); }
 	public void removeReceiver(R receiver) { this.receiverEntries.remove(receiver); }
 
 	/// PROVIDER HANDLING ///
 	public boolean isProvider(P provider) { return this.providerEntries.contains(provider); }
-	public void addProvider(P provider) { this.providerEntries.add(provider); }
+	public void addProvider(P provider) { this.providerEntries.add(provider); addToUpdateList(); }
 	public void removeProvider(P provider) { this.providerEntries.remove(provider); }
+
+	private void addToUpdateList() {
+		if(!inUpdateList && UniNodespace.activeNodeNets.contains(this)) {
+			inUpdateList = true;
+			UniNodespace.updateList.add(this);
+		}
+	}
 	
 	/** Combines two networks into one */
 	public void joinNetworks(NodeNet network) {
@@ -61,6 +69,7 @@ public abstract class NodeNet<R, P, L extends GenNode> {
 	public NodeNet forceJoinLink(L node) {
 		this.links.add(node);
 		node.setNet(this);
+		addToUpdateList();
 		return this;
 	}
 
@@ -74,6 +83,7 @@ public abstract class NodeNet<R, P, L extends GenNode> {
 	public void invalidate() { this.valid = false; UniNodespace.activeNodeNets.remove(this); }
 	public boolean isValid() { return this.valid; }
 	public void resetTrackers() { }
+	public boolean canSkipUpdate() { return false; }
 	public abstract void update();
 	
 	public void destroy() {

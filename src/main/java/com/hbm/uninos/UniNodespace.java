@@ -1,8 +1,10 @@
 package com.hbm.uninos;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentLinkedQueue;
@@ -26,6 +28,7 @@ public class UniNodespace {
 
 	public static Map<World, UniNodeWorld> worlds = new HashMap();
 	public static Set<NodeNet> activeNodeNets = new HashSet();
+	public static List<NodeNet> updateList = new ArrayList<>();
 
 	public static GenNode getNode(World world, int x, int y, int z, INetworkProvider type) {
 		UniNodeWorld nodeWorld = worlds.get(world);
@@ -91,14 +94,26 @@ public class UniNodespace {
 
 	private static void updateNetworks() {
 
-		for(NodeNet net : activeNodeNets) net.resetTrackers(); //reset has to be done before everything else
-		for(NodeNet net : activeNodeNets) net.update();
+		for(int i = 0; i < updateList.size(); i++) updateList.get(i).resetTrackers(); //reset has to be done before everything else
+
+		int write = 0;
+		for(int i = 0; i < updateList.size(); i++) {
+			NodeNet net = updateList.get(i);
+			if(!net.isValid() || net.canSkipUpdate()) {
+				net.inUpdateList = false;
+				continue;
+			}
+			net.update();
+			updateList.set(write++, net);
+		}
+		while(updateList.size() > write) updateList.remove(updateList.size() - 1);
 		
 		NetStats.tick();
 		
 		if(reapTimer <= 0) {
 			activeNodeNets.forEach((net) -> { net.links.removeIf((link) -> { return ((GenNode) link).expired; }); });
 			activeNodeNets.removeIf((net) -> { return net.links.size() <= 0; }); // reap empty networks
+			updateList.removeIf((net) -> { if(activeNodeNets.contains(net)) return false; net.inUpdateList = false; return true; });
 		}
 	}
 	

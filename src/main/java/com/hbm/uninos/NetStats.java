@@ -13,7 +13,7 @@ import api.hbm.fluidmk2.FluidNetMK2;
 
 public class NetStats {
 
-	static final int INTERVAL = Integer.getInteger("hbm.netStats", 0);
+	private static final int INTERVAL = Integer.getInteger("hbm.netStats", 0);
 
 	private static final Field HASH_SET_MAP;
 	private static final Field HASH_MAP_TABLE;
@@ -28,15 +28,12 @@ public class NetStats {
 			map.setAccessible(true);
 			table = HashMap.class.getDeclaredField("table");
 			table.setAccessible(true);
-		} catch(Throwable t) {
-			map = null;
-			table = null;
-		}
+		} catch(Throwable t) { }
 		HASH_SET_MAP = map;
 		HASH_MAP_TABLE = table;
 	}
 
-	public static void tick() {
+	static void tick() {
 		if(INTERVAL <= 0) return;
 		ticks++;
 		if(ticks % INTERVAL != 0) return;
@@ -44,7 +41,7 @@ public class NetStats {
 	}
 
 	private static void dump() {
-		MainRegistry.logger.info("[NetStats] ticks=" + ticks + " nets=" + UniNodespace.activeNodeNets.size() + " table=" + getTableLength());
+		MainRegistry.logger.info("[NetStats] ticks=" + ticks + " nets=" + UniNodespace.activeNodeNets.size() + " updateList=" + UniNodespace.updateList.size() + " table=" + getTableLength());
 
 		Map<String, ClassStats> stats = new TreeMap<>();
 		for(NodeNet net : UniNodespace.activeNodeNets) {
@@ -102,7 +99,6 @@ public class NetStats {
 		if(HASH_SET_MAP == null || HASH_MAP_TABLE == null) return -1;
 		try {
 			Object map = HASH_SET_MAP.get(UniNodespace.activeNodeNets);
-			if(map == null) return -1;
 			Object[] table = (Object[]) HASH_MAP_TABLE.get(map);
 			return table == null ? 0 : table.length;
 		} catch(Throwable t) {

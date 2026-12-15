@@ -33,6 +33,7 @@ public class CommandReapNetworks extends CommandBase {
 				net.receiverEntries.clear();
 			});
 			UniNodespace.activeNodeNets.clear();
+			UniNodespace.updateList.clear();
 			for(UniNodespace.UniNodeWorld nodeWorld : UniNodespace.worlds.values()) {
 				for(GenNode node : nodeWorld.nodes.values()) {
 					node.expired = true;

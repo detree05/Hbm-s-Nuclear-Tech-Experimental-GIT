@@ -24,6 +24,7 @@ public class FluidNetMK2 extends NodeNet<IFluidReceiverMK2, IFluidProviderMK2, F
 	}
 	
 	@Override public void resetTrackers() { this.fluidTracker = 0; }
+	@Override public boolean canSkipUpdate() { return providerEntries.isEmpty() || receiverEntries.isEmpty(); }
 	
 	@Override
 	public void update() {

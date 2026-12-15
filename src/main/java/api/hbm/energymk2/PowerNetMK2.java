@@ -22,6 +22,7 @@ public class PowerNetMK2 extends NodeNet<IEnergyReceiverMK2, IEnergyProviderMK2,
 	protected static int timeout = 3_000;
 	
 	@Override public void resetTrackers() { this.energyTracker = 0; }
+	@Override public boolean canSkipUpdate() { return providerEntries.isEmpty() || receiverEntries.isEmpty(); }
 	
 	@Override
 	public void update() {
