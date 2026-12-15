@@ -25,3 +25,8 @@ bool idGlows(float id) {
 float blockCategory(float id) {
 	return idGlows(id) ? id - 100.0 : id;
 }
+
+// Blocks from the plant's root to this vertex; the upper half of a two-block plant adds one.
+float plantHeight(float midBlockY, bool upper) {
+	return clamp(0.5 - midBlockY / 64.0, 0.0, 1.0) + (upper ? 1.0 : 0.0);
+}

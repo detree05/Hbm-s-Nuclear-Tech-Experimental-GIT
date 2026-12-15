@@ -50,3 +50,16 @@ float shadowTexelSize(vec2 p) {
 	float f = shadowDistortFactor(p, SHADOW_DISTORTION);
 	return 2.0 * shadowDistance / float(shadowMapResolution) * f * f / (1.0 - SHADOW_DISTORTION);
 }
+
+// Upright blades are edge-on to a high sun and become sub-texel slivers that shimmer, so the map gets them leaned (both faces one way);
+// plant receivers look up the map at the same leaned point.
+const float PLANT_SHADOW_LEAN = 0.35; // blocks of lean per block of plant height, shadow map only
+
+vec3 plantShadowLean(vec3 normal, float h) {
+	vec2 n = normal.xz;
+	if(dot(n, n) < 0.25) return vec3(0.0);
+	n = normalize(n);
+	// Opposite faces of a blade have opposite normals: pick one sign so both lean together (n.y is world z).
+	if(n.y < -0.001 || (abs(n.y) <= 0.001 && n.x < 0.0)) n = -n;
+	return vec3(n.x, 0.0, n.y) * (PLANT_SHADOW_LEAN * h);
+}

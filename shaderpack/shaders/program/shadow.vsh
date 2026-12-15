@@ -12,7 +12,7 @@
 #define TERRAIN_WAVING
 #endif
 #endif
-#if defined(TERRAIN_WAVING) || defined(SHADOW_WATER)
+#if defined(TERRAIN) || defined(SHADOW_WATER)
 #include "/lib/block_ids.glsl"
 #endif
 #ifdef TERRAIN_WAVING
@@ -20,12 +20,10 @@
 #endif
 #include "/lib/shadow.glsl"
 
-uniform mat4 shadowModelViewInverse;
-
-#if defined(TERRAIN_WAVING) || defined(SHADOW_WATER)
+#if defined(TERRAIN) || defined(SHADOW_WATER)
 in vec4 mc_Entity;
 #endif
-#ifdef TERRAIN_WAVING
+#ifdef TERRAIN
 in vec4 at_midBlock;
 #endif
 
@@ -41,13 +39,19 @@ flat out float water;
 void main() {
 	vec2 tc = (gl_TextureMatrix[0] * gl_MultiTexCoord0).xy;
 
+#ifdef TERRAIN
+	float category = blockCategory(mc_Entity.x);
+#endif
 #ifdef SHADOW_WATER
 	water = isBlock(blockCategory(mc_Entity.x), BLOCK_WATER) ? 1.0 : 0.0;
 #endif
 
 	vec3 playerPos = (shadowModelViewInverse * (gl_ModelViewMatrix * gl_Vertex)).xyz;
 #ifdef TERRAIN_WAVING
-	if(!hbmProfileOff(HBM_PROFILE_WAVING)) playerPos += waveOffset(blockCategory(mc_Entity.x), cameraPosition + playerPos, at_midBlock.xyz, (gl_TextureMatrix[1] * gl_MultiTexCoord1).y, gl_Normal);
+	if(!hbmProfileOff(HBM_PROFILE_WAVING)) playerPos += waveOffset(category, cameraPosition + playerPos, at_midBlock.xyz, (gl_TextureMatrix[1] * gl_MultiTexCoord1).y, gl_Normal);
+#endif
+#ifdef TERRAIN
+	if(category > BLOCK_PLANT - 0.5 && category < BLOCK_PLANT_RIGID + 0.5) playerPos += plantShadowLean(gl_Normal, plantHeight(at_midBlock.y, isBlock(category, BLOCK_PLANT_UPPER)));
 #endif
 	vec3 shadowPos = shadowSpace(playerPos, shadowBasis(hbmShadowLightDirection()));
 

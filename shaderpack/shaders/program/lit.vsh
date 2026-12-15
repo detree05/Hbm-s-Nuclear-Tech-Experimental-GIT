@@ -65,8 +65,6 @@ uniform int entityId;
 #ifdef TERRAIN
 in vec4 mc_Entity;
 in vec4 mc_midTexCoord;
-#endif
-#ifdef TERRAIN_WAVING
 in vec4 at_midBlock;
 #endif
 
@@ -220,6 +218,9 @@ void main() {
 #if defined(PIXELATED_SHADOWS) && defined(TERRAIN)
 	// Vanilla sinks tall grass up to 0.2: keep its bottom pixel row out of the ground's shadow.
 	if(isBlock(category, BLOCK_PLANT)) pos.y += 0.05;
+#endif
+#ifdef TERRAIN
+	if(category > BLOCK_PLANT - 0.5 && category < BLOCK_PLANT_RIGID + 0.5) pos += plantShadowLean(gl_Normal, plantHeight(at_midBlock.y, isBlock(category, BLOCK_PLANT_UPPER)));
 #endif
 	shadowPos = shadowSpace(pos, basis);
 #endif

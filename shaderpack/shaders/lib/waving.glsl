@@ -33,7 +33,7 @@ vec3 waveOffset(float entity, vec3 worldPos, vec3 midBlock, float skyLight, vec3
 	if(strength <= 0.0) return vec3(0.0);
 
 	if(plant) {
-		float h = clamp(0.5 - midBlock.y / 64.0, 0.0, 1.0) + (upper ? 1.0 : 0.0);
+		float h = plantHeight(midBlock.y, upper);
 		vec3 centre = worldPos + midBlock / 64.0;
 		// y = 0 so both halves of a tall plant get the same wind and stay joined.
 		vec2 w = windAt(vec3(centre.x, 0.0, centre.z));

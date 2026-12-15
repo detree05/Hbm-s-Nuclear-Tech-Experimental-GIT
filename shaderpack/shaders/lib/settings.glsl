@@ -38,3 +38,5 @@ uniform float rainStrength;
 uniform float frameTimeCounter;
 uniform float far; // render distance in blocks
 uniform int dhRenderDistance; // Distant Horizons render distance in blocks, 0 without it
+// Angelica's shadow camera, frozen with its terrain snapshot.
+uniform mat4 shadowModelViewInverse;

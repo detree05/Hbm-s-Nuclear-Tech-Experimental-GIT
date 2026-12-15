@@ -178,10 +178,21 @@ vec3 hbmSunDirection() {
 	return normalize((high * 256.0 + low) / 65535.0 * 2.0 - 1.0);
 }
 
-// The light that casts the shadow map is the sun; there is no direct light at night
-// (celestialLight is zero while the sun is below the horizon).
+// The light the shadow map is drawn along: it follows Angelica's terrain snapshot (frozen shadow camera between redraws);
+// on planet surfaces the axial tilt is re-applied to the snapshot camera's light, elsewhere the current sun.
 vec3 hbmShadowLightDirection() {
-	return hbmSunDirection();
+	vec3 sun = hbmSunDirection();
+	vec3 now = hbmVanillaSunDirection();
+	float r = length(now.yz) * length(sun.yz);
+	if(abs(sun.x - now.x) > 0.002 || r < 0.04) return sun;
+	float c = dot(now.yz, sun.yz) / r;
+	float s = (now.y * sun.z - now.z * sun.y) / r;
+	vec3 snap = shadowModelViewInverse[2].xyz;
+	// At night Angelica's shadow camera looks along the moon.
+	if(dot(snap, now) < 0.0) snap = -snap;
+	vec3 tilted = vec3(snap.x, c * snap.y - s * snap.z, s * snap.y + c * snap.z);
+	// Over a degree off: the snapshot is not this sun's (a time jump before the next redraw).
+	return dot(tilted, sun) > 0.99985 ? tilted : sun;
 }
 
 // Cloud map cell size in blocks.

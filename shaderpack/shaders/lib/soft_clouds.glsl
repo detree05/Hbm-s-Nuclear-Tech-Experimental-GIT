@@ -109,7 +109,7 @@ vec4 softClouds(vec3 dir, float sceneDist, out float frontDist) {
 	if(!cloudMapActive() || isEyeInWater != 0) return vec4(0.0);
 
 	ivec2 size = textureSize(hbmCloudShape, 0);
-	vec3 lightDir = hbmShadowLightDirection();
+	vec3 lightDir = hbmSunDirection();
 	// Light and sky light in BountifulStars' display-like units; shadowTime fades the light's direction effects at sunrise and sunset, 1 at day and night.
 	vec3 cloudLight = toDisplay(celestialLightWith(NIGHT_CLOUD_LIGHT, 1.0));
 	// By day the clouds take a white light; it warms only towards sunset and keeps its own colour at night.

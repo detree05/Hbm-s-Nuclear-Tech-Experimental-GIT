@@ -62,7 +62,7 @@ float screenShadow(vec2 uv, float dhDepth, ivec2 pixel) {
 	vec4 v = dhProjectionInverse * vec4(vec3(uv, dhDepth) * 2.0 - 1.0, 1.0);
 	vec3 start = v.xyz / v.w;
 	float viewDist = -start.z;
-	vec3 light = normalize(mat3(gbufferModelView) * hbmShadowLightDirection());
+	vec3 light = normalize(mat3(gbufferModelView) * hbmSunDirection());
 	float rayLength = min(viewDist * SCREEN_SHADOW_LENGTH, SCREEN_SHADOW_MAX_LENGTH);
 	float offset = 2.0 + 0.01 * viewDist; // LOD faces are coarse
 	float jitter = fract(52.9829189 * fract(dot(vec2(pixel), vec2(0.06711056, 0.00583715))));
@@ -113,7 +113,7 @@ void main() {
 		} else if(hbmEnd()) {
 			color.rgb = encodeHdr(toLinear(END_SKY_COLOR + endStars(dir)));
 		} else {
-			color.rgb = applySkyHaze(color.rgb, dir, hazeDensity(), hazeGlow(celestialLight()), hbmShadowLightDirection());
+			color.rgb = applySkyHaze(color.rgb, dir, hazeDensity(), hazeGlow(celestialLight()), hbmSunDirection());
 		}
 	}
 #ifdef SOFT_CLOUDS
