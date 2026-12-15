@@ -114,7 +114,7 @@ public class ShaderPackParams {
 
 		data[0] = (11 << 24) | (72 << 16) | (66 << 8) | 77;
 
-		CelestialBody star = body != null && !body.isStandalone() ? body.getStar() : null;
+		CelestialBody star = body != null ? body.getStar() : null;
 		float[] fuelTint = StarRingsClient.getFuelTint(star);
 		float[] starColor = fuelTint != null ? fuelTint : (star != null ? star.color : WHITE);
 		data[1] = argb(starColor[0], starColor[1], starColor[2], world.getSunBrightness(partialTicks));

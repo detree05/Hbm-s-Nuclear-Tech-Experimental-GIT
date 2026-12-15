@@ -152,14 +152,8 @@ public class ChunkAtmosphereHandler {
 
 	// returns a atmosphere that is safe for modification
 	public CBT_Atmosphere getCelestialAtmosphere(World world) {
-		CelestialBody body = CelestialRegistry.getBody(world);
-		if(body == null) return new CBT_Atmosphere();
-
-		CBT_Atmosphere atmosphere = CelestialState.getTrait(world, body, CBT_Atmosphere.class);
-		if(atmosphere == null)
-			return new CBT_Atmosphere();
-
-		return atmosphere.copy();
+		CBT_Atmosphere atmosphere = CelestialState.getAtmosphere(world);
+		return atmosphere != null ? atmosphere.copy() : new CBT_Atmosphere();
 	}
 
 	public List<AtmosphereBlob> getBlobs(World world, int x, int y, int z) {

@@ -609,7 +609,6 @@ commands.station.travel_cannot=Станция не может совершить
 commands.celestial.teleported=Телепортация на %s.
 commands.celestial.no_dimension=У тела %s нет измерения.
 commands.celestial.already_there=Вы уже находитесь на %s.
-commands.celestial.no_landing=Не найдено безопасного места для посадки на %s.
 commands.hbm.weather.unsupported=У этого небесного тела нет погодного цикла.
 
 blocktag.exhaust_compatible=[Совместимо с выхлопной трубой]

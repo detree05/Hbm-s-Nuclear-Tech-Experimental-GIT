@@ -74,8 +74,6 @@ public class CelestialBody {
 	public final boolean asteroid;
 	/** Alpha mask of the asteroid sprite, null for non-asteroids or when it cannot be loaded. */
 	private final boolean[][] spriteMask;
-	/** Whether this body sits outside any star system (e.g. the Nether and the End). */
-	public final boolean standalone;
 
 	public final int dimensionId;
 
@@ -120,7 +118,6 @@ public class CelestialBody {
 		this.universe = builder.universe;
 		this.asteroid = builder.asteroid;
 		this.spriteMask = this.asteroid ? loadSpriteMask(this.texture) : null;
-		this.standalone = builder.standalone;
 		this.dimensionId = builder.dimensionId;
 		this.atmosphereTint = builder.atmosphereTint != null ? builder.atmosphereTint.clone() : null;
 
@@ -155,10 +152,6 @@ public class CelestialBody {
 
 	public CelestialBody getTidallyLockedTo() {
 		return tidallyLockedTo;
-	}
-
-	public boolean isStandalone() {
-		return standalone;
 	}
 
 	public boolean hasSpriteMask() {
@@ -196,7 +189,7 @@ public class CelestialBody {
 	}
 
 	public boolean hasPlanetDimension() {
-		return dimensionId != NO_DIMENSION && !standalone;
+		return dimensionId != NO_DIMENSION;
 	}
 
 	public String getUnlocalizedName() {
@@ -313,7 +306,6 @@ public class CelestialBody {
 		private boolean blackHole = false;
 		private boolean universe = false;
 		private boolean asteroid = false;
-		private boolean standalone = false;
 		private int dimensionId = NO_DIMENSION;
 		private float[] atmosphereTint = null;
 
@@ -407,11 +399,6 @@ public class CelestialBody {
 
 		public Builder asteroid() {
 			this.asteroid = true;
-			return this;
-		}
-
-		public Builder standalone() {
-			this.standalone = true;
 			return this;
 		}
 

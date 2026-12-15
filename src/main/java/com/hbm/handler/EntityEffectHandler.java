@@ -8,9 +8,6 @@ import com.hbm.config.GeneralConfig;
 import com.hbm.config.RadiationConfig;
 import com.hbm.config.ServerConfig;
 import com.hbm.config.WorldConfig;
-import com.hbm.dim.CelestialBody;
-import com.hbm.dim.CelestialRegistry;
-import com.hbm.dim.orbit.WorldProviderOrbit;
 import com.hbm.dim.trait.CBT_Atmosphere;
 import com.hbm.dim.trait.CBT_Temperature;
 import com.hbm.entity.mob.EntityCreeperNuclear;
@@ -140,17 +137,11 @@ public class EntityEffectHandler {
 			int tx = (int)Math.floor(entity.posX);
 			int ty = (int)Math.floor(entity.posY);
 			int tz = (int)Math.floor(entity.posZ);
-			CelestialBody temperatureBody = CBT_Temperature.getBodyAt(entity.worldObj, tx, tz);
-			if(temperatureBody != null) {
-				if(entity.ticksExisted == 1 || entity.ticksExisted % 20 == 0) {
-					HbmLivingProps.setLocalTemperature(entity, CBT_Temperature.getLocalTemperature(entity.worldObj, temperatureBody, tx, ty, tz));
-				}
-				// Still update the thermometer reading during grace, just don't apply heat changes
-				if(!inRespawnGrace) handleEnvironmentalTemperature(entity, HbmLivingProps.getLocalTemperature(entity));
-			} else {
-				// No celestial body overhead: no ambient heat source, so existing body heat just decays
-				if(!inRespawnGrace) handleEnvironmentalTemperature(entity, 20F);
+			if(entity.ticksExisted == 1 || entity.ticksExisted % 20 == 0) {
+				HbmLivingProps.setLocalTemperature(entity, CBT_Temperature.getLocalTemperature(entity.worldObj, CBT_Temperature.getBodyAt(entity.worldObj, tx, tz), tx, ty, tz));
 			}
+			// Still update the thermometer reading during grace, just don't apply heat changes
+			if(!inRespawnGrace) handleEnvironmentalTemperature(entity, HbmLivingProps.getLocalTemperature(entity));
 
 			// Atmosphere/pressure must be sampled every tick even during grace so they don't go stale after respawn
 			CBT_Atmosphere atmosphere = getAtmosphereCached(entity);
@@ -205,33 +196,16 @@ public class EntityEffectHandler {
 		if(entity instanceof EntityPlayerMP || entity.ticksExisted % 20 == 0) {
 			CBT_Atmosphere atmosphere = ChunkAtmosphereManager.proxy.getAtmosphere(entity);
 			HbmLivingProps.setAtmosphere(entity, atmosphere);
-			// Sync total pressure to the client for sound muffling. Other mods' dimensions have no atmosphere
-			// to sample, but everyone breathes freely there, so treat them as normal pressure instead of vacuum.
-			if(isFreeAirDimension(entity.worldObj)) {
-				HbmLivingProps.setPressure(entity, 1.0F);
-			} else {
-				HbmLivingProps.setPressure(entity, atmosphere != null ? (float) atmosphere.getPressure() : 0);
-			}
+			HbmLivingProps.setPressure(entity, atmosphere != null ? (float) atmosphere.getPressure() : 0);
 			return atmosphere;
 		}
 
 		return HbmLivingProps.getAtmosphere(entity);
 	}
 
-	/** Dimensions that handleOxy treats as having free air: anything that isn't an orbit or a known celestial body. */
-	private static boolean isFreeAirDimension(World world) {
-		return !(world.provider instanceof WorldProviderOrbit) && CelestialRegistry.getBody(world) == null;
-	}
-
 	private static void handleOxy(EntityLivingBase entity, CBT_Atmosphere atmosphere) {
 		if(entity.worldObj.isRemote) return;
 		if(entity instanceof ISuffocationImmune) return;
-
-		// Only dimensions with a known atmosphere can suffocate, anywhere else (other mods) everyone breathes freely
-		if(isFreeAirDimension(entity.worldObj)) {
-			if(HbmLivingProps.getOxy(entity) != 100) HbmLivingProps.setOxy(entity, 100);
-			return;
-		}
 
 		if(!ArmorUtil.checkForOxy(entity, atmosphere)) {
 			HbmLivingProps.setOxy(entity, HbmLivingProps.getOxy(entity) - 1);

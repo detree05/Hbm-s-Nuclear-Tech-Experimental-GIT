@@ -5,9 +5,11 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.function.Consumer;
 
+import com.hbm.config.SpaceConfig;
 import com.hbm.dim.state.BodyState;
 import com.hbm.dim.state.ClientCelestialState;
 import com.hbm.dim.state.SolarSystemSavedData;
+import com.hbm.dim.trait.CBT_Atmosphere;
 import com.hbm.dim.trait.CelestialBodyTrait;
 import com.hbm.dim.trait.CelestialTraitRegistry;
 
@@ -32,6 +34,14 @@ public final class CelestialState {
 
 	public static boolean hasTrait(World world, CelestialBody body, Class<? extends CelestialBodyTrait> type) {
 		return getTrait(world, body, type) != null;
+	}
+
+	/** Outdoor air of a world, shared: copy before changing it. */
+	public static CBT_Atmosphere getAtmosphere(World world) {
+		if(SpaceConfig.inOrbit(world)) return null;
+		CelestialBody body = CelestialRegistry.getBody(world);
+		if(body == null) return CelestialRegistry.defaultAir();
+		return getTrait(world, body, CBT_Atmosphere.class);
 	}
 
 	/** Read-only view of the effective trait set for a body. */

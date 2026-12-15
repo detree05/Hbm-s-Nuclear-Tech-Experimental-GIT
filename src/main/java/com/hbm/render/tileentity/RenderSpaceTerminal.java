@@ -101,7 +101,7 @@ public class RenderSpaceTerminal extends TileEntitySpecialRenderer implements II
 
 	private void renderHologram(TileEntitySpaceTerminal te, float interp) {
 		CelestialBody body = CBT_Temperature.getBodyAt(te.getWorldObj(), te.xCoord, te.zCoord);
-		CelestialBody star = body != null && !body.isStandalone() ? body.getStar() : CelestialRegistry.kerbol();
+		CelestialBody star = body != null ? body.getStar() : CelestialRegistry.kerbol();
 		if(star == null || star.satellites.isEmpty()) star = CelestialRegistry.kerbol();
 		if(star == null) return;
 

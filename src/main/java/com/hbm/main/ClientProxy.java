@@ -20,7 +20,6 @@ import com.hbm.blocks.network.FlowControlPump.TileEntityFlowControlPump;
 import com.hbm.blocks.network.FluidPump.TileEntityFluidPump;
 import com.hbm.config.GeneralConfig;
 import com.hbm.config.SpaceConfig;
-import com.hbm.dim.CelestialRegistry;
 import com.hbm.dim.CelestialState;
 import com.hbm.dim.trait.CBT_Atmosphere;
 import com.hbm.entity.cart.EntityMinecartCrate;
@@ -920,7 +919,7 @@ public class ClientProxy extends ServerProxy {
 		double pressure = 0;
 		if("missileContrail".equals(type) || "tower".equals(type) || "splash".equals(type)) {
 			inOrbit = SpaceConfig.inOrbit(world);
-			CBT_Atmosphere atmosphere = !inOrbit ? CelestialState.getTrait(world, CelestialRegistry.getBody(world), CBT_Atmosphere.class) : null;
+			CBT_Atmosphere atmosphere = CelestialState.getAtmosphere(world);
 			pressure = atmosphere != null ? atmosphere.getPressure() : 0;
 		}
 

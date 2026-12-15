@@ -283,8 +283,7 @@ public class TileEntityMachineSpaceElevator extends TileEntityMachineBase implem
 			return station != null ? station.orbiting : null;
 		}
 
-		CelestialBody body = CelestialRegistry.getBody(dim);
-		return body != null && !body.isStandalone() ? body : null;
+		return CelestialRegistry.getBody(dim);
 	}
 
 	private static final class Place {

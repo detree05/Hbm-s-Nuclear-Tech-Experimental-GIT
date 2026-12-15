@@ -264,7 +264,7 @@ public class TileEntityHubbleTerminal extends TileEntityMachineBase implements I
 
 	/** Planets and moons of the Hubble's system, its star, and the star of the other system. */
 	private static boolean isValidTarget(CelestialBody hubble, CelestialBody body) {
-		if(hubble == null || body == null || body.isStandalone()) return false;
+		if(hubble == null || body == null) return false;
 		if(body.getStar() == hubble.getStar()) return true;
 
 		CelestialBody other = SolarSystem.getOtherStar(hubble.getStar());

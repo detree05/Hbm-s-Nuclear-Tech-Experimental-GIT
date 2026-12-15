@@ -5,9 +5,6 @@ import java.util.List;
 
 import com.hbm.blocks.BlockDummyable;
 import com.hbm.blocks.ILookOverlay;
-import com.hbm.dim.CelestialRegistry;
-import com.hbm.dim.CelestialState;
-import com.hbm.dim.trait.CBT_Atmosphere;
 import com.hbm.inventory.fluid.FluidType;
 import com.hbm.items.machine.IItemFluidIdentifier;
 import com.hbm.tileentity.TileEntityProxyCombo;
@@ -69,7 +66,7 @@ public class BlockAtmosphericCompressor extends BlockDummyable implements ILookO
 		if(compressor == null) return;
 
 		List<String> text = new ArrayList<String>();
-		if(CelestialState.getTrait(world, CelestialRegistry.getBody(world), CBT_Atmosphere.class) == null) {
+		if(compressor.getAtmosphere() == null) {
 			text.add(EnumChatFormatting.RED + I18nUtil.resolveKey("atmosphere.noCollect"));
 		} else {
 			text.add((compressor.power < compressor.getMaxPower() / 20 ? EnumChatFormatting.RED : EnumChatFormatting.GREEN) + I18nUtil.resolveKey("atmosphere.power", BobMathUtil.getShortNumber(compressor.power)));

@@ -550,22 +550,5 @@ public class SolarSystem {
 			.build();
 
 		CelestialRegistry.register(kerr);
-
-		// Dimensions outside any star system: always registered last, after every real star system
-		CelestialRegistry.register(CelestialBody.builder("nether")
-			.massRadius(5.0e22D, 600D)
-			.standalone()
-			.dimensionId(-1)
-			.color(0.55F, 0.12F, 0.12F)
-			.traits(new CBT_Atmosphere(Fluids.OXYGEN, 1.0D), new CBT_Temperature(30F))
-			.build());
-
-		CelestialRegistry.register(CelestialBody.builder("end")
-			.massRadius(3.0e22D, 300D)
-			.standalone()
-			.dimensionId(1)
-			.color(0.91F, 0.87F, 0.68F)
-			.traits(new CBT_Atmosphere(Fluids.OXYGEN, 1.0D), new CBT_Temperature(-20F))
-			.build());
 	}
 }

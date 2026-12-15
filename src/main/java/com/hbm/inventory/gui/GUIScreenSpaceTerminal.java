@@ -271,7 +271,7 @@ public class GUIScreenSpaceTerminal extends GuiInfoContainer {
 
 		Set<String> disk = new HashSet<String>(PlanetaryData.getDiskBodies(terminal.disk));
 		for(CelestialBody body : CelestialRegistry.all()) {
-			if(body.parent == null || body.isStandalone()) continue;
+			if(body.parent == null) continue;
 			if(body.getStar() != star) continue;
 			if(!disk.contains(body.id)) continue;
 			visibleBodyIds.add(body.id);

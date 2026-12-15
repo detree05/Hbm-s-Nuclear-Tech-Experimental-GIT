@@ -33,12 +33,12 @@ public class PlanetaryData {
 	}
 
 	public static boolean isScannable(CelestialBody body) {
-		return body != null && !body.isStandalone() && body.parent != null;
+		return body != null && body.parent != null;
 	}
 
-	/** A star of a star system (Kerbol, Kerr), as opposed to a standalone body like the Nether or End. */
+	/** A star of a star system (Kerbol, Kerr). */
 	public static boolean isStar(CelestialBody body) {
-		return body != null && !body.isStandalone() && body.parent == null;
+		return body != null && body.parent == null;
 	}
 
 	public static boolean isFlashBody(CelestialBody body) {

@@ -25,9 +25,9 @@ public class CelestialGravity {
 		if(entity instanceof EntityWaterMob) return AstronomyUtil.STANDARD_GRAVITY;
 		if(SpaceConfig.inOrbit(entity.worldObj)) return OrbitalStation.getGravity(entity);
 
-		// Unknown dimensions and standalone ones (nether, end) keep vanilla gravity
+		// Only unknown dimensions keep vanilla gravity
 		CelestialBody body = CelestialRegistry.getBody(entity.worldObj);
-		if(body == null || body.isStandalone()) return AstronomyUtil.STANDARD_GRAVITY;
+		if(body == null) return AstronomyUtil.STANDARD_GRAVITY;
 
 		return body.getSurfaceGravity() * AstronomyUtil.PLAYER_GRAVITY_MODIFIER;
 	}

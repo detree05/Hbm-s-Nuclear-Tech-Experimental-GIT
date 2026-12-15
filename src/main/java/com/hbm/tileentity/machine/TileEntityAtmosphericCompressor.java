@@ -4,7 +4,6 @@ import com.hbm.blocks.BlockDummyable;
 import com.hbm.dim.CelestialBody;
 import com.hbm.dim.CelestialRegistry;
 import com.hbm.dim.CelestialState;
-import com.hbm.dim.orbit.WorldProviderOrbit;
 import com.hbm.dim.trait.CBT_Atmosphere;
 import com.hbm.handler.atmosphere.ChunkAtmosphereManager;
 import com.hbm.inventory.fluid.FluidType;
@@ -107,12 +106,9 @@ public class TileEntityAtmosphericCompressor extends TileEntityMachineBase imple
 	}
 
 	// Compressors will not work indoors (or in orbit), null if there is nothing to take gas from
-	private CBT_Atmosphere getAtmosphere() {
-		CelestialBody body = CelestialRegistry.getBody(worldObj);
-
-		if(body == null || worldObj.provider instanceof WorldProviderOrbit || ChunkAtmosphereManager.proxy.hasAtmosphere(worldObj, xCoord, yCoord, zCoord)) return null;
-
-		return CelestialState.getTrait(worldObj, body, CBT_Atmosphere.class);
+	public CBT_Atmosphere getAtmosphere() {
+		if(ChunkAtmosphereManager.proxy.hasAtmosphere(worldObj, xCoord, yCoord, zCoord)) return null;
+		return CelestialState.getAtmosphere(worldObj);
 	}
 
 	// Removes the gas captured so far from the atmosphere, this has to happen before the gas type changes

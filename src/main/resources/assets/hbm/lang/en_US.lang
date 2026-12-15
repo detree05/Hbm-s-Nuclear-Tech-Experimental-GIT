@@ -706,7 +706,6 @@ commands.station.travel_cannot=The station cannot travel to that body!
 commands.celestial.teleported=Teleported to %s.
 commands.celestial.no_dimension=%s has no dimension.
 commands.celestial.already_there=You are already at %s.
-commands.celestial.no_landing=No safe landing spot found on %s.
 commands.hbm.weather.unsupported=This celestial body has no weather cycle.
 
 container.ammoBag=Ammo Bag

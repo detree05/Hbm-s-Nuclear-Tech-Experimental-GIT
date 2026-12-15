@@ -9,6 +9,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
+import com.hbm.config.SpaceConfig;
+import com.hbm.dim.trait.CBT_Atmosphere;
 import com.hbm.main.MainRegistry;
 
 import net.minecraft.world.World;
@@ -94,16 +96,14 @@ public class CelestialRegistry {
 		return byDimension.get(dimensionId);
 	}
 
-	/** Returns false for standalone bodies like the Nether and the End, which cannot hold satellites. */
-	public static boolean canHoldSatellites(World world) {
-		CelestialBody body = getBody(world);
-		return body == null || !body.isStandalone();
+	/** Air of dimensions without a body (other mods, the Nether, the End), shared, copy before changing it. */
+	public static CBT_Atmosphere defaultAir() {
+		return kerbin().getDefaultTrait(CBT_Atmosphere.class);
 	}
 
-	/** Returns the body for this world, falling back to Kerbin for unknown dimensions. */
-	public static CelestialBody getBodyOrKerbin(World world) {
-		CelestialBody body = getBody(world);
-		return body != null ? body : kerbin();
+	/** Whether satellites may go up from this world: only on a known body or in NTM's own orbit. */
+	public static boolean canHoldSatellites(World world) {
+		return getBody(world) != null || SpaceConfig.inOrbit(world);
 	}
 
 	public static CelestialBody kerbin() {

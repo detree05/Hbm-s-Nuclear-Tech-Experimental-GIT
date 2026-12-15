@@ -184,12 +184,12 @@ public final class SkyFrameState {
 		this.solarAngle = world.getCelestialAngle(partialTicks);
 		this.travelSolarAngle = this.solarAngle;
 
-		if(this.body == null || this.body.isStandalone()) {
+		if(this.body == null) {
 			metrics.clear();
 			sunSize = 0;
 			starDistanceKm = 0;
 			eclipseAmount = 0;
-			atmosphere = this.body == null ? null : CelestialState.getTrait(world, body, CBT_Atmosphere.class);
+			atmosphere = CelestialRegistry.defaultAir();
 			return;
 		}
 

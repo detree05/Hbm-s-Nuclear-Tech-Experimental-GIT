@@ -91,7 +91,7 @@ public final class RoutePlanner {
 
 		if(from == target || isStarTarget(from, target)) return hasFlybys ? RouteResult.ERROR_FLYBYS : null;
 
-		if(from.isStandalone() || target.isStandalone() || from.parent == null || target.parent == null) {
+		if(from.parent == null || target.parent == null) {
 			return RouteResult.ERROR_BODY;
 		}
 		if(from.getStar() != target.getStar()) return RouteResult.ERROR_SYSTEM;
@@ -101,7 +101,7 @@ public final class RoutePlanner {
 
 			for(int i = 0; i < flybys.size(); i++) {
 				CelestialBody flyby = flybys.get(i);
-				if(flyby == null || flyby.isStandalone() || flyby.parent == null) return RouteResult.ERROR_FLYBYS;
+				if(flyby == null || flyby.parent == null) return RouteResult.ERROR_FLYBYS;
 				if(flyby.getPlanet() != flyby) return RouteResult.ERROR_FLYBYS;
 				if(flyby.getStar() != from.getStar()) return RouteResult.ERROR_FLYBYS;
 				if(i > 0 && flybys.get(i - 1) == flyby) return RouteResult.ERROR_FLYBYS;

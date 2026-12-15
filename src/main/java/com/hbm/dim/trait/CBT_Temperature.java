@@ -88,17 +88,11 @@ public class CBT_Temperature extends CelestialBodyTrait {
 	}
 
 	public static float getBaseTemperature(World world, CelestialBody body) {
-		if(body == null) return 20;
-
-		CBT_Temperature pin = CelestialState.getTrait(world, body, CBT_Temperature.class);
-
-		// Standalone bodies live outside any star system: no sun, no orbit, just the pin
-		if(body.isStandalone()) return pin != null ? pin.degrees : 20;
-
 		// The star itself has no surface temperature
 		if(body.getStar() == body) return Float.NaN;
 
 		// A declared or commanded trait is a hand-authored pin and wins over physics
+		CBT_Temperature pin = CelestialState.getTrait(world, body, CBT_Temperature.class);
 		if(pin != null) return pin.degrees;
 
 		if(world == null) return 20;
@@ -160,7 +154,12 @@ public class CBT_Temperature extends CelestialBodyTrait {
 	}
 
 	public static float getCurrentTemperature(World world, CelestialBody body, int x, int y, int z) {
-		if(body == null) return 20;
+		// Bodyless dimensions (Nether, End, other mods): hot in the Nether, cold in the End
+		if(body == null) {
+			if(world.provider.dimensionId == -1) return 40;
+			if(world.provider.dimensionId == 1) return -30;
+			return 20;
+		}
 
 		// A station sits in vacuum, so nothing about the body below reaches it - only its distance from the star
 		if(world != null && world.provider instanceof WorldProviderOrbit) {
@@ -182,7 +181,6 @@ public class CBT_Temperature extends CelestialBodyTrait {
 		}
 
 		float temperature = getBaseTemperature(world, body);
-		if(body.isStandalone()) return temperature;
 		if(Float.isNaN(temperature) || world == null) return temperature;
 
 		// A thick atmosphere retains heat overnight; an airless body swings hard
@@ -229,13 +227,13 @@ public class CBT_Temperature extends CelestialBodyTrait {
 	}
 
 	// Local-only climate delta (never folded into the celestial base). Distance-weighted average so it ramps
-	// across biome borders instead of snapping. Standalone bodies have no surface biomes.
+	// across biome borders instead of snapping.
 	public static float getBiomeOffset(World world, int x, int y, int z) {
 		if(world == null) return 0;
 		if(world.provider instanceof WorldProviderOrbit) return 0;
 
 		CelestialBody body = CelestialRegistry.getBody(world);
-		if(body == null || body.isStandalone()) return 0;
+		if(body == null) return 0;
 
 		float weightedSum = 0;
 		float totalWeight = 0;
@@ -270,7 +268,7 @@ public class CBT_Temperature extends CelestialBodyTrait {
 		if(world == null || world.isRemote) return;
 
 		for(CelestialBody body : CelestialRegistry.all()) {
-			if(body.isStandalone() || body.getStar() == body) continue;
+			if(body.getStar() == body) continue;
 			if(!CelestialState.hasTrait(world, body, CBT_Atmosphere.class)) continue;
 
 			float base = getBaseTemperature(world, body);

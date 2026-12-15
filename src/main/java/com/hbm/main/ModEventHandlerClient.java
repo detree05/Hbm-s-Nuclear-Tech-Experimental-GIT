@@ -313,10 +313,8 @@ public class ModEventHandlerClient {
 					break;
 				default: // CELESTIAL: outdoor temperature read at the surface so altitude doesn't skew it
 					CelestialBody celestialBody = CBT_Temperature.getBodyAt(player.worldObj, tx, tz);
-					if(celestialBody != null) {
-						float celestial = CBT_Temperature.getCurrentTemperature(player.worldObj, celestialBody, tx, 0, tz);
-						RenderScreenOverlay.renderTempGauge(event.resolution, celestial, Minecraft.getMinecraft().ingameGUI);
-					}
+					float celestial = CBT_Temperature.getCurrentTemperature(player.worldObj, celestialBody, tx, 0, tz);
+					RenderScreenOverlay.renderTempGauge(event.resolution, celestial, Minecraft.getMinecraft().ingameGUI);
 					break;
 				}
 			}
