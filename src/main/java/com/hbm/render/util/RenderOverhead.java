@@ -13,8 +13,12 @@ import com.hbm.util.fauxpointtwelve.BlockPos;
 import com.hbm.wiaj.WorldInAJar;
 import com.hbm.extprop.HbmPlayerProps;
 import com.hbm.items.armor.jetpack.JetpackGuns;
+import com.hbm.items.armor.jetpack.JetpackModular;
 import com.hbm.items.armor.jetpack.JetpackPart;
+import com.hbm.items.armor.jetpack.JetpackPart.EnumJetpackPart;
+import com.hbm.items.weapon.sedna.BulletConfig;
 import com.hbm.items.weapon.sedna.Crosshair;
+import com.hbm.items.weapon.sedna.factory.XFactoryJetpack;
 import com.hbm.util.Clock;
 
 import net.minecraft.client.Minecraft;
@@ -465,14 +469,6 @@ public class RenderOverhead {
 		ItemStack jetpack = JetpackPart.getWornJetpack(player);
 		if(jetpack == null) return;
 		
-		GL11.glPushMatrix();
-		
-		double pitch = JetpackGuns.getPitch(player) - 90D;
-		double playerYaw = player.rotationYaw;
-		
-		GL11.glRotated(playerYaw, 0, -1, 0);
-		GL11.glRotated(pitch, -1, 0, 0);
-
 		Minecraft.getMinecraft().renderEngine.bindTexture(RenderScreenOverlay.misc);
 		Crosshair crs = Crosshair.L_BOX;
 		double minU = (crs.x + 1) / 256D;
@@ -480,9 +476,50 @@ public class RenderOverhead {
 		double maxU = minU + (crs.size - 2) / 256D;
 		double maxV = minV + (crs.size - 2) / 256D;
 		
+		Tessellator tess = Tessellator.instance;
+		double playerYaw = player.rotationYaw;
+		
+		if(JetpackModular.getInstalledFlightModel(jetpack) == EnumJetpackPart.WINGS_BOMB) {
+			BulletConfig cfg = (BulletConfig) XFactoryJetpack.MAG_BOMB.getType(jetpack, player.inventory);
+			int amount = XFactoryJetpack.MAG_BOMB.getAmount(jetpack, player.inventory);
+			if(cfg != null && amount > 0) {
+				double posX = player.prevPosX + (player.posX - player.prevPosX) * partialTicks;
+				double posY = player.prevPosY + (player.posY - player.prevPosY) * partialTicks;
+				double posZ = player.prevPosZ + (player.posZ - player.prevPosZ) * partialTicks;
+				Vec3 bombHit = JetpackGuns.predictBombImpact(player, cfg, amount, posX, posY - player.yOffset, posZ);
+				if(bombHit != null) {
+					double dx = bombHit.xCoord - posX;
+					double dy = bombHit.yCoord - posY;
+					double dz = bombHit.zCoord - posZ;
+					double half = Math.sqrt(dx * dx + dy * dy + dz * dz) * 0.1;
+					
+					GL11.glPushMatrix();
+					GL11.glTranslated(dx, dy + 0.05, dz);
+					GL11.glRotated(playerYaw, 0, -1, 0);
+					GL11.glDisable(GL11.GL_DEPTH_TEST);
+					
+					tess.startDrawingQuads();
+					tess.setColorOpaque_F(0F, 1F, 0F);
+					tess.addVertexWithUV(half, 0, half, maxU, maxV);
+					tess.addVertexWithUV(half, 0, -half, maxU, minV);
+					tess.addVertexWithUV(-half, 0, -half, minU, minV);
+					tess.addVertexWithUV(-half, 0, half, minU, maxV);
+					tess.draw();
+					
+					GL11.glEnable(GL11.GL_DEPTH_TEST);
+					GL11.glPopMatrix();
+				}
+				return;
+			}
+		}
+		
+		double pitch = JetpackGuns.getPitch(player) - 90D;
+		
+		GL11.glPushMatrix();
+		GL11.glRotated(playerYaw, 0, -1, 0);
+		GL11.glRotated(pitch, -1, 0, 0);
 		GL11.glRotated(90, -1, 0, 0);
 		
-		Tessellator tess = Tessellator.instance;
 		tess.startDrawingQuads();
 		tess.setColorOpaque_F(0F, 1F, 0F);
 		tess.addVertexWithUV(1, -1, 10, maxU, minV);

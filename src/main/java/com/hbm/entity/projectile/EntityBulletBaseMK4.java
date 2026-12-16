@@ -31,6 +31,7 @@ public class EntityBulletBaseMK4 extends EntityThrowableInterp implements IEntit
 	public double velocity;
 	public double prevVelocity;
 	public double accel;
+	public float airDrag = 1F;
 	public float damage;
 	public int ricochets = 0;
 	public Entity lockonTarget = null;
@@ -216,7 +217,7 @@ public class EntityBulletBaseMK4 extends EntityThrowableInterp implements IEntit
 	@Override protected double headingForceMult() { return 1D; }
 	@Override public double getGravityVelocity() { return this.config.gravity; }
 	@Override protected double motionMult() { return this.config.velocity + this.accel; }
-	@Override protected float getAirDrag() { return 1F; }
+	@Override protected float getAirDrag() { return this.airDrag; }
 	@Override protected float getWaterDrag() { return 1F; }
 	
 	@Override public boolean doesImpactEntities() { return this.config.impactsEntities; }

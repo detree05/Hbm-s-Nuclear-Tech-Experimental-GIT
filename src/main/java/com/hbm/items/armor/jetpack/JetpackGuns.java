@@ -9,13 +9,18 @@ import com.hbm.items.weapon.sedna.impl.ItemGunStinger;
 import com.hbm.main.ModEventHandlerClient;
 import com.hbm.main.NTMSounds;
 import com.hbm.util.BobMathUtil;
+import com.hbm.util.HitscanUtil;
 import com.hbm.util.Vec3NT;
 
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.MathHelper;
+import net.minecraft.util.MovingObjectPosition;
+import net.minecraft.util.Vec3;
 
 public class JetpackGuns {
+	
+	private static final float BOMB_AIR_DRAG = 0.98F; // leaves at the player's speed, then falls behind
 	
 	public static double getPitch(EntityPlayer player) {
 		Vec3NT heading = new Vec3NT(0, 1, 0).rotateAroundZDeg(-player.rotationPitch - 90).rotateAroundYDeg(-player.rotationYaw + 90);
@@ -140,6 +145,10 @@ public class JetpackGuns {
 		JetpackModular.setCooldown(jetpack, 10);
 	}
 
+	private static Vec3NT bombWingOffset(EntityPlayer player, int amount) {
+		return new Vec3NT(amount % 2 == 0 ? 1.5 : -1.5, 0, 0).rotateAroundYDeg(-player.rotationYaw);
+	}
+
 	public static void fireBomb(EntityPlayer player, ItemStack jetpack) {
 		
 		BulletConfig cfg = (BulletConfig) XFactoryJetpack.MAG_BOMB.getType(jetpack, player.inventory);
@@ -149,25 +158,49 @@ public class JetpackGuns {
 		
 		double pitch = getPitch(player);
 		double playerYaw = -player.rotationYaw;
-		
-		Vec3NT vec = new Vec3NT(1.5, 0, 0);
-		vec.rotateAroundYDeg(playerYaw);
-		
-		int i = amount % 2 == 0 ? 1 : -1;
-		double fow = 3D;
-		double fuckwitCompensator = 0.6D;
+		Vec3NT wing = bombWingOffset(player, amount);
 
 		for(int j = 0; j < cfg.projectilesMin; j++) {
 			EntityBulletBaseMK4 proj = new EntityBulletBaseMK4(player.worldObj, cfg, 250, 0, (float) -Math.toRadians(playerYaw), (float) Math.toRadians(pitch));
-			proj.motionX = player.motionX * fuckwitCompensator;
-			proj.motionY = player.motionY * fuckwitCompensator - j * 0.075; // make hives spread out
-			proj.motionZ = player.motionZ * fuckwitCompensator;
-			proj.setPosition(player.posX + vec.xCoord * i + proj.motionX * fow, player.posY + vec.yCoord * i + 0.75 + proj.motionY * fow, player.posZ + vec.zCoord * i + proj.motionZ * fow);
+			proj.motionX = player.motionX / cfg.velocity;
+			proj.motionY = (player.motionY - j * 0.075) / cfg.velocity; // make hives spread out
+			proj.motionZ = player.motionZ / cfg.velocity;
+			proj.airDrag = BOMB_AIR_DRAG;
+			proj.setPosition(player.posX + wing.xCoord, player.posY + 0.75, player.posZ + wing.zCoord);
 			player.worldObj.spawnEntityInWorld(proj);
 		}
 		
 		XFactoryJetpack.MAG_BOMB.useUpAmmo(jetpack, player.inventory, 1);
 		player.worldObj.playSoundEffect(player.posX, player.posY, player.posZ, NTMSounds.GUN_BOMB_WHISTLE, 15F, 0.9F + player.getRNG().nextFloat() * 0.2F);
 		JetpackModular.setCooldown(jetpack, 20);
+	}
+
+	public static Vec3 predictBombImpact(EntityPlayer player, BulletConfig cfg, int amount, double x, double feetY, double z) {
+		
+		Vec3NT wing = bombWingOffset(player, amount);
+		
+		double posX = x + wing.xCoord;
+		double posY = feetY + 0.75;
+		double posZ = z + wing.zCoord;
+		double dX = player.motionX;
+		double dY = player.motionY;
+		double dZ = player.motionZ;
+		
+		for(int tick = 0; tick < cfg.expires; tick++) {
+			MovingObjectPosition mop = HitscanUtil.hitscanBlocks(player.worldObj,
+					Vec3.createVectorHelper(posX, posY, posZ),
+					Vec3.createVectorHelper(posX + dX, posY + dY, posZ + dZ),
+					200, false, true, false, HitscanUtil.BULLET_COLLISION);
+			if(mop != null) return mop.hitVec;
+			posX += dX;
+			posY += dY;
+			posZ += dZ;
+			dX *= BOMB_AIR_DRAG;
+			dY *= BOMB_AIR_DRAG;
+			dZ *= BOMB_AIR_DRAG;
+			dY -= cfg.gravity * cfg.velocity;
+		}
+		
+		return null;
 	}
 }
