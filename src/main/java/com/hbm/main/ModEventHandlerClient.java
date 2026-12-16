@@ -1419,6 +1419,12 @@ public class ModEventHandlerClient {
 			}
 		}
 
+		if(event.phase == Phase.START) {
+			for(Object o : mc.theWorld.playerEntities) {
+				JetpackModular.updateEngineSound((EntityPlayer) o);
+			}
+		}
+
 		// Station ambience, only while standing inside an atmosphere blob
 		if(event.phase == Phase.START) {
 			EntityPlayer humPlayer = mc.thePlayer;

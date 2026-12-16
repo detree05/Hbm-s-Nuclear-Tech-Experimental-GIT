@@ -9,6 +9,7 @@ import com.hbm.items.armor.jetpack.JetpackModular.JetpackMode;
 import com.hbm.main.MainRegistry;
 import com.hbm.packet.PacketDispatcher;
 import com.hbm.packet.toclient.PlayerInformPacket;
+import com.hbm.sound.AudioWrapper;
 import com.hbm.tileentity.IGUIProvider;
 
 import cpw.mods.fml.common.network.internal.FMLNetworkHandler;
@@ -74,6 +75,8 @@ public class HbmPlayerProps implements IExtendedEntityProperties {
 	public double prevVelocity = 0D;
 	/** Whether jetpack engine was running */
 	public boolean jetpackPowered = false;
+	public AudioWrapper jetpackSound;
+	public float jetpackSoundFade = 0F;
 	/** What tilting mode should be used */
 	public JetpackMode lastJetpackMode = null;
 	

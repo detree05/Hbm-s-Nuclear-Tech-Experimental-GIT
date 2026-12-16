@@ -12,6 +12,7 @@ import com.hbm.items.ModItems;
 import com.hbm.items.armor.ItemArmorMod;
 import com.hbm.items.armor.jetpack.JetpackPart.EnumJetpackPart;
 import com.hbm.items.weapon.sedna.factory.XFactoryJetpack;
+import com.hbm.main.MainRegistry;
 import com.hbm.main.NTMSounds;
 import com.hbm.render.item.ItemRenderBase;
 import com.hbm.render.model.ModelJetpackModular;
@@ -46,6 +47,7 @@ public class JetpackModular extends ItemArmorMod implements IItemRendererProvide
 	public static final String KEY_COOLDOWN = "cooldown";
 	public static final String KEY_SHOTSFIRED = "shotsfired";
 	public static final String KEY_THROTTLE = "throttle";
+	public static final String KEY_ENGINE = "engine";
 
 	public JetpackModular() {
 		super(ArmorModHandler.plate_only, false, true, false, false);
@@ -94,12 +96,54 @@ public class JetpackModular extends ItemArmorMod implements IItemRendererProvide
 		return stack;
 	}
 
+	public static boolean isEngineOn(EntityPlayer player, ItemStack jetpack) {
+		// Local player has the instant prop; other clients only receive the flag synced through armor NBT
+		if(player == MainRegistry.proxy.me()) return HbmPlayerProps.getData(player).jetpackPowered;
+		if(!jetpack.hasTagCompound()) return false;
+		return jetpack.stackTagCompound.getBoolean(KEY_ENGINE);
+	}
+
+	private static void setEngineOn(ItemStack stack, boolean engine) {
+		if(!stack.hasTagCompound()) stack.stackTagCompound = new NBTTagCompound();
+		stack.stackTagCompound.setBoolean(KEY_ENGINE, engine);
+	}
+
+	@SideOnly(Side.CLIENT)
+	public static void updateEngineSound(EntityPlayer player) {
+		HbmPlayerProps props = HbmPlayerProps.getData(player);
+		ItemStack jetpack = JetpackPart.getWornJetpack(player);
+		boolean on = jetpack != null && isEngineOn(player, jetpack);
+
+		props.jetpackSoundFade = on ? Math.min(1F, props.jetpackSoundFade + 0.25F) : Math.max(0F, props.jetpackSoundFade - 0.2F);
+
+		float fade = props.jetpackSoundFade;
+		if(fade > 0F) {
+			double throttle = jetpack != null ? getThrottle(jetpack) : 0;
+			float volume = fade * (0.15F + 0.35F * (float) throttle);
+			float pitch = (0.8F + 0.4F * (float) throttle) * (0.6F + 0.4F * fade);
+			if(props.jetpackSound == null || !props.jetpackSound.isPlaying()) {
+				boolean self = player == MainRegistry.proxy.me();
+				props.jetpackSound = MainRegistry.proxy.getLoopedSound(self ? NTMSounds.JETPACK_ENGINE : NTMSounds.JETPACK_ENGINE_MONO, (float) player.posX, (float) player.posY, (float) player.posZ, volume, 32F, pitch, 10);
+				props.jetpackSound.attachTo(player);
+				props.jetpackSound.startSound();
+			}
+
+			props.jetpackSound.updateVolume(volume);
+			props.jetpackSound.updatePitch(pitch);
+			props.jetpackSound.keepAlive();
+		} else if(props.jetpackSound != null) {
+			props.jetpackSound.stopSound();
+			props.jetpackSound = null;
+		}
+	}
+
 	@Override
 	public void onArmorTick(World world, EntityPlayer player, ItemStack stack) {
 		HbmPlayerProps props = HbmPlayerProps.getData(player);
 		props.prevVelocity = new Vec3NT(player.motionX, player.motionY, player.motionZ).lengthVector();
 		props.wasFlying = false;
 		props.jetpackPowered = false;
+		if(!world.isRemote) setEngineOn(stack, false);
 		
 		if("HbMinecraft".equals(player.getCommandSenderName())) this.setFuel(stack, (int) (this.getMaxFuel(stack) * 0.95));
 		
@@ -150,6 +194,7 @@ public class JetpackModular extends ItemArmorMod implements IItemRendererProvide
 		if(mode == JetpackMode.GLIDE) useUpFuel = false;
 		
 		props.jetpackPowered = hasFuel && useUpFuel;
+		if(!world.isRemote) setEngineOn(stack, props.jetpackPowered);
 		
 		if(useUpFuel && hasFuel && throttle > 0) {
 			this.setFuel(stack, this.getFuel(stack) - this.getFuelConsumption(stack));

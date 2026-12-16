@@ -70,9 +70,10 @@ public class ModelJetpackModular extends ModelArmorBase {
 			double extension = 0;
 			boolean enginesOn = false;
 			if(entityCtx instanceof EntityPlayer) {
-				HbmPlayerProps props = HbmPlayerProps.getData((EntityPlayer) entityCtx);
+				EntityPlayer player = (EntityPlayer) entityCtx;
+				HbmPlayerProps props = HbmPlayerProps.getData(player);
 				extension = props.prevWingExtension + (props.wingExtension - props.prevWingExtension) * interpCtx;
-				enginesOn = props.jetpackPowered;
+				enginesOn = JetpackModular.isEngineOn(player, stackCtx);
 			}
 			renderFromItem(stackCtx, false, 0.0625F, 1 - extension, interpCtx, enginesOn);
 		}

@@ -152,6 +152,8 @@
     "item.pinBreak": {"category": "player", "sounds": [{"name": "tool/pinBreak", "stream": false}]},
     "item.gasmaskScrew": {"category": "player", "sounds": [{"name": "tool/gasmaskScrew", "stream": false}]},
     "item.jetpackTank": {"category": "player", "sounds": [{"name": "tool/jetpackTank", "stream": false}]},
+    "item.jetpackEngine": {"category": "player", "sounds": [{"name": "tool/jetpackEngine", "stream": false}]},
+    "item.jetpackEngineMono": {"category": "player", "sounds": [{"name": "tool/jetpackEngineMono", "stream": false}]},
     "item.unpack": {"category": "player", "sounds": ["tool/extract1", "tool/extract2"]},
     "item.unpackRemove": {"category": "player", "sounds": [{"name": "tool/extract1", "stream": false}]},
     "item.unpackInsert": {"category": "player", "sounds": [{"name": "tool/extract2", "stream": false}]},

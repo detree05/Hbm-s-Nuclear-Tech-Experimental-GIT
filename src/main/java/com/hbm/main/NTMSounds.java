@@ -89,6 +89,8 @@ public class NTMSounds {
 	/// JETPACK WEAPONS ///
 	public static final String JETPACK_GUN_LMG = "hbm:weapon.fire.jetpackLMG";
 	public static final String JETPACK_GUN_HMG = "hbm:weapon.fire.jetpackHMG";
+	public static final String JETPACK_ENGINE = "hbm:item.jetpackEngine";
+	public static final String JETPACK_ENGINE_MONO = "hbm:item.jetpackEngineMono";
 	
 	/// WEAPON SPECIAL EFFECTS ///
 	public static final String GUN_GO_GO_GADGET_FUCK_EVERYTHING_IN_THIS_GENERAL_DIRECTION = "hbm:alarm.trainHorn";
