@@ -60,12 +60,15 @@ public class AudioDynamic extends MovingSound {
 	}
 	
 	public void start() {
+		this.donePlaying = false;
 		LoopedSoundManager.getInstance().register(this);
 	}
 	
 	public void stop() {
 		LoopedSoundManager.getInstance().unregister(this);
 		
+		// closing a GUI resumes sounds still listed as playing, so mark it done to keep it stopped
+		this.donePlaying = true;
 		Minecraft.getMinecraft().getSoundHandler().stopSound(this);
 	}
 	
