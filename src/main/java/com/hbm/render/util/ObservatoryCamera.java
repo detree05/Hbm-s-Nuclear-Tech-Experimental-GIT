@@ -104,13 +104,12 @@ public class ObservatoryCamera {
 		float facing = telescope.getFacingAngle();
 
 		double azimuthRad = Math.toRadians(azimuth);
-		double pitchRad = Math.toRadians((90D - elevation) - 40F);
+		double pitchRad = Math.toRadians(90D - elevation);
 		double facingRad = Math.toRadians(facing);
 
-		// baked lens tip relative to the pivot, rotated back to vertical and then pitched towards +Z
-		double tipOffsetY = 8.23116D - 5.55F;
-		double y = tipOffsetY * Math.cos(pitchRad) - 2.24976D * Math.sin(pitchRad);
-		double z = tipOffsetY * Math.sin(pitchRad) + 2.24976D * Math.cos(pitchRad);
+		// lens tip 2.5625 straight above the pivot (tube top y 9.5625, pivot y 7.0), pitched towards +Z
+		double y = 2.5625D * Math.cos(pitchRad);
+		double z = 2.5625D * Math.sin(pitchRad);
 		double x = -z * Math.sin(azimuthRad);
 		z = z * Math.cos(azimuthRad);
 
@@ -120,14 +119,11 @@ public class ObservatoryCamera {
 		double localX = x * facingCos + z * facingSin;
 		double localZ = -x * facingSin + z * facingCos;
 
-		double tipLength = Math.sqrt(tipOffsetY * tipOffsetY + 2.24976D * 2.24976D);
-		double dirX = localX / tipLength;
-		double dirY = y / tipLength;
-		double dirZ = localZ / tipLength;
+		double push = 1D + 0.3D / 2.5625D;
 
-		double posX = telescope.xCoord + 0.5D + localX + dirX * 0.3D;
-		double posY = telescope.yCoord + 5.55F + y + dirY * 0.3D;
-		double posZ = telescope.zCoord + 0.5D + localZ + dirZ * 0.3D;
+		double posX = telescope.xCoord + 0.5D + localX * push;
+		double posY = telescope.yCoord + 7D + y * push;
+		double posZ = telescope.zCoord + 0.5D + localZ * push;
 
 		camera.setPosition(posX, posY, posZ);
 		camera.prevPosX = camera.lastTickPosX = posX;

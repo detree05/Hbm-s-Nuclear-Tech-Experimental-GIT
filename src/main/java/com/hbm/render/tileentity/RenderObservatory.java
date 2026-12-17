@@ -3,8 +3,6 @@ package com.hbm.render.tileentity;
 import org.lwjgl.opengl.GL11;
 
 import com.hbm.blocks.ModBlocks;
-import com.hbm.dim.CelestialBody;
-import com.hbm.dim.CelestialRegistry;
 import com.hbm.main.ResourceManager;
 import com.hbm.render.item.ItemRenderBase;
 import com.hbm.tileentity.deco.TileEntityObservatory;
@@ -34,32 +32,14 @@ public class RenderObservatory extends TileEntitySpecialRenderer implements IIte
 
 		ResourceManager.observatory.renderPart("Base");
 
-		if(observatory.flashState != 0) {
-			CelestialBody body = CelestialRegistry.byId(observatory.flashBody);
-			if(body != null) {
-				GL11.glColor3f(body.color[0], body.color[1], body.color[2]);
-			} else {
-				GL11.glColor3f(59F / 220F, 59F / 222F, 59F / 226F);
-			}
-			ResourceManager.observatory.renderPart("Flash");
-			GL11.glColor3f(1F, 1F, 1F);
-		}
-
-		GL11.glPushMatrix();
 		// increasing azimuth turns the view to the right as seen from the lens, i.e. clockwise seen from above
 		GL11.glRotatef(-observatory.getInterpAzimuth(interp), 0F, 1F, 0F);
 		ResourceManager.observatory.renderPart("Dome");
-		ResourceManager.observatory.renderPart("Mount");
 
-		GL11.glPushMatrix();
-		GL11.glTranslatef(0F, 5.55F, 0F);
-		GL11.glRotatef((90F - observatory.getInterpElevation(interp)) - 40F, 1F, 0F, 0F);
-		GL11.glTranslatef(0F, -5.55F, 0F);
-		ResourceManager.observatory.renderPart("Tube");
-		ResourceManager.observatory.renderPart("Lens");
-		GL11.glPopMatrix();
-
-		GL11.glPopMatrix();
+		GL11.glTranslatef(0F, 7F, 0F);
+		GL11.glRotatef(90F - observatory.getInterpElevation(interp), 1F, 0F, 0F);
+		GL11.glTranslatef(0F, -7F, 0F);
+		ResourceManager.observatory.renderPart("Telescope");
 
 		GL11.glShadeModel(GL11.GL_FLAT);
 
@@ -76,11 +56,12 @@ public class RenderObservatory extends TileEntitySpecialRenderer implements IIte
 		return new ItemRenderBase() {
 			public void renderInventory() {
 				GL11.glRotated(90, 0, 1, 0);
-				GL11.glTranslated(0, -2.5, 0);
-				GL11.glScaled(2.5, 2.5, 2.5);
+				GL11.glTranslated(0, -3.1, 0);
+				GL11.glScaled(2.7, 2.7, 2.7);
 			}
 			public void renderNonInv() {
 				GL11.glRotated(90, 0, 1, 0);
+				GL11.glScaled(0.9, 0.9, 0.9);
 			}
 			public void renderCommon() {
 				GL11.glScaled(0.5, 0.5, 0.5);
@@ -88,9 +69,7 @@ public class RenderObservatory extends TileEntitySpecialRenderer implements IIte
 				bindTexture(ResourceManager.observatory_tex);
 				ResourceManager.observatory.renderPart("Base");
 				ResourceManager.observatory.renderPart("Dome");
-				ResourceManager.observatory.renderPart("Mount");
-				ResourceManager.observatory.renderPart("Tube");
-				ResourceManager.observatory.renderPart("Lens");
+				ResourceManager.observatory.renderPart("Telescope");
 				GL11.glShadeModel(GL11.GL_FLAT);
 			}};
 	}

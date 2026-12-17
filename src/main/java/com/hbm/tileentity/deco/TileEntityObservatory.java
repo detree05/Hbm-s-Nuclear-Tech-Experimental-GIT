@@ -14,7 +14,6 @@ import com.hbm.tileentity.TileEntityLoadedBase;
 import com.hbm.tileentity.TilePort.PortDef;
 
 import api.hbm.energymk2.IEnergyReceiverMK2;
-import cpw.mods.fml.common.network.ByteBufUtils;
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
 import io.netty.buffer.ByteBuf;
@@ -55,7 +54,6 @@ public class TileEntityObservatory extends TileEntityLoadedBase implements IEner
 	public byte scanResult;
 
 	public byte flashState;
-	public String flashBody = "";
 
 	private int scanResultTime;
 	private CelestialBody scanBody;
@@ -139,11 +137,10 @@ public class TileEntityObservatory extends TileEntityLoadedBase implements IEner
 
 			if(this.scanPhase == SCAN_PHASE_FETCHING) {
 				if(this.audioFetching == null) {
-					ForgeDirection front = ForgeDirection.getOrientation(this.getBlockMetadata() - BlockDummyable.offset);
 					this.audioFetching = MainRegistry.proxy.getLoopedSound(NTMSounds.OBSERVATORY_SCAN_FETCHING,
-							(float) (this.xCoord + 0.5D + front.offsetX * 3),
+							this.xCoord + 0.5F,
 							this.yCoord + 1,
-							(float) (this.zCoord + 0.5D + front.offsetZ * 3),
+							this.zCoord + 0.5F,
 							1F, 10F, 1F);
 					this.audioFetching.startSound();
 				}
@@ -199,7 +196,7 @@ public class TileEntityObservatory extends TileEntityLoadedBase implements IEner
 
 			this.azimuth %= 360F;
 			if(this.azimuth < 0F) this.azimuth += 360F;
-			this.elevation = MathHelper.clamp_float(this.elevation, 0F, 90F);
+			this.elevation = MathHelper.clamp_float(this.elevation, 0F, 55F);
 			this.zoom = MathHelper.clamp_float(this.zoom, 1F, 100F);
 
 			boolean domeMoved = this.azimuth != oldAzimuth;
@@ -236,10 +233,10 @@ public class TileEntityObservatory extends TileEntityLoadedBase implements IEner
 				if(this.scanBody != null) {
 					this.scanPhase = SCAN_PHASE_FETCHING;
 					this.scanProgress = 0;
-					this.playConsoleSound(NTMSounds.OBSERVATORY_SCAN_FOUND);
+					this.playBuildingSound(NTMSounds.OBSERVATORY_SCAN_FOUND);
 					this.markDirty();
 				} else {
-					this.playConsoleSound(NTMSounds.OBSERVATORY_SCAN_FAIL);
+					this.playBuildingSound(NTMSounds.OBSERVATORY_SCAN_FAIL);
 					this.endScan(SCAN_RESULT_FAIL);
 				}
 			}
@@ -247,25 +244,24 @@ public class TileEntityObservatory extends TileEntityLoadedBase implements IEner
 			if(this.scanProgress >= FETCH_DURATION) {
 				// a scan restored from NBT whose body id no longer resolves
 				if(this.scanBody == null || !PlanetaryData.isEmptyFlash(this.flash)) {
-					this.playConsoleSound(NTMSounds.OBSERVATORY_SCAN_FAIL);
+					this.playBuildingSound(NTMSounds.OBSERVATORY_SCAN_FAIL);
 					this.endScan(SCAN_RESULT_FAIL);
 					return;
 				}
 				PlanetaryData.makeScan(this.flash, this.scanBody);
 				this.updateFlash();
 				this.markDirty();
-				this.playConsoleSound(NTMSounds.OBSERVATORY_SCAN_SUCCESS);
+				this.playBuildingSound(NTMSounds.OBSERVATORY_SCAN_SUCCESS);
 				this.endScan(SCAN_RESULT_SUCCESS);
 			}
 		}
 	}
 
-	private void playConsoleSound(String sound) {
-		ForgeDirection front = ForgeDirection.getOrientation(this.getBlockMetadata() - BlockDummyable.offset);
+	private void playBuildingSound(String sound) {
 		this.worldObj.playSoundEffect(
-				this.xCoord + 0.5D + front.offsetX * 3,
+				this.xCoord + 0.5D,
 				this.yCoord + 1,
-				this.zCoord + 0.5D + front.offsetZ * 3,
+				this.zCoord + 0.5D,
 				sound, 1F, 1F);
 	}
 
@@ -286,7 +282,7 @@ public class TileEntityObservatory extends TileEntityLoadedBase implements IEner
 		this.scanPhase = SCAN_PHASE_SEARCHING;
 		this.scanProgress = 0;
 		this.scanResult = SCAN_RESULT_NONE;
-		this.playConsoleSound("hbm:block.sonarPing");
+		this.playBuildingSound("hbm:block.sonarPing");
 		this.markDirty();
 	}
 
@@ -306,7 +302,7 @@ public class TileEntityObservatory extends TileEntityLoadedBase implements IEner
 		this.flash = held.splitStack(1);
 		if(held.stackSize <= 0) player.inventory.setInventorySlotContents(player.inventory.currentItem, null);
 
-		this.playConsoleSound("hbm:block.driveInsert");
+		this.playBuildingSound("hbm:block.driveInsert");
 
 		this.markDirty();
 		this.updateFlash();
@@ -322,7 +318,7 @@ public class TileEntityObservatory extends TileEntityLoadedBase implements IEner
 
 		player.inventory.setInventorySlotContents(player.inventory.currentItem, stack);
 
-		this.playConsoleSound("hbm:block.driveEject");
+		this.playBuildingSound("hbm:block.driveEject");
 
 		this.markDirty();
 		this.updateFlash();
@@ -337,15 +333,7 @@ public class TileEntityObservatory extends TileEntityLoadedBase implements IEner
 	}
 
 	private void updateFlash() {
-		if(this.flash == null) {
-			this.flashState = 0;
-			this.flashBody = "";
-			return;
-		}
-
-		CelestialBody body = PlanetaryData.getBody(this.flash);
-		this.flashBody = body != null ? body.id : "";
-		this.flashState = PlanetaryData.isPlanetFlash(this.flash) ? (byte) 2 : (byte) 1;
+		this.flashState = this.flash == null ? 0 : PlanetaryData.isPlanetFlash(this.flash) ? (byte) 2 : (byte) 1;
 	}
 
 	private AudioWrapper updateLoop(AudioWrapper audio, boolean moving, String loop, String stop) {
@@ -377,7 +365,6 @@ public class TileEntityObservatory extends TileEntityLoadedBase implements IEner
 		buf.writeInt(this.scanProgress);
 		buf.writeByte(this.scanResult);
 		buf.writeByte(this.flashState);
-		ByteBufUtils.writeUTF8String(buf, this.flashBody);
 	}
 
 	@Override
@@ -394,7 +381,6 @@ public class TileEntityObservatory extends TileEntityLoadedBase implements IEner
 		this.scanProgress = buf.readInt();
 		this.scanResult = buf.readByte();
 		this.flashState = buf.readByte();
-		this.flashBody = ByteBufUtils.readUTF8String(buf);
 
 		if(this.firstSync) {
 			this.azimuth = this.targetAzimuth;
@@ -542,7 +528,7 @@ public class TileEntityObservatory extends TileEntityLoadedBase implements IEner
 					yCoord,
 					zCoord - 3,
 					xCoord + 4,
-					yCoord + 9,
+					yCoord + 10,
 					zCoord + 4
 					);
 		}

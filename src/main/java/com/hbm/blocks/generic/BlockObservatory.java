@@ -1,6 +1,7 @@
 package com.hbm.blocks.generic;
 
 import com.hbm.blocks.BlockDummyable;
+import com.hbm.handler.MultiblockHandlerXR;
 import com.hbm.items.machine.PlanetaryData;
 import com.hbm.main.MainRegistry;
 import com.hbm.tileentity.TileEntityProxyCombo;
@@ -13,7 +14,6 @@ import net.minecraft.entity.item.EntityItem;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
 import net.minecraft.tileentity.TileEntity;
-import net.minecraft.util.AxisAlignedBB;
 import net.minecraft.world.World;
 import net.minecraftforge.common.util.ForgeDirection;
 
@@ -21,14 +21,6 @@ public class BlockObservatory extends BlockDummyable {
 
 	public BlockObservatory() {
 		super(Material.iron);
-
-		//two-box cross footprint (5 wide front/back, 3 wide sides), full height
-		box(-2.5, 0, -3.5, 2.5, 9, 3.5);
-		box(-3.5, 0, -1.5, 3.5, 9, 1.5);
-	}
-
-	private void box(double x0, double y0, double z0, double x1, double y1, double z1) {
-		this.bounding.add(AxisAlignedBB.getBoundingBox(-z1, y0, x0, -z0, y1, x1));
 	}
 
 	@Override
@@ -83,13 +75,36 @@ public class BlockObservatory extends BlockDummyable {
 	}
 
 	@Override
+	protected boolean checkRequirement(World world, int x, int y, int z, ForgeDirection dir, int o) {
+		int coreX = x + dir.offsetX * o;
+		int coreY = y + dir.offsetY * o;
+		int coreZ = z + dir.offsetZ * o;
+
+		for(int[] dim : this.getAllDimensions()) if(!MultiblockHandlerXR.checkSpace(world, coreX, coreY, coreZ, dim, x, y, z, dir)) return false;
+		return true;
+	}
+
+	@Override
 	public int[] getDimensions() {
-		return new int[] {8, 0, 3, 3, 3, 3};
+		return new int[] {0, 0, 3, 3, 3, 3};
 	}
 
 	@Override
 	public int getOffset() {
 		return 3;
+	}
+
+	/** Full blocks wherever the round model is, columns from the ground: plinth 7x7, drum 7x7 without corners to y 6, dome cross 7x3 to y 8, top 5x5 to y 9. */
+	@Override
+	public int[][] getAllDimensions() {
+		return new int[][] {
+			new int[] {0, 0, 3, 3, 3, 3},
+			new int[] {6, 0, 3, 3, 2, 2},
+			new int[] {6, 0, 2, 2, 3, 3},
+			new int[] {8, 0, 3, 3, 1, 1},
+			new int[] {8, 0, 1, 1, 3, 3},
+			new int[] {9, 0, 2, 2, 2, 2}
+		};
 	}
 
 	@Override
@@ -101,7 +116,11 @@ public class BlockObservatory extends BlockDummyable {
 
 	@Override
 	public void fillSpace(World world, int x, int y, int z, ForgeDirection dir, int o) {
-		super.fillSpace(world, x, y, z, dir, o);
+		int coreX = x + dir.offsetX * o;
+		int coreY = y + dir.offsetY * o;
+		int coreZ = z + dir.offsetZ * o;
+
+		for(int[] dim : this.getAllDimensions()) MultiblockHandlerXR.fillSpace(world, coreX, coreY, coreZ, dim, this, dir);
 		for(int[] port : getAllPorts(dir)) {
 			this.makeExtra(world, x + port[0], y + port[1], z + port[2]);
 		}
