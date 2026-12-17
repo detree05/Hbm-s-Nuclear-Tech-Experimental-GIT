@@ -115,6 +115,7 @@ public class NTMSounds {
 	/// BLOCKS ///
 	public static final String BLOCK_PLUSHY = "hbm:block.squeakyToy"; // squee
 	public static final String BLOCK_HUNDUNS_MAGNIFICENT_HOWL = "hbm:block.hunduns_magnificent_howl"; // tragic yuri
+	public static final String BLOCK_TETO = "hbm:block.teto";
 	public static final String BLOCK_FALLOUT_3_POPUP = "hbm:block.bobble";
 	public static final String LEVER_START = "hbm:block.leverStart";
 	public static final String LEVER_STOP = "hbm:block.leverStop";

@@ -104,6 +104,8 @@ public class BlockPlushie extends BlockContainer implements IBlockMulti, IToolti
 		} else {
 			if(plushie.type == PlushieType.HUNDUN) {
 				world.playSoundEffect(x + 0.5, y + 0.5, z + 0.5, NTMSounds.BLOCK_HUNDUNS_MAGNIFICENT_HOWL, 100F, 1F);
+			} else if(plushie.type == PlushieType.TETO) {
+				world.playSoundEffect(x + 0.5, y + 0.5, z + 0.5, NTMSounds.BLOCK_TETO, 0.25F, 1F);
 			} else {
 				world.playSoundEffect(x + 0.5, y + 0.5, z + 0.5, NTMSounds.BLOCK_PLUSHY, 0.25F, 1F);
 			}
@@ -161,7 +163,8 @@ public class BlockPlushie extends BlockContainer implements IBlockMulti, IToolti
 		YOMI(		"Yomi",				"Hi! Can I be your rabbit friend?"),
 		NUMBERNINE(	"Number Nine",		"None of y'all deserve coal."),
 		HUNDUN(		"Hundun",			"混沌"),
-		DERG(		"Dragon",			"Squeeze him."); // blerg
+		DERG(		"Dragon",			"Squeeze him."), // blerg
+		TETO(		"Kasane Teto",		"please help I've been trapped in her basement for da-");
 
 		public String label;
 		public String inscription;

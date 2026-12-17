@@ -32,10 +32,13 @@ public class RenderPlushie extends TileEntitySpecialRenderer implements IItemRen
 	public static final IModelCustom yomiModel = new HFRWavefrontObject(new ResourceLocation(RefStrings.MODID, "models/trinkets/yomi.obj"), false).asVBO();
 	public static final IModelCustom hundunModel = new HFRWavefrontObject(new ResourceLocation(RefStrings.MODID, "models/trinkets/hundun.obj"), false).asVBO();
 	public static final IModelCustom dergModel = new HFRWavefrontObject(new ResourceLocation(RefStrings.MODID, "models/trinkets/derg.obj"), false).asVBO();
+	public static final IModelCustom tetoModel = new HFRWavefrontObject(new ResourceLocation(RefStrings.MODID, "models/trinkets/teto.obj")).asVBO();
 	public static final ResourceLocation yomiTex = new ResourceLocation(RefStrings.MODID, "textures/models/trinkets/yomi.png");
 	public static final ResourceLocation numbernineTex = new ResourceLocation(RefStrings.MODID, "textures/models/horse/numbernine.png");
 	public static final ResourceLocation hundunTex = new ResourceLocation(RefStrings.MODID, "textures/models/trinkets/hundun.png");
 	public static final ResourceLocation dergTex = new ResourceLocation(RefStrings.MODID, "textures/models/trinkets/derg.png");
+	public static final ResourceLocation tetoTex = new ResourceLocation(RefStrings.MODID, "textures/models/trinkets/teto.png");
+	public static final ResourceLocation tetoBlush = new ResourceLocation(RefStrings.MODID, "textures/models/trinkets/teto_squished.png");
 
 	@Override
 	public void renderTileEntityAt(TileEntity tile, double x, double y, double z, float interp) {
@@ -57,13 +60,14 @@ public class RenderPlushie extends TileEntitySpecialRenderer implements IItemRen
 		case NUMBERNINE: GL11.glScaled(0.75, 0.75, 0.75); break;
 		case HUNDUN: GL11.glScaled(1, 1, 1); break;
 		case DERG: break;
+		case TETO: GL11.glScaled(0.5, 0.5, 0.5); break;
 		}
-		renderPlushie(te.type, te.squishTimer > 0);
+		renderPlushie(te.type, te.squishTimer);
 		
 		GL11.glPopMatrix();
 	}
 	
-	public static void renderPlushie(PlushieType type, boolean squish) {
+	public static void renderPlushie(PlushieType type, int squishTimer) {
 		
 		GL11.glEnable(GL12.GL_RESCALE_NORMAL);
 		
@@ -120,7 +124,11 @@ public class RenderPlushie extends TileEntitySpecialRenderer implements IItemRen
 		case DERG:
 			Minecraft.getMinecraft().getTextureManager().bindTexture(dergTex);
 			dergModel.renderPart("Derg");
-			dergModel.renderPart(squish ? "Blep" : "ColonThree");
+			dergModel.renderPart(squishTimer > 0 ? "Blep" : "ColonThree");
+			break;
+		case TETO:
+			Minecraft.getMinecraft().getTextureManager().bindTexture(squishTimer > 6 ? tetoBlush : tetoTex);
+			tetoModel.renderAll();
 			break;
 		}
 	}
@@ -148,8 +156,9 @@ public class RenderPlushie extends TileEntitySpecialRenderer implements IItemRen
 				case NUMBERNINE: GL11.glTranslated(0, 0.25, 0.25); GL11.glScaled(1.25, 1.25, 1.25); break;
 				case HUNDUN: GL11.glTranslated(0.5, 0.5, 0); GL11.glScaled(1.25, 1.25, 1.25); break;
 				case DERG: GL11.glScaled(1.5, 1.5, 1.5); break;
+				case TETO: GL11.glTranslated(0, 0.25, 0); GL11.glScaled(1.5, 1.5, 1.5); break;
 				}
-				renderPlushie(type, false);
+				renderPlushie(type, 0);
 			}};
 	}
 }
