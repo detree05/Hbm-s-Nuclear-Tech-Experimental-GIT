@@ -1,0 +1,13 @@
+{
+	"name": "Observatory",
+	"icon": ["hbm:tile.observatory", 1, 0],
+	"trigger": [["hbm:tile.observatory"]],
+	"title": {
+		"en_US": "Observatory",
+		"ru_RU": "Обсерватория"
+	},
+	"content": {
+		"en_US": "The observatory is a telescope for studying the planets and moons of the star system you are in: a scan writes one of them onto an empty flash drive. Stars cannot be scanned here - they need the [[Hubble Space Telescope Terminal]]. The observatory needs power to turn its dome and telescope and to scan.<br><br>The flash drive with the scan goes to the [[satellite dish controller|Satellite Dish Controller]] for triangulation.<br><br>See also:<br>[[Satellite Dish Controller]]<br>[[Wideband Satellite Dish]]<br>[[Hubble Space Telescope Terminal]]",
+		"ru_RU": "Обсерватория - телескоп для изучения планет и лун звёздной системы, в которой вы находитесь: скан записывает одно из этих тел на пустой флеш-накопитель. Звёзды здесь сканировать нельзя - для них нужен [[терминал космического телескопа «Хаббл»|Hubble Space Telescope Terminal]]. Обсерватории нужна энергия, чтобы поворачивать купол и телескоп и проводить сканирование.<br><br>Флеш-накопитель со сканом отправляется в [[контроллер спутниковых тарелок|Satellite Dish Controller]] для триангуляции.<br><br>См. также:<br>[[Контроллер спутниковых тарелок|Satellite Dish Controller]]<br>[[Широкополосная спутниковая тарелка|Wideband Satellite Dish]]<br>[[Терминал космического телескопа «Хаббл»|Hubble Space Telescope Terminal]]"
+	}
+}
