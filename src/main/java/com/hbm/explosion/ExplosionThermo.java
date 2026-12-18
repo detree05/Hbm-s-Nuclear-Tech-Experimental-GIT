@@ -4,6 +4,7 @@ import java.util.HashSet;
 import java.util.List;
 
 import com.hbm.blocks.ModBlocks;
+import com.hbm.handler.atmosphere.ChunkAtmosphereManager;
 import com.hbm.util.ArmorUtil;
 
 import net.minecraft.block.Block;
@@ -302,7 +303,7 @@ public class ExplosionThermo {
 		
 		if(block == Blocks.packed_ice)
 		{
-			world.setBlock(x, y, z, Blocks.flowing_water);
+			world.setBlock(x, y, z, ChunkAtmosphereManager.proxy.canIceMelt(world, x, y, z) ? Blocks.flowing_water : Blocks.air);
 		}
 		
 		if(block == Blocks.ice)

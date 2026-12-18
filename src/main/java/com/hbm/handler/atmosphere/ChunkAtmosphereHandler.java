@@ -14,6 +14,7 @@ import com.hbm.config.GeneralConfig;
 import com.hbm.dim.CelestialBody;
 import com.hbm.dim.CelestialRegistry;
 import com.hbm.dim.CelestialState;
+import com.hbm.dim.WorldProviderCelestial;
 import com.hbm.dim.orbit.WorldProviderOrbit;
 import com.hbm.dim.trait.CBT_Atmosphere;
 import com.hbm.dim.trait.CBT_Atmosphere.FluidEntry;
@@ -252,6 +253,17 @@ public class ChunkAtmosphereHandler {
 	// Is the air pressure high enough to support liquids
 	public boolean hasLiquidPressure(CBT_Atmosphere atmosphere) {
 		return atmosphere != null && atmosphere.getPressure() >= 0.19D;
+	}
+
+	public boolean canIceMelt(World world, int x, int y, int z) {
+		// Ice seals for the atmosphere, so its own cell reads as outside air and the neighbours decide
+		if(!(world.provider instanceof WorldProviderCelestial) && !(world.provider instanceof WorldProviderOrbit)) return true;
+
+		for(ForgeDirection dir : ForgeDirection.VALID_DIRECTIONS) {
+			if(hasLiquidPressure(getAtmosphere(world, x + dir.offsetX, y + dir.offsetY, z + dir.offsetZ))) return true;
+		}
+
+		return false;
 	}
 
 	public boolean willCorrode(EntityLivingBase entity) {

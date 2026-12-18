@@ -155,6 +155,7 @@ import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 import net.minecraftforge.event.entity.player.PlayerInteractEvent.Action;
 import net.minecraftforge.event.entity.player.PlayerUseItemEvent;
 import net.minecraftforge.event.world.BlockEvent.BreakEvent;
+import net.minecraftforge.event.world.BlockEvent.HarvestDropsEvent;
 import net.minecraftforge.event.world.BlockEvent.PlaceEvent;
 import net.minecraftforge.event.world.ChunkEvent;
 import net.minecraftforge.event.world.ExplosionEvent;
@@ -1441,6 +1442,27 @@ public class ModEventHandler {
 		event.setResult(Event.Result.ALLOW);
 		event.result = new ItemStack(Items.bucket);
 		event.world.playSoundEffect(tx + 0.5, ty + 0.5, tz + 0.5, "random.fizz", 0.5F, 2.6F + (event.world.rand.nextFloat() - event.world.rand.nextFloat()) * 0.8F);
+	}
+
+	@SubscribeEvent
+	public void onIceMelt(HarvestDropsEvent event) {
+		if(event.world.isRemote) return;
+		if(event.block != Blocks.ice || event.isSilkTouching) return;
+		if(ChunkAtmosphereManager.proxy.canIceMelt(event.world, event.x, event.y, event.z)) return;
+
+		final World world = event.world;
+		final int x = event.x;
+		final int y = event.y;
+		final int z = event.z;
+
+		// Vanilla ice places water right after these drops with no event, so remove it on the next tick
+		ServerTasks.add(() -> {
+			if(!world.blockExists(x, y, z)) return;
+			Block block = world.getBlock(x, y, z);
+			if(block != Blocks.water && block != Blocks.flowing_water) return;
+			world.setBlockToAir(x, y, z);
+			world.playSoundEffect(x + 0.5, y + 0.5, z + 0.5, "random.fizz", 0.5F, 2.6F + (world.rand.nextFloat() - world.rand.nextFloat()) * 0.8F);
+		});
 	}
 
 	@SubscribeEvent(priority = EventPriority.LOWEST)
