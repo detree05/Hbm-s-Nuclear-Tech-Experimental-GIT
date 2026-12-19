@@ -96,6 +96,8 @@ public class PollutionHandler {
 	 * +0.0036 atm.
 	 */
 	private static final double CO2_ABSORPTION_PER_FLUSH = 1D - Math.pow(0.5D, CO2_FLUSH_INTERVAL_SECONDS / CO2_HALF_LIFE);
+	/** Soft ceiling for tracked pollution-made CO2, in atm (natural CO2 is not counted). */
+	private static final double CO2_CEILING = 1.0D;
 	/** Emission and absorption changes below this pressure do not trigger an atmosphere edit, in atm. */
 	private static final double CO2_MIN_EDIT = 1.0E-6D;
 	/** Lower bound for the body-radius emission multiplier. */
@@ -395,6 +397,8 @@ public class PollutionHandler {
 
 			if(emitted) {
 				pendingCO2.remove(body);
+				// Near the ceiling the air takes less of it; the rest is lost, not kept pending
+				scaledEmission *= Math.max(0D, 1D - tracked / CO2_CEILING);
 				tracked += scaledEmission;
 			}
 
