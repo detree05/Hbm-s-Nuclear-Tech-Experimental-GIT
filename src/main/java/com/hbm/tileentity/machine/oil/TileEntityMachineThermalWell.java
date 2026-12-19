@@ -90,7 +90,7 @@ public class TileEntityMachineThermalWell extends TileEntityMachineBase implemen
 				if(worldObj.getTotalWorldTime() % DELAY == 0) {
 					boolean found = false;
 
-					for(int y = yCoord - 1; y >= 1; y--) {
+					for(int y = yCoord - 1; y >= 0; y--) {
 						Block b = worldObj.getBlock(xCoord, y, zCoord);
 						if(b == ModBlocks.oil_pipe) continue;
 						found = true;
