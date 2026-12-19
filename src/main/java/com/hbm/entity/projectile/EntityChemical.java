@@ -16,6 +16,7 @@ import com.hbm.particle.helper.FlameCreator;
 import com.hbm.tileentity.IRepairable;
 import com.hbm.tileentity.IRepairable.EnumExtinguishType;
 import com.hbm.util.ArmorUtil;
+import com.hbm.util.ClaimCompat;
 import com.hbm.util.CompatExternal;
 import com.hbm.util.ContaminationUtil;
 import com.hbm.util.EnchantmentUtil;
@@ -406,7 +407,8 @@ public class EntityChemical extends EntityThrowableNT {
 						
 						Block fire = type == Fluids.BALEFIRE ? ModBlocks.balefire : Blocks.fire;
 						
-						if(worldObj.getBlock(x + dir.offsetX, y + dir.offsetY, z + dir.offsetZ).isAir(worldObj, x + dir.offsetX, y + dir.offsetY, z + dir.offsetZ)) {
+						if(worldObj.getBlock(x + dir.offsetX, y + dir.offsetY, z + dir.offsetZ).isAir(worldObj, x + dir.offsetX, y + dir.offsetY, z + dir.offsetZ)
+								&& ClaimCompat.explosionsAllowed(worldObj, x + dir.offsetX, z + dir.offsetZ)) {
 							worldObj.setBlock(x + dir.offsetX, y + dir.offsetY, z + dir.offsetZ, fire);
 						}
 					}
@@ -418,7 +420,8 @@ public class EntityChemical extends EntityThrowableNT {
 
 						Block fire = type == Fluids.BALEFIRE ? ModBlocks.balefire : Blocks.fire;
 
-						if(worldObj.getBlock(x + dir.offsetX, y + dir.offsetY, z + dir.offsetZ).isAir(worldObj, x + dir.offsetX, y + dir.offsetY, z + dir.offsetZ)) {
+						if(worldObj.getBlock(x + dir.offsetX, y + dir.offsetY, z + dir.offsetZ).isAir(worldObj, x + dir.offsetX, y + dir.offsetY, z + dir.offsetZ)
+								&& ClaimCompat.explosionsAllowed(worldObj, x + dir.offsetX, z + dir.offsetZ)) {
 							worldObj.setBlock(x + dir.offsetX, y + dir.offsetY, z + dir.offsetZ, fire);
 						}
 					}
@@ -457,6 +460,7 @@ public class EntityChemical extends EntityThrowableNT {
 				if(type == Fluids.SEEDSLURRY) {
 					
 					for(int i = -1; i <= 1; i++) for(int j = -1; j <= 1; j++) for(int k = -1; k <= 1; k++) {
+						if(!ClaimCompat.explosionsAllowed(worldObj, x + i, z + k)) continue;
 						Block block = worldObj.getBlock(x + i, y + j, z + k);
 						if(block == Blocks.dirt || block == ModBlocks.waste_earth || block == ModBlocks.dirt_dead || block == ModBlocks.dirt_oily) {
 							

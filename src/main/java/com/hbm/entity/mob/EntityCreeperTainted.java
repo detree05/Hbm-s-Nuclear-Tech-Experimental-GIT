@@ -2,6 +2,7 @@ package com.hbm.entity.mob;
 
 import com.hbm.blocks.ModBlocks;
 import com.hbm.config.ServerConfig;
+import com.hbm.util.ClaimCompat;
 
 import api.hbm.entity.IRadiationImmune;
 import net.minecraft.block.Block;
@@ -56,6 +57,7 @@ public class EntityCreeperTainted extends EntityCreeperNT implements IRadiationI
 						int c = rand.nextInt(15) + (int) posZ - 7;
 						Block block = worldObj.getBlock(a, b, c);
 						if(block.isNormalCube() && !block.isAir(worldObj, a, b, c)) {
+							if(!ClaimCompat.explosionsAllowed(worldObj, a, c)) continue;
 							if(!ServerConfig.ENTITY_TAINT_TRAILS.get()) {
 								worldObj.setBlock(a, b, c, ModBlocks.taint, rand.nextInt(3) + 5, 2);
 							} else {
@@ -72,6 +74,7 @@ public class EntityCreeperTainted extends EntityCreeperNT implements IRadiationI
 						int c = rand.nextInt(7) + (int) posZ - 3;
 						Block block = worldObj.getBlock(a, b, c);
 						if(block.isNormalCube() && !block.isAir(worldObj, a, b, c)) {
+							if(!ClaimCompat.explosionsAllowed(worldObj, a, c)) continue;
 							if(!ServerConfig.ENTITY_TAINT_TRAILS.get()) {
 								worldObj.setBlock(a, b, c, ModBlocks.taint, rand.nextInt(6) + 10, 2);
 							} else {

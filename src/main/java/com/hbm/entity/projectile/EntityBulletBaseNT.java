@@ -20,6 +20,7 @@ import com.hbm.main.MainRegistry;
 import com.hbm.packet.toclient.AuxParticlePacketNT;
 import com.hbm.potion.HbmPotion;
 import com.hbm.util.BobMathUtil;
+import com.hbm.util.ClaimCompat;
 import com.hbm.util.Tuple.Pair;
 
 import cpw.mods.fml.common.network.NetworkRegistry.TargetPoint;
@@ -349,13 +350,14 @@ public class EntityBulletBaseNT extends EntityThrowableInterp implements IBullet
 		}
 
 		if(config.incendiary > 0 && !this.worldObj.isRemote) {
-			if(worldObj.rand.nextInt(3) == 0 && worldObj.getBlock((int)posX, (int)posY, (int)posZ) == Blocks.air) worldObj.setBlock((int)posX, (int)posY, (int)posZ, Blocks.fire);
-			if(worldObj.rand.nextInt(3) == 0 && worldObj.getBlock((int)posX + 1, (int)posY, (int)posZ) == Blocks.air) worldObj.setBlock((int)posX + 1, (int)posY, (int)posZ, Blocks.fire);
-			if(worldObj.rand.nextInt(3) == 0 && worldObj.getBlock((int)posX - 1, (int)posY, (int)posZ) == Blocks.air) worldObj.setBlock((int)posX - 1, (int)posY, (int)posZ, Blocks.fire);
-			if(worldObj.rand.nextInt(3) == 0 && worldObj.getBlock((int)posX, (int)posY + 1, (int)posZ) == Blocks.air) worldObj.setBlock((int)posX, (int)posY + 1, (int)posZ, Blocks.fire);
-			if(worldObj.rand.nextInt(3) == 0 && worldObj.getBlock((int)posX, (int)posY - 1, (int)posZ) == Blocks.air) worldObj.setBlock((int)posX, (int)posY - 1, (int)posZ, Blocks.fire);
-			if(worldObj.rand.nextInt(3) == 0 && worldObj.getBlock((int)posX, (int)posY, (int)posZ + 1) == Blocks.air) worldObj.setBlock((int)posX, (int)posY, (int)posZ + 1, Blocks.fire);
-			if(worldObj.rand.nextInt(3) == 0 && worldObj.getBlock((int)posX, (int)posY, (int)posZ - 1) == Blocks.air) worldObj.setBlock((int)posX, (int)posY, (int)posZ - 1, Blocks.fire);
+			int ix = (int) posX; int iy = (int) posY; int iz = (int) posZ;
+			if(worldObj.rand.nextInt(3) == 0 && worldObj.getBlock(ix, iy, iz) == Blocks.air && ClaimCompat.explosionsAllowed(worldObj, ix, iz)) worldObj.setBlock(ix, iy, iz, Blocks.fire);
+			if(worldObj.rand.nextInt(3) == 0 && worldObj.getBlock(ix + 1, iy, iz) == Blocks.air && ClaimCompat.explosionsAllowed(worldObj, ix + 1, iz)) worldObj.setBlock(ix + 1, iy, iz, Blocks.fire);
+			if(worldObj.rand.nextInt(3) == 0 && worldObj.getBlock(ix - 1, iy, iz) == Blocks.air && ClaimCompat.explosionsAllowed(worldObj, ix - 1, iz)) worldObj.setBlock(ix - 1, iy, iz, Blocks.fire);
+			if(worldObj.rand.nextInt(3) == 0 && worldObj.getBlock(ix, iy + 1, iz) == Blocks.air && ClaimCompat.explosionsAllowed(worldObj, ix, iz)) worldObj.setBlock(ix, iy + 1, iz, Blocks.fire);
+			if(worldObj.rand.nextInt(3) == 0 && worldObj.getBlock(ix, iy - 1, iz) == Blocks.air && ClaimCompat.explosionsAllowed(worldObj, ix, iz)) worldObj.setBlock(ix, iy - 1, iz, Blocks.fire);
+			if(worldObj.rand.nextInt(3) == 0 && worldObj.getBlock(ix, iy, iz + 1) == Blocks.air && ClaimCompat.explosionsAllowed(worldObj, ix, iz + 1)) worldObj.setBlock(ix, iy, iz + 1, Blocks.fire);
+			if(worldObj.rand.nextInt(3) == 0 && worldObj.getBlock(ix, iy, iz - 1) == Blocks.air && ClaimCompat.explosionsAllowed(worldObj, ix, iz - 1)) worldObj.setBlock(ix, iy, iz - 1, Blocks.fire);
 		}
 
 		if(config.explosive > 0 && !worldObj.isRemote) {
@@ -371,13 +373,13 @@ public class EntityBulletBaseNT extends EntityThrowableInterp implements IBullet
 		}
 
 		if(config.destroysBlocks && !worldObj.isRemote) {
-			if(block.getBlockHardness(worldObj, bX, bY, bZ) <= 120)
+			if(block.getBlockHardness(worldObj, bX, bY, bZ) <= 120 && ClaimCompat.explosionsAllowed(worldObj, bX, bZ))
 				worldObj.func_147480_a(bX, bY, bZ, false);
 		} else if(config.doesBreakGlass && !worldObj.isRemote) {
-			if(block == Blocks.glass || block == Blocks.glass_pane || block == Blocks.stained_glass || block == Blocks.stained_glass_pane)
+			if((block == Blocks.glass || block == Blocks.glass_pane || block == Blocks.stained_glass || block == Blocks.stained_glass_pane) && ClaimCompat.explosionsAllowed(worldObj, bX, bZ))
 				worldObj.func_147480_a(bX, bY, bZ, false);
 
-			if(block instanceof BlockDetonatable) {
+			if(block instanceof BlockDetonatable && ClaimCompat.explosionsAllowed(worldObj, bX, bZ)) {
 				((BlockDetonatable) block).onShot(worldObj, bX, bY, bZ);
 			}
 		}

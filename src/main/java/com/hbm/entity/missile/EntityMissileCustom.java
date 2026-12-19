@@ -19,6 +19,7 @@ import com.hbm.items.weapon.ItemCustomMissilePart.FuelType;
 import com.hbm.items.weapon.ItemCustomMissilePart.PartSize;
 import com.hbm.items.weapon.ItemCustomMissilePart.WarheadType;
 import com.hbm.main.MainRegistry;
+import com.hbm.util.ClaimCompat;
 
 import api.hbm.entity.IRadarDetectableNT;
 import net.minecraft.block.Block;
@@ -214,7 +215,7 @@ public class EntityMissileCustom extends EntityMissileBaseNT implements IChunkLo
 				int c = rand.nextInt(r) + (int) posZ - (r / 2 - 1);
 				Block block = worldObj.getBlock(a, b, c);
 				if(block.isNormalCube() && !block.isAir(worldObj, a, b, c)) {
-					worldObj.setBlock(a, b, c, ModBlocks.taint, rand.nextInt(3) + 4, 2);
+					if(ClaimCompat.explosionsAllowed(worldObj, a, c)) worldObj.setBlock(a, b, c, ModBlocks.taint, rand.nextInt(3) + 4, 2);
 				}
 			}
 			break;

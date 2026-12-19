@@ -27,6 +27,7 @@ import com.hbm.render.anim.AnimationEnums.GunAnimation;
 import com.hbm.render.anim.BusAnimation;
 import com.hbm.render.anim.BusAnimationSequence;
 import com.hbm.render.anim.BusAnimationKeyframe.IType;
+import com.hbm.util.ClaimCompat;
 import com.hbm.util.DamageResistanceHandler.DamageClass;
 import com.hbm.util.Vec3NT;
 
@@ -93,7 +94,7 @@ public class XFactoryAccelerator {
 				int z = (int) Math.floor(dZ);
 				Block b = entity.worldObj.getBlock(x, y, z);
 				float hardness = b.getBlockHardness(entity.worldObj, x, y, z);
-				if(b.getMaterial() != Material.air && hardness >= 0 && hardness < threshold) {
+				if(b.getMaterial() != Material.air && hardness >= 0 && hardness < threshold && ClaimCompat.explosionsAllowed(entity.worldObj, x, z)) {
 					entity.worldObj.func_147480_a(x, y, z, false);
 				}
 			}

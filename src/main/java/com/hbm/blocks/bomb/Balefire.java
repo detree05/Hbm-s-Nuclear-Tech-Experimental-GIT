@@ -12,6 +12,7 @@ import java.util.Random;
 
 import com.hbm.blocks.ModBlocks;
 import com.hbm.potion.HbmPotion;
+import com.hbm.util.ClaimCompat;
 
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
@@ -99,7 +100,7 @@ public class Balefire extends BlockFire {
 										active = true;
 
 										if(rand.nextInt(fireLimit) <= adjustedFireChance) {
-											world.setBlock(ix, iy, iz, this, meta + 1, 3);
+											if(ClaimCompat.explosionsAllowed(world, ix, iz)) world.setBlock(ix, iy, iz, this, meta + 1, 3);
 										}
 									}
 								}
@@ -141,6 +142,7 @@ public class Balefire extends BlockFire {
 		int flammability = world.getBlock(x, y, z).getFlammability(world, x, y, z, face);
 
 		if(rand.nextInt(chance) < flammability) {
+			if(!ClaimCompat.explosionsAllowed(world, x, z)) return;
 			boolean flag = world.getBlock(x, y, z) == Blocks.tnt;
 
 			world.setBlock(x, y, z, this, fireMetadata + 1, 3);

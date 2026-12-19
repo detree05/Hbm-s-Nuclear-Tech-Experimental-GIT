@@ -183,6 +183,7 @@ public class ExplosionNukeGeneric {
 	}
 
 	public static int destruction(World world, int x, int y, int z) {
+		if(!ClaimCompat.explosionsAllowed(world, x, z)) return 0;
 		int rand;
 		if (!world.isRemote) {
 			Block b = world.getBlock(x,y,z);
@@ -224,6 +225,7 @@ public class ExplosionNukeGeneric {
 	}
 
 	public static int vaporDest(World world, int x, int y, int z) {
+		if(!ClaimCompat.explosionsAllowed(world, x, z)) return 0;
 		if (!world.isRemote) {
 			Block b = world.getBlock(x,y,z);
 			if (b.getExplosionResistance(null)<0.5f //most light things
@@ -271,6 +273,7 @@ public class ExplosionNukeGeneric {
 	}
 
 	public static void wasteDest(World world, int x, int y, int z) {
+		if(!ClaimCompat.explosionsAllowed(world, x, z)) return;
 		if (!world.isRemote) {
 			int rand;
 			Block b = world.getBlock(x,y,z);
@@ -391,6 +394,7 @@ public class ExplosionNukeGeneric {
 	}
 
 	public static void wasteDestNoSchrab(World world, int x, int y, int z) {
+		if(!ClaimCompat.explosionsAllowed(world, x, z)) return;
 		if (!world.isRemote) {
 			int rand;
 
@@ -586,6 +590,7 @@ public class ExplosionNukeGeneric {
 	}
 
 	public static void emp(World world, int x, int y, int z) {
+		if(!ClaimCompat.explosionsAllowed(world, x, z)) return;
 		if (!world.isRemote) {
 			
 			TileEntity te = Compat.getTileStandard(world, x, y, z);
@@ -610,6 +615,7 @@ public class ExplosionNukeGeneric {
 	}
 
 	public static void solinium(World world, int x, int y, int z) {
+		if(!ClaimCompat.explosionsAllowed(world, x, z)) return;
 		if (!world.isRemote) {
 			Block b = world.getBlock(x,y,z);
 			Material m = b.getMaterial();

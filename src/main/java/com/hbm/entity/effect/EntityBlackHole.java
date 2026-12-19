@@ -5,6 +5,7 @@ import java.util.List;
 import com.hbm.entity.projectile.EntityRubble;
 import com.hbm.items.ModItems;
 import com.hbm.lib.ModDamageSource;
+import com.hbm.util.ClaimCompat;
 
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
@@ -64,6 +65,8 @@ public class EntityBlackHole extends Entity {
 					int x0 = (int)(this.posX + (vec.xCoord * i));
 					int y0 = (int)(this.posY + (vec.yCoord * i));
 					int z0 = (int)(this.posZ + (vec.zCoord * i));
+					
+					if(!ClaimCompat.explosionsAllowed(worldObj, x0, z0)) continue;
 					
 					if(worldObj.getBlock(x0, y0, z0).getMaterial().isLiquid()) {
 						worldObj.setBlock(x0, y0, z0, Blocks.air);

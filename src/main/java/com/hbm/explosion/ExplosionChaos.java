@@ -13,6 +13,7 @@ import com.hbm.items.weapon.sedna.factory.XFactoryCatapult;
 import com.hbm.lib.ModDamageSource;
 import com.hbm.potion.HbmPotion;
 import com.hbm.util.ArmorRegistry;
+import com.hbm.util.ClaimCompat;
 import com.hbm.util.ArmorUtil;
 import com.hbm.util.ArmorRegistry.HazardClass;
 
@@ -51,7 +52,7 @@ public class ExplosionChaos { //TODO: destroy this entire class
 					int Z = zz + z;
 					int ZZ = YY + zz * zz;
 					if (ZZ < r22) {
-						if (world.getBlock(X, Y, Z) == ModBlocks.crystal_virus)
+						if (world.getBlock(X, Y, Z) == ModBlocks.crystal_virus && ClaimCompat.explosionsAllowed(world, X, Z))
 							world.setBlock(X, Y, Z, ModBlocks.crystal_hardened);
 					}
 				}
@@ -74,7 +75,7 @@ public class ExplosionChaos { //TODO: destroy this entire class
 					int Z = zz + z;
 					int ZZ = YY + zz * zz;
 					if (ZZ < r22) {
-						if (world.getBlock(X, Y, Z).isFlammable(world, XX, YY, ZZ, ForgeDirection.UP) && world.getBlock(X, Y + 1, Z) == Blocks.air) {
+						if (world.getBlock(X, Y, Z).isFlammable(world, XX, YY, ZZ, ForgeDirection.UP) && world.getBlock(X, Y + 1, Z) == Blocks.air && ClaimCompat.explosionsAllowed(world, X, Z)) {
 							world.setBlock(X, Y + 1, Z, Blocks.fire);
 						}
 					}
@@ -99,7 +100,7 @@ public class ExplosionChaos { //TODO: destroy this entire class
 					int Z = zz + z;
 					int ZZ = YY + zz * zz;
 					if (ZZ < r22) {
-						if ((world.getBlock(X, Y + 1, Z) == Blocks.air || world.getBlock(X, Y + 1, Z) == Blocks.snow_layer) && world.getBlock(X, Y, Z) != Blocks.air) {
+						if ((world.getBlock(X, Y + 1, Z) == Blocks.air || world.getBlock(X, Y + 1, Z) == Blocks.snow_layer) && world.getBlock(X, Y, Z) != Blocks.air && ClaimCompat.explosionsAllowed(world, X, Z)) {
 							world.setBlock(X, Y + 1, Z, Blocks.fire);
 						}
 					}
@@ -229,7 +230,7 @@ public class ExplosionChaos { //TODO: destroy this entire class
 				for (int zz = -r; zz < r; zz++) {
 					int Z = zz + z;
 					int ZZ = YY + zz * zz;
-					if (ZZ < r22) {
+					if (ZZ < r22 && ClaimCompat.explosionsAllowed(world, X, Z)) {
 						save = world.getBlock(X, Y, Z);
 						meta = world.getBlockMetadata(X, Y, Z);
 						world.setBlock(X, Y, Z, Blocks.air);

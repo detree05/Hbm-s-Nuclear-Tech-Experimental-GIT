@@ -11,6 +11,7 @@ import com.hbm.explosion.ExplosionNT;
 import com.hbm.explosion.ExplosionNT.ExAttrib;
 import com.hbm.handler.threading.PacketThreading;
 import com.hbm.packet.toclient.AuxParticlePacketNT;
+import com.hbm.util.ClaimCompat;
 
 import cpw.mods.fml.common.network.NetworkRegistry.TargetPoint;
 import cpw.mods.fml.relauncher.Side;
@@ -118,11 +119,11 @@ public class BlockVolcano extends BlockContainer implements ITooltipProvider, IB
 					this.volcanoTimer = 0;
 
 					if(this.shouldGrow()) {
-						worldObj.setBlock(xCoord, yCoord + 1, zCoord, this.getBlockType(), this.getBlockMetadata(), 3);
-						worldObj.setBlock(xCoord, yCoord, zCoord, getLava());
+						if(ClaimCompat.explosionsAllowed(worldObj, xCoord, zCoord)) worldObj.setBlock(xCoord, yCoord + 1, zCoord, this.getBlockType(), this.getBlockMetadata(), 3);
+						if(ClaimCompat.explosionsAllowed(worldObj, xCoord, zCoord)) worldObj.setBlock(xCoord, yCoord, zCoord, getLava());
 						return;
 					} else if(this.isExtinguishing()) {
-						worldObj.setBlock(xCoord, yCoord, zCoord, getLava());
+						if(ClaimCompat.explosionsAllowed(worldObj, xCoord, zCoord)) worldObj.setBlock(xCoord, yCoord, zCoord, getLava());
 						return;
 					}
 				}
@@ -229,7 +230,7 @@ public class BlockVolcano extends BlockContainer implements ITooltipProvider, IB
 
 				if(!b.isAir(worldObj, x, y, z) && b.getExplosionResistance(null) < Blocks.obsidian.getExplosionResistance(null)) {
 					//turn into lava if solid block, otherwise just break
-					worldObj.setBlock(x, y, z, b.isNormalCube() ? this.getLava() : Blocks.air);
+					if(ClaimCompat.explosionsAllowed(worldObj, x, z)) worldObj.setBlock(x, y, z, b.isNormalCube() ? this.getLava() : Blocks.air);
 				}
 			}
 		}
@@ -242,7 +243,7 @@ public class BlockVolcano extends BlockContainer implements ITooltipProvider, IB
 			int rZ = zCoord - 10 + worldObj.rand.nextInt(21);
 
 			if(worldObj.getBlock(rX, rY, rZ) == Blocks.air && worldObj.getBlock(rX, rY - 1, rZ) == this.getLava())
-				worldObj.setBlock(rX, rY, rZ, this.getLava());
+				if(ClaimCompat.explosionsAllowed(worldObj, rX, rZ)) worldObj.setBlock(rX, rY, rZ, this.getLava());
 		}
 
 		/** Creates a 3x3x3 lava sphere around the core. */
@@ -253,7 +254,7 @@ public class BlockVolcano extends BlockContainer implements ITooltipProvider, IB
 					for(int k = -1; k <= 1; k++) {
 
 						if(i != 0 || j != 0 || k != 0) {
-							worldObj.setBlock(xCoord + i, yCoord + j, zCoord + k, this.getLava());
+							if(ClaimCompat.explosionsAllowed(worldObj, xCoord + i, zCoord + k)) worldObj.setBlock(xCoord + i, yCoord + j, zCoord + k, this.getLava());
 						}
 					}
 				}

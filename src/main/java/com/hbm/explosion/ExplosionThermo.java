@@ -6,6 +6,7 @@ import java.util.List;
 import com.hbm.blocks.ModBlocks;
 import com.hbm.handler.atmosphere.ChunkAtmosphereManager;
 import com.hbm.util.ArmorUtil;
+import com.hbm.util.ClaimCompat;
 
 import net.minecraft.block.Block;
 import net.minecraft.entity.Entity;
@@ -63,9 +64,10 @@ public class ExplosionThermo {
     				int ZZ = YY+zz*zz;
     				if (ZZ<r22)
     				{
-    					if(Blocks.snow_layer.canPlaceBlockAt(world, X, Y + 1, Z) && (world.getBlock(X, Y + 1, Z) == Blocks.air || world.getBlock(X, Y + 1, Z) == Blocks.fire)) {
-    						world.setBlock(X, Y + 1, Z, Blocks.snow_layer);
-    					}
+					if(Blocks.snow_layer.canPlaceBlockAt(world, X, Y + 1, Z) && (world.getBlock(X, Y + 1, Z) == Blocks.air || world.getBlock(X, Y + 1, Z) == Blocks.fire)) {
+						if(ClaimCompat.explosionsAllowed(world, X, Z))
+							world.setBlock(X, Y + 1, Z, Blocks.snow_layer);
+					}
     				}
     			}
     		}
@@ -120,6 +122,7 @@ public class ExplosionThermo {
 	}
 	
 	public static void freezeDest(World world, int x, int y, int z) {
+		if(!ClaimCompat.explosionsAllowed(world, x, z)) return;
 		Block block = world.getBlock(x, y, z);
 		
 		if(block == ModBlocks.volcanic_lava_block)
@@ -209,6 +212,7 @@ public class ExplosionThermo {
 	}
 	
 	public static void scorchDest(World world, int x, int y, int z) {
+		if(!ClaimCompat.explosionsAllowed(world, x, z)) return;
 		Block block = world.getBlock(x, y, z);
 		
 		if(block == Blocks.grass)
@@ -313,6 +317,7 @@ public class ExplosionThermo {
 	}
 	
 	public static void scorchDestLight(World world, int x, int y, int z) {
+		if(!ClaimCompat.explosionsAllowed(world, x, z)) return;
 		Block block = world.getBlock(x, y, z);
 		
 		if(block == Blocks.grass)
@@ -451,7 +456,8 @@ public class ExplosionThermo {
 		                    	{
 		                    		for(int c = (int) entity.posZ - 1; c < (int) entity.posZ + 2; c++)
 		                    		{
-		                    			world.setBlock(a, b, c, Blocks.ice);
+		                    			if(ClaimCompat.explosionsAllowed(world, a, c))
+		                    				world.setBlock(a, b, c, Blocks.ice);
 		                    		}
 		                    	}
 		                    }

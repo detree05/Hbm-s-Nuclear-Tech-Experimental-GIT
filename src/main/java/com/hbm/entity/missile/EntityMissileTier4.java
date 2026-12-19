@@ -9,6 +9,7 @@ import com.hbm.entity.effect.EntityNukeTorex;
 import com.hbm.entity.logic.EntityNukeExplosionMK5;
 import com.hbm.explosion.ExplosionLarge;
 import com.hbm.items.ModItems;
+import com.hbm.util.ClaimCompat;
 import com.hbm.world.WorldUtil;
 
 import api.hbm.entity.IRadarDetectableNT;
@@ -97,8 +98,12 @@ public abstract class EntityMissileTier4 extends EntityMissileBaseNT {
 		public EntityMissileVolcano(World world, float x, float y, float z, int a, int b) { super(world, x, y, z, a, b); }
 		@Override public void onMissileImpact(MovingObjectPosition mop) {
 			ExplosionLarge.explode(worldObj, posX, posY, posZ, 10.0F, true, true, true);
-			for(int x = -1; x <= 1; x++) for(int y = -1; y <= 1; y++) for(int z = -1; z <= 1; z++) worldObj.setBlock((int)Math.floor(posX + x), (int)Math.floor(posY + y), (int)Math.floor(posZ + z), ModBlocks.volcanic_lava_block);
-			worldObj.setBlock((int)Math.floor(posX), (int)Math.floor(posY), (int)Math.floor(posZ), ModBlocks.volcano_core);
+			for(int x = -1; x <= 1; x++) for(int y = -1; y <= 1; y++) for(int z = -1; z <= 1; z++) {
+				int bx = (int)Math.floor(posX + x), by = (int)Math.floor(posY + y), bz = (int)Math.floor(posZ + z);
+				if(ClaimCompat.explosionsAllowed(worldObj, bx, bz)) worldObj.setBlock(bx, by, bz, ModBlocks.volcanic_lava_block);
+			}
+			int cx = (int)Math.floor(posX), cy = (int)Math.floor(posY), cz = (int)Math.floor(posZ);
+			if(ClaimCompat.explosionsAllowed(worldObj, cx, cz)) worldObj.setBlock(cx, cy, cz, ModBlocks.volcano_core);
 		}
 		@Override public ItemStack getDebrisRareDrop() { return new ItemStack(ModItems.warhead_volcano); }
 		@Override public ItemStack getMissileItemForInfo() { return new ItemStack(ModItems.missile_volcano); }

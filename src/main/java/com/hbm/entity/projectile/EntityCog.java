@@ -4,6 +4,7 @@ import com.hbm.handler.threading.PacketThreading;
 import com.hbm.items.ModItems;
 import com.hbm.lib.ModDamageSource;
 import com.hbm.packet.toclient.AuxParticlePacketNT;
+import com.hbm.util.ClaimCompat;
 
 import cpw.mods.fml.common.network.NetworkRegistry.TargetPoint;
 import cpw.mods.fml.relauncher.Side;
@@ -108,7 +109,7 @@ public class EntityCog extends EntityThrowableInterp {
 					this.motionZ *= 1 - (Math.abs(side.offsetZ) * 2);
 					worldObj.createExplosion(this, posX, posY, posZ, 3F, false);
 
-					if(worldObj.getBlock(mop.blockX, mop.blockY, mop.blockZ).getExplosionResistance(this) < 50) {
+					if(worldObj.getBlock(mop.blockX, mop.blockY, mop.blockZ).getExplosionResistance(this) < 50 && ClaimCompat.explosionsAllowed(worldObj, mop.blockX, mop.blockZ)) {
 						worldObj.func_147480_a(mop.blockX, mop.blockY, mop.blockZ, false);
 					}
 				}

@@ -9,6 +9,7 @@ import com.hbm.entity.mob.EntityTaintCrab;
 import com.hbm.entity.mob.EntityCreeperTainted;
 import com.hbm.entity.mob.EntityTeslaCrab;
 import com.hbm.potion.HbmPotion;
+import com.hbm.util.ClaimCompat;
 
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockFalling;
@@ -59,6 +60,7 @@ public class BlockTaint extends Block implements ITooltipProvider {
 			if(!hasAir) targetMeta = meta + 3;
 			if(targetMeta > 15) continue;
 			if(b == this && world.getBlockMetadata(x + i, y + j, z + k) >= targetMeta) continue;
+			if(!ClaimCompat.explosionsAllowed(world, x + i, z + k)) continue;
 			world.setBlock(x + i, y + j, z + k, this, targetMeta, 3);
 			if(rand.nextFloat() < 0.25F && BlockFalling.func_149831_e(world, x + i, y + j - 1, z + k)) {
 				EntityFallingBlock falling = new EntityFallingBlock(world, x + i + 0.5, y + j + 0.5, z + k + 0.5, this, targetMeta);

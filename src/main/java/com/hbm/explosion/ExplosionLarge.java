@@ -8,6 +8,7 @@ import com.hbm.entity.projectile.EntityShrapnel;
 import com.hbm.handler.threading.PacketThreading;
 import com.hbm.packet.toclient.AuxParticlePacketNT;
 import com.hbm.util.ParticleUtil;
+import com.hbm.util.ClaimCompat;
 
 import cpw.mods.fml.common.network.NetworkRegistry.TargetPoint;
 import net.minecraft.entity.Entity;
@@ -211,6 +212,7 @@ public class ExplosionLarge {
 				double z0 = posZ + (vec.zCoord * i);
 
 				if(!world.isRemote) {
+					if(!ClaimCompat.explosionsAllowed(world, (int)x0, (int)z0)) continue;
 					if(world.getBlock((int)x0, (int)y0, (int)z0).getMaterial().isLiquid()) {
 						world.setBlock((int)x0, (int)y0, (int)z0, Blocks.air);
 					}

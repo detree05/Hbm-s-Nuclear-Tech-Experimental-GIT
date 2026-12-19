@@ -37,6 +37,7 @@ import com.hbm.render.anim.AnimationEnums.GunAnimation;
 import com.hbm.render.anim.BusAnimation;
 import com.hbm.render.anim.BusAnimationSequence;
 import com.hbm.render.anim.BusAnimationKeyframe.IType;
+import com.hbm.util.ClaimCompat;
 import com.hbm.util.EntityDamageUtil;
 import com.hbm.util.DamageResistanceHandler.DamageClass;
 
@@ -173,6 +174,7 @@ public class XFactoryRocket {
 					int x = (int) Math.floor(mop.hitVec.xCoord) + dx;
 					int y = (int) Math.floor(mop.hitVec.yCoord) + dy;
 					int z = (int) Math.floor(mop.hitVec.zCoord) + dz;
+					if(!ClaimCompat.explosionsAllowed(world, x, z)) continue;
 					if(world.getBlock(x, y, z).isAir(bullet.worldObj, x, y, z)) for(ForgeDirection dir : ForgeDirection.VALID_DIRECTIONS) {
 						if(world.getBlock(x + dir.offsetX, y + dir.offsetY, z + dir.offsetZ).isFlammable(world, x + dir.offsetX, y + dir.offsetY, z + dir.offsetZ, dir.getOpposite())) {
 							world.setBlock(x, y, z, Blocks.fire);

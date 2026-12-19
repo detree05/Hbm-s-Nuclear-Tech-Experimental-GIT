@@ -16,6 +16,7 @@ import com.hbm.inventory.material.Mats;
 import com.hbm.items.ModItems;
 import com.hbm.items.special.ItemSingularity.EnumSingularityType;
 import com.hbm.items.weapon.sedna.factory.GunFactory.EnumAmmo;
+import com.hbm.util.ClaimCompat;
 import com.hbm.world.WorldUtil;
 
 import net.minecraft.block.Block;
@@ -66,6 +67,7 @@ public abstract class EntityMissileTier0 extends EntityMissileBaseNT {
 						int meta = worldObj.getBlockMetadata(x + iX, y + iY, z + iZ);
 						int charMeta = (int) MathHelper.clamp_double(12 - (dist / range) * (dist / range) * 13, 0, 12);
 						
+						if(!ClaimCompat.explosionsAllowed(worldObj, x + iX, z + iZ)) continue;
 						if(block.isNormalCube()) {
 							if(block != ModBlocks.sellafield_slaked || meta < charMeta) {
 								worldObj.setBlock(x + iX, y + iY, z + iZ, ModBlocks.sellafield_slaked, charMeta, 3);
@@ -131,7 +133,7 @@ public abstract class EntityMissileTier0 extends EntityMissileBaseNT {
 				int c = rand.nextInt(11) + (int) mop.blockZ - 5;
 				Block block = worldObj.getBlock(a, b, c);
 				if(block.isNormalCube() && !block.isAir(worldObj, a, b, c)) {
-					worldObj.setBlock(a, b, c, ModBlocks.taint, 0, 2);
+					if(ClaimCompat.explosionsAllowed(worldObj, a, c)) worldObj.setBlock(a, b, c, ModBlocks.taint, 0, 2);
 				}
 			}
 		}

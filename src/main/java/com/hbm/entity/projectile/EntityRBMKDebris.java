@@ -4,6 +4,7 @@ import java.util.List;
 
 import com.hbm.items.ModItems;
 import com.hbm.potion.HbmPotion;
+import com.hbm.util.ClaimCompat;
 import com.hbm.tileentity.machine.rbmk.RBMKDials;
 
 import net.minecraft.entity.EntityLivingBase;
@@ -87,7 +88,7 @@ public class EntityRBMKDebris extends EntityDebrisBase {
 								
 								int rn = Math.abs(i) + Math.abs(j) + Math.abs(k);
 								
-								if(rn <= 1 || rand.nextInt(rn) == 0)
+								if((rn <= 1 || rand.nextInt(rn) == 0) && ClaimCompat.explosionsAllowed(worldObj, x + i, z + k))
 									worldObj.setBlockToAir(x + i, y + j, z + k);
 							}
 						}
