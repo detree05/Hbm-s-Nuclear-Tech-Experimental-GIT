@@ -1,5 +1,6 @@
 package com.hbm.explosion.vanillant;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
@@ -23,6 +24,7 @@ import net.minecraft.util.Vec3;
 import net.minecraft.world.ChunkPosition;
 import net.minecraft.world.Explosion;
 import net.minecraft.world.World;
+import net.minecraftforge.event.ForgeEventFactory;
 
 /**
  * Time to over-engineer this into fucking oblivion so that I never have to write a vanilla-esque explosion class ever again
@@ -89,6 +91,8 @@ public class ExplosionVNT {
 		if(processEntities) this.compatPlayers.putAll(affectedPlayers);
 		
 		//serverside processing
+		if(processBlocks && !processEntities) ForgeEventFactory.onExplosionDetonate(world, compat, new ArrayList(), size); // entity processors post this when present
+		if(processBlocks) affectedBlocks = new HashSet<ChunkPosition>(this.compat.affectedBlockPositions); // use the filtered list after Detonate
 		if(processBlocks) blockProcessor.process(this, world, posX, posY, posZ, affectedBlocks);
 		if(processEntities) playerProcessor.process(this, world, posX, posY, posZ, affectedPlayers);
 		
