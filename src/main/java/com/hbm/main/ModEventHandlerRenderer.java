@@ -15,13 +15,13 @@ import com.hbm.entity.missile.EntityApolloHatch;
 import com.hbm.entity.missile.EntityCrewSeat;
 import com.hbm.entity.missile.EntityDropPod;
 import com.hbm.extprop.HbmLivingProps;
-import com.hbm.extprop.HbmPlayerProps;
 import com.hbm.handler.pollution.PollutionHandler.PollutionType;
 import com.hbm.items.IAnimatedItem;
 import com.hbm.items.ModItems;
 import com.hbm.items.armor.IArmorDisableModel;
 import com.hbm.items.armor.IArmorDisableModel.EnumPlayerPart;
 import com.hbm.items.armor.ItemModOxy;
+import com.hbm.items.armor.jetpack.JetpackModular;
 import com.hbm.items.armor.jetpack.JetpackPart;
 import com.hbm.items.weapon.sedna.ItemGunBaseNT;
 import com.hbm.items.weapon.sedna.factory.XFactoryDrill;
@@ -1036,13 +1036,20 @@ public class ModEventHandlerRenderer {
 	public void setJetpackRotationsPre(RenderPlayerEvent.Pre event) {
 		GL11.glPushMatrix();
 		
-		ItemStack jetpack = JetpackPart.getWornJetpack(event.entityPlayer);
+		EntityPlayer player = event.entityPlayer;
+		ItemStack jetpack = JetpackPart.getWornJetpack(player);
 		if(jetpack == null) return;
-		HbmPlayerProps props = HbmPlayerProps.getData(event.entityPlayer);
-		if(!props.wasFlying || props.lastJetpackMode == null) return;
-		
-		props.lastJetpackMode.flightModel.handleRotationRendering(event.entityPlayer);
-		event.entityPlayer.limbSwingAmount = 0F;
+		if(!JetpackModular.isGliding(player, jetpack)) return;
+
+		// the origin is the camera here: rotate around the rendered player's feet (posY sits 1.62 higher only for the local player)
+		float pt = event.partialRenderTick;
+		double x = player.lastTickPosX + (player.posX - player.lastTickPosX) * pt - RenderManager.renderPosX;
+		double y = player.lastTickPosY + (player.posY - player.lastTickPosY) * pt - player.yOffset - RenderManager.renderPosY;
+		double z = player.lastTickPosZ + (player.posZ - player.lastTickPosZ) * pt - RenderManager.renderPosZ;
+		GL11.glTranslated(x, y, z);
+		JetpackModular.getMode(jetpack).flightModel.handleRotationRendering(player);
+		GL11.glTranslated(-x, -y, -z);
+		player.limbSwingAmount = 0F;
 	}
 
 	@SubscribeEvent(priority = EventPriority.HIGHEST)

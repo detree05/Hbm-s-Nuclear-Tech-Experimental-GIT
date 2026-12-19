@@ -88,7 +88,7 @@ public abstract class JetpackFlightModelBase {
 		
 		double pitch = JetpackGuns.getPitch(player) - 90D;
 		double playerYaw = player.rotationYaw;
-		double vOffset = -1D;
+		double vOffset = 0.62D; // pivot height above the feet
 		
 		GL11.glTranslated(0, vOffset, 0);
 		GL11.glRotated(playerYaw, 0, -1, 0);

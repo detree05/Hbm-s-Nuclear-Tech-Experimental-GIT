@@ -5,7 +5,6 @@ import com.hbm.handler.ArmorModHandler;
 import com.hbm.handler.HbmKeybinds.EnumKeybind;
 import com.hbm.items.armor.ItemModShield;
 import com.hbm.items.armor.jetpack.JetpackModular;
-import com.hbm.items.armor.jetpack.JetpackModular.JetpackMode;
 import com.hbm.main.MainRegistry;
 import com.hbm.packet.PacketDispatcher;
 import com.hbm.packet.toclient.PlayerInformPacket;
@@ -77,8 +76,6 @@ public class HbmPlayerProps implements IExtendedEntityProperties {
 	public boolean jetpackPowered = false;
 	public AudioWrapper jetpackSound;
 	public float jetpackSoundFade = 0F;
-	/** What tilting mode should be used */
-	public JetpackMode lastJetpackMode = null;
 	
 	/** Maskman timer */
 	public int maskManTimer = 0;

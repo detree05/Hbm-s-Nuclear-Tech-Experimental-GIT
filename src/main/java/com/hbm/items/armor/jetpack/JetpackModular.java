@@ -48,6 +48,7 @@ public class JetpackModular extends ItemArmorMod implements IItemRendererProvide
 	public static final String KEY_SHOTSFIRED = "shotsfired";
 	public static final String KEY_THROTTLE = "throttle";
 	public static final String KEY_ENGINE = "engine";
+	public static final String KEY_GLIDING = "gliding";
 
 	public JetpackModular() {
 		super(ArmorModHandler.plate_only, false, true, false, false);
@@ -108,6 +109,17 @@ public class JetpackModular extends ItemArmorMod implements IItemRendererProvide
 		stack.stackTagCompound.setBoolean(KEY_ENGINE, engine);
 	}
 
+	public static boolean isGliding(EntityPlayer player, ItemStack jetpack) {
+		if(player == MainRegistry.proxy.me()) return HbmPlayerProps.getData(player).wasFlying;
+		if(!jetpack.hasTagCompound()) return false;
+		return jetpack.stackTagCompound.getBoolean(KEY_GLIDING);
+	}
+
+	private static void setGliding(ItemStack stack, boolean gliding) {
+		if(!stack.hasTagCompound()) stack.stackTagCompound = new NBTTagCompound();
+		stack.stackTagCompound.setBoolean(KEY_GLIDING, gliding);
+	}
+
 	@SideOnly(Side.CLIENT)
 	public static void updateEngineSound(EntityPlayer player) {
 		HbmPlayerProps props = HbmPlayerProps.getData(player);
@@ -143,7 +155,10 @@ public class JetpackModular extends ItemArmorMod implements IItemRendererProvide
 		props.prevVelocity = new Vec3NT(player.motionX, player.motionY, player.motionZ).lengthVector();
 		props.wasFlying = false;
 		props.jetpackPowered = false;
-		if(!world.isRemote) setEngineOn(stack, false);
+		if(!world.isRemote) {
+			setEngineOn(stack, false);
+			setGliding(stack, false);
+		}
 		
 		if("HbMinecraft".equals(player.getCommandSenderName())) this.setFuel(stack, (int) (this.getMaxFuel(stack) * 0.95));
 		
@@ -163,7 +178,6 @@ public class JetpackModular extends ItemArmorMod implements IItemRendererProvide
 		if(player.ridingEntity != null) return;
 		
 		JetpackMode mode = this.getMode(stack);
-		props.lastJetpackMode = mode;
 		props.prevWingExtension = props.wingExtension;
 		double speed = 0.2D;
 		
@@ -177,6 +191,8 @@ public class JetpackModular extends ItemArmorMod implements IItemRendererProvide
 		
 		if(!props.enableBackpack) return;
 		
+		if(world.isRemote && player != MainRegistry.proxy.me()) return;
+
 		ArmorUtil.resetFlightTime(player);
 		
 		if(!world.isRemote && props.getKeyPressed(EnumKeybind.GUN_JETPACK) && cooldown <= 1) {
@@ -194,7 +210,10 @@ public class JetpackModular extends ItemArmorMod implements IItemRendererProvide
 		if(mode == JetpackMode.GLIDE) useUpFuel = false;
 		
 		props.jetpackPowered = hasFuel && useUpFuel;
-		if(!world.isRemote) setEngineOn(stack, props.jetpackPowered);
+		if(!world.isRemote) {
+			setEngineOn(stack, props.jetpackPowered);
+			setGliding(stack, props.wasFlying);
+		}
 		
 		if(useUpFuel && hasFuel && throttle > 0) {
 			this.setFuel(stack, this.getFuel(stack) - this.getFuelConsumption(stack));

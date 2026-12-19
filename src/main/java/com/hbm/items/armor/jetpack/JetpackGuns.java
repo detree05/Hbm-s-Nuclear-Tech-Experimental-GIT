@@ -6,6 +6,7 @@ import com.hbm.extprop.HbmPlayerProps;
 import com.hbm.items.weapon.sedna.BulletConfig;
 import com.hbm.items.weapon.sedna.factory.XFactoryJetpack;
 import com.hbm.items.weapon.sedna.impl.ItemGunStinger;
+import com.hbm.main.MainRegistry;
 import com.hbm.main.ModEventHandlerClient;
 import com.hbm.main.NTMSounds;
 import com.hbm.util.BobMathUtil;
@@ -24,16 +25,25 @@ public class JetpackGuns {
 	
 	public static double getPitch(EntityPlayer player) {
 		Vec3NT heading = new Vec3NT(0, 1, 0).rotateAroundZDeg(-player.rotationPitch - 90).rotateAroundYDeg(-player.rotationYaw + 90);
-		Vec3NT vel = new Vec3NT(player.motionX, player.motionY, player.motionZ);
+		boolean remote = player.worldObj.isRemote && player != MainRegistry.proxy.me();
+		Vec3NT vel = remote
+				? new Vec3NT(player.posX - player.prevPosX, player.posY - player.prevPosY, player.posZ - player.prevPosZ)
+				: new Vec3NT(player.motionX, player.motionY, player.motionZ);
 		double newVel = vel.lengthVector();
+		if(newVel < 1e-4) return 90D;
 		
 		// causes the tilt difference to lessen if the difference between velocity and heading is smaller
 		double delta = BobMathUtil.getCrossAngle(heading, vel);
 		double vMax = delta / 128D * 3D; // used to be static 1.5
 		
-		double prevVel = HbmPlayerProps.getData(player).prevVelocity;
-		double velocity = prevVel + (newVel - prevVel) * ModEventHandlerClient.globalInterp;
-		double vf = MathHelper.clamp_double(velocity, 0.01, vMax) / vMax;
+		double velocity;
+		if(remote) {
+			velocity = newVel;
+		} else {
+			double prevVel = HbmPlayerProps.getData(player).prevVelocity;
+			velocity = prevVel + (newVel - prevVel) * ModEventHandlerClient.globalInterp;
+		}
+		double vf = vMax > 0 ? MathHelper.clamp_double(velocity, 0.01, vMax) / vMax : 1D;
 		double pitch = (-player.rotationPitch - 90) * vf + 90;
 		return pitch;
 	}
