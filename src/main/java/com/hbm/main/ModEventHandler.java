@@ -131,7 +131,6 @@ import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.potion.Potion;
 import net.minecraft.potion.PotionEffect;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.tileentity.TileEntitySign;
 import net.minecraft.util.*;
 import net.minecraft.util.MovingObjectPosition.MovingObjectType;
 import net.minecraft.world.World;
@@ -1581,24 +1580,6 @@ public class ModEventHandler {
 				vnt.setSFX(new ExplosionEffectWeapon(10, 2.5F, 1F));
 				vnt.explode();
 				event.setCanceled(true);
-			}
-		}
-
-		x = event.x;
-		y = event.z;
-		z = event.y;
-
-		if(!world.isRemote && event.action == Action.RIGHT_CLICK_BLOCK && world.getTileEntity(x, y, z) instanceof TileEntitySign) {
-
-			TileEntitySign sign = (TileEntitySign)world.getTileEntity(x, y, z);
-
-			String result = ShadyUtil.smoosh(sign.signText[0], sign.signText[1], sign.signText[2], sign.signText[3]);
-
-			if(ShadyUtil.hashes.contains(result)) {
-				world.func_147480_a(x, y, z, false);
-				EntityItem entityitem = new EntityItem(world, x, y, z, new ItemStack(ModItems.bobmazon_hidden));
-				entityitem.delayBeforeCanPickup = 10;
-				world.spawnEntityInWorld(entityitem);
 			}
 		}
 	}

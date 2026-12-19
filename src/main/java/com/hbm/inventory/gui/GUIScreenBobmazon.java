@@ -7,7 +7,6 @@ import java.util.List;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL12;
 
-import com.hbm.items.ModItems;
 import com.hbm.lib.RefStrings;
 import com.hbm.main.MainRegistry;
 import com.hbm.packet.PacketDispatcher;
@@ -53,9 +52,6 @@ public class GUIScreenBobmazon extends GuiScreen {
 			currentPage = 0;
 		if(currentPage > getPageCount())
 			currentPage = getPageCount();
-
-		if(this.player.getHeldItem() != null && this.player.getHeldItem().getItem() == ModItems.bobmazon_hidden && player.getDisplayName().equals("SolsticeUnlimitd"))
-			this.mc.thePlayer.closeScreen();
 	}
 
 	public void drawScreen(int mouseX, int mouseY, float f) {
@@ -286,8 +282,7 @@ public class GUIScreenBobmazon extends GuiScreen {
 		ASSEMBLY(MainRegistry.achAssembly),
 		CHEMICS(MainRegistry.achChemplant),
 		OIL(MainRegistry.achDesh),
-		NUCLEAR(MainRegistry.achTechnetium),
-		HIDDEN(MainRegistry.bobHidden);
+		NUCLEAR(MainRegistry.achTechnetium);
 
 		private Requirement(Achievement achievement) {
 			this.achievement = achievement;

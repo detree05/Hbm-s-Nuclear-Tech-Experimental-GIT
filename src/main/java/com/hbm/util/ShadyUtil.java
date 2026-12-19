@@ -2,10 +2,6 @@ package com.hbm.util;
 
 import com.google.common.collect.Sets;
 
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
-import java.util.HashSet;
-import java.util.Random;
 import java.util.Set;
 
 /**
@@ -47,52 +43,9 @@ public class ShadyUtil {
 	public static String ege444 = "42ee978c-442a-4cd8-95b6-29e469b6df10";
 	public static String LePeeperSauvage = "433c2bb7-018c-4d51-acfe-27f907432b5e";
 
-	public static final Set<String> hashes = new HashSet();
-	static {
-		hashes.add("41de5c372b0589bbdb80571e87efa95ea9e34b0d74c6005b8eab495b7afd9994");
-		hashes.add("31da6223a100ed348ceb3254ceab67c9cc102cb2a04ac24de0df3ef3479b1036");
-	}
-
 	public static Set<String> contributors = Sets.newHashSet(new String[] {
 			"06ab7c03-55ce-43f8-9d3c-2850e3c652de", //mustang_rudolf
 			"5bf069bc-5b46-4179-aafe-35c0a07dee8b", //JMF781
 			"ccd9aa1c-26b9-4dde-8f37-b96f8d99de22", //kakseao
 			});
-
-	/** complete fucking shit */
-	public static String smoosh(String s1, String s2, String s3, String s4) {
-
-		Random rand = new Random();
-		String s = "";
-
-		byte[] b1 = s1.getBytes();
-		byte[] b2 = s2.getBytes();
-		byte[] b3 = s3.getBytes();
-		byte[] b4 = s4.getBytes();
-
-		if(b1.length == 0 || b2.length == 0 || b3.length == 0 || b4.length == 0) return "";
-
-		s += s1;
-		rand.setSeed(b1[0]);
-		s += rand.nextInt(0xffffff) + s2;
-		rand.setSeed(rand.nextInt(0xffffff) + b2[0]);
-		s += rand.nextInt(0xffffff) + s3;
-		rand.setSeed(rand.nextInt(0xffffff) + b3[0]);
-		s += rand.nextInt(0xffffff) + s4;
-		rand.setSeed(rand.nextInt(0xffffff) + b4[0]);
-		s += rand.nextInt(0xffffff);
-		return getHash(s);
-	}
-
-	/** Simple SHA256 call */
-	public static String getHash(String inp) {
-		try {
-			MessageDigest sha256 = MessageDigest.getInstance("SHA-256");
-			byte[] bytes = sha256.digest(inp.getBytes());
-			String str = "";
-			for(int b : bytes) str = str + Integer.toString((b & 0xFF) + 256, 16).substring(1);
-			return str;
-		} catch(NoSuchAlgorithmException e) { }
-		return "";
-	}
 }
