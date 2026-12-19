@@ -1,5 +1,7 @@
 package com.hbm.explosion;
 
+import com.hbm.util.ClaimCompat;
+
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.world.World;
 
@@ -87,6 +89,7 @@ public class ExplosionSolinium
 
 	private void breakColumn(int x, int z)
 	{
+		if(!ClaimCompat.explosionsAllowed(this.worldObj, this.posX + x, this.posZ + z)) return;
 		int dist = this.radius2 - (x * x + z * z);
 		if (dist > 0)
 		{

@@ -1,6 +1,7 @@
 package com.hbm.explosion;
 
 import com.hbm.blocks.generic.DecoBlockAlt;
+import com.hbm.util.ClaimCompat;
 
 import net.minecraft.init.Blocks;
 import net.minecraft.nbt.NBTTagCompound;
@@ -88,6 +89,7 @@ public class ExplosionFleija {
 	}
 
 	private void breakColumn(int x, int z) {
+		if(!ClaimCompat.explosionsAllowed(this.worldObj, this.posX + x, this.posZ + z)) return;
 		int dist = this.radius2 - (x * x + z * z);
 		if(dist > 0) {
 			dist = (int) Math.sqrt(dist);

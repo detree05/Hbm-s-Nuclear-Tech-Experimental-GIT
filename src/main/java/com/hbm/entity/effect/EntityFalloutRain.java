@@ -11,6 +11,7 @@ import com.hbm.entity.item.EntityFallingBlockNT;
 import com.hbm.entity.logic.EntityExplosionChunkloading;
 import com.hbm.explosion.ExplosionNukeGeneric;
 import com.hbm.inventory.RecipesCommon.MetaBlock;
+import com.hbm.util.ClaimCompat;
 import com.hbm.world.WorldUtil;
 import com.hbm.world.biome.BiomeGenCraterBase;
 
@@ -26,6 +27,7 @@ import net.minecraft.world.chunk.Chunk;
 import net.minecraftforge.common.util.ForgeDirection;
 
 import java.util.*;
+import java.util.function.Predicate;
 
 public class EntityFalloutRain extends EntityExplosionChunkloading {
 	
@@ -171,6 +173,10 @@ public class EntityFalloutRain extends EntityExplosionChunkloading {
 			long chunkCoord = ChunkCoordIntPair.chunkXZ2Int((int) (posX + vector.xCoord) >> 4, (int) (posZ + vector.zCoord) >> 4);
 			if (!outerChunks.contains(chunkCoord)) chunks.add(chunkCoord);
 		}
+
+		Predicate<Long> protectedChunk = chunk -> !ClaimCompat.explosionsAllowed(worldObj, chunkX(chunk) << 4, chunkZ(chunk) << 4);
+		chunks.removeIf(protectedChunk);
+		outerChunks.removeIf(protectedChunk);
 
 		chunksToProcess.addAll(chunks);
 		outerChunksToProcess.addAll(outerChunks);

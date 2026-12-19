@@ -7,6 +7,7 @@ import java.util.HashSet;
 import java.util.List;
 
 import com.hbm.interfaces.IExplosionRay;
+import com.hbm.util.ClaimCompat;
 import com.hbm.util.fauxpointtwelve.BlockPos;
 
 import net.minecraft.block.Block;
@@ -147,6 +148,7 @@ public class ExplosionNukeRayBatched implements IExplosionRay {
 			}
 		}
 
+		perChunk.keySet().removeIf(c -> !ClaimCompat.explosionsAllowed(world, c.chunkXPos << 4, c.chunkZPos << 4));
 		orderedChunks.addAll(perChunk.keySet());
 		orderedChunks.sort(comparator);
 

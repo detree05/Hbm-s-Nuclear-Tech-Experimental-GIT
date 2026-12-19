@@ -8,6 +8,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import com.hbm.blocks.ModBlocks;
 import com.hbm.config.RadiationConfig;
 import com.hbm.main.MainRegistry;
+import com.hbm.util.ClaimCompat;
 
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockGrass;
@@ -214,6 +215,7 @@ public class ChunkRadiationHandlerSimple extends ChunkRadiationHandler {
 				Entry<ChunkCoordIntPair, Float> randEnt = (Entry<ChunkCoordIntPair, Float>) entries[world.rand.nextInt(entries.length)];
 
 				ChunkCoordIntPair coords = randEnt.getKey();
+				if(!ClaimCompat.explosionsAllowed(world, coords.chunkXPos << 4, coords.chunkZPos << 4)) continue;
 				WorldServer serv = (WorldServer) world;
 				ChunkProviderServer provider = (ChunkProviderServer) serv.getChunkProvider();
 

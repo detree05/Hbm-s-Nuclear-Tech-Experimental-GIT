@@ -1,6 +1,7 @@
 package com.hbm.explosion;
 
 import com.hbm.blocks.ModBlocks;
+import com.hbm.util.ClaimCompat;
 
 import net.minecraft.init.Blocks;
 import net.minecraft.nbt.NBTTagCompound;
@@ -86,6 +87,7 @@ public class ExplosionBalefire
 
 	private void breakColumn(int x, int z)
 	{
+		if(!ClaimCompat.explosionsAllowed(this.worldObj, this.posX + x, this.posZ + z)) return;
 		int dist = (int) (radius - Math.sqrt(x * x + z * z));
 		
 		if (dist > 0) {

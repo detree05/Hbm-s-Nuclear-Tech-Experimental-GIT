@@ -29,6 +29,7 @@ import com.hbm.interfaces.Spaghetti;
 import com.hbm.items.weapon.sedna.factory.ConfettiUtil;
 import com.hbm.lib.Library;
 import com.hbm.lib.ModDamageSource;
+import com.hbm.util.ClaimCompat;
 import com.hbm.util.Compat;
 import com.hbm.util.EntityDamageUtil;
 
@@ -496,6 +497,7 @@ public class ExplosionNukeGeneric {
 				int Z = z0 + dz;
 				double dist = Math.sqrt(dx * dx + dz * dz);
 				if(dist >= radius * 1.5D) continue;
+				if(!ClaimCompat.explosionsAllowed(world, X, Z)) continue;
 
 				double theta = Math.atan2(dz, dx);
 				if(theta < 0) theta += tau;
