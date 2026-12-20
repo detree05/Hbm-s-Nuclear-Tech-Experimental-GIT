@@ -6,6 +6,7 @@ import com.hbm.config.ServerConfig;
 import com.hbm.explosion.vanillant.ExplosionVNT;
 import com.hbm.explosion.vanillant.standard.ExplosionEffectTiny;
 import com.hbm.lib.Library;
+import com.hbm.util.ClaimCompat;
 import com.hbm.util.fauxpointtwelve.BlockPos;
 
 import api.hbm.conveyor.IConveyorBelt;
@@ -15,6 +16,8 @@ import cpw.mods.fml.relauncher.SideOnly;
 import net.minecraft.block.Block;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.util.DamageSource;
+import net.minecraft.util.MathHelper;
 import net.minecraft.util.Vec3;
 import net.minecraft.world.World;
 import net.minecraftforge.common.util.ForgeDirection;
@@ -52,6 +55,19 @@ public abstract class EntityMovingConveyorObject extends Entity {
 		}
 		
 		return false;
+	}
+
+	/** Players take objects off a belt only where SU claims let them interact */
+	protected boolean mayTake(Entity entity) {
+		return !(entity instanceof EntityPlayer) || ClaimCompat.playerMayInteract((EntityPlayer) entity, MathHelper.floor_double(posX), MathHelper.floor_double(posY), MathHelper.floor_double(posZ));
+	}
+
+	/** Ensures the item is knocked off the belt due to non-player attacks (explosions only where claims allow them) */
+	@Override
+	public boolean attackEntityFrom(DamageSource source, float amount) {
+		if(!source.isExplosion() || ClaimCompat.explosionsAllowed(worldObj, MathHelper.floor_double(posX), MathHelper.floor_double(posZ)))
+			this.hitByEntity(source.getEntity());
+		return true;
 	}
 
 	@Override

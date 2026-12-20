@@ -5,6 +5,7 @@ import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
 
+import net.minecraft.entity.item.EntityItem;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.world.ChunkPosition;
 import net.minecraft.world.Explosion;
@@ -16,6 +17,7 @@ public class ClaimCompat {
 
 	private static Method onDetonate;
 	private static Method blockEditing;
+	private static Method blockInteractions;
 	private static Method isActive;
 	private static Field claims;
 	private static Method getChunk;
@@ -29,6 +31,7 @@ public class ClaimCompat {
 			Class<?> pos = Class.forName("serverutils.lib.math.ChunkDimPos");
 			onDetonate = Class.forName("serverutils.handlers.ServerUtilitiesWorldEventHandler").getMethod("onExplosionDetonate", ExplosionEvent.Detonate.class);
 			blockEditing = chunks.getMethod("blockBlockEditing", EntityPlayer.class, int.class, int.class, int.class, int.class);
+			blockInteractions = chunks.getMethod("blockBlockInteractions", EntityPlayer.class, int.class, int.class, int.class, int.class);
 			isActive = chunks.getMethod("isActive");
 			claims = chunks.getField("instance");
 			getChunk = chunks.getMethod("getChunk", pos);
@@ -124,12 +127,28 @@ public class ClaimCompat {
 
 	/** SU's own check for this player breaking the block at x, y, z. */
 	public static boolean playerMayEdit(EntityPlayer player, int x, int y, int z) {
-		if(!SU_LOADED) return true;
+		return !playerBlocked(blockEditing, player, x, y, z);
+	}
+
+	/** SU's own check for this player interacting with the block at x, y, z. */
+	public static boolean playerMayInteract(EntityPlayer player, int x, int y, int z) {
+		return !playerBlocked(blockInteractions, player, x, y, z);
+	}
+
+	private static boolean playerBlocked(Method check, EntityPlayer player, int x, int y, int z) {
+		if(!SU_LOADED) return false;
 
 		try {
-			return !(Boolean) blockEditing.invoke(null, player, x, y, z, 0);
+			return (Boolean) check.invoke(null, player, x, y, z, 0);
 		} catch(ReflectiveOperationException e) {
-			return true;
+			return false;
 		}
+	}
+
+	/** Whether the player who threw this item may interact at x, y, z; unknown throwers are allowed. */
+	public static boolean throwerMayInteract(EntityItem item, int x, int y, int z) {
+		String name = item.func_145800_j();
+		EntityPlayer player = name == null ? null : item.worldObj.getPlayerEntityByName(name);
+		return player == null || playerMayInteract(player, x, y, z);
 	}
 }

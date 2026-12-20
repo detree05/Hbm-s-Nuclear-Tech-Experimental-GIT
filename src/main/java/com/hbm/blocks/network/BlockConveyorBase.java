@@ -4,6 +4,7 @@ import api.hbm.conveyor.IConveyorBelt;
 import com.hbm.blocks.ITooltipProvider;
 import com.hbm.entity.item.EntityMovingItem;
 import com.hbm.lib.RefStrings;
+import com.hbm.util.ClaimCompat;
 import cpw.mods.fml.client.registry.RenderingRegistry;
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
@@ -112,7 +113,7 @@ public abstract class BlockConveyorBase extends Block implements IConveyorBelt, 
 
 		if(!world.isRemote) {
 
-			if(entity instanceof EntityItem && entity.ticksExisted > 10 && !entity.isDead) {
+			if(entity instanceof EntityItem && entity.ticksExisted > 10 && !entity.isDead && ClaimCompat.throwerMayInteract((EntityItem) entity, x, y, z)) {
 
 				EntityMovingItem item = new EntityMovingItem(world);
 				item.setItemStack(((EntityItem) entity).getEntityItem().copy());

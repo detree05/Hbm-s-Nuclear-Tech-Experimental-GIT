@@ -10,6 +10,7 @@ import com.hbm.items.ModItems;
 import com.hbm.module.ModulePatternMatcher;
 import com.hbm.tileentity.IControlReceiverFilter;
 import com.hbm.tileentity.IGUIProvider;
+import com.hbm.util.ClaimCompat;
 import com.hbm.util.InventoryUtil;
 
 import cpw.mods.fml.relauncher.Side;
@@ -66,7 +67,9 @@ public class TileEntityCraneGrabber extends TileEntityCraneBase implements IGUIP
 				}
 			}
 
-			if(worldObj.getTotalWorldTime() >= lastGrabbedTick + delay && !this.worldObj.isBlockIndirectlyGettingPowered(xCoord, yCoord, zCoord)) {
+			ForgeDirection inputSide = getInputSide();
+
+			if(worldObj.getTotalWorldTime() >= lastGrabbedTick + delay && !this.worldObj.isBlockIndirectlyGettingPowered(xCoord, yCoord, zCoord) && ClaimCompat.machineMayEdit(worldObj, xCoord, zCoord, xCoord + inputSide.offsetX, zCoord + inputSide.offsetZ)) {
 				int amount = 1;
 
 				if(slots[9] != null && slots[9].getItem() == ModItems.upgrade_stack) {
@@ -77,7 +80,6 @@ public class TileEntityCraneGrabber extends TileEntityCraneBase implements IGUIP
 					}
 				}
 
-				ForgeDirection inputSide = getInputSide();
 				ForgeDirection outputSide = getOutputSide();
 				Block beltBlock = worldObj.getBlock(xCoord + outputSide.offsetX, yCoord + outputSide.offsetY, zCoord + outputSide.offsetZ);
 

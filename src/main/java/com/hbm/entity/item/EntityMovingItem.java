@@ -10,7 +10,6 @@ import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.init.Blocks;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
-import net.minecraft.util.DamageSource;
 import net.minecraft.world.World;
 import net.minecraftforge.common.util.ForgeDirection;
 
@@ -38,7 +37,7 @@ public class EntityMovingItem extends EntityMovingConveyorObject implements ICon
 	@Override
 	public boolean interactFirst(EntityPlayer player) {
 
-		if(!worldObj.isRemote && !this.isDead && player.inventory.addItemStackToInventory(this.getItemStack().copy())) {
+		if(!worldObj.isRemote && !this.isDead && mayTake(player) && player.inventory.addItemStackToInventory(this.getItemStack().copy())) {
 			player.inventoryContainer.detectAndSendChanges();
 			this.setDead();
 		}
@@ -50,18 +49,11 @@ public class EntityMovingItem extends EntityMovingConveyorObject implements ICon
 	@Override
 	public boolean hitByEntity(Entity attacker) {
 
-		if(!worldObj.isRemote && !this.isDead) {
+		if(!worldObj.isRemote && !this.isDead && mayTake(attacker)) {
 			this.setDead();
 			worldObj.spawnEntityInWorld(new EntityItem(worldObj, posX, posY, posZ, this.getItemStack()));
 		}
 		return false;
-	}
-
-	/** Ensures the item is knocked off the belt due to non-player attacks (explosions, etc) */
-	@Override
-	public boolean attackEntityFrom(DamageSource source, float amount) {
-		this.hitByEntity(source.getEntity());
-		return true;
 	}
 
 	@Override

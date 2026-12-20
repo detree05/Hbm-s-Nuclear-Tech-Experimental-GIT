@@ -11,7 +11,6 @@ import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
-import net.minecraft.util.DamageSource;
 import net.minecraft.world.World;
 import net.minecraftforge.common.util.ForgeDirection;
 
@@ -39,7 +38,7 @@ public class EntityMovingPackage extends EntityMovingConveyorObject implements I
 	@Override
 	public boolean interactFirst(EntityPlayer player) {
 
-		if(!worldObj.isRemote && !this.isDead) {
+		if(!worldObj.isRemote && !this.isDead && mayTake(player)) {
 			
 			for(ItemStack stack : contents) {
 				if(!player.inventory.addItemStackToInventory(stack.copy())) {
@@ -56,7 +55,7 @@ public class EntityMovingPackage extends EntityMovingConveyorObject implements I
 	@Override
 	public boolean hitByEntity(Entity attacker) {
 
-		if(!worldObj.isRemote && !this.isDead) {
+		if(!worldObj.isRemote && !this.isDead && mayTake(attacker)) {
 			this.setDead();
 			
 			for(ItemStack stack : contents) {
@@ -64,12 +63,6 @@ public class EntityMovingPackage extends EntityMovingConveyorObject implements I
 			}
 		}
 		return false;
-	}
-
-	@Override
-	public boolean attackEntityFrom(DamageSource source, float amount) {
-		this.hitByEntity(source.getEntity());
-		return true;
 	}
 
 	@Override
