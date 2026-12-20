@@ -13,6 +13,7 @@ import com.hbm.interfaces.Spaghetti;
 import com.hbm.inventory.OreDictManager.DictFrame;
 import com.hbm.items.ModItems;
 import com.hbm.lib.ModDamageSource;
+import com.hbm.util.ClaimCompat;
 
 import net.minecraft.block.Block;
 import net.minecraft.entity.Entity;
@@ -695,6 +696,7 @@ public class Meteorite {
 	}
 
 	private void setBlock(World world, int x, int y, int z, Block b, int meta, int flag) {
+		if(!ClaimCompat.explosionsAllowed(world, x, z)) return;
 		Block target = world.getBlock(x, y, z);
 
 		if(safeMode) {

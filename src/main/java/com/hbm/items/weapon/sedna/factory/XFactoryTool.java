@@ -38,6 +38,7 @@ import com.hbm.render.anim.BusAnimationSequence;
 import com.hbm.render.anim.BusAnimationKeyframe.IType;
 import com.hbm.tileentity.IRepairable;
 import com.hbm.tileentity.IRepairable.EnumExtinguishType;
+import com.hbm.util.ClaimCompat;
 import com.hbm.util.CompatExternal;
 import com.hbm.util.Vec3NT;
 
@@ -135,7 +136,7 @@ public class XFactoryTool {
 				ix += dir.offsetX; iy += dir.offsetY; iz += dir.offsetZ;
 			}
 			Block b = bullet.worldObj.getBlock(ix, iy, iz);
-			if(b.isReplaceable(bullet.worldObj, ix, iy, iz) && ModBlocks.foam_layer.canPlaceBlockAt(bullet.worldObj, ix, iy, iz)) {
+			if(ClaimCompat.explosionsAllowed(bullet.worldObj, ix, iz) && b.isReplaceable(bullet.worldObj, ix, iy, iz) && ModBlocks.foam_layer.canPlaceBlockAt(bullet.worldObj, ix, iy, iz)) {
 				if(b != ModBlocks.foam_layer) {
 					bullet.worldObj.setBlock(ix, iy, iz, ModBlocks.foam_layer);
 				} else {
@@ -174,7 +175,7 @@ public class XFactoryTool {
 				ix += dir.offsetX; iy += dir.offsetY; iz += dir.offsetZ;
 			}
 			Block b = bullet.worldObj.getBlock(ix, iy, iz);
-			if((b.isReplaceable(bullet.worldObj, ix, iy, iz) || b == ModBlocks.sand_boron_layer) && ModBlocks.sand_boron_layer.canPlaceBlockAt(bullet.worldObj, ix, iy, iz)) {
+			if(ClaimCompat.explosionsAllowed(bullet.worldObj, ix, iz) && (b.isReplaceable(bullet.worldObj, ix, iy, iz) || b == ModBlocks.sand_boron_layer) && ModBlocks.sand_boron_layer.canPlaceBlockAt(bullet.worldObj, ix, iy, iz)) {
 				if(b != ModBlocks.sand_boron_layer) {
 					bullet.worldObj.setBlock(ix, iy, iz, ModBlocks.sand_boron_layer);
 				} else {

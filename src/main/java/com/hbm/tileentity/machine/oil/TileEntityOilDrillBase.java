@@ -13,6 +13,7 @@ import com.hbm.lib.Library;
 import com.hbm.tileentity.*;
 import com.hbm.tileentity.TilePort.PortDef;
 import com.hbm.util.BobMathUtil;
+import com.hbm.util.ClaimCompat;
 import com.hbm.util.Tuple;
 import com.hbm.util.Tuple.Triplet;
 
@@ -243,6 +244,9 @@ public abstract class TileEntityOilDrillBase extends TileEntityMachineBase imple
 		trace.add(pos);
 
 		if(layer > 64)
+			return false;
+
+		if(!ClaimCompat.machineMayEdit(worldObj, xCoord, zCoord, x, z))
 			return false;
 
 		Block b = worldObj.getBlock(x, y, z);

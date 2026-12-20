@@ -2,6 +2,7 @@ package com.hbm.entity.particle;
 
 import com.hbm.explosion.ExplosionChaos;
 import com.hbm.explosion.ExplosionNukeGeneric;
+import com.hbm.util.ClaimCompat;
 
 import net.minecraft.block.Block;
 import net.minecraft.block.material.Material;
@@ -78,7 +79,7 @@ public class EntityOrangeFX extends EntityModFX {
 
 								Block bl = worldObj.getBlock((int) posX + a, (int) posY + b, (int) posZ + c);
 								if(bl == Blocks.grass) {
-									worldObj.setBlock((int) posX + a, (int) posY + b, (int) posZ + c, Blocks.dirt, 1, 3);
+									if(ClaimCompat.explosionsAllowed(worldObj, (int) posX + a, (int) posZ + c)) worldObj.setBlock((int) posX + a, (int) posY + b, (int) posZ + c, Blocks.dirt, 1, 3);
 								} else {
 									ExplosionNukeGeneric.solinium(worldObj, (int) posX + a, (int) posY + b, (int) posZ + c);
 								}

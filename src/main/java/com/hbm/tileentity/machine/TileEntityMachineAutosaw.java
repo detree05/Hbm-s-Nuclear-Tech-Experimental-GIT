@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.Map;
 
 import com.hbm.blocks.ModBlocks;
+import com.hbm.util.ClaimCompat;
 import com.hbm.util.fauxpointtwelve.BlockPos;
 import com.hbm.blocks.generic.BlockTallPlant.EnumTallFlower;
 import com.hbm.handler.threading.PacketThreading;
@@ -187,6 +188,7 @@ public class TileEntityMachineAutosaw extends TileEntityLoadedBase implements IB
 
 								int meta = worldObj.getBlockMetadata(x, y, z);
 								if(shouldIgnore(worldObj, x, y, z, b, meta)) continue;
+								if(!ClaimCompat.machineMayEdit(worldObj, xCoord, zCoord, x, z)) continue;
 								
 								state = 1;
 								break outer;
@@ -313,7 +315,7 @@ public class TileEntityMachineAutosaw extends TileEntityLoadedBase implements IB
 		Block b = worldObj.getBlock(x, y, z);
 		int meta = worldObj.getBlockMetadata(x, y, z);
 
-		if(!shouldIgnore(worldObj, x, y, z, b, meta)) {
+		if(!shouldIgnore(worldObj, x, y, z, b, meta) && ClaimCompat.machineMayEdit(worldObj, xCoord, zCoord, x, z)) {
 			if(b.getMaterial() == Material.leaves || b.getMaterial() == Material.plants) {
 				cutCrop(x, y, z);
 			} else if(b.getMaterial() == Material.wood) {
@@ -377,6 +379,8 @@ public class TileEntityMachineAutosaw extends TileEntityLoadedBase implements IB
 				int colX = xCoord + dx;
 				int colZ = zCoord + dz;
 
+				if(!ClaimCompat.machineMayEdit(worldObj, xCoord, zCoord, colX, colZ)) continue;
+
 				if(worldObj.getBlock(colX, sawY, colZ).getMaterial() != Material.wood) {
 					continue;
 				}
@@ -437,6 +441,8 @@ public class TileEntityMachineAutosaw extends TileEntityLoadedBase implements IB
 				int neighborX = current.getX() + dir[0];
 				int neighborY = current.getY() + dir[1];
 				int neighborZ = current.getZ() + dir[2];
+
+				if(!ClaimCompat.machineMayEdit(worldObj, xCoord, zCoord, neighborX, neighborZ)) continue;
 
 				// Bounds check: radius FELL_BFS_RADIUS horizontal, minY to maxY vertical
 				int neighborDx = neighborX - xCoord;

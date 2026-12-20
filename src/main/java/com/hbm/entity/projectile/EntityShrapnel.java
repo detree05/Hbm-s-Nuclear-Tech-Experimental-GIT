@@ -4,6 +4,7 @@ import com.hbm.blocks.ModBlocks;
 import com.hbm.explosion.ExplosionNT;
 import com.hbm.explosion.ExplosionNT.ExAttrib;
 import com.hbm.lib.ModDamageSource;
+import com.hbm.util.ClaimCompat;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.projectile.EntityThrowable;
 import net.minecraft.init.Blocks;
@@ -58,13 +59,13 @@ public class EntityShrapnel extends EntityThrowable {
 				if(!worldObj.isRemote) {
 					if(motionY < -0.2D) {
 						
-						if(worldObj.getBlock(mop.blockX, mop.blockY + 1, mop.blockZ).isReplaceable(worldObj, mop.blockX, mop.blockY + 1, mop.blockZ))
+						if(worldObj.getBlock(mop.blockX, mop.blockY + 1, mop.blockZ).isReplaceable(worldObj, mop.blockX, mop.blockY + 1, mop.blockZ) && ClaimCompat.explosionsAllowed(worldObj, mop.blockX, mop.blockZ))
 							worldObj.setBlock(mop.blockX, mop.blockY + 1, mop.blockZ, b == 2 ? ModBlocks.volcanic_lava_block : ModBlocks.rad_lava_block);
 						
 						for(int x = mop.blockX - 1; x <= mop.blockX + 1; x++) {
 							for(int y = mop.blockY; y <= mop.blockY + 2; y++) {
 								for(int z = mop.blockZ - 1; z <= mop.blockZ + 1; z++) {
-									if(worldObj.getBlock(x, y, z) == Blocks.air)
+									if(worldObj.getBlock(x, y, z) == Blocks.air && ClaimCompat.explosionsAllowed(worldObj, x, z))
 										worldObj.setBlock(x, y, z, ModBlocks.gas_monoxide);
 								}
 							}
@@ -84,7 +85,7 @@ public class EntityShrapnel extends EntityThrowable {
 				
 			} else if(this.dataWatcher.getWatchableObjectByte(16) == 3) {
 				
-				if(worldObj.getBlock(mop.blockX, mop.blockY + 1, mop.blockZ).isReplaceable(worldObj, mop.blockX, mop.blockY + 1, mop.blockZ)) {
+				if(worldObj.getBlock(mop.blockX, mop.blockY + 1, mop.blockZ).isReplaceable(worldObj, mop.blockX, mop.blockY + 1, mop.blockZ) && ClaimCompat.explosionsAllowed(worldObj, mop.blockX, mop.blockZ)) {
 					worldObj.setBlock(mop.blockX, mop.blockY + 1, mop.blockZ, ModBlocks.mud_block);
 				}
 				

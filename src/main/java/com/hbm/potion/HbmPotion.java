@@ -11,6 +11,7 @@ import com.hbm.explosion.ExplosionLarge;
 import com.hbm.extprop.HbmLivingProps;
 import com.hbm.items.ModItems;
 import com.hbm.lib.ModDamageSource;
+import com.hbm.util.ClaimCompat;
 import com.hbm.util.ContaminationUtil;
 import com.hbm.util.ContaminationUtil.ContaminationType;
 import com.hbm.util.ContaminationUtil.HazardType;
@@ -114,7 +115,7 @@ public class HbmPotion extends Potion {
 				int z = (int) Math.floor(entity.posZ);
 				
 				Block b = entity.worldObj.getBlock(x, y - 1, z);
-				if(y > 1 && b.isNormalCube() && !b.isAir(entity.worldObj, x, y - 1, z)) {
+				if(y > 1 && b.isNormalCube() && !b.isAir(entity.worldObj, x, y - 1, z) && ClaimCompat.explosionsAllowed(entity.worldObj, x, z)) {
 					entity.worldObj.setBlock(x, y - 1, z, ModBlocks.taint, 14, 2);
 				}
 			}

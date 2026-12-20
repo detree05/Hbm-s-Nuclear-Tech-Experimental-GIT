@@ -7,6 +7,7 @@ import com.hbm.explosion.ExplosionLarge;
 import com.hbm.handler.threading.PacketThreading;
 import com.hbm.lib.ModDamageSource;
 import com.hbm.packet.toclient.AuxParticlePacketNT;
+import com.hbm.util.ClaimCompat;
 
 import cpw.mods.fml.common.network.NetworkRegistry.TargetPoint;
 import cpw.mods.fml.relauncher.Side;
@@ -66,8 +67,10 @@ public class EntityBoxcar extends EntityThrowable {
 				e.attackEntityFrom(ModDamageSource.boxcar, 1000);
 			}
 
-			if(!worldObj.isRemote)
-				worldObj.setBlock((int) Math.floor(this.posX), (int) Math.floor(this.posY + 0.5), (int) Math.floor(this.posZ), ModBlocks.boxcar);
+			int bx = (int) Math.floor(this.posX);
+			int bz = (int) Math.floor(this.posZ);
+			if(!worldObj.isRemote && ClaimCompat.explosionsAllowed(worldObj, bx, bz))
+				worldObj.setBlock(bx, (int) Math.floor(this.posY + 0.5), bz, ModBlocks.boxcar);
 		}
 	}
 

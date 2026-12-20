@@ -4,6 +4,7 @@ import java.util.Random;
 
 import com.hbm.blocks.ModBlocks;
 import com.hbm.lib.ModDamageSource;
+import com.hbm.util.ClaimCompat;
 import com.hbm.util.ContaminationUtil;
 import com.hbm.util.ContaminationUtil.ContaminationType;
 import com.hbm.util.ContaminationUtil.HazardType;
@@ -28,6 +29,7 @@ public class CoriumFinite extends GenericFiniteFluid {
 
 	@Override
 	public boolean canDisplace(IBlockAccess world, int x, int y, int z) {
+		if(world instanceof World && !ClaimCompat.explosionsAllowed((World) world, x, z)) return false;
 		Block b = world.getBlock(x, y, z);
 		float res = (float) (Math.sqrt(b.getExplosionResistance(null)) * 3);
 		

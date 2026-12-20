@@ -12,6 +12,7 @@ import com.hbm.inventory.material.NTMMaterial;
 import com.hbm.items.machine.ItemScraps;
 import com.hbm.render.icon.RGBMutatorInterpolatedComponentRemap;
 import com.hbm.render.icon.TextureAtlasSpriteMutatable;
+import com.hbm.util.ClaimCompat;
 import com.hbm.util.Compat;
 
 import cpw.mods.fml.relauncher.Side;
@@ -171,7 +172,7 @@ public class BlockDynamicSlag extends BlockContainer {
 			int iX = x + dir.offsetX;
 			int iZ = z + dir.offsetZ;
 			
-			if(world.getBlock(iX, y, iZ).isReplaceable(world, iX, y, iZ)) {
+			if(ClaimCompat.machineMayEdit(world, x, z, iX, iZ) && world.getBlock(iX, y, iZ).isReplaceable(world, iX, y, iZ)) {
 				count++;
 			}
 		}
@@ -183,7 +184,7 @@ public class BlockDynamicSlag extends BlockContainer {
 				int iX = x + dir.offsetX;
 				int iZ = z + dir.offsetZ;
 				
-				if(world.getBlock(iX, y, iZ).isReplaceable(world, iX, y, iZ)) {
+				if(ClaimCompat.machineMayEdit(world, x, z, iX, iZ) && world.getBlock(iX, y, iZ).isReplaceable(world, iX, y, iZ)) {
 					world.setBlock(iX, y, iZ, ModBlocks.slag);
 					TileEntitySlag tile = (TileEntitySlag) Compat.getTileStandard(world, iX, y, iZ);
 					world.markBlockForUpdate(iX, y, iZ);

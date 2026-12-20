@@ -27,6 +27,7 @@ import com.hbm.tileentity.IGUIProvider;
 import com.hbm.tileentity.IUpgradeInfoProvider;
 import com.hbm.tileentity.TileEntityMachineBase;
 import com.hbm.tileentity.TilePort.PortDef;
+import com.hbm.util.ClaimCompat;
 import com.hbm.util.Compat;
 import com.hbm.util.EnumUtil;
 import com.hbm.util.InventoryUtil;
@@ -461,6 +462,7 @@ public class TileEntityMachineExcavator extends TileEntityMachineBase implements
 	protected void breakRecursively(int x ,int y, int z, int depth) {
 
 		if(depth < 0) return;
+		if(!ClaimCompat.machineMayEdit(worldObj, xCoord, zCoord, x, z)) return;
 		BlockPos pos = new BlockPos(x, y, z);
 		if(recursionBrake.contains(pos)) return;
 		recursionBrake.add(pos);
@@ -547,13 +549,13 @@ public class TileEntityMachineExcavator extends TileEntityMachineBase implements
 
 				if(x == xCoord - ring || x == xCoord + ring || z == zCoord - ring || z == zCoord + ring) {
 
-					if(b.isReplaceable(worldObj, x, y, z) && (wallEverything || b.getMaterial().isLiquid())) {
+					if(b.isReplaceable(worldObj, x, y, z) && (wallEverything || b.getMaterial().isLiquid()) && ClaimCompat.machineMayEdit(worldObj, xCoord, zCoord, x, z)) {
 						worldObj.setBlock(x, y, z, ModBlocks.barricade);
 					}
 				} else {
 
 					if(b.getMaterial().isLiquid()) {
-						worldObj.setBlockToAir(x, y, z);
+						if(ClaimCompat.machineMayEdit(worldObj, xCoord, zCoord, x, z)) worldObj.setBlockToAir(x, y, z);
 						continue;
 					}
 				}
@@ -743,7 +745,7 @@ public class TileEntityMachineExcavator extends TileEntityMachineBase implements
 	}
 
 	public boolean shouldIgnoreBlock(Block block, int x, int y, int z) {
-		return block.isAir(worldObj, x, y, z) || block.getMaterial() == ModBlocks.materialGas || block.getBlockHardness(worldObj, x, y, z) < 0 || block.getMaterial().isLiquid() || block == Blocks.bedrock;
+		return block.isAir(worldObj, x, y, z) || block.getMaterial() == ModBlocks.materialGas || block.getBlockHardness(worldObj, x, y, z) < 0 || block.getMaterial().isLiquid() || block == Blocks.bedrock || !ClaimCompat.machineMayEdit(worldObj, xCoord, zCoord, x, z);
 	}
 
 	@Override

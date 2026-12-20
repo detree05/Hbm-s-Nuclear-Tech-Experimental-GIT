@@ -2,6 +2,8 @@ package com.hbm.blocks.bomb;
 
 import java.util.Random;
 
+import com.hbm.util.ClaimCompat;
+
 import net.minecraft.block.Block;
 import net.minecraft.block.material.Material;
 import net.minecraft.init.Blocks;
@@ -66,7 +68,7 @@ public class DigammaMatter extends Block {
 							int dist = Math.abs(i) + Math.abs(j) + Math.abs(k);
 							
 							if(dist > 0 && dist < 3) {
-								if(world.getBlock(x + i, y + j, z + k) != this)
+								if(world.getBlock(x + i, y + j, z + k) != this && ClaimCompat.explosionsAllowed(world, x + i, z + k))
 									world.setBlock(x + i, y + j, z + k, this, meta + 1, 3);
 							}
 						}

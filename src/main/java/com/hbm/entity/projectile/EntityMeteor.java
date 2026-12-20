@@ -17,6 +17,7 @@ import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.DamageSource;
 import net.minecraft.world.World;
 import com.hbm.sound.AudioWrapper;
+import com.hbm.util.ClaimCompat;
 import com.hbm.util.DamageResistanceHandler;
 import com.hbm.util.fauxpointtwelve.BlockPos;
 
@@ -61,7 +62,7 @@ public class EntityMeteor extends Entity implements IRadarDetectableNT {
 	}
 
 	public void damageOrDestroyBlock(World world, int blockX, int blockY, int blockZ) {
-		if(safe) return;
+		if(safe || !ClaimCompat.explosionsAllowed(world, blockX, blockZ)) return;
 
 		// Get current block info
 		Block block = world.getBlock(blockX, blockY, blockZ);

@@ -1,6 +1,7 @@
 package com.hbm.tileentity.machine;
 
 import com.hbm.blocks.ModBlocks;
+import com.hbm.util.ClaimCompat;
 
 import net.minecraft.tileentity.TileEntity;
 
@@ -16,6 +17,9 @@ public class TileEntityChlorineSeal extends TileEntity {
 	private void spread(int x, int y, int z, int index) {
 		
 		if(index > 50)
+			return;
+
+		if(!ClaimCompat.machineMayEdit(worldObj, xCoord, zCoord, x, z))
 			return;
 		
 		if(worldObj.getBlock(x, y, z).isReplaceable(worldObj, x, y, z))

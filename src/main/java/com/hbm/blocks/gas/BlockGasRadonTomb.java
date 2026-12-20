@@ -5,6 +5,7 @@ import java.util.Random;
 import com.hbm.blocks.ModBlocks;
 import com.hbm.extprop.HbmLivingProps;
 import com.hbm.potion.HbmPotion;
+import com.hbm.util.ClaimCompat;
 import com.hbm.util.ContaminationUtil;
 import com.hbm.util.ContaminationUtil.ContaminationType;
 import com.hbm.util.ContaminationUtil.HazardType;
@@ -85,15 +86,17 @@ public class BlockGasRadonTomb extends BlockGasBase {
 			if(rand.nextInt(10) == 0) {
 				Block b = world.getBlock(x, y - 1, z);
 				
-				if(b == Blocks.grass) {
-					if(rand.nextInt(5) == 0)
-						world.setBlock(x, y - 1, z, Blocks.dirt, 1, 3);
-					else
-						world.setBlock(x, y - 1, z, ModBlocks.waste_earth);
+				if(ClaimCompat.explosionsAllowed(world, x, z)) {
+					if(b == Blocks.grass) {
+						if(rand.nextInt(5) == 0)
+							world.setBlock(x, y - 1, z, Blocks.dirt, 1, 3);
+						else
+							world.setBlock(x, y - 1, z, ModBlocks.waste_earth);
+					}
+					
+					if((b.getMaterial() == Material.grass || b.getMaterial() == Material.leaves || b.getMaterial() == Material.plants || b.getMaterial() == Material.vine) && !b.isNormalCube())
+						world.setBlock(x, y - 1, z, Blocks.air);
 				}
-				
-				if((b.getMaterial() == Material.grass || b.getMaterial() == Material.leaves || b.getMaterial() == Material.plants || b.getMaterial() == Material.vine) && !b.isNormalCube())
-					world.setBlock(x, y - 1, z, Blocks.air);
 			}
 	
 			if(rand.nextInt(600) == 0) {

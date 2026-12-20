@@ -64,10 +64,9 @@ public class ExplosionThermo {
     				int ZZ = YY+zz*zz;
     				if (ZZ<r22)
     				{
-					if(Blocks.snow_layer.canPlaceBlockAt(world, X, Y + 1, Z) && (world.getBlock(X, Y + 1, Z) == Blocks.air || world.getBlock(X, Y + 1, Z) == Blocks.fire)) {
-						if(ClaimCompat.explosionsAllowed(world, X, Z))
-							world.setBlock(X, Y + 1, Z, Blocks.snow_layer);
-					}
+    					if(Blocks.snow_layer.canPlaceBlockAt(world, X, Y + 1, Z) && (world.getBlock(X, Y + 1, Z) == Blocks.air || world.getBlock(X, Y + 1, Z) == Blocks.fire) && ClaimCompat.explosionsAllowed(world, X, Z)) {
+    						world.setBlock(X, Y + 1, Z, Blocks.snow_layer);
+    					}
     				}
     			}
     		}

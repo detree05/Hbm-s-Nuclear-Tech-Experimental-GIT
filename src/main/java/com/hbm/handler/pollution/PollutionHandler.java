@@ -24,6 +24,7 @@ import com.hbm.entity.mob.glyphid.EntityGlyphidScout;
 import com.hbm.handler.atmosphere.AtmosphereBlob;
 import com.hbm.handler.atmosphere.ChunkAtmosphereManager;
 import com.hbm.inventory.fluid.Fluids;
+import com.hbm.util.ClaimCompat;
 
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 import cpw.mods.fml.common.gameevent.TickEvent;
@@ -464,7 +465,7 @@ public class PollutionHandler {
 					int x = (entryPos.chunkXPos << 6) + world.rand.nextInt(64);
 					int z = (entryPos.chunkZPos << 6) + world.rand.nextInt(64);
 					
-					if(provider.chunkExists(x >> 4, z >> 4)) {
+					if(provider.chunkExists(x >> 4, z >> 4) && ClaimCompat.explosionsAllowed(world, x, z)) {
 						int y = world.getHeightValue(x, z) - world.rand.nextInt(3) + 1;
 						Block b = world.getBlock(x, y, z);
 						

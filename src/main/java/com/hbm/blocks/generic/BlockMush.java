@@ -6,6 +6,7 @@ import java.util.Set;
 
 import com.hbm.blocks.ModBlocks;
 import com.hbm.config.GeneralConfig;
+import com.hbm.util.ClaimCompat;
 import com.hbm.world.feature.HugeMush;
 
 import net.minecraft.block.Block;
@@ -149,7 +150,7 @@ public class BlockMush extends Block implements IGrowable, IPlantable {
 	public void updateTick(World world, int x, int y, int z, Random rand) {
 		this.checkAndDropBlock(world, x, y, z);
 		
-		if(GeneralConfig.enableMycelium && world.getBlock(x, y - 1, z) == ModBlocks.waste_earth && rand.nextInt(5) == 0) {
+		if(GeneralConfig.enableMycelium && world.getBlock(x, y - 1, z) == ModBlocks.waste_earth && rand.nextInt(5) == 0 && ClaimCompat.explosionsAllowed(world, x, z)) {
 			world.setBlock(x, y - 1, z, ModBlocks.waste_mycelium);
 		}
 		
@@ -190,7 +191,7 @@ public class BlockMush extends Block implements IGrowable, IPlantable {
 				iz = y + rand.nextInt(5) - 2;
 			}
 
-			if(world.isAirBlock(ix, iy, iz) && this.canMushGrowHere(world, ix, iy, iz)) {
+			if(world.isAirBlock(ix, iy, iz) && this.canMushGrowHere(world, ix, iy, iz) && ClaimCompat.explosionsAllowed(world, ix, iz)) {
 				world.setBlock(ix, iy, iz, this, 0, 2);
 			}
 		}

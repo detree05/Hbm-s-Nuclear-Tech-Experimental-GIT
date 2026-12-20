@@ -24,6 +24,7 @@ import com.hbm.tileentity.IUpgradeInfoProvider;
 import com.hbm.tileentity.TileEntityMachineBase;
 import com.hbm.tileentity.TilePortShapes;
 import com.hbm.tileentity.TilePort.PortDef;
+import com.hbm.util.ClaimCompat;
 import com.hbm.util.InventoryUtil;
 import com.hbm.util.fauxpointtwelve.BlockPos;
 import com.hbm.util.fauxpointtwelve.DirPos;
@@ -174,8 +175,10 @@ public class TileEntityMachineMiningLaser extends TileEntityMachineBase implemen
 					Block block = worldObj.getBlock(targetX, targetY, targetZ);
 
 					if(block.getMaterial().isLiquid()) {
-						worldObj.setBlockToAir(targetX, targetY, targetZ);
-						buildDam();
+						if(ClaimCompat.machineMayEdit(worldObj, xCoord, zCoord, targetX, targetZ)) {
+							worldObj.setBlockToAir(targetX, targetY, targetZ);
+							buildDam();
+						}
 						continue;
 					}
 
@@ -242,7 +245,9 @@ public class TileEntityMachineMiningLaser extends TileEntityMachineBase implemen
 	private void buildDam() {
 
 		for(ForgeDirection dir : ForgeDirection.VALID_DIRECTIONS) {
-			if(worldObj.getBlock(targetX + dir.offsetX, targetY + dir.offsetY, targetZ + dir.offsetZ).getMaterial().isLiquid()) worldObj.setBlock(targetX + dir.offsetX, targetY + dir.offsetY, targetZ + dir.offsetZ, ModBlocks.barricade);
+			int x = targetX + dir.offsetX;
+			int z = targetZ + dir.offsetZ;
+			if(worldObj.getBlock(x, targetY + dir.offsetY, z).getMaterial().isLiquid() && ClaimCompat.machineMayEdit(worldObj, xCoord, zCoord, x, z)) worldObj.setBlock(x, targetY + dir.offsetY, z, ModBlocks.barricade);
 		}
 	}
 
@@ -447,7 +452,7 @@ public class TileEntityMachineMiningLaser extends TileEntityMachineBase implemen
 	}
 
 	private boolean canBreak(Block block, int x, int y, int z) {
-		return !block.isAir(worldObj, x, y, z) && block.getMaterial() != ModBlocks.materialGas && block.getBlockHardness(worldObj, x, y, z) >= 0 && !block.getMaterial().isLiquid() && block != Blocks.bedrock;
+		return !block.isAir(worldObj, x, y, z) && block.getMaterial() != ModBlocks.materialGas && block.getBlockHardness(worldObj, x, y, z) >= 0 && !block.getMaterial().isLiquid() && block != Blocks.bedrock && ClaimCompat.machineMayEdit(worldObj, xCoord, zCoord, x, z);
 	}
 
 	public int getRange() {

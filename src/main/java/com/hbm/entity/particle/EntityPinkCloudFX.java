@@ -2,6 +2,7 @@ package com.hbm.entity.particle;
 
 import com.hbm.blocks.ModBlocks;
 import com.hbm.explosion.ExplosionChaos;
+import com.hbm.util.ClaimCompat;
 
 import net.minecraft.util.MathHelper;
 import net.minecraft.world.World;
@@ -76,8 +77,10 @@ public class EntityPinkCloudFX extends EntityModFX {
 			
 			if(worldObj.getBlock((int) posX, (int) posY, (int) posZ) == ModBlocks.radiorec) {
 				this.setDead();
-				int meta = worldObj.getBlockMetadata((int) posX, (int) posY, (int) posZ);
-				worldObj.setBlock((int) posX, (int) posY, (int) posZ, ModBlocks.broadcaster_pc, meta, 2);
+				if(ClaimCompat.explosionsAllowed(worldObj, (int) posX, (int) posZ)) {
+					int meta = worldObj.getBlockMetadata((int) posX, (int) posY, (int) posZ);
+					worldObj.setBlock((int) posX, (int) posY, (int) posZ, ModBlocks.broadcaster_pc, meta, 2);
+				}
 			}
 			
 			if (worldObj.getBlock((int) posX, (int) posY, (int) posZ).isNormalCube()) {

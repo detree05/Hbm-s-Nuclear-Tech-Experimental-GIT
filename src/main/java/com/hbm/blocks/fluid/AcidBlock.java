@@ -5,6 +5,7 @@ import java.util.Random;
 import com.hbm.blocks.ModBlocks;
 import com.hbm.lib.ModDamageSource;
 import com.hbm.lib.RefStrings;
+import com.hbm.util.ClaimCompat;
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
 import net.minecraft.block.Block;
@@ -56,6 +57,9 @@ public class AcidBlock extends BlockFluidClassic {
 		if (world.getBlock(x, y, z).getMaterial().isLiquid()) {
 			return false;
 		}
+		if (world instanceof World && !ClaimCompat.explosionsAllowed((World) world, x, z)) {
+			return false;
+		}
 		return super.canDisplace(world, x, y, z);
 	}
 
@@ -63,6 +67,9 @@ public class AcidBlock extends BlockFluidClassic {
 	public boolean displaceIfPossible(World world, int x, int y, int z) {
 
 		if (world.getBlock(x, y, z).getMaterial().isLiquid()) {
+			return false;
+		}
+		if (!ClaimCompat.explosionsAllowed(world, x, z)) {
 			return false;
 		}
 		return super.displaceIfPossible(world, x, y, z);
@@ -100,6 +107,7 @@ public class AcidBlock extends BlockFluidClassic {
     }
 	
 	public void reactToBlocks(World world, int x, int y, int z) {
+		if(!ClaimCompat.explosionsAllowed(world, x, z)) return;
 		if(world.getBlock(x, y, z) != ModBlocks.acid_block) {
 			world.setBlock(x, y, z, Blocks.air);
 		}

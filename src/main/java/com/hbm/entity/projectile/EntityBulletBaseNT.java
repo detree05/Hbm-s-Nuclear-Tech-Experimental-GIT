@@ -376,10 +376,11 @@ public class EntityBulletBaseNT extends EntityThrowableInterp implements IBullet
 			if(block.getBlockHardness(worldObj, bX, bY, bZ) <= 120 && ClaimCompat.explosionsAllowed(worldObj, bX, bZ))
 				worldObj.func_147480_a(bX, bY, bZ, false);
 		} else if(config.doesBreakGlass && !worldObj.isRemote) {
-			if((block == Blocks.glass || block == Blocks.glass_pane || block == Blocks.stained_glass || block == Blocks.stained_glass_pane) && ClaimCompat.explosionsAllowed(worldObj, bX, bZ))
+			boolean allowed = ClaimCompat.explosionsAllowed(worldObj, bX, bZ);
+			if((block == Blocks.glass || block == Blocks.glass_pane || block == Blocks.stained_glass || block == Blocks.stained_glass_pane) && allowed)
 				worldObj.func_147480_a(bX, bY, bZ, false);
 
-			if(block instanceof BlockDetonatable && ClaimCompat.explosionsAllowed(worldObj, bX, bZ)) {
+			if(block instanceof BlockDetonatable && allowed) {
 				((BlockDetonatable) block).onShot(worldObj, bX, bY, bZ);
 			}
 		}

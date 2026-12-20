@@ -7,6 +7,7 @@ import com.hbm.extprop.HbmLivingProps;
 import com.hbm.potion.HbmPotion;
 import com.hbm.util.ArmorRegistry;
 import com.hbm.util.ArmorUtil;
+import com.hbm.util.ClaimCompat;
 import com.hbm.util.ContaminationUtil;
 import com.hbm.util.ArmorRegistry.HazardClass;
 import com.hbm.util.ContaminationUtil.ContaminationType;
@@ -71,18 +72,20 @@ public class BlockGasRadonDense extends BlockGasBase {
 		if(!world.isRemote) {
 	
 			if(rand.nextInt(20) == 0) {
-				if(world.getBlock(x, y - 1, z) == Blocks.grass)
+				if(world.getBlock(x, y - 1, z) == Blocks.grass && ClaimCompat.explosionsAllowed(world, x, z))
 					world.setBlock(x, y - 1, z, ModBlocks.waste_earth);
 			}
 	
 			if(rand.nextInt(30) == 0) {
-				world.setBlockToAir(x, y, z);
-				
-				if(ModBlocks.fallout.canPlaceBlockAt(world, x, y, z)) {
-					world.setBlock(x, y, z, ModBlocks.fallout);
+				if(ClaimCompat.explosionsAllowed(world, x, z)) {
+					world.setBlockToAir(x, y, z);
+					
+					if(ModBlocks.fallout.canPlaceBlockAt(world, x, y, z)) {
+						world.setBlock(x, y, z, ModBlocks.fallout);
+					}
+					
+					return;
 				}
-				
-				return;
 			}
 		}
 		

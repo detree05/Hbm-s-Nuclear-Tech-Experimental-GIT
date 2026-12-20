@@ -119,8 +119,10 @@ public class BlockVolcano extends BlockContainer implements ITooltipProvider, IB
 					this.volcanoTimer = 0;
 
 					if(this.shouldGrow()) {
-						if(ClaimCompat.explosionsAllowed(worldObj, xCoord, zCoord)) worldObj.setBlock(xCoord, yCoord + 1, zCoord, this.getBlockType(), this.getBlockMetadata(), 3);
-						if(ClaimCompat.explosionsAllowed(worldObj, xCoord, zCoord)) worldObj.setBlock(xCoord, yCoord, zCoord, getLava());
+						if(ClaimCompat.explosionsAllowed(worldObj, xCoord, zCoord)) {
+							worldObj.setBlock(xCoord, yCoord + 1, zCoord, this.getBlockType(), this.getBlockMetadata(), 3);
+							worldObj.setBlock(xCoord, yCoord, zCoord, getLava());
+						}
 						return;
 					} else if(this.isExtinguishing()) {
 						if(ClaimCompat.explosionsAllowed(worldObj, xCoord, zCoord)) worldObj.setBlock(xCoord, yCoord, zCoord, getLava());

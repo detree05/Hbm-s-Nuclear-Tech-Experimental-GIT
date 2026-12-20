@@ -173,15 +173,16 @@ public class XFactory12ga {
 		if(mop.typeOfHit == mop.typeOfHit.BLOCK) {
 
 			Block b = bullet.worldObj.getBlock(mop.blockX, mop.blockY, mop.blockZ);
+			boolean allowed = ClaimCompat.explosionsAllowed(bullet.worldObj, mop.blockX, mop.blockZ);
 			if(b.getMaterial() == Material.glass) {
-				if(ClaimCompat.explosionsAllowed(bullet.worldObj, mop.blockX, mop.blockZ)) bullet.worldObj.func_147480_a(mop.blockX, mop.blockY, mop.blockZ, false);
+				if(allowed) bullet.worldObj.func_147480_a(mop.blockX, mop.blockY, mop.blockZ, false);
 				bullet.setPosition(mop.hitVec.xCoord, mop.hitVec.yCoord, mop.hitVec.zCoord);
 				return;
 			}
-			if(b instanceof BlockDetonatable) {
+			if(b instanceof BlockDetonatable && allowed) {
 				((BlockDetonatable) b).onShot(bullet.worldObj, mop.blockX, mop.blockY, mop.blockZ);
 			}
-			if(b == ModBlocks.deco_crt && ClaimCompat.explosionsAllowed(bullet.worldObj, mop.blockX, mop.blockZ)) {
+			if(b == ModBlocks.deco_crt && allowed) {
 				int meta = bullet.worldObj.getBlockMetadata(mop.blockX, mop.blockY, mop.blockZ);
 				bullet.worldObj.setBlockMetadataWithNotify(mop.blockX, mop.blockY, mop.blockZ, meta % 4 + 4, 3);
 			}

@@ -18,6 +18,7 @@ import com.hbm.tileentity.IGUIProvider;
 import com.hbm.tileentity.TileEntityMachineBase;
 import com.hbm.tileentity.TilePort.PortDef;
 import com.hbm.util.BufferUtil;
+import com.hbm.util.ClaimCompat;
 import com.hbm.util.ContaminationUtil;
 import com.hbm.util.ContaminationUtil.ContaminationType;
 import com.hbm.util.ContaminationUtil.HazardType;
@@ -141,6 +142,11 @@ public class TileEntityFEL extends TileEntityMachineBase implements IEnergyRecei
 					int x = xCoord + dir.offsetX * i;
 					int y = yCoord + 1;
 					int z = zCoord + dir.offsetZ * i;
+					
+					if(!ClaimCompat.machineMayEdit(worldObj, xCoord, zCoord, x, z)) {
+						this.distance = i;
+						break;
+					}
 					
 					Block b = worldObj.getBlock(x, y, z);
 					

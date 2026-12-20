@@ -8,6 +8,7 @@ import com.hbm.handler.radiation.ChunkRadiationManager;
 import com.hbm.potion.HbmPotion;
 import com.hbm.util.ArmorRegistry;
 import com.hbm.util.ArmorUtil;
+import com.hbm.util.ClaimCompat;
 import com.hbm.util.ContaminationUtil;
 import com.hbm.util.ArmorRegistry.HazardClass;
 import com.hbm.util.ContaminationUtil.ContaminationType;
@@ -74,7 +75,7 @@ public class BlockGasMeltdown extends BlockGasBase {
 
 			ForgeDirection dir = ForgeDirection.getOrientation(rand.nextInt(6));
 
-			if(rand.nextInt(7) == 0 && world.getBlock(x + dir.offsetX, y + dir.offsetY, z + dir.offsetZ) == Blocks.air) {
+			if(rand.nextInt(7) == 0 && world.getBlock(x + dir.offsetX, y + dir.offsetY, z + dir.offsetZ) == Blocks.air && ClaimCompat.explosionsAllowed(world, x + dir.offsetX, z + dir.offsetZ)) {
 				world.setBlock(x + dir.offsetX, y + dir.offsetY, z + dir.offsetZ, ModBlocks.gas_radon_dense);
 			}
 			

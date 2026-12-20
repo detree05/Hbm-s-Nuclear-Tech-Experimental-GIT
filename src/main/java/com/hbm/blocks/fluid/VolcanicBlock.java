@@ -4,6 +4,7 @@ import java.util.Random;
 
 import com.hbm.blocks.ModBlocks;
 import com.hbm.lib.RefStrings;
+import com.hbm.util.ClaimCompat;
 
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
@@ -51,7 +52,7 @@ public class VolcanicBlock extends BlockFluidClassic {
 		for(ForgeDirection dir : ForgeDirection.VALID_DIRECTIONS) {
 			Block b = getReaction(world, x + dir.offsetX, y + dir.offsetY, z + dir.offsetZ);
 			
-			if(b != null) world.setBlock(x + dir.offsetX, y + dir.offsetY, z + dir.offsetZ, b, b == ModBlocks.ore_basalt ? 3 : 0, 3);
+			if(b != null && ClaimCompat.explosionsAllowed(world, x + dir.offsetX, z + dir.offsetZ)) world.setBlock(x + dir.offsetX, y + dir.offsetY, z + dir.offsetZ, b, b == ModBlocks.ore_basalt ? 3 : 0, 3);
 		}
 	}
 
@@ -109,6 +110,7 @@ public class VolcanicBlock extends BlockFluidClassic {
 
 	@Override
 	public boolean canDisplace(IBlockAccess world, int x, int y, int z) {
+		if(world instanceof World && !ClaimCompat.explosionsAllowed((World) world, x, z)) return false;
 		Block b = world.getBlock(x, y, z);
 		
 		if(Blocks.fire.getFlammability(b) > 0)
@@ -122,6 +124,7 @@ public class VolcanicBlock extends BlockFluidClassic {
 
 	@Override
 	public boolean displaceIfPossible(World world, int x, int y, int z) {
+		if(!ClaimCompat.explosionsAllowed(world, x, z)) return false;
 		return super.displaceIfPossible(world, x, y, z) || canDisplace(world, x, y, z);
 	}
 	

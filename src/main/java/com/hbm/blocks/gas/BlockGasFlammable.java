@@ -4,6 +4,7 @@ import java.util.HashSet;
 import java.util.Random;
 
 import com.hbm.interfaces.Untested;
+import com.hbm.util.ClaimCompat;
 import com.hbm.util.Compat;
 
 import net.minecraft.block.Block;
@@ -95,7 +96,8 @@ public class BlockGasFlammable extends BlockGasBase {
 	}
 	
 	protected void combust(World world, int x, int y, int z) {
-		world.setBlock(x, y, z, Blocks.fire);
+		if(ClaimCompat.explosionsAllowed(world, x, z))
+			world.setBlock(x, y, z, Blocks.fire);
 	}
 	
 	public boolean isFireSource(Block b) {

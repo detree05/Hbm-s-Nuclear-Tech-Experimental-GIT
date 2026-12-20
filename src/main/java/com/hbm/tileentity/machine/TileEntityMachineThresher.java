@@ -18,6 +18,7 @@ import com.hbm.tileentity.IBufPacketReceiver;
 import com.hbm.tileentity.IFluidCopiable;
 import com.hbm.tileentity.TileEntityLoadedBase;
 import com.hbm.tileentity.TilePort.PortDef;
+import com.hbm.util.ClaimCompat;
 import com.hbm.util.TrackerUtil;
 
 import api.hbm.fluidmk2.IFluidStandardReceiverMK2;
@@ -299,6 +300,8 @@ public class TileEntityMachineThresher extends TileEntityLoadedBase implements I
 	
 	protected void cutTallPlant(Block b, int meta, int x, int y, int z) {
 		
+		if(!ClaimCompat.machineMayEdit(worldObj, xCoord, zCoord, x, z)) return;
+		
 		// if we hit the lower block, shift focus one block up
 		if(meta <= 7) {
 			y++;
@@ -319,6 +322,8 @@ public class TileEntityMachineThresher extends TileEntityLoadedBase implements I
 	/** Removes the to two blocks from a three block crop like cacti and sugar cane */
 	protected void cutCane(Block target, int x, int y, int z) {
 		
+		if(!ClaimCompat.machineMayEdit(worldObj, xCoord, zCoord, x, z)) return;
+		
 		// people may be inclined to incorrectly place this thing one block above
 		// the intended operating level, so we compensate for that
 		int offset = worldObj.getBlock(x, y - 1, z) == target ? -1 : 0;
@@ -336,6 +341,8 @@ public class TileEntityMachineThresher extends TileEntityLoadedBase implements I
 
 	/** Harvests and re-plants crops like wheat */
 	protected void cutCrop(Block b, int meta, int x, int y, int z) {
+
+		if(!ClaimCompat.machineMayEdit(worldObj, xCoord, zCoord, x, z)) return;
 
 		Block soil = worldObj.getBlock(x, y - 1, z);
 
