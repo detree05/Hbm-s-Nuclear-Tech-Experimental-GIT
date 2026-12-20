@@ -62,6 +62,8 @@ public class PathFinderUtils {
 
 	public static PathEntity getPathEntityToCoordPartial(World world, Entity fromEntity, int posX, int posY, int posZ, float maxDist, boolean allowDoors, boolean allowBlocked, boolean allowWater, boolean canDrown) {
 		world.theProfiler.startSection("pathfind");
+		// Cap at 16 so the maxDist+16 ChunkCache box stays within the 32 blocks a ticking entity has loaded; callers pass 1.2x the distance to far waypoints, which generated ~72k Nether chunks in one tick and OOM'd.
+		maxDist = Math.min(maxDist, 16F);
 		int startX = MathHelper.floor_double(fromEntity.posX);
 		int startY = MathHelper.floor_double(fromEntity.posY + 1.0D);
 		int startZ = MathHelper.floor_double(fromEntity.posZ);
