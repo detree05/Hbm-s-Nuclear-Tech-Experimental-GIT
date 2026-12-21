@@ -99,7 +99,7 @@ public class PressRecipes extends SerializableRecipe {
 		if(Loader.isModLoaded("appliedenergistics2")) {
 			Item aeSilicon = GameRegistry.findItem("appliedenergistics2", "item.ItemMultiMaterial");
 			if(aeSilicon != null) {
-				makeRecipe(StampType.CIRCUIT, new ComparableStack(ModItems.circuit, 1, EnumCircuitType.SILICON), new ItemStack(aeSilicon, 1, 20));
+				makeRecipe(StampType.FLAT, new ComparableStack(ModItems.circuit, 1, EnumCircuitType.SILICON), new ItemStack(aeSilicon, 1, 20));
 			}
 		}
 
