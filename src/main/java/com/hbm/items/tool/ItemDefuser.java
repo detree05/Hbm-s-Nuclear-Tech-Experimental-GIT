@@ -1,5 +1,6 @@
 package com.hbm.items.tool;
 
+import com.hbm.blocks.IBlockMultiPass;
 import com.hbm.entity.mob.glyphid.EntityGlyphidNuclear;
 import com.hbm.explosion.vanillant.ExplosionVNT;
 import com.hbm.explosion.vanillant.standard.EntityProcessorCrossSmooth;
@@ -11,16 +12,30 @@ import com.hbm.items.armor.ItemModDefuser;
 import com.hbm.items.weapon.sedna.factory.ConfettiUtil;
 import com.hbm.items.weapon.sedna.factory.GunFactory.EnumAmmo;
 
+import api.hbm.block.IToolable;
 import api.hbm.block.IToolable.ToolType;
+import net.minecraft.block.Block;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.monster.EntityCreeper;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
+import net.minecraft.world.World;
 
 public class ItemDefuser extends ItemTooling {
 
 	public ItemDefuser(ToolType type, int durability) {
 		super(type, durability);
+	}
+
+	@Override
+	public boolean onItemUse(ItemStack stack, EntityPlayer player, World world, int x, int y, int z, int side, float fX, float fY, float fZ) {
+		Block b = world.getBlock(x, y, z);
+		
+		if(b instanceof IBlockMultiPass && b instanceof IToolable) {
+			return ((IToolable) b).onScrew(world, player, x, y, z, side, fX, fY, fZ, ToolType.DEFUSER);
+		}
+		
+		return super.onItemUse(stack, player, world, x, y, z, side, fX, fY, fZ);
 	}
 
 	@Override
