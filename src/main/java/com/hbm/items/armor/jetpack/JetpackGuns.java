@@ -36,10 +36,8 @@ public class JetpackGuns {
 		double delta = BobMathUtil.getCrossAngle(heading, vel);
 		double vMax = delta / 128D * 3D; // used to be static 1.5
 		
-		double velocity;
-		if(remote) {
-			velocity = newVel;
-		} else {
+		double velocity = newVel;
+		if(player.worldObj.isRemote && !remote) {
 			double prevVel = HbmPlayerProps.getData(player).prevVelocity;
 			velocity = prevVel + (newVel - prevVel) * ModEventHandlerClient.globalInterp;
 		}
