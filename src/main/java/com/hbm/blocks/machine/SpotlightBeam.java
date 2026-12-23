@@ -30,7 +30,7 @@ public class SpotlightBeam extends BlockBeamBase {
 		if (neighborBlock instanceof SpotlightBeam) return;
 
 		for(ForgeDirection dir : getDirections(world, x, y, z)) {
-			Spotlight.backPropagate(world, x, y, z, dir, world.getBlockMetadata(x, y, z));
+			Spotlight.backPropagate(world, x, y, z, dir);
 		}
 	}
 

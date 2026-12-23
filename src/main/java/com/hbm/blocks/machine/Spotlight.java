@@ -145,7 +145,7 @@ public class Spotlight extends Block implements ISpotlight, INBTBlockTransformab
 	public void onBlockAdded(World world, int x, int y, int z) {
 		if(world.isRemote) return;
 		if(updatePower(world, x, y, z)) return;
-		updateBeam(world, x, y, z);
+		if(isOn) world.scheduleBlockUpdate(x, y, z, this, 1);
 	}
 
 	private boolean updatePower(World world, int x, int y, int z) {
@@ -179,6 +179,8 @@ public class Spotlight extends Block implements ISpotlight, INBTBlockTransformab
 
 		if (isOn && world.isBlockIndirectlyGettingPowered(x, y, z)) {
 			world.setBlock(x, y, z, getOff(), world.getBlockMetadata(x, y, z), 2);
+		} else {
+			updateBeam(world, x, y, z);
 		}
 	}
 
@@ -199,7 +201,7 @@ public class Spotlight extends Block implements ISpotlight, INBTBlockTransformab
 
 		if(updatePower(world, x, y, z)) return;
 
-		updateBeam(world, x, y, z);
+		if(isOn) world.scheduleBlockUpdate(x, y, z, this, 1);
 	}
 
 	@Override
@@ -342,20 +344,18 @@ public class Spotlight extends Block implements ISpotlight, INBTBlockTransformab
 	}
 
 	// Travels back through a beam to the source, and if found, repropagates the beam
-	public static void backPropagate(World world, int x, int y, int z, ForgeDirection dir, int meta) {
+	public static void backPropagate(World world, int x, int y, int z, ForgeDirection dir) {
 		x -= dir.offsetX;
 		y -= dir.offsetY;
 		z -= dir.offsetZ;
 
 		Block block = world.getBlock(x, y, z);
 		if(block instanceof ISpotlight) {
-			ISpotlight spot = (ISpotlight) block;
-			propagateBeam(world, x, y, z, dir, spot.getBeamLength(), meta);
-		} else if(!(block instanceof SpotlightBeam)) {
-			return;
+			// Defer to the next tick, since a removed block's drops may still read the tile entity at its old position (e.g. skulls)
+			world.scheduleBlockUpdate(x, y, z, block, 1);
+		} else if(block instanceof SpotlightBeam) {
+			backPropagate(world, x, y, z, dir);
 		}
-
-		backPropagate(world, x, y, z, dir, meta);
 	}
 
 	protected Block getOff() {
@@ -372,11 +372,6 @@ public class Spotlight extends Block implements ISpotlight, INBTBlockTransformab
 		if(this == ModBlocks.spotlight_halogen_off) return ModBlocks.spotlight_halogen;
 
 		return this;
-	}
-
-	@Override
-	public int getBeamLength() {
-		return this.beamLength;
 	}
 
 	@Override

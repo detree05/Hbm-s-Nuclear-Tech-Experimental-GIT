@@ -33,38 +33,28 @@ public class TritiumLamp extends Block implements ISpotlight {
 		
 		if(!world.isRemote) {
 			
-			if(this.isOn && !world.isBlockIndirectlyGettingPowered(x, y, z)) {
-				world.scheduleBlockUpdate(x, y, z, this, 4);
-				
-			} else if(!this.isOn && world.isBlockIndirectlyGettingPowered(x, y, z)) {
+			if(isOn) {
+				world.scheduleBlockUpdate(x, y, z, this, world.isBlockIndirectlyGettingPowered(x, y, z) ? 1 : 4);
+			} else if(world.isBlockIndirectlyGettingPowered(x, y, z)) {
 				world.setBlock(x, y, z, getOn(), 0, 2);
 			}
-			
-			updateBeam(world, x, y, z);
 		}
 	}
 
 	@Override
 	public void onNeighborBlockChange(World world, int x, int y, int z, Block b) {
-		
-		if(!world.isRemote) {
-			
-			if(this.isOn && !world.isBlockIndirectlyGettingPowered(x, y, z)) {
-				world.scheduleBlockUpdate(x, y, z, this, 4);
-				
-			} else if(!this.isOn && world.isBlockIndirectlyGettingPowered(x, y, z)) {
-				world.setBlock(x, y, z, getOn(), 0, 2);
-			}
-
-			updateBeam(world, x, y, z);
-		}
+		onBlockAdded(world, x, y, z);
 	}
 
 	@Override
 	public void updateTick(World world, int x, int y, int z, Random p_149674_5_) {
 		
-		if(!world.isRemote && this.isOn && !world.isBlockIndirectlyGettingPowered(x, y, z)) {
-			world.setBlock(x, y, z, getOff(), 0, 2);
+		if(!world.isRemote) {
+			if(this.isOn && !world.isBlockIndirectlyGettingPowered(x, y, z)) {
+				world.setBlock(x, y, z, getOff(), 0, 2);
+			} else {
+				updateBeam(world, x, y, z);
+			}
 		}
 	}
 
@@ -79,7 +69,7 @@ public class TritiumLamp extends Block implements ISpotlight {
 	private void updateBeam(World world, int x, int y, int z) {
 		if(!isOn) return;
 
-		for(ForgeDirection dir : ForgeDirection.VALID_DIRECTIONS) Spotlight.propagateBeam(world, x, y, z, dir, getBeamLength(), getMeta());
+		for(ForgeDirection dir : ForgeDirection.VALID_DIRECTIONS) Spotlight.propagateBeam(world, x, y, z, dir, 8, getMeta());
 	}
 
 	@Override
@@ -114,10 +104,5 @@ public class TritiumLamp extends Block implements ISpotlight {
 		if(this == ModBlocks.lamp_tritium_green_off) return ModBlocks.lamp_tritium_green_on;
 		if(this == ModBlocks.lamp_tritium_blue_off) return ModBlocks.lamp_tritium_blue_on;
 		return this;
-	}
-
-	@Override
-	public int getBeamLength() {
-		return 8;
 	}
 }
