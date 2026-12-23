@@ -17,6 +17,7 @@ import com.hbm.packet.toclient.PlayerInformPacket;
 import com.hbm.util.ChatBuilder;
 import com.hbm.util.ClaimCompat;
 
+import net.minecraft.block.Block;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.item.Item;
@@ -42,8 +43,11 @@ public class ItemLaserDetonator extends Item implements IHoldableWeapon {
 		int z = pos.blockZ;
 
 		if(!world.isRemote) {
-			if(world.getBlock(x, y, z) instanceof IBomb && ClaimCompat.playerMayEdit(player, x, y, z)) {
-				BombReturnCode ret = ((IBomb) world.getBlock(x, y, z)).explode(world, x, y, z);
+			Block block = world.getBlock(x, y, z);
+			if(block instanceof IBomb && ClaimCompat.playerMayEdit(player, x, y, z)) {
+				BombReturnCode ret = ((IBomb) block).explode(world, x, y, z);
+				if(ret.wasSuccessful())
+					ClaimCompat.logDetonation(world, x, y, z, player, block);
 
 				if(GeneralConfig.enableExtendedLogging)
 					MainRegistry.logger.log(Level.INFO, "[DET] Tried to detonate block at " + x + " / " + y + " / " + z + " by " + player.getDisplayName() + "!");

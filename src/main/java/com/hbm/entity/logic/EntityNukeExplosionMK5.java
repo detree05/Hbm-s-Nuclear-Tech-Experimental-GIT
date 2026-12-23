@@ -13,10 +13,12 @@ import com.hbm.explosion.ExplosionNukeRayBatched;
 import com.hbm.main.MainRegistry;
 import com.hbm.saveddata.satellites.SatelliteDetector;
 import com.hbm.saveddata.satellites.SatelliteDetector.BurstIntensity;
+import com.hbm.util.ClaimCompat;
 import com.hbm.util.ContaminationUtil;
 import com.hbm.util.ContaminationUtil.ContaminationType;
 import com.hbm.util.ContaminationUtil.HazardType;
 
+import net.minecraft.entity.EntityList;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.nbt.NBTTagCompound;
@@ -164,6 +166,7 @@ public class EntityNukeExplosionMK5 extends EntityExplosionChunkloading {
 		mk5.setPosition(x, y, z);
 		mk5.length = mk5.strength / 2;
 		mk5.loadChunk((int) Math.floor(x / 16D), (int) Math.floor(z / 16D));
+		ClaimCompat.logExplosion(world, x, y, z, null, EntityList.getEntityString(mk5));
 		return mk5;
 	}
 

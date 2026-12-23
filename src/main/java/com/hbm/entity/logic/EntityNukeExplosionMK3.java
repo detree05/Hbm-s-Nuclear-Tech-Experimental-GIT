@@ -20,8 +20,10 @@ import com.hbm.main.MainRegistry;
 import com.hbm.packet.toclient.AuxParticlePacketNT;
 import com.hbm.saveddata.satellites.SatelliteDetector;
 import com.hbm.saveddata.satellites.SatelliteDetector.BurstIntensity;
+import com.hbm.util.ClaimCompat;
 
 import cpw.mods.fml.common.network.NetworkRegistry.TargetPoint;
+import net.minecraft.entity.EntityList;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.Vec3;
@@ -131,6 +133,7 @@ public class EntityNukeExplosionMK3 extends EntityExplosionChunkloading {
 
 			if(GeneralConfig.enableExtendedLogging && !worldObj.isRemote)
 				MainRegistry.logger.log(Level.INFO, "[NUKE] Initialized mk3 explosion at " + posX + " / " + posY + " / " + posZ + " with strength " + destructionRange + "!");
+			ClaimCompat.logExplosion(worldObj, posX, posY, posZ, null, EntityList.getEntityString(this));
 
 			if(this.waste) {
 				exp = new ExplosionNukeAdvanced((int) this.posX, (int) this.posY, (int) this.posZ, this.worldObj, this.destructionRange, this.coefficient, 0);

@@ -6,7 +6,9 @@ import com.hbm.config.GeneralConfig;
 import com.hbm.explosion.ExplosionBalefire;
 import com.hbm.explosion.ExplosionNukeGeneric;
 import com.hbm.main.MainRegistry;
+import com.hbm.util.ClaimCompat;
 
+import net.minecraft.entity.EntityList;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.world.World;
 
@@ -57,6 +59,7 @@ public class EntityBalefire extends EntityExplosionChunkloading {
 		if(!this.did) {
 			if(GeneralConfig.enableExtendedLogging && !worldObj.isRemote)
 				MainRegistry.logger.log(Level.INFO, "[NUKE] Initialized BF explosion at " + posX + " / " + posY + " / " + posZ + " with strength " + destructionRange + "!");
+			ClaimCompat.logExplosion(worldObj, posX, posY, posZ, null, EntityList.getEntityString(this));
 
 			exp = new ExplosionBalefire((int) this.posX, (int) this.posY, (int) this.posZ, this.worldObj, this.destructionRange);
 

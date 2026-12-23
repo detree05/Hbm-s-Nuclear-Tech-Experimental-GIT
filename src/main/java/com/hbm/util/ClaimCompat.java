@@ -5,6 +5,7 @@ import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
 
+import net.minecraft.block.Block;
 import net.minecraft.entity.item.EntityItem;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.world.ChunkPosition;
@@ -23,7 +24,17 @@ public class ClaimCompat {
 	private static Method getChunk;
 	private static Constructor<?> chunkPos;
 	private static Method getTeam;
+	private static final Method blockLogExplosion = lookupBlockLog();
 	private static final boolean SU_LOADED = lookup();
+
+	/** Separate lookup so a missing BlockLog class leaves claim checks working. */
+	private static Method lookupBlockLog() {
+		try {
+			return Class.forName("serverutils.blocklog.BlockLog").getMethod("logExplosion", World.class, double.class, double.class, double.class, EntityPlayer.class, String.class);
+		} catch(ReflectiveOperationException e) {
+			return null;
+		}
+	}
 
 	private static boolean lookup() {
 		try {
@@ -69,6 +80,21 @@ public class ClaimCompat {
 
 	private static long chunkKey(int x, int z) {
 		return ((long) (x >> 4) << 32) | ((z >> 4) & 0xFFFFFFFFL);
+	}
+
+	/** Reports an explosion to SU's block log; does nothing when SU lacks BlockLog or on the client. */
+	public static void logExplosion(World world, double x, double y, double z, EntityPlayer player, String source) {
+		if(blockLogExplosion == null || world.isRemote) return;
+
+		try {
+			blockLogExplosion.invoke(null, world, x, y, z, player, source);
+		} catch(ReflectiveOperationException e) {
+		}
+	}
+
+	/** Reports a successful detonation of bomb to SU's block log. */
+	public static void logDetonation(World world, int x, int y, int z, EntityPlayer player, Block bomb) {
+		logExplosion(world, x, y, z, player, "detonator:" + Block.blockRegistry.getNameForObject(bomb));
 	}
 
 	/** Whether the chunk's claim lets explosions change blocks. Calls SU's handler directly so other Detonate listeners never see this probe explosion. */
