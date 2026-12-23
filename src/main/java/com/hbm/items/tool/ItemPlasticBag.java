@@ -117,7 +117,7 @@ public class ItemPlasticBag extends Item implements IGUIProvider {
 		@Override public String getInventoryName() { return "container.plasticBag"; }
 		@Override public boolean hasCustomInventoryName() { return bag.hasDisplayName(); }
 		@Override public int getInventoryStackLimit() { return 1; }
-		@Override public boolean isUseableByPlayer(EntityPlayer player) { return true; }
+		@Override public boolean isUseableByPlayer(EntityPlayer player) { return player.getHeldItem() == bag; }
 		@Override public void openInventory() { }
 		@Override public void closeInventory() { }
 		@Override public boolean isItemValidForSlot(int slot, ItemStack stack) { return true; }

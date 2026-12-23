@@ -66,6 +66,7 @@ public class ContainerToolBox extends Container {
 
 	@Override
 	public ItemStack slotClick(int index, int button, int mode, EntityPlayer player) {
+		if(!player.worldObj.isRemote && !canInteractWith(player)) return null;
 		// prevents the player from moving around the currently open box
 		if(mode == 2 && button == player.inventory.currentItem) return null;
 		if(index == player.inventory.currentItem + 51) return null;

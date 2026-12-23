@@ -81,6 +81,11 @@ public class ItemLeadBox extends Item implements IGUIProvider {
 		public int getInventoryStackLimit() {
 			return 1;
 		}
+
+		@Override
+		public boolean isUseableByPlayer(EntityPlayer player) {
+			return player.getHeldItem() == this.target;
+		}
 		
 		@Override
 		public boolean isItemValidForSlot(int slot, ItemStack stack) {

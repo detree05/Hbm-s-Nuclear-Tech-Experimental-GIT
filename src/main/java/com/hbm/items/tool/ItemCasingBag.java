@@ -172,7 +172,7 @@ public class ItemCasingBag extends Item implements IGUIProvider {
 			ItemStackUtil.addStacksToNBT(box, slots);
 		}
 
-		@Override public boolean isUseableByPlayer(EntityPlayer player) { return true; }
+		@Override public boolean isUseableByPlayer(EntityPlayer player) { return player.getHeldItem() == box; }
 		@Override public void openInventory() { }
 		@Override public void closeInventory() { }
 		@Override public boolean isItemValidForSlot(int slot, ItemStack stack) { return false; }

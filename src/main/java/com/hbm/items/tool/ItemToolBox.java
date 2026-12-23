@@ -233,8 +233,10 @@ public class ItemToolBox extends Item implements IGUIProvider {
 
 		if(!world.isRemote) {
 			if (!player.isSneaking()) {
-				moveRows(stack, player);
-				player.inventoryContainer.detectAndSendChanges();
+				if(player.openContainer == player.inventoryContainer) {
+					moveRows(stack, player);
+					player.inventoryContainer.detectAndSendChanges();
+				}
 			} else {
 				if(stack.getTagCompound() == null)
 					stack.setTagCompound(new NBTTagCompound());
@@ -286,6 +288,11 @@ public class ItemToolBox extends Item implements IGUIProvider {
 		@Override
 		public boolean hasCustomInventoryName() {
 			return target.hasDisplayName();
+		}
+
+		@Override
+		public boolean isUseableByPlayer(EntityPlayer player) {
+			return player.getHeldItem() == this.target;
 		}
 
 		@Override
