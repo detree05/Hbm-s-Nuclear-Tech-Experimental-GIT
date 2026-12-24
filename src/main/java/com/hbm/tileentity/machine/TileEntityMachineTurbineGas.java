@@ -506,6 +506,7 @@ public class TileEntityMachineTurbineGas extends TileEntityMachinePolluting impl
 
 	@Override
 	public void onChunkUnload() {
+		super.onChunkUnload();
 
 		if(audio != null) {
 			audio.stopSound();

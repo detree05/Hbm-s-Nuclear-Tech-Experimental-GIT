@@ -294,12 +294,17 @@ public class TileEntityMachineChemicalFactory extends TileEntityMachineBase impl
 	}
 
 	@Override public void onChunkUnload() {
+		super.onChunkUnload();
 		if(audio != null) { audio.stopSound(); audio = null; }
+		if(coolantInPort != null) coolantInPort.disableIfPresent(worldObj);
+		if(coolantOutPort != null) coolantOutPort.disableIfPresent(worldObj);
 	}
 
 	@Override public void invalidate() {
 		super.invalidate();
 		if(audio != null) { audio.stopSound(); audio = null; }
+		if(coolantInPort != null) coolantInPort.disableIfPresent(worldObj);
+		if(coolantOutPort != null) coolantOutPort.disableIfPresent(worldObj);
 	}
 	
 	public boolean canCool() {

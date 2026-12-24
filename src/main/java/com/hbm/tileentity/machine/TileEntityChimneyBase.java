@@ -118,4 +118,16 @@ public abstract class TileEntityChimneyBase extends TileEntityLoadedBase impleme
 
 	@Override public FluidTank[] getAllTanks() { return tanks; }
 	@Override public FluidTank[] getReceivingTanks() { return tanks; }
+
+	@Override
+	public void onChunkUnload() {
+		super.onChunkUnload();
+		this.moduleSmokePorts.destroy();
+	}
+
+	@Override
+	public void invalidate() {
+		super.invalidate();
+		this.moduleSmokePorts.destroy();
+	}
 }

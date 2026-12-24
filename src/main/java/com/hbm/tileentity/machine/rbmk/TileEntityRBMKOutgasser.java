@@ -47,6 +47,18 @@ public class TileEntityRBMKOutgasser extends TileEntityRBMKSlottedBase implement
 	}
 
 	@Override
+	public void onChunkUnload() {
+		super.onChunkUnload();
+		this.ports.destroy();
+	}
+
+	@Override
+	public void invalidate() {
+		super.invalidate();
+		this.ports.destroy();
+	}
+
+	@Override
 	public String getName() {
 		return "container.rbmkOutgasser";
 	}

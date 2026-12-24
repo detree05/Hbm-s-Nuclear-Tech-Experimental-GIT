@@ -325,10 +325,6 @@ public class Floodlight extends BlockContainer implements IToolable, INBTBlockTr
 		@Override public void setPower(long power) { this.power = power; }
 		@Override public long getMaxPower() { return maxPower; }
 
-		private boolean isLoaded = true;
-		@Override public boolean isLoaded() { return isLoaded; }
-		@Override public void onChunkUnload() { this.isLoaded = false; }
-
 		AxisAlignedBB bb = null;
 
 		@Override

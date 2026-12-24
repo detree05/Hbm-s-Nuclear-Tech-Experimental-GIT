@@ -88,4 +88,16 @@ public abstract class TileEntityMachinePolluting extends TileEntityMachineBase i
 		smoke_leaded.writeToNBT(nbt, "smoke1");
 		smoke_poison.writeToNBT(nbt, "smoke2");
 	}
+
+	@Override
+	public void onChunkUnload() {
+		super.onChunkUnload();
+		this.moduleSmokePorts.destroy();
+	}
+
+	@Override
+	public void invalidate() {
+		super.invalidate();
+		this.moduleSmokePorts.destroy();
+	}
 }

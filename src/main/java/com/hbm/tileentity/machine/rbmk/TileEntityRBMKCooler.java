@@ -39,6 +39,18 @@ public class TileEntityRBMKCooler extends TileEntityRBMKBase implements IFluidSt
 	}
 
 	@Override
+	public void onChunkUnload() {
+		super.onChunkUnload();
+		this.ports.destroy();
+	}
+
+	@Override
+	public void invalidate() {
+		super.invalidate();
+		this.ports.destroy();
+	}
+
+	@Override
 	public void updateEntity() {
 
 		if(!worldObj.isRemote) {

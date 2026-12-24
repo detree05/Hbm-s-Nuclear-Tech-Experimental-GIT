@@ -1,6 +1,7 @@
 package com.hbm.tileentity;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 import com.hbm.config.ServerConfig;
@@ -107,11 +108,26 @@ public class TilePort {
 	public void enableIfMissing(World world) {
 		if(this.node == null || this.node.expired) {
 			BlockPos pos = positions[0];
-			this.node = UniNodespace.getNode(world, pos.getX(), pos.getY(), pos.getZ(), type);
+			GenNode existing = UniNodespace.getNode(world, pos.getX(), pos.getY(), pos.getZ(), type);
+			if(existing != null && Arrays.equals(existing.positions, positions) && connectionsEqual(existing.connections, connections)) {
+				this.node = existing;
+			} else {
+				// stale or foreign node at this position
+				if(existing != null) UniNodespace.destroyNode(world, existing);
+			}
 		}
 		if(this.node == null || this.node.expired) {
 			this.createNode(world);
 		}
+	}
+
+	private static boolean connectionsEqual(DirPos[] a, DirPos[] b) {
+		if(a == null || b == null) return a == b;
+		if(a.length != b.length) return false;
+		for(int i = 0; i < a.length; i++) {
+			if(!a[i].equals(b[i]) || a[i].getDir() != b[i].getDir()) return false;
+		}
+		return true;
 	}
 	
 	public void disableIfPresent(World world) {

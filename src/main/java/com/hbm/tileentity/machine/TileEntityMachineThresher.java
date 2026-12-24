@@ -264,6 +264,7 @@ public class TileEntityMachineThresher extends TileEntityLoadedBase implements I
 
 	@Override
 	public void onChunkUnload() {
+		super.onChunkUnload();
 		if(audio != null) {
 			audio.stopSound();
 			audio = null;

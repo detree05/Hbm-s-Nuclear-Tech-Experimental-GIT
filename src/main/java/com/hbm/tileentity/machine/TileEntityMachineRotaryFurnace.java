@@ -294,6 +294,20 @@ public class TileEntityMachineRotaryFurnace extends TileEntityMachinePolluting i
 		}
 	}
 
+	@Override
+	public void onChunkUnload() {
+		super.onChunkUnload();
+		this.moduleSteamPorts.destroy();
+		this.moduleFluidPorts.destroy();
+	}
+
+	@Override
+	public void invalidate() {
+		super.invalidate();
+		this.moduleSteamPorts.destroy();
+		this.moduleFluidPorts.destroy();
+	}
+
 	@Override public void serialize(ByteBuf buf) {
 		super.serialize(buf);
 		tanks[0].serialize(buf);

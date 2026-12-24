@@ -287,6 +287,7 @@ public class TileEntityMachineAutosaw extends TileEntityLoadedBase implements IB
 
 	@Override
 	public void onChunkUnload() {
+		super.onChunkUnload();
 		if(audio != null) {
 			audio.stopSound();
 			audio = null;
