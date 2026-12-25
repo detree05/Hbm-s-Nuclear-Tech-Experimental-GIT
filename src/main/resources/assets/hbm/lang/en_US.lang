@@ -233,6 +233,7 @@ atmosphere.engineFacing=WRONG DIRECTION
 atmosphere.gasChanged=Changed type to %s!
 atmosphere.name=Atmosphere
 atmosphere.noCollect=CANNOT COLLECT IN VACUUM
+atmosphere.noOutsideAir=REQUIRES OUTSIDE ATMOSPHERE WITH OXYGEN
 atmosphere.noVacuum=REQUIRES ATMOSPHERE
 atmosphere.noSeal=ROOM UNSEALED
 atmosphere.noTank=EMPTY TANK

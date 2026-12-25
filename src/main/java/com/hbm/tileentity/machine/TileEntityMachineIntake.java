@@ -1,5 +1,8 @@
 package com.hbm.tileentity.machine;
 
+import com.hbm.dim.CelestialState;
+import com.hbm.dim.trait.CBT_Atmosphere;
+import com.hbm.handler.atmosphere.ChunkAtmosphereManager;
 import com.hbm.inventory.fluid.FluidType;
 import com.hbm.inventory.fluid.Fluids;
 import com.hbm.inventory.fluid.tank.FluidTank;
@@ -23,6 +26,7 @@ public class TileEntityMachineIntake extends TileEntityLoadedBase implements IEn
 	
 	public FluidTank compair;
 	public long power;
+	public boolean hasAir;
 	public float fan = 0;
 	public float prevFan = 0;
 	private AudioWrapper audio;
@@ -42,7 +46,9 @@ public class TileEntityMachineIntake extends TileEntityLoadedBase implements IEn
 			this.setupAllPorts(getPorts());
 			this.updatePortPIFIFO();
 
-			if(this.power >= this.getMaxPower() / 20) {
+			this.hasAir = this.hasOutsideAir();
+
+			if(this.isRunning()) {
 				this.compair.setFill(this.compair.getMaxFill());
 				this.power -= this.getMaxPower() / 20;
 			}
@@ -53,7 +59,7 @@ public class TileEntityMachineIntake extends TileEntityLoadedBase implements IEn
 			
 			this.prevFan = this.fan;
 			
-			if(this.power >= this.getMaxPower() / 20) {
+			if(this.isRunning()) {
 				this.fan += 45;
 				
 				if(this.fan >= 360) {
@@ -81,6 +87,17 @@ public class TileEntityMachineIntake extends TileEntityLoadedBase implements IEn
 		}
 	}
 
+	private boolean isRunning() {
+		return this.hasAir && this.power >= this.getMaxPower() / 20;
+	}
+
+	// chem.oxygen makes oxygen from this air, so the outside atmosphere must have a breathable amount of it; sealed rooms don't count
+	private boolean hasOutsideAir() {
+		if(ChunkAtmosphereManager.proxy.hasAtmosphere(worldObj, xCoord, yCoord, zCoord)) return false;
+		CBT_Atmosphere atmosphere = CelestialState.getAtmosphere(worldObj);
+		return atmosphere != null && atmosphere.hasFluid(Fluids.OXYGEN, 0.09D);
+	}
+
 	@Override public AudioWrapper createAudioLoop() {
 		return MainRegistry.proxy.getLoopedSound(NTMSounds.ELECTRIC_MOTOR_LOOP, xCoord, yCoord, zCoord, 0.25F, 10F, 1.0F, 20);
 	}
@@ -99,6 +116,7 @@ public class TileEntityMachineIntake extends TileEntityLoadedBase implements IEn
 	public void serialize(ByteBuf buf) {
 		super.serialize(buf);
 		buf.writeLong(power);
+		buf.writeBoolean(hasAir);
 		compair.serialize(buf);
 	}
 
@@ -106,6 +124,7 @@ public class TileEntityMachineIntake extends TileEntityLoadedBase implements IEn
 	public void deserialize(ByteBuf buf) {
 		super.deserialize(buf);
 		this.power = buf.readLong();
+		this.hasAir = buf.readBoolean();
 		compair.deserialize(buf);
 	}
 

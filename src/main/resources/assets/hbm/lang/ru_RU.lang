@@ -233,6 +233,7 @@ atmosphere.engineFacing=НЕВЕРНОЕ НАПРАВЛЕНИЕ
 atmosphere.gasChanged=Тип изменён на %s!
 atmosphere.name=Статус атмосферы
 atmosphere.noCollect=СБОР В ВАКУУМЕ НЕВОЗМОЖЕН
+atmosphere.noOutsideAir=ТРЕБУЕТСЯ НАРУЖНАЯ АТМОСФЕРА С КИСЛОРОДОМ
 atmosphere.noVacuum=ТРЕБУЕТСЯ АТМОСФЕРА
 atmosphere.noSeal=КОМНАТА НЕГЕРМЕТИЧНА
 atmosphere.noTank=ПУСТОЙ БАК

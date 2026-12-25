@@ -55,6 +55,7 @@ public class MachineIntake extends BlockDummyable implements ILookOverlay {
 		TileEntityMachineIntake intake = (TileEntityMachineIntake) te;
 
 		List<String> text = new ArrayList();
+		if(!intake.hasAir) text.add(EnumChatFormatting.RED + I18nUtil.resolveKey("atmosphere.noOutsideAir"));
 		text.add((intake.power < intake.getMaxPower() / 20 ? EnumChatFormatting.RED : EnumChatFormatting.GREEN) + "Power: " + BobMathUtil.getShortNumber(intake.power) + "HE");
 		text.add(EnumChatFormatting.RED + "<- " + EnumChatFormatting.RESET + intake.compair.getTankType().getLocalizedName() + ": " + intake.compair.getFill() + "/" + intake.compair.getMaxFill() + "mB");
 
