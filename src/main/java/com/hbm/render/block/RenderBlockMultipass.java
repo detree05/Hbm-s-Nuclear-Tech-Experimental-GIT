@@ -3,6 +3,7 @@ package com.hbm.render.block;
 import org.lwjgl.opengl.GL11;
 
 import com.hbm.blocks.IBlockMultiPass;
+import com.hbm.blocks.IBlockPaintable;
 
 import cpw.mods.fml.client.registry.ISimpleBlockRenderingHandler;
 import net.minecraft.block.Block;
@@ -135,11 +136,26 @@ public class RenderBlockMultipass implements ISimpleBlockRenderingHandler {
 		}
 		
 		IBlockMultiPass multi = (IBlockMultiPass) block;
-		renderer.setRenderBounds(0.0, 0.0, 0.0, 1.0, 1.0, 1.0);
+		int firstPass = 0;
+		double lift = 0;
+		
+		// the block breaking overlay goes over the plain cube
+		if(block instanceof IBlockPaintable && !renderer.hasOverrideBlockTexture()) {
+			Block paint = ((IBlockPaintable) block).getFacade(world, x, y, z, 0);
+			
+			if(paint != block) {
+				renderPaint(world, x, y, z, paint, renderer);
+				if(world.getBlockMetadata(x, y, z) != 0) return true; // cable overlay hidden with the defuser
+				firstPass = 1;
+				lift = 1D / 512D; // connected textures split the face into quarters, a coplanar overlay z-fights with them
+			}
+		}
+		
+		renderer.setRenderBounds(-lift, -lift, -lift, 1 + lift, 1 + lift, 1 + lift);
 		
 		int passes = multi.getPasses();
 		
-		for(int i = 0; i < passes; i++) {
+		for(int i = firstPass; i < passes; i++) {
 			currentPass = i;
 			renderer.renderStandardBlock(block, x, y, z);
 		}
@@ -147,6 +163,17 @@ public class RenderBlockMultipass implements ISimpleBlockRenderingHandler {
 		currentPass = 0;
 
 		return true;
+	}
+
+	/** Draws the paint with its own renderer, in a world where painted cables are the blocks they look like, so connected textures work. */
+	private static void renderPaint(IBlockAccess world, int x, int y, int z, Block paint, RenderBlocks renderer) {
+		IBlockAccess prevAccess = renderer.blockAccess;
+		renderer.blockAccess = new PaintedBlockAccess(world);
+		try {
+			renderer.renderBlockByRenderType(paint, x, y, z);
+		} finally {
+			renderer.blockAccess = prevAccess;
+		}
 	}
 
 	@Override

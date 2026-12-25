@@ -5,6 +5,7 @@ import api.hbm.block.IToolable;
 import java.util.List;
 
 import com.hbm.blocks.IBlockMultiPass;
+import com.hbm.blocks.IBlockPaintable;
 import com.hbm.blocks.ITooltipProvider;
 import com.hbm.interfaces.ICopiable;
 import com.hbm.lib.RefStrings;
@@ -39,7 +40,7 @@ import li.cil.oc.api.internal.Colored;
 import com.hbm.handler.CompatHandler.OCColors;
 import net.minecraftforge.oredict.OreDictionary;
 
-public class BlockOpenComputersCablePaintable extends BlockContainer implements IToolable, IBlockMultiPass, ITooltipProvider {
+public class BlockOpenComputersCablePaintable extends BlockContainer implements IToolable, IBlockPaintable, ITooltipProvider {
 
 	@SideOnly(Side.CLIENT) protected IIcon overlay;
 	@SideOnly(Side.CLIENT) protected IIcon overlayColor;
@@ -70,7 +71,7 @@ public class BlockOpenComputersCablePaintable extends BlockContainer implements 
 			TileEntityOpenComputersCablePaintable pipe = (TileEntityOpenComputersCablePaintable) tile;
 
 			if(pipe.block != null) {
-				if(pipe.getBlockMetadata() != 0) pipe.block.getIcon(side, pipe.meta);
+				if(pipe.getBlockMetadata() != 0) return pipe.block.getIcon(side, pipe.meta);
 				if(RenderBlockMultipass.currentPass == 1) {
 					return this.overlay;
 				} else if(RenderBlockMultipass.currentPass == 2) {
@@ -188,7 +189,7 @@ public class BlockOpenComputersCablePaintable extends BlockContainer implements 
 		@Optional.Interface(iface = "li.cil.oc.api.network.SidedEnvironment", modid = "OpenComputers"),
 		@Optional.Interface(iface = "li.cil.oc.api.network.Colored", modid = "OpenComputers")
 	})
-	public static class TileEntityOpenComputersCablePaintable extends TileEntityLoadedBase implements Environment, SidedEnvironment, Colored, ICopiable {
+	public static class TileEntityOpenComputersCablePaintable extends TileEntityLoadedBase implements Environment, SidedEnvironment, Colored, ICopiable, IPaintedTile {
 
 		protected Node node;
 		protected boolean addedToNetwork = false;
@@ -198,6 +199,9 @@ public class BlockOpenComputersCablePaintable extends BlockContainer implements 
 		private Block lastBlock;
 		private int lastMeta;
 		private OCColors color = OCColors.LIGHTGRAY;
+
+		@Override public Block getPaint() { return block; }
+		@Override public int getPaintMeta() { return meta; }
 
 		public TileEntityOpenComputersCablePaintable() {
 			node = Network.newNode(this, Visibility.None).create();

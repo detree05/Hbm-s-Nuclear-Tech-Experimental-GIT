@@ -5,6 +5,7 @@ import api.hbm.block.IToolable;
 import java.util.List;
 
 import com.hbm.blocks.IBlockMultiPass;
+import com.hbm.blocks.IBlockPaintable;
 import com.hbm.blocks.ITooltipProvider;
 import com.hbm.blocks.network.BlockCablePaintable;
 import com.hbm.interfaces.ICopiable;
@@ -35,7 +36,7 @@ import net.minecraft.world.World;
 import net.minecraft.world.WorldServer;
 import net.minecraftforge.common.util.ForgeDirection;
 
-public class PneumoTubePaintableBlock extends BlockContainer implements IToolable, IBlockMultiPass, ITooltipProvider {
+public class PneumoTubePaintableBlock extends BlockContainer implements IToolable, IBlockPaintable, ITooltipProvider {
 
 	@SideOnly(Side.CLIENT) public IIcon overlay;
 	@SideOnly(Side.CLIENT) public IIcon overlayIn;
@@ -180,12 +181,15 @@ public class PneumoTubePaintableBlock extends BlockContainer implements IToolabl
 		return false;
 	}
 
-	public static class TileEntityPneumoTubePaintable extends TileEntityPneumoTube implements ICopiable {
+	public static class TileEntityPneumoTubePaintable extends TileEntityPneumoTube implements ICopiable, IPaintedTile {
 
 		private Block block;
 		private int meta;
 		private Block lastBlock;
 		private int lastMeta;
+
+		@Override public Block getPaint() { return block; }
+		@Override public int getPaintMeta() { return meta; }
 
 		@Override
 		public void updateEntity() {

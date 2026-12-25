@@ -3,6 +3,7 @@ package com.hbm.blocks.network;
 import api.hbm.block.IToolable;
 
 import com.hbm.blocks.IBlockMultiPass;
+import com.hbm.blocks.IBlockPaintable;
 import com.hbm.blocks.ILookOverlay;
 import com.hbm.blocks.ITooltipProvider;
 import com.hbm.interfaces.ICopiable;
@@ -33,7 +34,7 @@ import net.minecraftforge.client.event.RenderGameOverlayEvent.Pre;
 import java.util.ArrayList;
 import java.util.List;
 
-public class FluidDuctPaintableBlockExhaust extends FluidDuctBase implements IToolable, IBlockMultiPass, ILookOverlay, ITooltipProvider {
+public class FluidDuctPaintableBlockExhaust extends FluidDuctBase implements IToolable, IBlockPaintable, ILookOverlay, ITooltipProvider {
 	
 	@SideOnly(Side.CLIENT) protected IIcon overlay;
 	
@@ -150,12 +151,15 @@ public class FluidDuctPaintableBlockExhaust extends FluidDuctBase implements ITo
 		ILookOverlay.printGeneric(event, I18nUtil.resolveKey(getUnlocalizedName() + ".name"), 0xffff00, 0x404000, text);
 	}
 	
-	public static class TileEntityPipeExhaustPaintable extends TileEntityPipeExhaust implements ICopiable {
+	public static class TileEntityPipeExhaustPaintable extends TileEntityPipeExhaust implements ICopiable, IPaintedTile {
 
 		private Block block;
 		private int meta;
 		private Block lastBlock;
 		private int lastMeta;
+
+		@Override public Block getPaint() { return block; }
+		@Override public int getPaintMeta() { return meta; }
 		
 		@Override
 		public void updateEntity() {

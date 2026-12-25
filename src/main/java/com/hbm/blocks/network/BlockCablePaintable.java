@@ -5,6 +5,7 @@ import api.hbm.block.IToolable;
 import java.util.List;
 
 import com.hbm.blocks.IBlockMultiPass;
+import com.hbm.blocks.IBlockPaintable;
 import com.hbm.blocks.ITooltipProvider;
 import com.hbm.interfaces.ICopiable;
 import com.hbm.lib.RefStrings;
@@ -29,7 +30,7 @@ import net.minecraft.util.IIcon;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
 
-public class BlockCablePaintable extends BlockContainer implements IToolable, IBlockMultiPass, ITooltipProvider {
+public class BlockCablePaintable extends BlockContainer implements IToolable, IBlockPaintable, ITooltipProvider {
 
 	@SideOnly(Side.CLIENT) protected IIcon overlay;
 
@@ -143,12 +144,15 @@ public class BlockCablePaintable extends BlockContainer implements IToolable, IB
 		return IBlockMultiPass.getRenderType();
 	}
 
-	public static class TileEntityCablePaintable extends TileEntityCableBaseNT implements ICopiable {
+	public static class TileEntityCablePaintable extends TileEntityCableBaseNT implements ICopiable, IPaintedTile {
 
 		private Block block;
 		private int meta;
 		private Block lastBlock;
 		private int lastMeta;
+
+		@Override public Block getPaint() { return block; }
+		@Override public int getPaintMeta() { return meta; }
 
 		@Override
 		public boolean canUpdate() {

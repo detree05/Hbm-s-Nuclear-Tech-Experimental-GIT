@@ -1,5 +1,7 @@
 package com.hbm.render.block.ct;
 
+import com.hbm.render.block.PaintedBlockAccess;
+
 import net.minecraft.block.Block;
 import net.minecraft.util.IIcon;
 import net.minecraft.world.IBlockAccess;
@@ -69,6 +71,7 @@ public class CTContext {
 	public static void loadContext(IBlockAccess world, int x, int y, int z, Block block) {
 		
 		faces = new CTFace[6];
+		IBlockAccess painted = new PaintedBlockAccess(world);
 		
 		for(int i = 0; i < 6; i++) {
 			
@@ -78,9 +81,9 @@ public class CTContext {
 			for(int j = 0; j < 8; j++) {
 				
 				int[] coord = dirs[j];
-				Block neighbor = world.getBlock(x + coord[0], y + coord[1], z + coord[2]);
+				Block neighbor = painted.getBlock(x + coord[0], y + coord[1], z + coord[2]);
 				
-				if(((IBlockCT) block).canConnect(world, x + coord[0], y + coord[1], z + coord[2], neighbor)) {
+				if(((IBlockCT) block).canConnect(painted, x + coord[0], y + coord[1], z + coord[2], neighbor)) {
 					cons[j] = true;
 				}
 			}
