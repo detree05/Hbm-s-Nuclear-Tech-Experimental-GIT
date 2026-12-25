@@ -3,6 +3,7 @@ package com.hbm.items.tool;
 import com.hbm.dim.trait.CBT_Atmosphere;
 import com.hbm.dim.trait.CBT_Atmosphere.FluidEntry;
 import com.hbm.handler.atmosphere.ChunkAtmosphereManager;
+import com.hbm.main.ServerProxy;
 import com.hbm.packet.PacketDispatcher;
 import com.hbm.packet.toclient.PlayerInformPacket;
 import com.hbm.util.BobMathUtil;
@@ -33,7 +34,7 @@ public class ItemAtmosphereScanner extends Item {
 				FluidEntry entry = atmosphere.fluids.get(i);
 				if(entry.pressure > 0.0001) {
 					String pressure = String.format("%.4f", BobMathUtil.roundDecimal(entry.pressure, 4));
-					PacketDispatcher.wrapper.sendTo(new PlayerInformPacket(ChatBuilder.startTranslation(entry.fluid.getUnlocalizedName()).color(EnumChatFormatting.AQUA).next(": ").next(pressure + "atm").color(EnumChatFormatting.RESET).flush(), 969 + line, 4000), player);
+					PacketDispatcher.wrapper.sendTo(new PlayerInformPacket(ChatBuilder.startTranslation(entry.fluid.getUnlocalizedName()).color(EnumChatFormatting.AQUA).next(": ").next(pressure + "atm").color(EnumChatFormatting.RESET).flush(), ServerProxy.ID_ATMOSPHERE_DYN + line, 4000), player);
 					line++;
 					hasAtmosphere = true;
 				}
@@ -41,13 +42,13 @@ public class ItemAtmosphereScanner extends Item {
 		}
 
 		if(!hasAtmosphere) {
-			PacketDispatcher.wrapper.sendTo(new PlayerInformPacket(ChatBuilder.startTranslation("atmosphere.vacuum").color(EnumChatFormatting.YELLOW).flush(), 969, 4000), player);
+			PacketDispatcher.wrapper.sendTo(new PlayerInformPacket(ChatBuilder.startTranslation("atmosphere.vacuum").color(EnumChatFormatting.YELLOW).flush(), ServerProxy.ID_ATMOSPHERE_DYN, 4000), player);
 			line = 1;
 		}
 
 		int maxLines = atmosphere != null ? Math.max(CBT_Atmosphere.MAX_FLUIDS, atmosphere.fluids.size()) : CBT_Atmosphere.MAX_FLUIDS;
 		for(int i = line; i < maxLines; i++) {
-			PacketDispatcher.wrapper.sendTo(new PlayerInformPacket("", 969 + i, 1), player);
+			PacketDispatcher.wrapper.sendTo(new PlayerInformPacket("", ServerProxy.ID_ATMOSPHERE_DYN + i, 1), player);
 		}
 	}
 

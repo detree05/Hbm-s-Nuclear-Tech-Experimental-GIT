@@ -7,6 +7,7 @@ import com.hbm.inventory.FluidStack;
 import com.hbm.items.special.CelestialBedrockOre;
 import com.hbm.items.special.CelestialBedrockOreType;
 import com.hbm.items.special.ItemBedrockOreBase;
+import com.hbm.main.ServerProxy;
 import com.hbm.packet.PacketDispatcher;
 import com.hbm.packet.toclient.PlayerInformPacket;
 import com.hbm.util.ChatBuilder;
@@ -40,7 +41,7 @@ public class ItemOreDensityScanner extends Item {
 					.next(": " + ((int) (level * 100) / 100D) + " (")
 					.nextTranslation(translateDensity(level)).color(getColor(level))
 					.next(")").color(EnumChatFormatting.RESET).flush(),
-			777 + type.index, 4000), player);
+			ServerProxy.ID_ORE_SCANNER_DYN + type.index, 4000), player);
 			totalLevel += level;
 		}
 		totalLevel /= types.size();
@@ -54,7 +55,7 @@ public class ItemOreDensityScanner extends Item {
 			.nextTranslation(boreFluid.type.getUnlocalizedName());
 		}
 		
-		PacketDispatcher.wrapper.sendTo(new PlayerInformPacket(builder.flush(), 777 + CelestialBedrockOre.getAllTypes().size(), 4000), player);
+		PacketDispatcher.wrapper.sendTo(new PlayerInformPacket(builder.flush(), ServerProxy.ID_ORE_SCANNER_DYN + CelestialBedrockOre.getAllTypes().size(), 4000), player);
 	}
 	
 	public static String translateDensity(double density) {
