@@ -91,7 +91,8 @@ public class TileEntityMachineThermalRegulator extends TileEntityMachineBase imp
 			this.missingPower = false;
 			this.missingWater = false;
 
-			AtmosphereBlob blob = getBlob();
+			List<AtmosphereBlob> blobs = ChunkAtmosphereManager.proxy.getBlobs(worldObj, xCoord, yCoord, zCoord);
+			AtmosphereBlob blob = blobs.isEmpty() ? null : blobs.get(0);
 			this.sealed = blob != null && blob.getBlobSize() > 0;
 
 			if(this.sealed) {
@@ -130,7 +131,10 @@ public class TileEntityMachineThermalRegulator extends TileEntityMachineBase imp
 								steam.setFill(steam.getFill() + waterNeed);
 							}
 
-							blob.addThermalPower(watts);
+							// Each vent keeps its own blob of the same room, so all of them have to change temperature
+							for(AtmosphereBlob roomBlob : blobs) {
+								roomBlob.addThermalPower(watts * roomBlob.getBlobSize() / size);
+							}
 							this.stabilizing = true;
 						}
 					}
@@ -202,11 +206,6 @@ public class TileEntityMachineThermalRegulator extends TileEntityMachineBase imp
 		super.invalidate();
 		if(audioFan != null) { audioFan.stopSound(); audioFan = null; }
 		if(audioHum != null) { audioHum.stopSound(); audioHum = null; }
-	}
-
-	private AtmosphereBlob getBlob() {
-		List<AtmosphereBlob> blobs = ChunkAtmosphereManager.proxy.getBlobs(worldObj, xCoord, yCoord, zCoord);
-		return blobs.isEmpty() ? null : blobs.get(0);
 	}
 
 	@Override
