@@ -42,7 +42,7 @@ public class TileEntityRefueler extends TileEntityLoadedBase implements IFluidSt
 		if(cachedPorts == null) {
 			ForgeDirection dir = ForgeDirection.getOrientation(this.getBlockMetadata()).getOpposite();
 			cachedPorts = new PortDef[] {
-					PortDef.make(xCoord + dir.offsetX, yCoord, zCoord + dir.offsetZ, dir),
+					PortDef.make(xCoord, yCoord, zCoord, dir),
 			};
 		}
 		return cachedPorts;
