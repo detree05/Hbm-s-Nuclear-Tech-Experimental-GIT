@@ -16,6 +16,7 @@ import com.hbm.handler.threading.ServerTasks;
 import com.hbm.items.machine.ItemRoutePlate;
 import com.hbm.lib.Library;
 import com.hbm.main.MainRegistry;
+import com.hbm.main.NTMSounds;
 import com.hbm.saveddata.CrewRescueSavedData;
 import com.hbm.sound.AudioWrapper;
 
@@ -104,6 +105,8 @@ public class EntityApolloModule extends Entity implements EntityCrewSeat.SlotOwn
 	private String route = "";
 	private long arrivalTick;
 	private AudioWrapper burnSound;
+	/** Client: how many stages have separated so far, -1 before the first tick. */
+	private int separatedStages = -1;
 
 	private boolean stationTarget;
 	private int stationX;
@@ -509,7 +512,10 @@ public class EntityApolloModule extends Entity implements EntityCrewSeat.SlotOwn
 	@SideOnly(Side.CLIENT)
 	private void updateClient() {
 		double elapsed = getTransitElapsed(0F);
-		int stage = burningStage(elapsed, getTimelineScale());
+		double scale = getTimelineScale();
+		int stage = burningStage(elapsed, scale);
+
+		playSeparationSound(elapsed, scale);
 
 		if(stage >= 0) {
 			spawnPlumes(stage, getNose(elapsed));
@@ -524,6 +530,24 @@ public class EntityApolloModule extends Entity implements EntityCrewSeat.SlotOwn
 		} else {
 			stopClientAudio();
 		}
+	}
+
+	/** The bang and hiss of a depressurizing room whenever a stage lets go, the small parts go silently. The count never drops, as the synced clock may step back. */
+	@SideOnly(Side.CLIENT)
+	private void playSeparationSound(double elapsed, double scale) {
+		int separated = 0;
+
+		for(int stage = 0; stage < BURN_END.length; stage++) {
+			if(elapsed >= burnEnd(stage, scale)) separated++;
+		}
+
+		if(separatedStages >= 0 && separated > separatedStages) {
+			// volume 16 = 256 blocks of range, the crew sits 47 blocks above the origin
+			MainRegistry.proxy.playSoundClient(posX, posY, posZ, "random.explode", 16F, 1.6F);
+			MainRegistry.proxy.playSoundClient(posX, posY, posZ, NTMSounds.VANILLA_HISS, 16F, 0.25F);
+		}
+
+		separatedStages = Math.max(separatedStages, separated);
 	}
 
 	/** Exhaust of the burning stage, from its engines on the tipped stack and blowing back along it. */
