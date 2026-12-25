@@ -98,18 +98,20 @@ public class SolderingRecipes extends SerializableRecipe {
 		recipes.add(new SolderingRecipe(new ItemStack(ModItems.circuit, 1, EnumCircuitType.AEROSPACE.ordinal()), 300, 10_000,
 				new FluidStack(Fluids.SOLVENT, 250),
 				new AStack[] {
-						new ComparableStack(ModItems.circuit, 4, EnumCircuitType.CHIP_AEROSPACE),
-						new ComparableStack(ModItems.circuit, 4, EnumCircuitType.CAPACITOR_TANTALIUM)},
+						new ComparableStack(ModItems.circuit, 8, EnumCircuitType.CHIP_AEROSPACE),
+						new ComparableStack(ModItems.circuit, 24, EnumCircuitType.CAPACITOR_TANTALIUM)},
 				new AStack[] {
-						new ComparableStack(ModItems.circuit, 4, EnumCircuitType.PCB)},
+						new ComparableStack(ModItems.circuit, 12, EnumCircuitType.PCB),
+						new OreDictStack(ANY_HARDPLASTIC.ingot(), 4)},
 				new AStack[] {
-						new OreDictStack(PB.wireFine(), 4)}
+						new OreDictStack(PB.wireFine(), 24)}
 		));
 		
 		recipes.add(new SolderingRecipe(new ItemStack(ModItems.route_plate, 1), 200, 1_000,
 				new AStack[] {
 						new ComparableStack(ModItems.circuit, 2, EnumCircuitType.CHIP_AEROSPACE)},
 				new AStack[] {
+						new ComparableStack(ModItems.circuit, 4, EnumCircuitType.PCB),
 						new OreDictStack(STEEL.plate(), 4)},
 				new AStack[] {
 						new OreDictStack(PB.wireFine(), 2)}

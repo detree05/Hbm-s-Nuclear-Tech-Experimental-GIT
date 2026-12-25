@@ -132,7 +132,7 @@ public class AssemblyMachineRecipes extends GenericRecipes<GenericRecipe> {
 			this.register(new GenericRecipe("ass.chipQuantum").setup(200, 15_000).outputItems(DictFrame.fromOne(ModItems.circuit, EnumCircuitType.CHIP_QUANTUM))
 					.inputItems(new OreDictStack(ANY_HARDPLASTIC.ingot(), 2), new OreDictStack(BSCCO.wireDense()), new ComparableStack(ModItems.pellet_charged), new OreDictStack(GOLD.wireFine(), 8), new ComparableStack(ModItems.circuit, 1, EnumCircuitType.SILICON_EUV)));
 			this.register(new GenericRecipe("ass.chipAerospace").setup(100, 2_000).outputItems(DictFrame.fromOne(ModItems.circuit, EnumCircuitType.CHIP_AEROSPACE, 2))
-					.inputItems(new ComparableStack(ModItems.circuit, 1, EnumCircuitType.SILICON_EUV), new ComparableStack(ModItems.plate_polymer, 2), new OreDictStack(GOLD.wireFine(), 4)));
+					.inputItems(new ComparableStack(ModItems.circuit, 1, EnumCircuitType.SILICON_EUV), new OreDictStack(BI.billet()), new ComparableStack(ModItems.plate_polymer, 2), new OreDictStack(GOLD.wireFine(), 4)));
 			this.register(new GenericRecipe("ass.chipEuv").setup(100, 1_000).outputItems(DictFrame.fromOne(ModItems.circuit, EnumCircuitType.CHIP, 8))
 					.inputItems(new ComparableStack(ModItems.circuit, 1, EnumCircuitType.SILICON_EUV), new ComparableStack(ModItems.plate_polymer, 2), new OreDictStack(GOLD.wireFine(), 4)));
 			this.register(new GenericRecipe("ass.chipBismoidEuv").setup(100, 2_000).outputItems(DictFrame.fromOne(ModItems.circuit, EnumCircuitType.CHIP_BISMOID, 4))
