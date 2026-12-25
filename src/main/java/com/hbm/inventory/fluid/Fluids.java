@@ -431,8 +431,8 @@ public class Fluids {
 		AIRBLAST =				new FluidType("AIRBLAST",			0xFFDADA, 0, 3, 0, EnumSymbol.NONE).setTemp(1_200).addTraits(GASEOUS);
 		FLUE =					new FluidType("FLUE",				0x131313, 1, 4, 1, EnumSymbol.NONE).addContainers(new CD_Gastank(0xFF4545, 0xFFE97F)).addTraits(new FT_Flammable(25_000), GASEOUS, new FT_Polluting().burn(PollutionType.SOOT, SOOT_GAS).release(PollutionType.SOOT, SOOT_GAS * 5));
 		TITANIUM_TETRACHLORIDE =new FluidType(156, "TITANIUM_TETRACHLORIDE",0xDBF796, 3, 0, 2, EnumSymbol.NOWATER).addContainers(new CD_Canister(0xE1E549)).addTraits(LIQUID);
-		NITROGEN =				new FluidType("NITROGEN",			0xB3C6D2, 1, 0, 0, EnumSymbol.CROYGENIC).setTemp(-90).addTraits(LIQUID, EVAP);
-		AMMONIA =				new FluidType("AMMONIA",			0x00A0F7, 2, 0, 1, EnumSymbol.ASPHYXIANT).addTraits(new FT_Poison(true, 4), GASEOUS);
+		NITROGEN =				new FluidType("NITROGEN",			0xB3C6D2, 1, 0, 0, EnumSymbol.CROYGENIC).setTemp(-90).addContainers(new CD_Gastank(0xB3C6D2, 0xffffff)).addTraits(LIQUID, EVAP);
+		AMMONIA =				new FluidType("AMMONIA",			0x00A0F7, 2, 0, 1, EnumSymbol.ASPHYXIANT).addContainers(new CD_Gastank(0x00A0F7, 0x361414)).addTraits(new FT_Poison(true, 4), GASEOUS);
 		NEON =					new FluidType("NEON",				0xF1F600, 0, 0, 0, EnumSymbol.CROYGENIC).addContainers(new CD_Gastank(0xF1F600, 0x303030)).addTraits(GASEOUS);
 		ARGON =					new FluidType("ARGON",				0xFD70D0, 0, 0, 0, EnumSymbol.CROYGENIC).addContainers(new CD_Gastank(0xFD70D0, 0x303030)).addTraits(GASEOUS);
 		KRYPTON =				new FluidType("KRYPTON",			0x9AC6E6, 0, 0, 0, EnumSymbol.CROYGENIC).addContainers(new CD_Gastank(0x9AC6E6, 0x303030)).addTraits(GASEOUS);
@@ -449,8 +449,8 @@ public class Fluids {
 		// ^ ^ ^ ^ ^ ^ ^ ^
 		//ADD NEW FLUIDS HERE
 
-		CHLORIDE_LYE =			new FluidType("CHLORIDE_LYE",		0xC9B24A, 0, 0, 0, EnumSymbol.ACID).addContainers(new CD_Canister(0xD8C56A)).addTraits(LIQUID, new FT_Corrosive(50));
-		PERCHLORATE_CONCENTRATE =new FluidType("PERCHLORATE_CONCENTRATE",0xC9B8E0, 0, 0, 0, EnumSymbol.OXIDIZER).addContainers(new CD_Canister(0xD8CBEA)).addTraits(LIQUID, new FT_Corrosive(40));
+		CHLORIDE_LYE =			new FluidType("CHLORIDE_LYE",		0xC9B24A, 3, 0, 1, EnumSymbol.ACID).addContainers(new CD_Canister(0xD8C56A)).addTraits(LIQUID, new FT_Corrosive(50));
+		PERCHLORATE_CONCENTRATE =new FluidType("PERCHLORATE_CONCENTRATE",0xC9B8E0, 3, 0, 3, EnumSymbol.OXIDIZER).addContainers(new CD_Canister(0xD8CBEA)).addTraits(LIQUID, new FT_Corrosive(40));
 
 		File folder = MainRegistry.configHbmDir;
 		File customTypes = new File(folder.getAbsolutePath() + File.separatorChar + "hbmFluidTypes.json");
