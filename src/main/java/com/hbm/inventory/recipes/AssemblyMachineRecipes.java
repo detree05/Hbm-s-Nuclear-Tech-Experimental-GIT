@@ -1112,28 +1112,27 @@ public class AssemblyMachineRecipes extends GenericRecipes<GenericRecipe> {
 		this.register(new GenericRecipe("ass.datarelaysat").setup(1_200, 25_000).outputItems(new ItemStack(ModItems.satellite, 1, EnumSatType.DATA_RELAY.ordinal()))
 				.inputItems(new OreDictStack(GOLD.plateCast(), 16),
 						new ComparableStack(ModItems.photo_panel, 32),
-						new ComparableStack(ModItems.magnetron, 16),
-						new ComparableStack(ModItems.circuit, 32, EnumCircuitType.BISMOID),
-						new ComparableStack(ModItems.part_generic, 4, EnumPartType.LDE),
-						new ComparableStack(ModItems.circuit, 2, EnumCircuitType.AEROSPACE),
+						new ComparableStack(ModItems.magnetron, 32),
+						new ComparableStack(ModItems.circuit, 4, EnumCircuitType.BISMOID),
+						new ComparableStack(ModItems.part_generic, 8, EnumPartType.LDE),
+						new ComparableStack(ModItems.circuit, 8, EnumCircuitType.AEROSPACE),
 						new ComparableStack(ModItems.circuit, 3, EnumCircuitType.CONTROLLER)));
 		this.register(new GenericRecipe("ass.kerbonetsat").setup(1_200, 25_000).outputItems(new ItemStack(ModItems.satellite, 1, EnumSatType.KERBONET_RELAY.ordinal()))
 				.inputItems(new OreDictStack(GOLD.plateCast(), 16),
-						new ComparableStack(ModItems.photo_panel, 48),
-						new ComparableStack(ModItems.magnetron, 48),
-						new ComparableStack(ModItems.circuit, 16, EnumCircuitType.BISMOID),
-						new ComparableStack(ModItems.part_generic, 4, EnumPartType.LDE),
-						new ComparableStack(ModItems.circuit, 2, EnumCircuitType.AEROSPACE),
+						new ComparableStack(ModItems.photo_panel, 32),
+						new ComparableStack(ModItems.magnetron, 32),
+						new ComparableStack(ModItems.circuit, 8, EnumCircuitType.BISMOID),
+						new ComparableStack(ModItems.part_generic, 8, EnumPartType.LDE),
+						new ComparableStack(ModItems.circuit, 4, EnumCircuitType.AEROSPACE),
 						new ComparableStack(ModItems.circuit, 3, EnumCircuitType.CONTROLLER)));
 		this.register(new GenericRecipe("ass.hubblesat").setup(1_200, 25_000).outputItems(new ItemStack(ModItems.satellite, 1, EnumSatType.HUBBLE.ordinal()))
-				.inputItems(new OreDictStack(GOLD.plateCast(), 16),
-						new ComparableStack(ModItems.photo_panel, 64),
-						new ComparableStack(ModItems.magnetron, 48),
-						new ComparableStack(ModItems.circuit, 32, EnumCircuitType.BISMOID),
-						new ComparableStack(ModItems.part_generic, 8, EnumPartType.LDE),
-						new ComparableStack(ModItems.circuit, 4, EnumCircuitType.CONTROLLER),
-						new ComparableStack(ModItems.circuit, 2, EnumCircuitType.AEROSPACE),
-						new ComparableStack(ModItems.neutrino_lens, 1)));
+				.inputItems(new OreDictStack(AL.shell(), 16),
+						new ComparableStack(ModItems.photo_panel, 32),
+						new ComparableStack(ModItems.part_generic, 64, EnumPartType.GLASS_POLARIZED),
+						new ComparableStack(ModItems.part_generic, 16, EnumPartType.LDE),
+						new ComparableStack(ModItems.circuit, 16, EnumCircuitType.BISMOID),
+						new ComparableStack(ModItems.circuit, 8, EnumCircuitType.AEROSPACE),
+						new ComparableStack(ModItems.circuit, 4, EnumCircuitType.CONTROLLER_ADVANCED)));
 		this.register(new GenericRecipe("ass.starrelaysat").setup(1_200, 25_000).outputItems(new ItemStack(ModItems.satellite, 1, EnumSatType.STAR_RELAY.ordinal()))
 				.inputItems(new OreDictStack(OSMIRIDIUM.plateCast(), 8),
 						new ComparableStack(ModItems.photo_panel, 48),
