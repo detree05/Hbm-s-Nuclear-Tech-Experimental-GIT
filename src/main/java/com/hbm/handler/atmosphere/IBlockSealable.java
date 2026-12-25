@@ -11,7 +11,7 @@ import net.minecraftforge.common.util.ForgeDirection;
 
 public interface IBlockSealable {
 
-	public boolean isSealed(World world, int x, int y, int z);
+	public boolean isSealed(int meta);
 
 	public default void updateSealedState(World world, int x, int y, int z) {
 		ThreeInts pos = new ThreeInts(x, y, z);

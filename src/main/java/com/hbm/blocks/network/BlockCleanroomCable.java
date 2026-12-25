@@ -50,7 +50,7 @@ public class BlockCleanroomCable extends BlockCablePaintable implements IBlockSe
 	}
 
 	@Override
-	public boolean isSealed(World world, int x, int y, int z) {
+	public boolean isSealed(int meta) {
 		return true;
 	}
 }

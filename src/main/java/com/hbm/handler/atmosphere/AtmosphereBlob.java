@@ -6,6 +6,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.Queue;
 import java.util.Set;
 import java.util.Stack;
@@ -34,8 +35,11 @@ import net.minecraft.block.BlockLeaves;
 import net.minecraft.block.IGrowable;
 import net.minecraft.block.material.Material;
 import net.minecraft.util.AxisAlignedBB;
+import net.minecraft.world.ChunkCoordIntPair;
 import net.minecraft.world.World;
 import net.minecraft.world.WorldServer;
+import net.minecraft.world.chunk.Chunk;
+import net.minecraft.world.chunk.IChunkProvider;
 import net.minecraftforge.common.util.ForgeDirection;
 
 public class AtmosphereBlob implements Runnable {
@@ -63,6 +67,13 @@ public class AtmosphereBlob implements Runnable {
 
 	private final AtomicBoolean executing = new AtomicBoolean();
 	private ThreeInts blockPos;
+
+	// Loaded chunks in reach, for the worker to read blocks from. It must not ask the world: a chunk missing there
+	// (Hodgepodge shows other threads a list up to a second old) would be loaded a second time with all its tiles
+	private Map<Long, Chunk> chunks;
+
+	// Set by the worker when the room doesn't seal, applied on a world tick; the blob stays busy until then
+	private volatile boolean failed;
 
 	// Blocks that changed while the worker was running, applied on a world tick once it is done
 	private final Queue<ThreeInts> pendingChanges = new ConcurrentLinkedQueue<>();
@@ -96,10 +107,6 @@ public class AtmosphereBlob implements Runnable {
 		graph = new AdjacencyGraph<ThreeInts>();
 	}
 
-	public boolean isPositionAllowed(World world, ThreeInts pos) {
-		return !isBlockSealed(world, pos);
-	}
-
 	public static boolean isBlockSealed(World world, ThreeInts pos) {
 		return isBlockSealed(world, pos.x, pos.y, pos.z);
 	}
@@ -107,21 +114,22 @@ public class AtmosphereBlob implements Runnable {
 	public static boolean isBlockSealed(World world, int x, int y, int z) {
 		if(y < 0 || y > 256) return false;
 
-		// Prevent loading new chunks, or we violate thread safety!
 		if(world instanceof WorldServer && !((WorldServer) world).getChunkProvider().chunkExists(x >> 4, z >> 4))
 			return true;
 
-		Block block = world.getBlock(x, y, z);
+		return isBlockSealed(world.getBlock(x, y, z), world.getBlockMetadata(x, y, z));
+	}
 
-		if(block.isAir(world, x, y, z)) return false; // Air obviously doesn't seal
+	private static boolean isBlockSealed(Block block, int meta) {
+		Material material = block.getMaterial();
+		if(material == Material.air) return false; // Air obviously doesn't seal
 		if(block instanceof BlockFarmland) return false;
 		if(block instanceof BlockFence) return false;
 		if(block instanceof IBlockSealable) { // Custom semi-sealables, like doors
-			return ((IBlockSealable)block).isSealed(world, x, y, z);
+			return ((IBlockSealable)block).isSealed(meta);
 		}
 		if(block instanceof BlockDummyable) return false; // Machines can't seal, almost all have gaps
 
-		Material material = block.getMaterial();
 		if(material.isLiquid() || !material.isSolid()) return false; // Liquids need to know what pressurized atmosphere they're in to determine evaporation
 		if(material == Material.leaves) return false; // Leaves never block air
 
@@ -133,7 +141,7 @@ public class AtmosphereBlob implements Runnable {
 			// In the most common case, blocks don't use the passed World, only when they need to check neighbours to modify their bounding box
 			// we just want to check that it attempts to change its bounding box at all, resulting in null if it does so by checking neighbours
 			// anything that modifies its own bounding box safely (like half slabs) will still work as normal
-			bb = block.getCollisionBoundingBoxFromPool(null, x, y, z);
+			bb = block.getCollisionBoundingBoxFromPool(null, 0, 0, 0);
 		} catch(Exception ex) {}
 
 		if(bb == null) {
@@ -142,12 +150,12 @@ public class AtmosphereBlob implements Runnable {
 		}
 
 		// size * 100 to correct rounding errors
-		int minX = (int) ((bb.minX - x) * 100);
-		int minY = (int) ((bb.minY - y) * 100);
-		int minZ = (int) ((bb.minZ - z) * 100);
-		int maxX = (int) ((bb.maxX - x) * 100);
-		int maxY = (int) ((bb.maxY - y) * 100);
-		int maxZ = (int) ((bb.maxZ - z) * 100);
+		int minX = (int) (bb.minX * 100);
+		int minY = (int) (bb.minY * 100);
+		int minZ = (int) (bb.minZ * 100);
+		int maxX = (int) (bb.maxX * 100);
+		int maxY = (int) (bb.maxY * 100);
+		int maxZ = (int) (bb.maxZ * 100);
 
 		isFull = minX == 0 && minY == 0 && minZ == 0 && maxX == 100 && maxY == 100 && maxZ == 100;
 
@@ -254,8 +262,7 @@ public class AtmosphereBlob implements Runnable {
 		thermalPower = 0;
 	}
 
-	// Clears the cached temperature so it recomputes from ambient; deliberately reads no world state, as this
-	// can run on the blob worker thread during a failed seal
+	// Clears the cached temperature so it recomputes from ambient
 	public void equalizeTemperature() {
 		temperatureInitialised = false;
 		thermalPower = 0;
@@ -279,12 +286,14 @@ public class AtmosphereBlob implements Runnable {
 						this.contains(blockPos.getPositionAtOffset(ForgeDirection.NORTH)) || this.contains(blockPos.getPositionAtOffset(ForgeDirection.SOUTH)))) {
 			if(executing.compareAndSet(false, true)) {
 				this.blockPos = blockPos;
+				this.chunks = getLoadedChunks();
 
 				if(GeneralConfig.enableThreadedAtmospheres) {
 					try {
 						pool.execute(this);
 					} catch (RejectedExecutionException e) {
 						MainRegistry.logger.warn("Atmosphere calculation at " + this.getRootPosition() + " aborted due to oversize queue!");
+						chunks = null;
 						executing.set(false);
 					}
 				} else {
@@ -297,10 +306,40 @@ public class AtmosphereBlob implements Runnable {
 	private void addSingleBlock(ThreeInts blockPos) {
 		if(!graph.contains(blockPos)) {
 			graph.add(blockPos, getPositionsToAdd(blockPos));
-			if(handler.getWorld().getBlock(blockPos.x, blockPos.y, blockPos.z) instanceof IGrowable) {
-				addPlant(handler.getWorld(), blockPos.x, blockPos.y, blockPos.z);
+
+			// The block the search started from can be just out of reach
+			Chunk chunk = getChunk(blockPos);
+			if(chunk != null && chunk.getBlock(blockPos.x & 15, blockPos.y, blockPos.z & 15) instanceof IGrowable) {
+				plants.put(blockPos, chunk.getBlockMetadata(blockPos.x & 15, blockPos.y, blockPos.z & 15));
 			}
 		}
+	}
+
+	private Map<Long, Chunk> getLoadedChunks() {
+		IChunkProvider provider = handler.getWorld().getChunkProvider();
+		ThreeInts root = getRootPosition();
+		int radius = getBlobMaxRadius();
+		Map<Long, Chunk> loaded = new HashMap<>();
+
+		for(int x = (root.x - radius) >> 4; x <= (root.x + radius) >> 4; x++) {
+			for(int z = (root.z - radius) >> 4; z <= (root.z + radius) >> 4; z++) {
+				if(provider.chunkExists(x, z)) loaded.put(ChunkCoordIntPair.chunkXZ2Int(x, z), provider.provideChunk(x, z));
+			}
+		}
+
+		return loaded;
+	}
+
+	private Chunk getChunk(ThreeInts pos) {
+		return chunks.get(ChunkCoordIntPair.chunkXZ2Int(pos.x >> 4, pos.z >> 4));
+	}
+
+	/** Same as {@link #isBlockSealed(World, ThreeInts)}, for the worker */
+	private boolean isSealed(ThreeInts pos) {
+		if(pos.y < 0 || pos.y > 256) return false;
+
+		Chunk chunk = getChunk(pos);
+		return chunk == null || isBlockSealed(chunk.getBlock(pos.x & 15, pos.y, pos.z & 15), chunk.getBlockMetadata(pos.x & 15, pos.y, pos.z & 15));
 	}
 
 	/**
@@ -394,6 +433,15 @@ public class AtmosphereBlob implements Runnable {
 	}
 
 	public void applyPendingChanges() {
+		if(failed) {
+			// BANG HISSS
+			if(runDepress) decompress(blockPos, depressDir);
+
+			clearBlob();
+			failed = false;
+			executing.set(false);
+		}
+
 		while(!executing.get()) {
 			ThreeInts pos = pendingChanges.poll();
 			if(pos == null) return;
@@ -493,6 +541,8 @@ public class AtmosphereBlob implements Runnable {
 
 	@Override
 	public void run() {
+		boolean sealed = false;
+
 		try {
 			Stack<ThreeInts> stack = new Stack<>();
 			stack.push(blockPos);
@@ -512,16 +562,11 @@ public class AtmosphereBlob implements Runnable {
 					if(!graph.contains(searchNextPosition) && !addableBlocks.contains(searchNextPosition)) {
 
 						try {
-							if(isPositionAllowed(handler.getWorld(), searchNextPosition)) {
+							if(!isSealed(searchNextPosition)) {
 								if(searchNextPosition.getDistanceSquared(this.getRootPosition()) <= maxSize * maxSize) {
 									stack.push(searchNextPosition);
 									addableBlocks.add(searchNextPosition);
 								} else {
-									// BANG HISSS
-									if(runDepress) decompress(blockPos, depressDir);
-
-									// Failed to seal, void
-									clearBlob();
 									return;
 								}
 							}
@@ -530,8 +575,7 @@ public class AtmosphereBlob implements Runnable {
 							MainRegistry.logger.info("Error: AtmosphereBlob has failed to form correctly due to an error. \nCurrentBlock: " + stackElement + "\tNextPos: " + searchNextPosition + "\tDir: " + dir + "\tStackSize: " + stack.size());
 							e.printStackTrace();
 
-							// Failed to seal, void
-							clearBlob();
+							runDepress = false;
 							return;
 						}
 					}
@@ -546,8 +590,12 @@ public class AtmosphereBlob implements Runnable {
 
 				handler.onBlobCreated(this);
 			}
+			sealed = true;
 		} finally {
-			executing.set(false);
+			chunks = null;
+			// Last, as either one hands the blob back to the world thread
+			if(sealed) executing.set(false);
+			else failed = true;
 		}
 	}
 

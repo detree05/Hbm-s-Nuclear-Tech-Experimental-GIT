@@ -370,7 +370,7 @@ public class ChunkAtmosphereHandler {
 	public void onSealableChange(World world, ThreeInts pos, IBlockSealable sealable, List<AtmosphereBlob> nearbyBlobs) {
 		if(world.isRemote) return;
 
-		if(sealable.isSealed(world, pos.x, pos.y, pos.z)) {
+		if(sealable.isSealed(world.getBlockMetadata(pos.x, pos.y, pos.z))) {
 			for(AtmosphereBlob blob : nearbyBlobs) {
 				blob.onBlockSealed(pos);
 			}

@@ -145,9 +145,7 @@ public class TileEntityAirPump extends TileEntityMachineBase implements IFluidSt
 				}
 			} else {
 				if(registered) {
-					ChunkAtmosphereManager.proxy.unregisterAtmosphere(this);
-					registered = false;
-					currentBlob = null;
+					unregister();
 					airFill = 0;
 					co2Fill = 0;
 					co2OxygenRemainder = 0;
@@ -175,14 +173,24 @@ public class TileEntityAirPump extends TileEntityMachineBase implements IFluidSt
 		tank.setFill(tank.getFill() - amount);
 	}
 
-	@Override
-	public void invalidate() {
-		super.invalidate();
-
+	private void unregister() {
 		if(registered) {
 			ChunkAtmosphereManager.proxy.unregisterAtmosphere(this);
 			registered = false;
 		}
+		currentBlob = null;
+	}
+
+	@Override
+	public void invalidate() {
+		super.invalidate();
+		unregister();
+	}
+
+	@Override
+	public void onChunkUnload() {
+		super.onChunkUnload();
+		unregister();
 	}
 
 	@Override

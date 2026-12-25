@@ -66,7 +66,7 @@ public class MachineThermalRegulator extends BlockDummyable implements ILookOver
 
 	// Don't wall off the room's air blob, so the regulator sits inside the sealed volume it regulates
 	@Override
-	public boolean isSealed(World world, int x, int y, int z) {
+	public boolean isSealed(int meta) {
 		return false;
 	}
 

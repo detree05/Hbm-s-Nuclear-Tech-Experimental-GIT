@@ -196,8 +196,8 @@ public class BlockDoorGeneric extends BlockDummyable implements IBomb, IBlockSea
 	}
 
 	@Override
-	public boolean isSealed(World world, int x, int y, int z) {
-		return !getBlocksMovement(world, x, y, z);
+	public boolean isSealed(int meta) {
+		return !hasExtra(meta); // sealed while closed
 	}
 
 	/** The direction from a door cell to the open cell on the entity's side of the door leaf */

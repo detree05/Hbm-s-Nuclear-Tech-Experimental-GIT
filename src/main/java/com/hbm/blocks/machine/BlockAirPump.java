@@ -127,7 +127,7 @@ public class BlockAirPump extends BlockContainer implements ILookOverlay, IBlock
 	}
 
 	@Override
-	public boolean isSealed(World world, int x, int y, int z) {
+	public boolean isSealed(int meta) {
 		return false;
 	}
 }
