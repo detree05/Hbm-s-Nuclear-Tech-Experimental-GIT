@@ -200,6 +200,20 @@ public class BlockDoorGeneric extends BlockDummyable implements IBomb, IBlockSea
 		return !getBlocksMovement(world, x, y, z);
 	}
 
+	/** The direction from a door cell to the open cell on the entity's side of the door leaf */
+	public ForgeDirection getEntitySide(World world, int x, int y, int z, Entity entity) {
+		int[] core = findCore(world, x, y, z);
+		if(core == null) return ForgeDirection.UNKNOWN;
+
+		// The door's local Z axis points along its orientation
+		ForgeDirection dir = ForgeDirection.getOrientation(world.getBlockMetadata(core[0], core[1], core[2]) - offset);
+		AxisAlignedBB leaf = type.getBlockBound(0, 0, 0, false, true);
+		double leafDepth = (leaf.minZ + leaf.maxZ) / 2 - 0.5;
+		double entityDepth = (entity.posX - x - 0.5) * dir.offsetX + (entity.posZ - z - 0.5) * dir.offsetZ;
+
+		return entityDepth > leafDepth ? dir : dir.getOpposite();
+	}
+
 	@Override
 	public boolean checkRequirement(World world, int x, int y, int z, ForgeDirection dir, int o) {
 		if(!MultiblockHandlerXR.checkSpace(world, x + dir.offsetX * o, y + dir.offsetY * o, z + dir.offsetZ * o, getDimensions(), x, y, z, dir)) return false;

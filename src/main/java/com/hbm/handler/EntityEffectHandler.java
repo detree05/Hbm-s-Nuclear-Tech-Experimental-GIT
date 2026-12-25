@@ -134,11 +134,9 @@ public class EntityEffectHandler {
 
 			// Sample the ambient temperature once per second (and immediately on spawn) so the per-tick
 			// body-heat balance doesn't have to redo the biome/altitude lookup every tick
-			int tx = (int)Math.floor(entity.posX);
-			int ty = (int)Math.floor(entity.posY);
-			int tz = (int)Math.floor(entity.posZ);
 			if(entity.ticksExisted == 1 || entity.ticksExisted % 20 == 0) {
-				HbmLivingProps.setLocalTemperature(entity, CBT_Temperature.getLocalTemperature(entity.worldObj, CBT_Temperature.getBodyAt(entity.worldObj, tx, tz), tx, ty, tz));
+				ThreeInts pos = ChunkAtmosphereManager.proxy.getAirPosition(entity, entity.posY);
+				HbmLivingProps.setLocalTemperature(entity, CBT_Temperature.getLocalTemperature(entity.worldObj, CBT_Temperature.getBodyAt(entity.worldObj, pos.x, pos.z), pos.x, pos.y, pos.z));
 			}
 			// Still update the thermometer reading during grace, just don't apply heat changes
 			if(!inRespawnGrace) handleEnvironmentalTemperature(entity, HbmLivingProps.getLocalTemperature(entity));

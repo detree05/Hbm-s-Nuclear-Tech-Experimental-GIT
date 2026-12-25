@@ -9,6 +9,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentLinkedQueue;
 
 import com.hbm.blocks.ModBlocks;
+import com.hbm.blocks.generic.BlockDoorGeneric;
 import com.hbm.config.GeneralConfig;
 import com.hbm.dim.CelestialBody;
 import com.hbm.dim.CelestialRegistry;
@@ -100,7 +101,22 @@ public class ChunkAtmosphereHandler {
 	 * Methods to get information about the current atmosphere
 	 */
 	public CBT_Atmosphere getAtmosphere(Entity entity) {
-		return getAtmosphere(entity.worldObj, MathHelper.floor_double(entity.posX), MathHelper.floor_double(entity.posY + entity.getEyeHeight()), MathHelper.floor_double(entity.posZ), null);
+		ThreeInts pos = getAirPosition(entity, entity.posY + entity.getEyeHeight());
+		return getAtmosphere(entity.worldObj, pos.x, pos.y, pos.z, null);
+	}
+
+	/**
+	 * The block whose air surrounds the entity at the given height. Door cells are only part of a room while the door
+	 * is fully open, and the core cell never is, so an entity in one gets the air from its side of the door.
+	 */
+	public ThreeInts getAirPosition(Entity entity, double height) {
+		World world = entity.worldObj;
+		ThreeInts pos = new ThreeInts(MathHelper.floor_double(entity.posX), MathHelper.floor_double(height), MathHelper.floor_double(entity.posZ));
+
+		Block block = world.getBlock(pos.x, pos.y, pos.z);
+		if(!(block instanceof BlockDoorGeneric) || hasAtmosphere(world, pos.x, pos.y, pos.z)) return pos;
+
+		return pos.getPositionAtOffset(((BlockDoorGeneric) block).getEntitySide(world, pos.x, pos.y, pos.z, entity));
 	}
 
 	public CBT_Atmosphere getAtmosphere(World world, int x, int y, int z) {
