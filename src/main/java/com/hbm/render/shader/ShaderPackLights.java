@@ -63,6 +63,7 @@ public final class ShaderPackLights implements IWorldAccess {
 	private DynamicTexture texture;
 	private final Map<Long, List<Integer>> sources = new HashMap<Long, List<Integer>>();
 	private final List<int[]> dirtyBoxes = new ArrayList<int[]>();
+	private final List<int[]> dirtyCells = new ArrayList<int[]>();
 	private int originX;
 	private int originY;
 	private int originZ;
@@ -111,6 +112,7 @@ public final class ShaderPackLights implements IWorldAccess {
 	private void reset() {
 		sources.clear();
 		dirtyBoxes.clear();
+		dirtyCells.clear();
 		active = false;
 	}
 
@@ -377,6 +379,14 @@ public final class ShaderPackLights implements IWorldAccess {
 			}
 		}
 		dirtyBoxes.clear();
+
+		// Reading light can append to the list, so no iterator here.
+		for(int i = 0; i < dirtyCells.size(); i++) {
+			int[] pos = dirtyCells.get(i);
+			updateExcess(world, pos[0], pos[1], pos[2]);
+		}
+		dirtyCells.clear();
+
 		if(uploadPending) {
 			texture.updateDynamicTexture();
 			uploadPending = false;
@@ -525,11 +535,13 @@ public final class ShaderPackLights implements IWorldAccess {
 
 	@Override
 	public void markBlockForRenderUpdate(int x, int y, int z) {
-		if(!tracking()) return;
+		// COMPAT(ArchaicFix): called from inside its light engine, where reading light throws, so update() does the read
+		if(tracking() && levelAt(x, y, z) > 0) dirtyCells.add(new int[] { x, y, z });
+	}
+
+	private void updateExcess(World world, int x, int y, int z) {
 		int level = levelAt(x, y, z);
 		if(level <= 0) return;
-		World world = Minecraft.getMinecraft().theWorld;
-		if(world == null) return;
 
 		int blockLight = world.getSavedLightValue(EnumSkyBlock.Block, x, y, z);
 		int bits = excessBits(blockLight, level);
