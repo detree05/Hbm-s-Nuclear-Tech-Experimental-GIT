@@ -125,49 +125,6 @@ public class AdjacencyGraph<T> {
 	}
 
 	/**
-	 * Helper method for checking if a path from from to to exists
-	 * @param from node to start with
-	 * @param to node to find
-	 * @param removableNodes HashSet containing visitedNodes
-	 * @return true if a path from from to to is found
-	 */
-	private boolean findPathToBlock(T from, T to, HashSet<T> removableNodes) {
-
-		Stack<T> stack = new Stack<T>();
-		stack.push(from);
-
-		while(!stack.isEmpty()) {
-			T stackElement = stack.pop();
-			removableNodes.add(stackElement);
-			Iterator<T> iterator = adjacencyMatrix.get(stackElement).iterator();
-			
-			while(iterator.hasNext()) {
-				T nextElement = iterator.next();
-				
-				if(to.equals(nextElement))
-					return true;
-				
-				if(!removableNodes.contains(nextElement))
-					stack.push(nextElement);
-			}
-		}
-		
-		return false;
-	}
-
-	/**
-	 * Method for checking if a path from from to to exists
-	 * @param from node to start with
-	 * @param to node to find
-	 * @return true if a path from from to to is found
-	 */
-	public boolean doesPathExist(T from, T to) {
-		HashSet<T> pos = new HashSet<T>();
-
-		return findPathToBlock(from, to, pos);
-	}
-
-	/**
 	 * Removes all nodes connected to node
 	 * @param node node to start from
 	 */

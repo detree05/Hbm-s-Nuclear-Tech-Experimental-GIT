@@ -44,8 +44,9 @@ public class ThreeInts implements Comparable<ThreeInts> {
 
 	@Override
 	public int compareTo(ThreeInts o) {
-		
-		return equals(o) ? 0 : 1;
+		if(x != o.x) return Integer.compare(x, o.x);
+		if(y != o.y) return Integer.compare(y, o.y);
+		return Integer.compare(z, o.z);
 	}
 	
 	/**

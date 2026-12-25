@@ -1,16 +1,20 @@
 package com.hbm.handler.atmosphere;
 
 import java.util.Collection;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
+import java.util.Queue;
 import java.util.Set;
 import java.util.Stack;
+import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import com.hbm.blocks.BlockDummyable;
 import com.hbm.config.GeneralConfig;
@@ -53,12 +57,19 @@ public class AtmosphereBlob implements Runnable {
 	private static HashMap<Block, Boolean> fullBounds = new HashMap<Block, Boolean>();
 
 
-	private boolean executing;
+	// Up is last, so the search tries it first: a leak then reaches the open sky at once. Sideways it would fill
+	// all the loaded terrain, since unloaded chunks count as walls
+	private static final ForgeDirection[] SEARCH_ORDER = {ForgeDirection.DOWN, ForgeDirection.NORTH, ForgeDirection.SOUTH, ForgeDirection.WEST, ForgeDirection.EAST, ForgeDirection.UP};
+
+	private final AtomicBoolean executing = new AtomicBoolean();
 	private ThreeInts blockPos;
 
+	// Blocks that changed while the worker was running, applied on a world tick once it is done
+	private final Queue<ThreeInts> pendingChanges = new ConcurrentLinkedQueue<>();
+
 	// If true, run depressurization effects on blobbing failure
-	public boolean runDepress;
-	public ForgeDirection depressDir = ForgeDirection.UP;
+	private boolean runDepress;
+	private ForgeDirection depressDir = ForgeDirection.UP;
 
 	private LinkedHashMap<ThreeInts, Integer> plants = new LinkedHashMap<>();
 
@@ -266,16 +277,15 @@ public class AtmosphereBlob implements Runnable {
 				(this.graph.size() == 0 || this.contains(blockPos.getPositionAtOffset(ForgeDirection.UP)) || this.contains(blockPos.getPositionAtOffset(ForgeDirection.DOWN)) ||
 						this.contains(blockPos.getPositionAtOffset(ForgeDirection.EAST)) || this.contains(blockPos.getPositionAtOffset(ForgeDirection.WEST)) ||
 						this.contains(blockPos.getPositionAtOffset(ForgeDirection.NORTH)) || this.contains(blockPos.getPositionAtOffset(ForgeDirection.SOUTH)))) {
-			if(!executing) {
+			if(executing.compareAndSet(false, true)) {
 				this.blockPos = blockPos;
-				executing = true;
 
 				if(GeneralConfig.enableThreadedAtmospheres) {
 					try {
 						pool.execute(this);
 					} catch (RejectedExecutionException e) {
 						MainRegistry.logger.warn("Atmosphere calculation at " + this.getRootPosition() + " aborted due to oversize queue!");
-						executing = false;
+						executing.set(false);
 					}
 				} else {
 					this.run();
@@ -348,20 +358,96 @@ public class AtmosphereBlob implements Runnable {
 	}
 
 	/**
+	 * Call when a block starts to seal: takes it out of the room, or retries a room that failed to seal
+	 */
+	public void onBlockSealed(ThreeInts pos) {
+		if(executing.get()) {
+			pendingChanges.add(pos);
+		} else if(contains(pos)) {
+			removeBlock(pos);
+		} else if(!contains(getRootPosition())) {
+			runDepress = false;
+			addBlock(getRootPosition());
+		}
+	}
+
+	/**
+	 * Call when a block stops sealing: extends the room through it if they touch
+	 * @return true if the block touches the room
+	 */
+	public boolean onBlockUnsealed(ThreeInts pos) {
+		if(executing.get()) {
+			pendingChanges.add(pos);
+			return false;
+		}
+
+		for(ForgeDirection dir : ForgeDirection.VALID_DIRECTIONS) {
+			if(contains(pos.getPositionAtOffset(dir))) {
+				runDepress = true;
+				depressDir = dir;
+				addBlock(pos);
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	public void applyPendingChanges() {
+		while(!executing.get()) {
+			ThreeInts pos = pendingChanges.poll();
+			if(pos == null) return;
+
+			if(isBlockSealed(handler.getWorld(), pos)) {
+				onBlockSealed(pos);
+			} else {
+				onBlockUnsealed(pos);
+			}
+		}
+	}
+
+	/**
 	 * Removes the block at the given coords for this blob
 	 * @param blockPos
 	 */
-	public void removeBlock(ThreeInts blockPos) {
+	private void removeBlock(ThreeInts blockPos) {
 		synchronized (graph) {
 			graph.remove(blockPos);
 
-			for(ForgeDirection direction : ForgeDirection.VALID_DIRECTIONS) {
+			ThreeInts root = handler.getRootPosition();
+			HashSet<ThreeInts> neighbours = getPositionsToAdd(blockPos);
+			if(!blockPos.equals(root) && areConnectedAround(blockPos, neighbours)) return;
 
-				ThreeInts newBlock = blockPos.getPositionAtOffset(direction);
-				if(graph.contains(newBlock) && !graph.doesPathExist(newBlock, handler.getRootPosition()))
-					runEffectOnWorldBlocks(handler.getWorld(), graph.removeAllNodesConnectedTo(newBlock));
+			Set<ThreeInts> connected = graph.contains(root) ? graph.getAllNodesConnectedToNode(root) : Collections.emptySet();
+
+			for(ThreeInts neighbour : neighbours) {
+				if(graph.contains(neighbour) && !connected.contains(neighbour))
+					runEffectOnWorldBlocks(handler.getWorld(), graph.removeAllNodesConnectedTo(neighbour));
 			}
 		}
+	}
+
+	/**
+	 * Whether the neighbours of a removed block still connect within the 3x3x3 cube around it. If they do, the
+	 * room can't have been split, which spares a search through all of it.
+	 */
+	private boolean areConnectedAround(ThreeInts center, HashSet<ThreeInts> neighbours) {
+		if(neighbours.isEmpty()) return true;
+
+		HashSet<ThreeInts> reached = new HashSet<>();
+		Stack<ThreeInts> stack = new Stack<>();
+		stack.push(neighbours.iterator().next());
+
+		while(!stack.isEmpty()) {
+			ThreeInts pos = stack.pop();
+			if(!reached.add(pos)) continue;
+
+			for(ThreeInts next : getPositionsToAdd(pos)) {
+				if(Math.abs(next.x - center.x) <= 1 && Math.abs(next.y - center.y) <= 1 && Math.abs(next.z - center.z) <= 1) stack.push(next);
+			}
+		}
+
+		return reached.containsAll(neighbours);
 	}
 
 	/**
@@ -372,7 +458,9 @@ public class AtmosphereBlob implements Runnable {
 
 		runEffectOnWorldBlocks(world, getLocations());
 
-		graph.clear();
+		synchronized(graph) {
+			graph.clear();
+		}
 		leafCount = 0;
 		leafRecountTimer = 0;
 
@@ -412,12 +500,12 @@ public class AtmosphereBlob implements Runnable {
 			final int maxSize = this.getBlobMaxRadius();
 			final HashSet<ThreeInts> addableBlocks = new HashSet<>();
 
-			// Breadth first search; non recursive
+			// Depth first search; non recursive
 			while(!stack.isEmpty()) {
 				ThreeInts stackElement = stack.pop();
 				addableBlocks.add(stackElement);
 
-				for(ForgeDirection dir : ForgeDirection.VALID_DIRECTIONS) {
+				for(ForgeDirection dir : SEARCH_ORDER) {
 					ThreeInts searchNextPosition = stackElement.getPositionAtOffset(dir);
 
 					// Don't path areas we have already scanned
@@ -459,7 +547,7 @@ public class AtmosphereBlob implements Runnable {
 				handler.onBlobCreated(this);
 			}
 		} finally {
-			executing = false;
+			executing.set(false);
 		}
 	}
 

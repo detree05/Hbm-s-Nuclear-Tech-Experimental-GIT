@@ -2,7 +2,6 @@ package com.hbm.handler.atmosphere;
 
 import java.lang.reflect.Field;
 import java.util.ArrayList;
-import java.util.Iterator;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.Queue;
@@ -357,12 +356,7 @@ public class ChunkAtmosphereHandler {
 
 		if(sealable.isSealed(world, pos.x, pos.y, pos.z)) {
 			for(AtmosphereBlob blob : nearbyBlobs) {
-				if(blob.contains(pos)) {
-					blob.removeBlock(pos);
-				} else if(!blob.contains(blob.getRootPosition())) {
-					blob.runDepress = false;
-					blob.addBlock(blob.getRootPosition());
-				}
+				blob.onBlockSealed(pos);
 			}
 		} else {
 			onBlockRemoved(world, pos);
@@ -372,29 +366,14 @@ public class ChunkAtmosphereHandler {
 	private void onBlockPlaced(World world, ThreeInts pos) {
 		if(!AtmosphereBlob.isBlockSealed(world, pos)) return;
 
-		List<AtmosphereBlob> nearbyBlobs = getBlobsWithinRadius(world, pos);
-		for(AtmosphereBlob blob : nearbyBlobs) {
-			if(blob.contains(pos)) {
-				blob.removeBlock(pos);
-			} else if(!blob.contains(blob.getRootPosition())) {
-				blob.runDepress = false;
-				blob.addBlock(blob.getRootPosition());
-			}
+		for(AtmosphereBlob blob : getBlobsWithinRadius(world, pos)) {
+			blob.onBlockSealed(pos);
 		}
 	}
 
 	private void onBlockRemoved(World world, ThreeInts pos) {
-		List<AtmosphereBlob> nearbyBlobs = getBlobsWithinRadius(world, pos);
-		for(AtmosphereBlob blob : nearbyBlobs) {
-			// Make sure that a block can actually be attached to the blob
-			for(ForgeDirection dir : ForgeDirection.VALID_DIRECTIONS) {
-				if(blob.contains(pos.getPositionAtOffset(dir))) {
-					blob.runDepress = true;
-					blob.depressDir = dir;
-					blob.addBlock(pos);
-					break;
-				}
-			}
+		for(AtmosphereBlob blob : getBlobsWithinRadius(world, pos)) {
+			blob.onBlockUnsealed(pos);
 		}
 	}
 
@@ -457,10 +436,14 @@ public class ChunkAtmosphereHandler {
 
 		tickTerraforming(tick.world);
 
-		if(tick.world.getTotalWorldTime() % TEMPERATURE_INTERVAL != 0) return;
-
 		ConcurrentHashMap<IAtmosphereProvider, AtmosphereBlob> blobs = worldBlobs.get(tick.world.provider.dimensionId);
 		if(blobs == null) return;
+
+		for(AtmosphereBlob blob : blobs.values()) {
+			blob.applyPendingChanges();
+		}
+
+		if(tick.world.getTotalWorldTime() % TEMPERATURE_INTERVAL != 0) return;
 
 		double seconds = TEMPERATURE_INTERVAL / 20D;
 		for(AtmosphereBlob blob : blobs.values()) {
@@ -534,20 +517,7 @@ public class ChunkAtmosphereHandler {
 			for(ThreeInts pos : queued.value) {
 				if(nearbyBlobs.size() == 0) break;
 
-				Iterator<AtmosphereBlob> iterator = nearbyBlobs.iterator();
-
-				while(iterator.hasNext()) {
-					AtmosphereBlob blob = iterator.next();
-					for(ForgeDirection dir : ForgeDirection.VALID_DIRECTIONS) {
-						if(blob.contains(pos.getPositionAtOffset(dir))) {
-							blob.runDepress = true;
-							blob.depressDir = dir;
-							blob.addBlock(pos);
-							iterator.remove();
-							break;
-						}
-					}
-				}
+				nearbyBlobs.removeIf(blob -> blob.onBlockUnsealed(pos));
 			}
 		}
 	}
