@@ -1001,7 +1001,7 @@ public class TileEntityLaunchpadRocket extends TileEntityMachineBase implements 
 	@Override
 	public int[] getAccessibleSlotsFromSide(int side) {
 		return new int[] {
-				0, 2, 3,	// rocket, satellites, orbital module
+				0, 2, 3, 27,	// rocket, satellites, orbital module, route plate
 				9, 10, 11,	// cargo
 				12, 13, 14,
 				15, 16, 17,

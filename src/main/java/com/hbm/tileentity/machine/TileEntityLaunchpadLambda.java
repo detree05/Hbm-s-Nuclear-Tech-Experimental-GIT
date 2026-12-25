@@ -136,7 +136,7 @@ public class TileEntityLaunchpadLambda extends TileEntityMachineBase implements 
 	@Override
 	public int[] getAccessibleSlotsFromSide(int side) {
 		return new int[] {
-			0, 1,	// lambda, satellite
+			0, 1, 7,	// lambda, satellite, route plate
 		};
 	}
 
