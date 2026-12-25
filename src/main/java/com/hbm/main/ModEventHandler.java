@@ -1444,10 +1444,25 @@ public class ModEventHandler {
 	}
 
 	@SubscribeEvent
+	public void onCauldronFill(PlayerInteractEvent event) {
+		if(event.world.isRemote || event.action != Action.RIGHT_CLICK_BLOCK) return;
+
+		EntityPlayer player = event.entityPlayer;
+		ItemStack held = player.getHeldItem();
+		if(held == null || held.getItem() != Items.water_bucket || player.isSneaking()) return;
+		if(event.world.getBlock(event.x, event.y, event.z) != Blocks.cauldron || event.world.getBlockMetadata(event.x, event.y, event.z) >= 3) return;
+		if(ChunkAtmosphereManager.proxy.hasLiquidPressureAround(event.world, event.x, event.y, event.z)) return;
+
+		event.setCanceled(true);
+		if(!player.capabilities.isCreativeMode) player.inventory.setInventorySlotContents(player.inventory.currentItem, new ItemStack(Items.bucket));
+		event.world.playSoundEffect(event.x + 0.5, event.y + 0.5, event.z + 0.5, "random.fizz", 0.5F, 2.6F + (event.world.rand.nextFloat() - event.world.rand.nextFloat()) * 0.8F);
+	}
+
+	@SubscribeEvent
 	public void onIceMelt(HarvestDropsEvent event) {
 		if(event.world.isRemote) return;
 		if(event.block != Blocks.ice || event.isSilkTouching) return;
-		if(ChunkAtmosphereManager.proxy.canIceMelt(event.world, event.x, event.y, event.z)) return;
+		if(ChunkAtmosphereManager.proxy.hasLiquidPressureAround(event.world, event.x, event.y, event.z)) return;
 
 		final World world = event.world;
 		final int x = event.x;

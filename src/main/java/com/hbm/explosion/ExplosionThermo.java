@@ -306,7 +306,7 @@ public class ExplosionThermo {
 		
 		if(block == Blocks.packed_ice)
 		{
-			world.setBlock(x, y, z, ChunkAtmosphereManager.proxy.canIceMelt(world, x, y, z) ? Blocks.flowing_water : Blocks.air);
+			world.setBlock(x, y, z, ChunkAtmosphereManager.proxy.hasLiquidPressureAround(world, x, y, z) ? Blocks.flowing_water : Blocks.air);
 		}
 		
 		if(block == Blocks.ice)

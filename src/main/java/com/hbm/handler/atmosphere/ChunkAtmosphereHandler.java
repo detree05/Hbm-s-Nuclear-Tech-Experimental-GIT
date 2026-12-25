@@ -270,8 +270,8 @@ public class ChunkAtmosphereHandler {
 		return atmosphere != null && atmosphere.getPressure() >= 0.19D;
 	}
 
-	public boolean canIceMelt(World world, int x, int y, int z) {
-		// Ice seals for the atmosphere, so its own cell reads as outside air and the neighbours decide
+	public boolean hasLiquidPressureAround(World world, int x, int y, int z) {
+		// Ice and cauldrons seal for the atmosphere, so their own cell reads as outside air and the neighbours decide
 		if(!(world.provider instanceof WorldProviderCelestial) && !(world.provider instanceof WorldProviderOrbit)) return true;
 
 		for(ForgeDirection dir : ForgeDirection.VALID_DIRECTIONS) {
