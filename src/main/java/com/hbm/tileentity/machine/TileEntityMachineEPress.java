@@ -22,18 +22,26 @@ import com.hbm.util.i18n.I18nUtil;
 
 import api.hbm.energymk2.IEnergyReceiverMK2;
 import api.hbm.tile.IInfoProviderEC;
+import appeng.api.implementations.tiles.ICraftingMachine;
+import appeng.api.networking.crafting.ICraftingPatternDetails;
+import cpw.mods.fml.common.Optional;
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.inventory.Container;
+import net.minecraft.inventory.InventoryCrafting;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.AxisAlignedBB;
 import net.minecraft.util.EnumChatFormatting;
 import net.minecraft.world.World;
+import net.minecraftforge.common.util.ForgeDirection;
 
-public class TileEntityMachineEPress extends TileEntityMachineBase implements IEnergyReceiverMK2, IGUIProvider, IUpgradeInfoProvider, IInfoProviderEC {
+@Optional.InterfaceList({
+		@Optional.Interface(iface = "appeng.api.implementations.tiles.ICraftingMachine", modid = "appliedenergistics2")
+})
+public class TileEntityMachineEPress extends TileEntityMachineBase implements IEnergyReceiverMK2, IGUIProvider, IUpgradeInfoProvider, IInfoProviderEC, ICraftingMachine {
 
 	public long power = 0;
 	public final static long maxPower = 50000;
@@ -61,6 +69,30 @@ public class TileEntityMachineEPress extends TileEntityMachineBase implements IE
 	@Override
 	public String getName() {
 		return "container.epress";
+	}
+
+	@Override
+	@Optional.Method(modid = "appliedenergistics2")
+	public boolean acceptsPlans() {
+		return true;
+	}
+
+	@Override
+	@Optional.Method(modid = "appliedenergistics2")
+	public boolean pushPattern(ICraftingPatternDetails patternDetails, InventoryCrafting table, ForgeDirection ejectionDirection) {
+		ItemStack input = null;
+
+		for(int i = 0; i < table.getSizeInventory(); i++) {
+			ItemStack stack = table.getStackInSlot(i);
+			if(stack != null) {
+				if(input != null) return false;
+				input = stack;
+			}
+		}
+
+		if(PressRecipes.getOutput(input, slots[1]) == null) return false;
+
+		return insertItems(new ItemStack[] { input }, new int[][] { { 2 } });
 	}
 
 	@Override
@@ -186,12 +218,15 @@ public class TileEntityMachineEPress extends TileEntityMachineBase implements IE
 		if(stack.getItem() instanceof ItemStamp)
 			return i == 1;
 
-		return i == 2;
+		if(isBattery(stack)) return i == 0;
+		if(isUpgrade(stack)) return i == 4;
+
+		return i == 2 && PressRecipes.hasRecipe(stack, slots[1]);
 	}
 
 	@Override
 	public int[] getAccessibleSlotsFromSide(int side) {
-		return new int[] { 1, 2, 3 };
+		return new int[] { 0, 1, 2, 3, 4 };
 	}
 
 	@Override

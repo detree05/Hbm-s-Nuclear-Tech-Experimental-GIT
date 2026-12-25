@@ -59,6 +59,18 @@ public class PressRecipes extends SerializableRecipe {
 		return null;
 	}
 
+	/** Whether the item can be pressed with the given stamp, or with any stamp at all if there is none. */
+	public static boolean hasRecipe(ItemStack ingredient, ItemStack stamp) {
+
+		if(stamp != null) return getOutput(ingredient, stamp) != null;
+
+		for(Pair<AStack, StampType> recipe : recipes.keySet()) {
+			if(recipe.getKey().matchesRecipe(ingredient, true)) return true;
+		}
+
+		return false;
+	}
+
 	@Override
 	public void registerDefaults() {
 

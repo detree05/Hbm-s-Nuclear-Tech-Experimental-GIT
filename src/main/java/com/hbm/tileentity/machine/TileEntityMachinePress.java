@@ -74,7 +74,6 @@ public class TileEntityMachinePress extends TileEntityMachineBase implements IGU
 			}
 		}
 
-		if(input == null) return false;
 		if(PressRecipes.getOutput(input, slots[1]) == null) return false;
 
 		return insertItems(new ItemStack[] { input }, new int[][] { { 2 } });
@@ -226,8 +225,9 @@ public class TileEntityMachinePress extends TileEntityMachineBase implements IGU
 		if(stack.getItem() instanceof ItemStamp)
 			return i == 1;
 
-		if(TileEntityFurnace.getItemBurnTime(stack) > 0 && i == 0)
-			return true;
+		// fuel must not spill over into the input once the fuel slot is full
+		if(TileEntityFurnace.getItemBurnTime(stack) > 0)
+			return i == 0 || i == 2 && PressRecipes.hasRecipe(stack, slots[1]);
 
 		return i == 2;
 	}
