@@ -45,6 +45,17 @@ public class HUDComponentAmmoCounter implements IHUDComponent {
 	}
 
 	@Override
+	public int getRightEdge(EntityPlayer player, ItemStack stack, int gunIndex) {
+		if(mirrored) return 0;
+		if(noCounter) return 62 + 36 + 14 + 16;
+		return 62 + 36 + 17 + Minecraft.getMinecraft().fontRenderer.getStringWidth(getMagazine(stack, gunIndex).reportAmmoStateForHUD(stack, player));
+	}
+
+	private IMagazine getMagazine(ItemStack stack, int gunIndex) {
+		return ((ItemGunBaseNT) stack.getItem()).getConfig(stack, gunIndex).getReceivers(stack)[this.receiver].getMagazine(stack);
+	}
+
+	@Override
 	public void renderHUDComponent(Pre event, ElementType type, EntityPlayer player, ItemStack stack, int bottomOffset, int gunIndex) {
 
 		if(type != type.HOTBAR) return;
@@ -53,8 +64,7 @@ public class HUDComponentAmmoCounter implements IHUDComponent {
 		
 		int pX = resolution.getScaledWidth() / 2 + (mirrored ? -(62 + 36 + 52) : (62 + 36)) + (noCounter ? 14 : 0);
 		int pZ = resolution.getScaledHeight() - bottomOffset - 18;
-		ItemGunBaseNT gun = (ItemGunBaseNT) stack.getItem();
-		IMagazine mag = gun.getConfig(stack, gunIndex).getReceivers(stack)[this.receiver].getMagazine(stack);
+		IMagazine mag = getMagazine(stack, gunIndex);
 		
 		if(!noCounter) mc.fontRenderer.drawString(mag.reportAmmoStateForHUD(stack, player), pX + 17, pZ + 6, 0xFFFFFF);
 		

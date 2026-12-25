@@ -101,30 +101,29 @@ public class RenderScreenOverlay {
 		return (int) Math.min(cur / max * scale, scale);
 	}
 
-	// Ambient temperature gauge shown right of the hotbar while a thermometer is carried.
-	public static void renderTempGauge(ScaledResolution resolution, float temperature, Gui gui) {
+	// Ambient temperature gauge shown right of the hotbar (and of a held gun's HUD) while a thermometer is carried.
+	public static void renderTempGauge(ScaledResolution resolution, int posX, float temperature, Gui gui) {
 		int slice = (int)Math.floor((temperature + 40F) / 8F);
 		if(slice < 0) slice = 0;
 		if(slice > 10 - 1) slice = 10 - 1;
 
 		int color = lerpTempColor(temperature);
-		drawTempGauge(resolution, slice, String.format("%.1f", temperature) + "°C", color, gui);
+		drawTempGauge(resolution, posX, slice, String.format("%.1f", temperature) + "°C", color, gui);
 	}
 
 	// Body-temperature gauge: 28C (lethal cold) .. 42C (lethal hot), neutral at 36.6C.
-	public static void renderBodyTempGauge(ScaledResolution resolution, float temperature, Gui gui) {
+	public static void renderBodyTempGauge(ScaledResolution resolution, int posX, float temperature, Gui gui) {
 		// Map the survivable band across the sheet so the mercury still animates over its narrow range.
 		int slice = (int)Math.floor((temperature - 28F) / 14F * 10);
 		if(slice < 0) slice = 0;
 		if(slice > 10 - 1) slice = 10 - 1;
 
 		int color = lerpBodyTempColor(temperature);
-		drawTempGauge(resolution, slice, String.format("%.1f", temperature) + "°C", color, gui);
+		drawTempGauge(resolution, posX, slice, String.format("%.1f", temperature) + "°C", color, gui);
 	}
 
-	private static void drawTempGauge(ScaledResolution resolution, int slice, String label, int color, Gui gui) {
+	private static void drawTempGauge(ScaledResolution resolution, int posX, int slice, String label, int color, Gui gui) {
 		int size = 16;
-		int posX = resolution.getScaledWidth() / 2 + 91 + 4;
 		int posY = resolution.getScaledHeight() - 11 - size / 2;
 
 		GL11.glPushMatrix();

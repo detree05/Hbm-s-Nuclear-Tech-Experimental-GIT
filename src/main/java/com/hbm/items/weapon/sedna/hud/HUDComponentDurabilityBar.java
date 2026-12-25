@@ -32,6 +32,11 @@ public class HUDComponentDurabilityBar implements IHUDComponent {
 	}
 
 	@Override
+	public int getRightEdge(EntityPlayer player, ItemStack stack, int gunIndex) {
+		return mirrored ? 0 : 62 + 36 + 52;
+	}
+
+	@Override
 	public void renderHUDComponent(Pre event, ElementType type, EntityPlayer player, ItemStack stack, int bottomOffset, int gunIndex) {
 
 		if(type != type.HOTBAR) return;

@@ -475,6 +475,19 @@ public class ItemGunBaseNT extends Item implements IKeybindReceiver, IItemHUD, I
 		Minecraft.getMinecraft().renderEngine.bindTexture(Gui.icons);
 	}
 
+	/** Right edge of the gun's HUD in pixels from the screen's center, 0 if nothing is drawn right of the hotbar */
+	@SideOnly(Side.CLIENT)
+	public int getHUDRightEdge(EntityPlayer player, ItemStack stack) {
+		int edge = 0;
+
+		for(int i = 0; i < this.getConfigCount(); i++) {
+			IHUDComponent[] components = this.getConfig(stack, i).getHUDComponents(stack);
+			if(components != null) for(IHUDComponent component : components) edge = Math.max(edge, component.getRightEdge(player, stack, i));
+		}
+
+		return edge;
+	}
+
 	@Override
 	public float[] getCurrentDTDR(ItemStack stack, EntityLivingBase entity, DamageSource damage, float amount, float pierceDT, float pierce) {
 

@@ -312,20 +312,27 @@ public class ModEventHandlerClient {
 				int tz = (int)player.posZ;
 				ReadoutMode mode = ItemThermalSensor.getMode(thermometer);
 
+				int hudEdge = 91; // hotbar
+				ItemStack held = player.getHeldItem();
+				if(held != null && held.getItem() instanceof ItemGunBaseNT) {
+					hudEdge = Math.max(hudEdge, ((ItemGunBaseNT) held.getItem()).getHUDRightEdge(player, held));
+				}
+				int gaugeX = event.resolution.getScaledWidth() / 2 + hudEdge + 4;
+
 				switch(mode) {
 				case PERSONAL:
 					float bodyTemp = ItemThermalSensor.getBodyTemperature(player);
-					RenderScreenOverlay.renderBodyTempGauge(event.resolution, bodyTemp, Minecraft.getMinecraft().ingameGUI);
+					RenderScreenOverlay.renderBodyTempGauge(event.resolution, gaugeX, bodyTemp, Minecraft.getMinecraft().ingameGUI);
 					break;
 				case LOCAL:
 					// Sealed-room aware; read from the synced prop since the blob system is server-only
 					float local = HbmLivingProps.getLocalTemperature(player);
-					RenderScreenOverlay.renderTempGauge(event.resolution, local, Minecraft.getMinecraft().ingameGUI);
+					RenderScreenOverlay.renderTempGauge(event.resolution, gaugeX, local, Minecraft.getMinecraft().ingameGUI);
 					break;
 				default: // CELESTIAL: outdoor temperature read at the surface so altitude doesn't skew it
 					CelestialBody celestialBody = CBT_Temperature.getBodyAt(player.worldObj, tx, tz);
 					float celestial = CBT_Temperature.getCurrentTemperature(player.worldObj, celestialBody, tx, 0, tz);
-					RenderScreenOverlay.renderTempGauge(event.resolution, celestial, Minecraft.getMinecraft().ingameGUI);
+					RenderScreenOverlay.renderTempGauge(event.resolution, gaugeX, celestial, Minecraft.getMinecraft().ingameGUI);
 					break;
 				}
 			}
