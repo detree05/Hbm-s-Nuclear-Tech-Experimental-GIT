@@ -851,7 +851,7 @@ public class ModEventHandlerClient {
 
 		double thermal = HazmatRegistry.getThermalResistance(stack);
 		thermal = ((int)(thermal * 1000)) / 1000D;
-		if(thermal > 0) list.add(EnumChatFormatting.YELLOW + I18nUtil.resolveKey("trait.thermalResistance", thermal));
+		if(thermal != 0) list.add((thermal > 0 ? EnumChatFormatting.YELLOW : EnumChatFormatting.RED) + I18nUtil.resolveKey("trait.thermalResistance", thermal));
 
 		/// ARMOR MODS ///
 		if(stack.getItem() instanceof ItemArmor && ArmorModHandler.hasMods(stack)) {

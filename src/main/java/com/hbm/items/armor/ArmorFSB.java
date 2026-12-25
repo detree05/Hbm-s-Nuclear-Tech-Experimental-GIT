@@ -175,7 +175,6 @@ public class ArmorFSB extends ItemArmor implements IArmorDisableModel {
 	}
 
 	public double getTempResist() {
-		if(tempResist <= 0) return 0;
 		double mult = armorType == 0 ? HazmatRegistry.helmet :
 			armorType == 1 ? HazmatRegistry.chest :
 			armorType == 2 ? HazmatRegistry.legs : HazmatRegistry.boots;
