@@ -4,17 +4,14 @@ import java.util.List;
 
 import com.hbm.extprop.HbmPlayerProps;
 import com.hbm.handler.ArmorModHandler;
-import com.hbm.util.TrackerUtil;
 
 import net.minecraft.entity.EntityLivingBase;
-import net.minecraft.entity.EntityTrackerEntry;
 import net.minecraft.entity.item.EntityItem;
+import net.minecraft.entity.item.EntityXPOrb;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
-import net.minecraft.network.play.server.S12PacketEntityVelocity;
+import net.minecraft.util.AxisAlignedBB;
 import net.minecraft.util.EnumChatFormatting;
-import net.minecraft.util.Vec3;
-import net.minecraft.world.WorldServer;
 
 public class ItemModLodestone extends ItemArmorMod {
 
@@ -28,7 +25,8 @@ public class ItemModLodestone extends ItemArmorMod {
 	@Override
 	public void addInformation(ItemStack itemstack, EntityPlayer player, List list, boolean bool) {
 
-		list.add(EnumChatFormatting.DARK_GRAY + "Attracts nearby items");
+		list.add(EnumChatFormatting.DARK_GRAY + "Attracts nearby items and experience");
+		list.add(EnumChatFormatting.DARK_GRAY + "Ignores items you dropped, inactive while sneaking");
 		list.add(EnumChatFormatting.DARK_GRAY + "Item attraction range: " + range);
 		list.add("");
 		super.addInformation(itemstack, player, list, bool);
@@ -42,29 +40,39 @@ public class ItemModLodestone extends ItemArmorMod {
 	@Override
 	public void modUpdate(EntityLivingBase entity, ItemStack armor) {
 
-		if(entity.worldObj.isRemote) return;
+		if(entity.worldObj.isRemote || !(entity instanceof EntityPlayer)) return;
 		
-		// No magnet if keybind toggled
-		if(entity instanceof EntityPlayer && !HbmPlayerProps.getData((EntityPlayer) entity).isMagnetActive()) return;
+		EntityPlayer player = (EntityPlayer) entity;
+		if(player.isSneaking() || !HbmPlayerProps.getData(player).isMagnetActive()) return;
 
-		List<EntityItem> items = entity.worldObj.getEntitiesWithinAABB(EntityItem.class, entity.boundingBox.expand(range, range, range));
+		AxisAlignedBB area = player.boundingBox.expand(range, range, range);
+		// always inside the vanilla pickup box, items in here don't need to be moved
+		AxisAlignedBB reach = player.boundingBox.expand(1, 0, 1);
+		
+		List<EntityItem> items = player.worldObj.getEntitiesWithinAABB(EntityItem.class, area);
 		
 		for(EntityItem item : items) {
 			
-			Vec3 vec = Vec3.createVectorHelper(entity.posX - item.posX, entity.posY - item.posY, entity.posZ - item.posZ);
-			vec = vec.normalize();
-
-			item.motionX += vec.xCoord * 0.75;
-			item.motionY += vec.yCoord * 0.75;
-			item.motionZ += vec.zCoord * 0.75;
+			// machines set a pickup delay on items they just consumed to prevent dupes, so dead ones have to be left alone
+			if(item.isDead || player.getCommandSenderName().equals(item.func_145800_j())) continue;
 			
-			if(vec.yCoord > 0 && item.motionY < 0.04)
-				item.motionY += 0.2;
+			EntityPlayer closest = player.worldObj.getClosestPlayerToEntity(item, range);
+			if(closest != null && closest != player) continue;
 			
-			if(!entity.worldObj.isRemote && entity.worldObj instanceof WorldServer) {
-				EntityTrackerEntry entry = TrackerUtil.getTrackerEntry((WorldServer) entity.worldObj, item.getEntityId());
-				entry.func_151259_a(new S12PacketEntityVelocity(item.getEntityId(), item.motionX, item.motionY, item.motionZ));
+			item.delayBeforeCanPickup = 0;
+			
+			if(!item.boundingBox.intersectsWith(reach)) {
+				item.motionX = item.motionY = item.motionZ = 0;
+				item.setPosition(player.posX, player.posY + 0.5, player.posZ);
 			}
+		}
+		
+		List<EntityXPOrb> orbs = player.worldObj.getEntitiesWithinAABB(EntityXPOrb.class, area);
+		
+		for(EntityXPOrb orb : orbs) {
+			if(orb.isDead) continue;
+			player.xpCooldown = 0;
+			orb.onCollideWithPlayer(player);
 		}
 	}
 }

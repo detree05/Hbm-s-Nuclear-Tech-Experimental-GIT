@@ -536,6 +536,9 @@ public class ModEventHandler {
 	@SubscribeEvent
 	public void onItemToss(ItemTossEvent event) {
 
+		// vanilla only sets the thrower for the drop key, not for items thrown out of a GUI; magnets need it
+		event.entityItem.func_145799_b(event.player.getCommandSenderName());
+
 		ItemStack yeet = event.entityItem.getEntityItem();
 
 		if(yeet.getItem() instanceof ItemArmor && ArmorModHandler.hasMods(yeet)) {
