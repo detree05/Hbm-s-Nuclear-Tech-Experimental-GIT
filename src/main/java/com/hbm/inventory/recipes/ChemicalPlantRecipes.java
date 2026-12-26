@@ -293,7 +293,7 @@ public class ChemicalPlantRecipes extends GenericRecipes<GenericRecipe> {
 				.outputItems(new ItemStack(ModItems.arc_electrode, 1)).setPools(GenericRecipes.POOL_PREFIX_ALT + ".electrodes"));
 		
 		this.register(new GenericRecipe("chem.lubeelectrodes").setupNamed(600, 100)
-				.inputFluids(new FluidStack(Fluids.LUBRICANT, 8_000))
+				.inputFluids(new FluidStack(Fluids.LUBRICANT, 4_000))
 				.outputItems(new ItemStack(ModItems.arc_electrode, 1)).setPools(GenericRecipes.POOL_PREFIX_ALT + ".electrodes"));
 
 		/// ACIDS ///
