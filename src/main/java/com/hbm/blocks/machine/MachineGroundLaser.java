@@ -5,6 +5,7 @@ import java.util.List;
 
 import com.hbm.blocks.BlockDummyable;
 import com.hbm.handler.MultiblockHandlerXR;
+import com.hbm.tileentity.TileEntityProxyCombo;
 import com.hbm.tileentity.machine.TileEntityMachineGroundLaser;
 
 import net.minecraft.block.material.Material;
@@ -26,6 +27,7 @@ public class MachineGroundLaser extends BlockDummyable {
 	@Override
 	public TileEntity createNewTileEntity(World world, int meta) {
 		if(meta >= 12) return new TileEntityMachineGroundLaser();
+		if(meta >= 6) return new TileEntityProxyCombo().power().fluid();
 		return null;
 	}
 
@@ -59,6 +61,10 @@ public class MachineGroundLaser extends BlockDummyable {
 		int[] ladder = toWorldOffset(dir, -7, 0);
 		for(int dy = 21; dy <= 45; dy += 6) {
 			MultiblockHandlerXR.fillSpace(world, cx + ladder[0], cy + dy, cz + ladder[1], new int[] {0, 0, 2, 1, 1, 0}, this, dir);
+		}
+
+		for(int[] port : getAllPorts(dir)) {
+			this.makeExtra(world, x + port[0], y + port[1], z + port[2]);
 		}
 	}
 
