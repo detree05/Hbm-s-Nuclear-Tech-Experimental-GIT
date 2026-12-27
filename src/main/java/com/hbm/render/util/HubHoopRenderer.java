@@ -8,7 +8,9 @@ import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.Tessellator;
+import net.minecraft.util.MathHelper;
 import net.minecraft.util.ResourceLocation;
+import net.minecraft.util.Vec3;
 
 /**
  * Draws the three chunky rectangular-section hoops in fixed orientations around The Hub. They only
@@ -59,6 +61,11 @@ public final class HubHoopRenderer {
 	// Centre of the first (light bevel) row of the 8-row band
 	private static final double RIM_V = 0.0625D;
 
+	// Steps along a section in which the body's shadow falls on a lit hoop, two texels each
+	private static final int SHADOW_STEPS = 16;
+	// Brightness of the unlit side
+	private static final double AMBIENT = 0.15D;
+
 	// A newly built section sweeps along its arc, then its additive glow fades out
 	private static final long SWEEP_MS = 1000L;
 	private static final long FLASH_MS = 3000L;
@@ -82,21 +89,102 @@ public final class HubHoopRenderer {
 	 * @param texture texture to bind for the bands
 	 * @param half    half-extent of the body the hoops encircle
 	 * @param ticks   celestial time; reduced per period before converting to angles
-	 * @param orbit   use the wider, more separated radii seen when orbiting The Hub
 	 * @param alpha   vertex colour alpha, so the caller can fade the hoops with the hologram
 	 */
-	public static void render(ResourceLocation texture, double half, double ticks, boolean orbit, float red, float green, float blue, float alpha) {
-		render(texture, half, ticks, orbit, RADII.length * SEGMENTS, null, 1F, INNER_SHADE, RIM_SHADE, red, green, blue, alpha, 0, false);
+	public static void render(ResourceLocation texture, double half, double ticks, float red, float green, float blue, float alpha) {
+		render(texture, half, ticks, RADII.length * SEGMENTS, null, 1F, INNER_SHADE, RIM_SHADE, red, green, blue, alpha, 0, false);
 	}
 
 	/**
 	 * @param side 0 draws every section, 1 only those on the viewer side (+Z), -1 only the far ones
 	 */
 	public static void render(ResourceLocation texture, double half, double ticks, int sections, long[] appeared, float outerShade, float innerShade, float rimShade, float red, float green, float blue, float alpha, int side) {
-		render(texture, half, ticks, false, sections, appeared, outerShade, innerShade, rimShade, red, green, blue, alpha, side, true);
+		render(texture, half, ticks, sections, appeared, outerShade, innerShade, rimShade, red, green, blue, alpha, side, true);
 	}
 
-	private static void render(ResourceLocation texture, double half, double ticks, boolean orbit, int sections, long[] appeared, float outerShade, float innerShade, float rimShade, float red, float green, float blue, float alpha, int side, boolean star) {
+	/**
+	 * The Hub's hoops in the sky, opaque: the star lights their faces and the body casts its shadow on them.
+	 *
+	 * @param orbit use the wider, more separated radii seen when orbiting The Hub
+	 * @param light unit vector toward the star
+	 * @param color colour of a fully lit face
+	 * @param haze  sky colour laid over the hoops
+	 * @param veil  opacity of the haze
+	 */
+	public static void renderLit(double half, double ticks, boolean orbit, Vec3 light, Vec3 color, Vec3 haze, float veil) {
+		Minecraft.getMinecraft().getTextureManager().bindTexture(TEXTURE);
+		boolean cull = GL11.glIsEnabled(GL11.GL_CULL_FACE);
+		GL11.glDisable(GL11.GL_CULL_FACE);
+
+		drawLit(half, ticks, orbit, light, color, 1F, false);
+		if(veil > 0F) {
+			GL11.glDisable(GL11.GL_TEXTURE_2D);
+			drawLit(half, ticks, orbit, light, haze, veil, true);
+			GL11.glEnable(GL11.GL_TEXTURE_2D);
+		}
+
+		if(cull) GL11.glEnable(GL11.GL_CULL_FACE);
+	}
+
+	// The veil repeats the same quads in a flat colour, so its depth matches the hoops exactly
+	private static void drawLit(double half, double ticks, boolean orbit, Vec3 light, Vec3 color, float alpha, boolean flat) {
+		double[] radii = orbit ? ORBIT_RADII : RADII;
+		Tessellator tessellator = Tessellator.instance;
+		tessellator.startDrawingQuads();
+
+		for(int hoop = 0; hoop < radii.length; hoop++) {
+			double radius = radii[hoop] * half;
+			double[] matrix = rotationMatrix(hoop, ticks, false);
+			// The light in the hoop's own space, where Y is the hoop's axis
+			double lightX = matrix[0] * light.xCoord + matrix[3] * light.yCoord + matrix[6] * light.zCoord;
+			double lightY = matrix[1] * light.xCoord + matrix[4] * light.yCoord + matrix[7] * light.zCoord;
+			double lightZ = matrix[2] * light.xCoord + matrix[5] * light.yCoord + matrix[8] * light.zCoord;
+
+			for(int segment = 0; segment < SEGMENTS; segment++) {
+				int start = segment * 2;
+				double facing = VERTEX_COS[start + 1] * lightX + VERTEX_SIN[start + 1] * lightZ;
+
+				for(int step = 0; step < SHADOW_STEPS; step++) {
+					double from = (double) step / SHADOW_STEPS;
+					double to = (double) (step + 1) / SHADOW_STEPS;
+					double cos0 = chord(VERTEX_COS, start, from);
+					double sin0 = chord(VERTEX_SIN, start, from);
+					double cos1 = chord(VERTEX_COS, start, to);
+					double sin1 = chord(VERTEX_SIN, start, to);
+					pointSet(0, matrix, radius, THICKNESS * half, WIDTH * half, cos0, sin0);
+					pointSet(4, matrix, radius, THICKNESS * half, WIDTH * half, cos1, sin1);
+
+					double x = radius * (cos0 + cos1) * 0.5D;
+					double z = radius * (sin0 + sin1) * 0.5D;
+					double along = x * lightX + z * lightZ;
+					boolean shadowed = along < 0.0D && x * x + z * z - along * along < half * half;
+
+					emitLitQuad(tessellator, 0, 1, 5, 4, flat ? 1.0D : brightness(shadowed ? 0.0D : facing), color, alpha, from, to, 0.0D, 1.0D);
+					emitLitQuad(tessellator, 2, 3, 7, 6, flat ? 1.0D : INNER_SHADE * brightness(shadowed ? 0.0D : -facing), color, alpha, from, to, 0.0D, 1.0D);
+					emitLitQuad(tessellator, 0, 2, 6, 4, flat ? 1.0D : RIM_SHADE * brightness(shadowed ? 0.0D : lightY), color, alpha, from, to, RIM_V, RIM_V);
+					emitLitQuad(tessellator, 1, 3, 7, 5, flat ? 1.0D : RIM_SHADE * brightness(shadowed ? 0.0D : -lightY), color, alpha, from, to, RIM_V, RIM_V);
+				}
+			}
+		}
+
+		tessellator.draw();
+	}
+
+	// Point on the straight section between two hoop vertices
+	private static double chord(double[] vertices, int start, double fraction) {
+		return vertices[start] * (1.0D - fraction) + vertices[start + 2] * fraction;
+	}
+
+	// Doubled so that only faces turned well away from the star darken, like the body's own terminator
+	private static double brightness(double facing) {
+		return MathHelper.clamp_double(facing * 2.0D, AMBIENT, 1.0D);
+	}
+
+	private static void emitLitQuad(Tessellator tessellator, int i0, int i1, int i2, int i3, double brightness, Vec3 color, float alpha, double u0, double u1, double v0, double v1) {
+		emitQuad(tessellator, i0, i1, i2, i3, (float) (color.xCoord * brightness), (float) (color.yCoord * brightness), (float) (color.zCoord * brightness), alpha, u0, u1, v0, v1);
+	}
+
+	private static void render(ResourceLocation texture, double half, double ticks, int sections, long[] appeared, float outerShade, float innerShade, float rimShade, float red, float green, float blue, float alpha, int side, boolean star) {
 		Minecraft.getMinecraft().getTextureManager().bindTexture(texture);
 		GL11.glEnable(GL11.GL_TEXTURE_2D);
 		boolean cull = GL11.glIsEnabled(GL11.GL_CULL_FACE);
@@ -106,22 +194,22 @@ public final class HubHoopRenderer {
 		Tessellator tessellator = Tessellator.instance;
 
 		tessellator.startDrawingQuads();
-		drawSections(tessellator, half, ticks, orbit, sections, appeared, outerShade, innerShade, rimShade, red, green, blue, alpha, now, false, side, star);
+		drawSections(tessellator, half, ticks, sections, appeared, outerShade, innerShade, rimShade, red, green, blue, alpha, now, false, side, star);
 		tessellator.draw();
 
 		if(hasFlashing(sections, appeared, now)) {
 			// The glow is as bright on the shaded faces, so the near side of a hoop flashes too
-			drawOverlay(half, ticks, orbit, sections, appeared, red, green, blue, alpha, now, true, side, star);
+			drawOverlay(half, ticks, sections, appeared, red, green, blue, alpha, now, true, side, star);
 		}
 
 		if(cull) GL11.glEnable(GL11.GL_CULL_FACE);
 	}
 
 	public static void renderVeil(double half, double ticks, int sections, long[] appeared, float red, float green, float blue, float alpha, int side) {
-		drawOverlay(half, ticks, false, sections, appeared, red, green, blue, alpha, Minecraft.getSystemTime(), false, side, true);
+		drawOverlay(half, ticks, sections, appeared, red, green, blue, alpha, Minecraft.getSystemTime(), false, side, true);
 	}
 
-	private static void drawOverlay(double half, double ticks, boolean orbit, int sections, long[] appeared, float red, float green, float blue, float alpha, long now, boolean flashingOnly, int side, boolean star) {
+	private static void drawOverlay(double half, double ticks, int sections, long[] appeared, float red, float green, float blue, float alpha, long now, boolean flashingOnly, int side, boolean star) {
 		GL11.glPushAttrib(GL11.GL_COLOR_BUFFER_BIT | GL11.GL_ENABLE_BIT);
 		GL11.glDisable(GL11.GL_TEXTURE_2D);
 		GL11.glDisable(GL11.GL_CULL_FACE);
@@ -130,25 +218,24 @@ public final class HubHoopRenderer {
 
 		Tessellator tessellator = Tessellator.instance;
 		tessellator.startDrawingQuads();
-		drawSections(tessellator, half, ticks, orbit, sections, appeared, 1F, 1F, 1F, red, green, blue, alpha, now, flashingOnly, side, star);
+		drawSections(tessellator, half, ticks, sections, appeared, 1F, 1F, 1F, red, green, blue, alpha, now, flashingOnly, side, star);
 		tessellator.draw();
 
 		GL11.glPopAttrib();
 	}
 
-	private static void drawSections(Tessellator tessellator, double half, double ticks, boolean orbit, int sections, long[] appeared, float outerShade, float innerShade, float rimShade, float red, float green, float blue, float alpha, long now, boolean flashingOnly, int side, boolean star) {
+	private static void drawSections(Tessellator tessellator, double half, double ticks, int sections, long[] appeared, float outerShade, float innerShade, float rimShade, float red, float green, float blue, float alpha, long now, boolean flashingOnly, int side, boolean star) {
 		double width = WIDTH * half;
 		double thickness = THICKNESS * half;
-		double[] radii = orbit ? ORBIT_RADII : RADII;
 		// Star rings precess and draw two quads per section; The Hub's hoops do neither
 		int split = star ? 2 : 1;
 		int fineStep = FINE_SEGMENTS / (SEGMENTS * split);
 
-		for(int hoop = 0; hoop < radii.length; hoop++) {
+		for(int hoop = 0; hoop < RADII.length; hoop++) {
 			int first = hoop * SEGMENTS;
 			if(first >= sections) break;
 
-			double radius = radii[hoop] * half;
+			double radius = RADII[hoop] * half;
 			double[] matrix = rotationMatrix(hoop, ticks, star);
 			int last = Math.min(SEGMENTS, sections - first);
 

@@ -597,7 +597,7 @@ public class RenderCelestialSky extends IRenderHandler {
 
 					// Front half of the ring, unobscured
 					if(body.hasRings) renderRings(tessellator, mc, body, metric, drawSize, false, bodyVisibility, starLight);
-					if("thehub".equals(body.id)) renderHubHoops(drawSize, celestialTime, shadow, resolve, bodyVisibility, bodyTint, orbitingThis);
+					if("thehub".equals(body.id)) renderHubHoops(drawSize, celestialTime, phase, shadow, resolve, bodyVisibility, bodyTint, orbitingThis);
 
 					renderNukeShockOverlay(tessellator, drawSize, phase, lightDirection[0], lightDirection[1], nukeShocks, totalWorldTicks);
 
@@ -863,11 +863,11 @@ public class RenderCelestialSky extends IRenderHandler {
 		return 100.0D * d / Math.sqrt(100.0D * 100.0D + d * d);
 	}
 
-	private void renderHubHoops(double drawSize, double ticks, double shadow, double resolve, float visibility, Vec3 planetTint, boolean orbit) {
+	private void renderHubHoops(double drawSize, double ticks, float phase, double shadow, double resolve, float visibility, Vec3 planetTint, boolean orbit) {
 		// The disk quad is at distance 100 with half-size drawSize, so its silhouette is the body's apparent radius
 		double half = diskRadius(drawSize);
 
-		boolean depth = beginDiskSpace();
+		boolean depth = beginDiskSpace(half);
 
 		// A depth-only quad at the disk plane hides the hoop parts behind the body per pixel
 		Tessellator tessellator = Tessellator.instance;
@@ -882,13 +882,13 @@ public class RenderCelestialSky extends IRenderHandler {
 		GL11.glColorMask(true, true, true, true);
 		GL11.glEnable(GL11.GL_TEXTURE_2D);
 
-		// The hoops draw opaque; mix in the sky tint on the CPU so they fade with the daytime sky like the disk
-		double sky = 1.0D - visibility;
-		HubHoopRenderer.render(HubHoopRenderer.TEXTURE, half, ticks, orbit,
-			(float) ((1.0D - 0.5D * shadow) * resolve * visibility + planetTint.xCoord * sky),
-			(float) ((1.0D - 0.75D * shadow) * resolve * visibility + planetTint.yCoord * sky),
-			(float) ((1.0D - 0.875D * shadow) * resolve * visibility + planetTint.zCoord * sky),
-			1F);
+		// The same light as in the crescent shader
+		double side = Math.sin(phase * Math.PI);
+		Vec3 light = Vec3.createVectorHelper(lightDirection[0] * side, lightDirection[1] * side, Math.cos(phase * Math.PI));
+
+		// Same colour and sky veil as the disk
+		Vec3 color = Vec3.createVectorHelper((1.0D - 0.5D * shadow) * resolve, (1.0D - 0.75D * shadow) * resolve, (1.0D - 0.875D * shadow) * resolve);
+		HubHoopRenderer.renderLit(half, ticks, orbit, light, color, planetTint, 1F - visibility);
 
 		endDiskSpace(depth);
 	}
@@ -905,7 +905,7 @@ public class RenderCelestialSky extends IRenderHandler {
 
 		float[] sunColor = getSunDrawColor(provider, StarRingsClient.getFuelTint(sun));
 
-		boolean depth = beginDiskSpace();
+		boolean depth = beginDiskSpace(half);
 
 		double ticks = OrbitalMechanics.getCelestialTicks(world, partialTicks);
 		// Opaque rings; the veil dims both halves alike, so the near half stays solid in front of the sun
@@ -919,12 +919,14 @@ public class RenderCelestialSky extends IRenderHandler {
 		endDiskSpace(depth);
 	}
 
-	private boolean beginDiskSpace() {
+	private boolean beginDiskSpace(double half) {
 		GL11.glPushMatrix();
 		GL11.glEnable(GL11.GL_BLEND);
 		OpenGlHelper.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
-		// Uniform scale about the camera keeps the far side of the hoops inside the far plane
-		GL11.glScalef(0.25F, 0.25F, 0.25F);
+		// Uniform scale about the camera keeps the far side of the hoops inside the far plane. Small hoops, seen through
+		// a telescope, go close to the near plane: further out both walls of a band round to the same depth and z-fight
+		double scale = half > 2.0D ? 0.25D : 0.0025D;
+		GL11.glScaled(scale, scale, scale);
 		// Turns the helper's +Z (toward the viewer) into the sky's -Y
 		GL11.glTranslatef(0.0F, 100.0F, 0.0F);
 		GL11.glRotatef(90.0F, 1.0F, 0.0F, 0.0F);

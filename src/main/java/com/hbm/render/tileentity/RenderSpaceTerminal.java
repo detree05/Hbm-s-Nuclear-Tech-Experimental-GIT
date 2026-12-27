@@ -1155,7 +1155,7 @@ public class RenderSpaceTerminal extends TileEntitySpecialRenderer implements II
 				// Own matrix so the hoops keep their own motion and are not squashed by the cube scale
 				GL11.glPushMatrix();
 				GL11.glTranslated(node.x, holoY + node.y, node.z);
-				HubHoopRenderer.render(holoTexture("thehub_hoop"), node.radius * 0.8D, ticks, false, 1F, 1F, 1F, flicker);
+				HubHoopRenderer.render(holoTexture("thehub_hoop"), node.radius * 0.8D, ticks, 1F, 1F, 1F, flicker);
 				GL11.glPopMatrix();
 			}
 		}
