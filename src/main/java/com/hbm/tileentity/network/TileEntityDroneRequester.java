@@ -75,7 +75,7 @@ public class TileEntityDroneRequester extends TileEntityRequestNetworkContainer 
 
 	@Override
 	public boolean canExtractItem(int i, ItemStack stack, int j) {
-		return true;
+		return i > 8;
 	}
 
 	@Override
