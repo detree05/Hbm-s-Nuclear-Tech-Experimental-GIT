@@ -3,6 +3,7 @@ package com.hbm.extprop;
 import com.hbm.entity.train.EntityRailCarBase;
 import com.hbm.handler.ArmorModHandler;
 import com.hbm.handler.HbmKeybinds.EnumKeybind;
+import com.hbm.handler.ThreeInts;
 import com.hbm.items.armor.ItemModShield;
 import com.hbm.items.armor.jetpack.JetpackModular;
 import com.hbm.main.MainRegistry;
@@ -18,6 +19,8 @@ import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.util.ChatComponentTranslation;
+import net.minecraft.util.ChatStyle;
 import net.minecraft.util.EnumChatFormatting;
 import net.minecraft.world.World;
 import net.minecraftforge.common.IExtendedEntityProperties;
@@ -79,6 +82,16 @@ public class HbmPlayerProps implements IExtendedEntityProperties {
 	
 	/** Maskman timer */
 	public int maskManTimer = 0;
+
+	/** Tick (ticksExisted) of the last left click on a block, server only */
+	public int lastDigStart;
+	/** Set while a tool breaks its area, so that the area's own BreakEvents aren't checked again */
+	public boolean breakingArea;
+	/** Aimed block and tick of the last area break refused by confirmAreaBreak */
+	private ThreeInts refusedBreak;
+	private int refusedBreakTick;
+	/** Longer than the pause between two breaks while the button is held (6 ticks for tools, up to 20 for the drill) */
+	private static final int CONFIRM_DELAY = 25;
 
 	public HbmPlayerProps(EntityPlayer player) {
 		this.player = player;
@@ -198,6 +211,28 @@ public class HbmPlayerProps implements IExtendedEntityProperties {
 			player.worldObj.playSoundAtEntity(player, sound, volume, pitch);
 			props.plinkCooldown = props.plinkCooldownLength;
 		}
+	}
+
+	/**
+	 * Double check for area tools about to break NTM machines: refuses the first break of the aimed block with a chat warning,
+	 * allows the next one. Holding the button doesn't confirm, the break has to be started (startTick) CONFIRM_DELAY after the refused one.
+	 */
+	public boolean confirmAreaBreak(int x, int y, int z, int startTick) {
+		ThreeInts pos = new ThreeInts(x, y, z);
+		boolean repeated = pos.equals(refusedBreak);
+
+		if(repeated && startTick - refusedBreakTick >= CONFIRM_DELAY) {
+			refusedBreak = null;
+			return true;
+		}
+
+		if(!repeated || player.ticksExisted - refusedBreakTick >= CONFIRM_DELAY) {
+			player.addChatMessage(new ChatComponentTranslation("tool.areaBreakWarning").setChatStyle(new ChatStyle().setColor(EnumChatFormatting.RED)));
+		}
+
+		refusedBreak = pos;
+		refusedBreakTick = player.ticksExisted;
+		return false;
 	}
 
 	public float getEffectiveMaxShield() {

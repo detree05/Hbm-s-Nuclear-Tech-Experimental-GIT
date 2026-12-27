@@ -59,6 +59,7 @@ import com.hbm.items.IStatTrack;
 import com.hbm.items.ModItems;
 import com.hbm.items.ItemEnums.EnumSecretType;
 import com.hbm.items.armor.*;
+import com.hbm.items.tool.ItemToolAbility;
 import com.hbm.items.weapon.sedna.BulletConfig;
 import com.hbm.items.weapon.sedna.ItemGunBaseNT;
 import com.hbm.items.weapon.sedna.ItemGunBaseNT.WeaponQuality;
@@ -1511,6 +1512,22 @@ public class ModEventHandler {
 		CelestialState.edit(event.world, body, CBT_Lights.class, lights -> lights.removeLight(event.block, event.x, event.y, event.z));
 	}
 
+	// Before the handlers that treat the event as a done break (atmosphere, block logs)
+	@SubscribeEvent(priority = EventPriority.HIGH)
+	public void onAreaBreak(BreakEvent event) {
+
+		EntityPlayer player = event.getPlayer();
+
+		if(!(player instanceof EntityPlayerMP))
+			return;
+
+		ItemStack held = player.getHeldItem();
+
+		if(held != null && held.getItem() instanceof ItemToolAbility && !((ItemToolAbility) held.getItem()).confirmMachines(held, event.world, event.x, event.y, event.z, player)) {
+			event.setCanceled(true);
+		}
+	}
+
 	@SubscribeEvent
 	public void onBlockBreak(BreakEvent event) {
 
@@ -1586,6 +1603,10 @@ public class ModEventHandler {
 		int y = event.y;
 		int z = event.z;
 		World world = event.world;
+
+		if(!world.isRemote && event.action == Action.LEFT_CLICK_BLOCK) {
+			HbmPlayerProps.getData(event.entityPlayer).lastDigStart = event.entityPlayer.ticksExisted;
+		}
 
 		if(GeneralConfig.enable528ExplosiveEnergistics && !world.isRemote && event.action == Action.RIGHT_CLICK_BLOCK) {
 			Block b = world.getBlock(x, y, z);

@@ -19,7 +19,9 @@ import com.google.common.collect.Multimap;
 import com.google.common.collect.Sets;
 import com.hbm.blocks.ModBlocks;
 import com.hbm.config.ClientConfig;
+import com.hbm.extprop.HbmPlayerProps;
 import com.hbm.handler.HbmKeybinds.EnumKeybind;
+import com.hbm.handler.ThreeInts;
 import com.hbm.handler.ability.AvailableAbilities;
 import com.hbm.handler.ability.IBaseAbility;
 import com.hbm.handler.ability.IToolAreaAbility;
@@ -29,6 +31,7 @@ import com.hbm.interfaces.IItemHUD;
 import com.hbm.inventory.gui.GUIScreenToolAbility;
 import com.hbm.items.IItemControlReceiver;
 import com.hbm.items.IKeybindReceiver;
+import com.hbm.lib.RefStrings;
 import com.hbm.main.MainRegistry;
 import com.hbm.packet.PacketDispatcher;
 import com.hbm.packet.toclient.ParticleBurstPacket;
@@ -72,6 +75,7 @@ import net.minecraftforge.client.event.RenderGameOverlayEvent.ElementType;
 import net.minecraftforge.client.event.RenderGameOverlayEvent.Pre;
 import net.minecraftforge.common.ForgeHooks;
 import net.minecraftforge.common.IShearable;
+import net.minecraftforge.common.util.FakePlayer;
 import net.minecraftforge.event.world.BlockEvent;
 
 public class ItemToolAbility extends ItemTool implements IDepthRockTool, IGUIProvider, IItemControlReceiver, IKeybindReceiver, IItemHUD {
@@ -193,7 +197,7 @@ public class ItemToolAbility extends ItemTool implements IDepthRockTool, IGUIPro
 		 */
 		if(block == ModBlocks.stone_keyhole || block == ModBlocks.stone_keyhole_meta) return false;
 
-		if(!world.isRemote && (canHarvestBlock(block, stack) || canShearBlock(block, stack, world, x, y, z)) && canOperate(stack)) {
+		if(!world.isRemote && canUseAbility(block, stack, world, x, y, z)) {
 			Configuration config = getConfiguration(stack);
 			ToolPreset preset = config.getActivePreset();
 
@@ -203,11 +207,21 @@ public class ItemToolAbility extends ItemTool implements IDepthRockTool, IGUIPro
 
 			preset.harvestAbility.preHarvestAll(preset.harvestAbilityLevel, world, player);
 
-			boolean skipRef = preset.areaAbility.onDig(preset.areaAbilityLevel, world, x, y, z, player, this);
+			List<ThreeInts> extraBlocks = new ArrayList<>();
+			boolean skipRef = preset.areaAbility.onDig(preset.areaAbilityLevel, world, x, y, z, player, extraBlocks);
+
+			HbmPlayerProps props = HbmPlayerProps.getData(player);
+			props.breakingArea = true;
+
+			for(ThreeInts pos : extraBlocks) {
+				breakExtraBlock(world, pos.x, pos.y, pos.z, player, x, y, z);
+			}
 
 			if(!skipRef) {
 				breakExtraBlock(world, x, y, z, player, x, y, z);
 			}
+
+			props.breakingArea = false;
 
 			preset.harvestAbility.postHarvestAll(preset.harvestAbilityLevel, world, player);
 
@@ -215,6 +229,42 @@ public class ItemToolAbility extends ItemTool implements IDepthRockTool, IGUIPro
 		}
 
 		return false;
+	}
+
+	private boolean canUseAbility(Block block, ItemStack stack, World world, int x, int y, int z) {
+		return (canHarvestBlock(block, stack) || canShearBlock(block, stack, world, x, y, z)) && canOperate(stack);
+	}
+
+	/**
+	 * Called from the aimed block's BreakEvent, before onBlockStartBreak. False if the area would take NTM machines or pipes
+	 * with it and the player hasn't confirmed that yet.
+	 */
+	public boolean confirmMachines(ItemStack stack, World world, int x, int y, int z, EntityPlayer player) {
+
+		if(player instanceof FakePlayer) return true; // robots and block breakers can't confirm
+
+		HbmPlayerProps props = HbmPlayerProps.getData(player);
+		if(props.breakingArea || !canUseAbility(world.getBlock(x, y, z), stack, world, x, y, z)) return true;
+
+		ToolPreset preset = getConfiguration(stack).getActivePreset();
+		if(!preset.areaAbility.allowsHarvest(preset.areaAbilityLevel)) return true; // onDig would already explode
+
+		List<ThreeInts> extraBlocks = new ArrayList<>();
+		preset.areaAbility.onDig(preset.areaAbilityLevel, world, x, y, z, player, extraBlocks);
+
+		for(ThreeInts pos : extraBlocks) {
+			if(isMachine(world, pos.x, pos.y, pos.z) && canBreakExtraBlock(world, pos.x, pos.y, pos.z, player, x, y, z)) {
+				return props.confirmAreaBreak(x, y, z, props.lastDigStart);
+			}
+		}
+
+		return true;
+	}
+
+	/** Whether this is an NTM block with a tile entity. Goes by the block, since most multiblock parts have no tile of their own. */
+	public static boolean isMachine(World world, int x, int y, int z) {
+		Block block = world.getBlock(x, y, z);
+		return block.hasTileEntity(world.getBlockMetadata(x, y, z)) && Block.blockRegistry.getNameForObject(block).startsWith(RefStrings.MODID + ":");
 	}
 
 	@Override
@@ -303,19 +353,15 @@ public class ItemToolAbility extends ItemTool implements IDepthRockTool, IGUIPro
 		PacketDispatcher.wrapper.sendToAllAround(new ParticleBurstPacket(x, y, z, Block.getIdFromBlock(block), meta), new TargetPoint(world.provider.dimensionId, x + 0.5, y + 0.5, z + 0.5, 64));
 	}
 
-	public void breakExtraBlock(World world, int x, int y, int z, EntityPlayer playerEntity, int refX, int refY, int refZ) {
+	private boolean canBreakExtraBlock(World world, int x, int y, int z, EntityPlayer player, int refX, int refY, int refZ) {
 
 		if(world.isAirBlock(x, y, z))
-			return;
+			return false;
 
-		if(!(playerEntity instanceof EntityPlayerMP))
-			return;
-
-		EntityPlayerMP player = (EntityPlayerMP) playerEntity;
 		ItemStack stack = player.getHeldItem();
 
 		if(stack == null) {
-			return;
+			return false;
 		}
 
 		Block block = world.getBlock(x, y, z);
@@ -324,24 +370,37 @@ public class ItemToolAbility extends ItemTool implements IDepthRockTool, IGUIPro
 		if(!(canHarvestBlock(block, stack) ||
 				canShearBlock(block, stack, world, x, y, z)) ||
 				(block.getBlockHardness(world, x, y, z) == -1.0F && block.getPlayerRelativeBlockHardness(player, world, x, y, z) == 0.0F) ||
-				block == ModBlocks.stone_keyhole) return;
+				block == ModBlocks.stone_keyhole) return false;
 
 		Block refBlock = world.getBlock(refX, refY, refZ);
 		float refStrength = ForgeHooks.blockStrength(refBlock, player, world, refX, refY, refZ);
 		float strength = ForgeHooks.blockStrength(block, player, world, x, y, z);
 
-		if(
+		return !(
 			!ForgeHooks.canHarvestBlock(block, player, meta) ||
 			refStrength / strength > 10f ||
 			refBlock.getPlayerRelativeBlockHardness(player, world, refX, refY, refZ) < 0
-		)
+		);
+	}
+
+	private void breakExtraBlock(World world, int x, int y, int z, EntityPlayer playerEntity, int refX, int refY, int refZ) {
+
+		if(!(playerEntity instanceof EntityPlayerMP))
 			return;
+
+		EntityPlayerMP player = (EntityPlayerMP) playerEntity;
+
+		if(!canBreakExtraBlock(world, x, y, z, player, refX, refY, refZ))
+			return;
+
+		Block block = world.getBlock(x, y, z);
+		int meta = world.getBlockMetadata(x, y, z);
 
 		BlockEvent.BreakEvent event = ForgeHooks.onBlockBreakEvent(world, player.theItemInWorldManager.getGameType(), player, x, y, z);
 		if(event.isCanceled())
 			return;
 
-		Configuration config = getConfiguration(stack);
+		Configuration config = getConfiguration(player.getHeldItem());
 		ToolPreset preset = config.getActivePreset();
 
 		if((x == refX && y == refY && z == refZ) || !preset.areaAbility.isLargeArea(preset.areaAbilityLevel)) {

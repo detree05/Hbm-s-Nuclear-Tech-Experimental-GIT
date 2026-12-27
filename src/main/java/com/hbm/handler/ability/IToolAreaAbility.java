@@ -11,7 +11,6 @@ import com.hbm.explosion.ExplosionNT;
 import com.hbm.explosion.ExplosionNT.ExAttrib;
 import com.hbm.handler.ThreeInts;
 import com.hbm.inventory.fluid.FluidType;
-import com.hbm.items.tool.ItemToolAbility;
 import com.hbm.tileentity.network.TileEntityPipeBaseNT;
 
 import net.minecraft.tileentity.TileEntity;
@@ -25,10 +24,10 @@ import net.minecraft.util.Vec3;
 import net.minecraft.world.World;
 
 public interface IToolAreaAbility extends IBaseAbility {
-	// Should call tool.breakExtraBlock on a bunch of blocks.
-	// The initial block is implicitly broken, so don't call breakExtraBlock on it.
+	// Should add the blocks to break to extraBlocks, the tool then calls breakExtraBlock on them.
+	// The initial block is implicitly broken, so don't add it.
 	// Returning true skips the reference block from being broken
-	public boolean onDig(int level, World world, int x, int y, int z, EntityPlayer player, ItemToolAbility tool);
+	public boolean onDig(int level, World world, int x, int y, int z, EntityPlayer player, List<ThreeInts> extraBlocks);
 
 	// Whether breakExtraBlock is called at all. Currently only false for explosion
 	public default boolean allowsHarvest(int level) {
@@ -55,7 +54,7 @@ public interface IToolAreaAbility extends IBaseAbility {
 		}
 
 		@Override
-		public boolean onDig(int level, World world, int x, int y, int z, EntityPlayer player, ItemToolAbility tool) {
+		public boolean onDig(int level, World world, int x, int y, int z, EntityPlayer player, List<ThreeInts> extraBlocks) {
 			return false;
 		}
 	};
@@ -100,7 +99,7 @@ public interface IToolAreaAbility extends IBaseAbility {
 		private Set<ThreeInts> pos = new HashSet<>();
 
 		@Override
-		public boolean onDig(int level, World world, int x, int y, int z, EntityPlayer player, ItemToolAbility tool) {
+		public boolean onDig(int level, World world, int x, int y, int z, EntityPlayer player, List<ThreeInts> extraBlocks) {
 			Block b = world.getBlock(x, y, z);
 
 			if(b == Blocks.stone && !ToolConfig.recursiveStone) {
@@ -113,7 +112,7 @@ public interface IToolAreaAbility extends IBaseAbility {
 
 			pos.clear();
 
-			recurse(world, x, y, z, x, y, z, player, tool, 0, radiusAtLevel[level]);
+			recurse(world, x, y, z, x, y, z, extraBlocks, 0, radiusAtLevel[level]);
 
 			return false;
 		}
@@ -132,16 +131,16 @@ public interface IToolAreaAbility extends IBaseAbility {
 			}
 		};
 
-		private void recurse(World world, int x, int y, int z, int refX, int refY, int refZ, EntityPlayer player, ItemToolAbility tool, int depth, int radius) {
+		private void recurse(World world, int x, int y, int z, int refX, int refY, int refZ, List<ThreeInts> extraBlocks, int depth, int radius) {
 			List<ThreeInts> shuffledOffsets = new ArrayList<>(offsets);
 			Collections.shuffle(shuffledOffsets);
 
 			for(ThreeInts offset : shuffledOffsets) {
-				breakExtra(world, x + offset.x, y + offset.y, z + offset.z, refX, refY, refZ, player, tool, depth, radius);
+				breakExtra(world, x + offset.x, y + offset.y, z + offset.z, refX, refY, refZ, extraBlocks, depth, radius);
 			}
 		}
 
-		private void breakExtra(World world, int x, int y, int z, int refX, int refY, int refZ, EntityPlayer player, ItemToolAbility tool, int depth, int radius) {
+		private void breakExtra(World world, int x, int y, int z, int refX, int refY, int refZ, List<ThreeInts> extraBlocks, int depth, int radius) {
 			if(pos.contains(new ThreeInts(x, y, z)))
 				return;
 
@@ -172,12 +171,9 @@ public interface IToolAreaAbility extends IBaseAbility {
 			if(meta != refMeta)
 				return;
 
-			if(player.getHeldItem() == null)
-				return;
+			extraBlocks.add(new ThreeInts(x, y, z));
 
-			tool.breakExtraBlock(world, x, y, z, player, refX, refY, refZ);
-
-			recurse(world, x, y, z, refX, refY, refZ, player, tool, depth, radius);
+			recurse(world, x, y, z, refX, refY, refZ, extraBlocks, depth, radius);
 		}
 
 		private boolean isSameBlock(Block b1, Block b2, TileEntity te1, TileEntity te2) {
@@ -234,7 +230,7 @@ public interface IToolAreaAbility extends IBaseAbility {
 		}
 
 		@Override
-		public boolean onDig(int level, World world, int x, int y, int z, EntityPlayer player, ItemToolAbility tool) {
+		public boolean onDig(int level, World world, int x, int y, int z, EntityPlayer player, List<ThreeInts> extraBlocks) {
 			int range = rangeAtLevel[level];
 
 			for(int a = x - range; a <= x + range; a++) {
@@ -243,7 +239,7 @@ public interface IToolAreaAbility extends IBaseAbility {
 						if(a == x && b == y && c == z)
 							continue;
 
-						tool.breakExtraBlock(world, a, b, c, player, x, y, z);
+						extraBlocks.add(new ThreeInts(a, b, c));
 					}
 				}
 			}
@@ -286,7 +282,7 @@ public interface IToolAreaAbility extends IBaseAbility {
 		}
 
 		@Override
-		public boolean onDig(int level, World world, int x, int y, int z, EntityPlayer player, ItemToolAbility tool) {
+		public boolean onDig(int level, World world, int x, int y, int z, EntityPlayer player, List<ThreeInts> extraBlocks) {
 			int range = rangeAtLevel[level];
 
 			MovingObjectPosition hit = raytraceFromEntity(world, player, false, 4.5d);
@@ -321,7 +317,7 @@ public interface IToolAreaAbility extends IBaseAbility {
 						if(a == x && b == y && c == z)
 							continue;
 
-						tool.breakExtraBlock(world, a, b, c, player, x, y, z);
+						extraBlocks.add(new ThreeInts(a, b, c));
 					}
 				}
 			}
@@ -389,7 +385,7 @@ public interface IToolAreaAbility extends IBaseAbility {
 		}
 
 		@Override
-		public boolean onDig(int level, World world, int x, int y, int z, EntityPlayer player, ItemToolAbility tool) {
+		public boolean onDig(int level, World world, int x, int y, int z, EntityPlayer player, List<ThreeInts> extraBlocks) {
 			float strength = strengthAtLevel[level];
 
 			ExplosionNT ex = new ExplosionNT(player.worldObj, player, x + 0.5, y + 0.5, z + 0.5, strength);
