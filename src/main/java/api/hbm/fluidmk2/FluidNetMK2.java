@@ -119,6 +119,7 @@ public class FluidNetMK2 extends NodeNet<IFluidReceiverMK2, IFluidProviderMK2, F
 			int[] pressureRange = receiver.getReceivingPressureRange(type);
 			for(int p = pressureRange[0]; p <= pressureRange[1]; p++) {
 				long required = Math.min(receiver.getDemand(type, p), receiver.getReceiverSpeed(type, p));
+				if(required <= 0) continue;
 				int priority = receiver.getFluidPriority().ordinal();
 				receivers[p][priority].add(receiver, required);
 				fluidDemand[p][priority] += required;
@@ -132,26 +133,30 @@ public class FluidNetMK2 extends NodeNet<IFluidReceiverMK2, IFluidProviderMK2, F
 		for(int p = 0; p <= IFluidUserMK2.HIGHEST_VALID_PRESSURE; p++) {
 			
 			long totalAvailable = fluidAvailable[p];
-			long received = 0;
 			
 			for(int i = ConnectionPriority.VALUES.length - 1; i >= 0; i--) {
 				
-				long toTransfer = Math.min(fluidDemand[p][i], totalAvailable);
+				long demandLeft = fluidDemand[p][i];
+				long toTransfer = Math.min(demandLeft, totalAvailable);
 				if(toTransfer <= 0) continue;
 
-				long priorityDemand = fluidDemand[p][i];
 				EntryList<IFluidReceiverMK2> list = receivers[p][i];
+				// shares are taken from what is left, so rounding never leaks fluid to a lower priority
+				// random start, otherwise the same receivers would always get the rounded down shares
+				int start = rand.nextInt(list.size());
 				
 				for(int j = 0; j < list.size(); j++) {
-					double weight = (double) list.amount(j) / (double) (priorityDemand);
-					long toSend = (long) Math.max(toTransfer * weight, 0D);
-					toSend -= list.tile(j).transferFluid(type, p, toSend);
-					received += toSend;
+					int index = (start + j) % list.size();
+					long amount = list.amount(index);
+					double weight = (double) amount / (double) demandLeft;
+					long toSend = (long) Math.min(toTransfer * weight, amount);
+					toTransfer -= toSend;
+					demandLeft -= amount;
+					totalAvailable -= toSend - list.tile(index).transferFluid(type, p, toSend);
 				}
-				
-				totalAvailable -= received;
 			}
 			
+			long received = fluidAvailable[p] - totalAvailable;
 			if(received == 0) continue;
 			
 			long notAccountedFor = received;

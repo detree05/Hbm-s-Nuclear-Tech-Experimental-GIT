@@ -51,7 +51,6 @@ public class PowerNetMK2 extends NodeNet<IEnergyReceiverMK2, IEnergyProviderMK2,
 		List<Pair<IEnergyReceiverMK2, Long>>[] receivers = new ArrayList[ConnectionPriority.VALUES.length];
 		for(int i = 0; i < receivers.length; i++) receivers[i] = new ArrayList();
 		long[] demand = new long[ConnectionPriority.VALUES.length];
-		long totalDemand = 0;
 
 		Iterator<IEnergyReceiverMK2> recIt = receiverEntries.iterator();
 		
@@ -63,27 +62,32 @@ public class PowerNetMK2 extends NodeNet<IEnergyReceiverMK2, IEnergyProviderMK2,
 				int p = entry.getPriority().ordinal();
 				receivers[p].add(new Pair(entry, rec));
 				demand[p] += rec;
-				totalDemand += rec;
 			}
 		}
 
-		long toTransfer = Math.min(powerAvailable, totalDemand);
-		long energyUsed = 0;
+		long powerLeft = powerAvailable;
 		
 		// add power to receivers, ordered by priority
 		for(int i = ConnectionPriority.VALUES.length - 1; i >= 0; i--) {
+			long demandLeft = demand[i];
+			long toTransfer = Math.min(demandLeft, powerLeft);
+			if(toTransfer <= 0) continue;
+			
 			List<Pair<IEnergyReceiverMK2, Long>> list = receivers[i];
-			long priorityDemand = demand[i];
+			// same rounding rules as FluidNetMK2.transferFluid
+			int start = rand.nextInt(list.size());
 			
-			for(Pair<IEnergyReceiverMK2, Long> entry : list) {
-				double weight = (double) entry.getValue() / (double) (priorityDemand);
-				long toSend = (long) Math.min(Math.max(toTransfer * weight, 0D), entry.getValue());
-				energyUsed += (toSend - entry.getKey().transferPower(toSend)); //leftovers are subtracted from the intended amount to use up
+			for(int j = 0; j < list.size(); j++) {
+				Pair<IEnergyReceiverMK2, Long> entry = list.get((start + j) % list.size());
+				double weight = (double) entry.getValue() / (double) demandLeft;
+				long toSend = (long) Math.min(toTransfer * weight, entry.getValue());
+				toTransfer -= toSend;
+				demandLeft -= entry.getValue();
+				powerLeft -= toSend - entry.getKey().transferPower(toSend); //leftovers are not used up
 			}
-			
-			toTransfer -= energyUsed;
 		}
 		
+		long energyUsed = powerAvailable - powerLeft;
 		long leftover = energyUsed;
 
 		// remove power from providers
