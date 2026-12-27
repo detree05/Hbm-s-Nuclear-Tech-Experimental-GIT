@@ -93,6 +93,18 @@ public class RockMillRecipes extends GenericRecipes<GenericRecipe> {
 						new ChanceOutput(new ItemStack(Items.nether_wart), 5)
 				)).setIconToFirstIngredient().setGroup(groupCrush, INSTANCE));
 		
+		this.register(new GenericRecipe("rock.endstone").setup(duraLong, consumption).setNameWrapper("rock.crushing")
+				.inputItems(new ComparableStack(Blocks.end_stone))
+				.inputFluids(new FluidStack(Fluids.WATER, 250))
+				.outputFluids(new FluidStack(Fluids.ENDERJUICE, 5))
+				.outputItems(new ChanceOutputMulti(
+						new ChanceOutput(new ItemStack(Blocks.gravel), 113),
+						new ChanceOutput(new ItemStack(Blocks.sand), 70),
+						new ChanceOutput(new ItemStack(ModItems.powder_niobium), 10),
+						new ChanceOutput(new ItemStack(ModItems.powder_cobalt), 6),
+						new ChanceOutput(new ItemStack(ModItems.powder_plutonium), 1)
+				)).setIconToFirstIngredient().setGroup(groupCrush, INSTANCE));
+		
 		this.register(new GenericRecipe("rock.schist").setup(duraLong, consumption).setNameWrapper("rock.crushing")
 				.inputItems(new ComparableStack(ModBlocks.stone_gneiss))
 				.inputFluids(new FluidStack(Fluids.WATER, 250))
