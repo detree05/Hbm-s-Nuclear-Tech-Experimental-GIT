@@ -23,6 +23,8 @@ public class OilSpot {
 		for(int i = 0; i < count; i++) {
 			int rX = x + (int)(world.rand.nextGaussian() * width);
 			int rZ = z + (int)(world.rand.nextGaussian() * width);
+			// the block and its neighbours (setBlock notifies them) must not load chunks
+			if(!world.doChunksNearChunkExist(rX, 0, rZ, 1)) continue;
 			int rY = world.getHeightValue(rX, rZ);
 			
 			for(int y = rY; y > rY - 4; y--) {
