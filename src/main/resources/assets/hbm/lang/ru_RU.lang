@@ -992,6 +992,7 @@ desc.item.kitArmor=Броня будет заменена новым компл�
 desc.item.kitHaz=Броня будет заменена защитным костюмом.
 desc.item.kitPack=Какая выгодная сделка!
 desc.item.kitPool=Пожалуйста, очистите инвентарь перед открытием!
+desc.item.infiniteFluid.crafting=Заменяет ведро воды в крафтах и не расходуется
 desc.item.infiniteFluid.noVapor=В текущем окружении недостаточное давление паров
 desc.item.infiniteFluid.incompatible=В текущем окружении несовместимая жидкостная таблица
 desc.item.infiniteFluid.requires=Требуется таблица: %s

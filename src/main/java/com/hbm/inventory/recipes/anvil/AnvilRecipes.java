@@ -526,6 +526,11 @@ public class AnvilRecipes extends SerializableRecipe {
 						new ComparableStack(ModItems.nuclear_waste_vitrified, 10)
 				}, new AnvilOutput(new ItemStack(ModBlocks.vitrified_barrel))).setTier(3));
 
+		//not a crafting table recipe because infinite water tanks aren't used up there
+		if(!GeneralConfig.enable528) constructionRecipes.add(new AnvilConstructionRecipe(
+				new AStack[] {new ComparableStack(ModItems.inf_water, 4), new OreDictStack(STEEL.pipe(), 4), new OreDictStack(STEEL.shell(), 1)},
+				new AnvilOutput(new ItemStack(ModItems.inf_water_mk2))).setTier(1));
+
 		constructionRecipes.add(new AnvilConstructionRecipe(
 				new AStack[] {
 						new ComparableStack(ModItems.man_core, 1),

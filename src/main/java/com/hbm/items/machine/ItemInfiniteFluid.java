@@ -85,7 +85,10 @@ public class ItemInfiniteFluid extends Item {
 	@SuppressWarnings({ "unchecked", "rawtypes" })
 	@Override
 	public void addInformation(ItemStack stack, EntityPlayer player, List list, boolean bool) {
-		if(canOperate(stack)) return;
+		if(canOperate(stack)) {
+			if(isInfiniteWater(stack)) list.add(I18nUtil.resolveKey("desc.item.infiniteFluid.crafting"));
+			return;
+		}
 
 		if(stack.stackTagCompound == null) return;
 
@@ -104,6 +107,26 @@ public class ItemInfiniteFluid extends Item {
 		} else {
 			list.add(I18nUtil.resolveKey("desc.item.infiniteFluid.current", currentFluid.getLocalizedName()));
 		}
+	}
+
+	/** Infinite water replaces water buckets in crafting, see InfiniteWaterCraftingHandler */
+	public static boolean isInfiniteWater(ItemStack stack) {
+		return stack.getItem() instanceof ItemInfiniteFluid && ((ItemInfiniteFluid) stack.getItem()).type == Fluids.WATER;
+	}
+
+	@Override
+	public boolean hasContainerItem(ItemStack stack) {
+		return isInfiniteWater(stack);
+	}
+
+	@Override
+	public ItemStack getContainerItem(ItemStack stack) {
+		return isInfiniteWater(stack) ? stack.copy() : null;
+	}
+
+	@Override
+	public boolean doesContainerItemLeaveCraftingGrid(ItemStack stack) {
+		return !isInfiniteWater(stack);
 	}
 
 	public FluidType getType() { return this.type; }

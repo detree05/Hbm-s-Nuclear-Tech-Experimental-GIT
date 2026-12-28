@@ -9,6 +9,7 @@ import com.hbm.blocks.generic.BlockToolConversion;
 import com.hbm.commands.*;
 import com.hbm.config.*;
 import com.hbm.crafting.RodRecipes;
+import com.hbm.crafting.handlers.InfiniteWaterCraftingHandler;
 import com.hbm.creativetabs.*;
 import com.hbm.dim.SolarSystem;
 import com.hbm.dim.extraterrestrial.DeferredChunkLight;
@@ -706,6 +707,11 @@ public class MainRegistry {
 		DimensionManager.registerProviderType(0, WorldProviderNTM.class, true);
 
 		//ExplosionTests.runTest();
+	}
+
+	@EventHandler
+	public void loadComplete(FMLLoadCompleteEvent event) {
+		InfiniteWaterCraftingHandler.register();
 	}
 
 	@EventHandler
