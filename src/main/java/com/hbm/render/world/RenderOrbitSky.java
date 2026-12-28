@@ -347,7 +347,7 @@ public class RenderOrbitSky extends RenderCelestialSky {
 
 			if(drawCelestials) {
 				// No atmosphere and therefore no daylight: stars and disks are always fully visible
-				renderCelestials(world, mc, frame, partialTicks, Vec3.createVectorHelper(0, 0, 0), 1.0F, 1.0F, 0.0F);
+				renderCelestials(world, mc, frame, partialTicks, Vec3.createVectorHelper(0, 0, 0), 1.0F, 1.0F, 1.0F, 0.0F);
 			}
 		}
 		GL11.glPopMatrix();

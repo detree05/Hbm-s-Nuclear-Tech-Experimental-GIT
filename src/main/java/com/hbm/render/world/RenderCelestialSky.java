@@ -307,7 +307,7 @@ public class RenderCelestialSky extends IRenderHandler {
 			renderSun(partialTicks, world, mc, sun, provider, sunSize, coronaSize, visibility, holeEmission, holeOcclusion, pressure, 0.0D, 0.0D);
 			renderStarRings(partialTicks, world, sun, provider, sunSize, ringTint, ringVisibility, 1);
 
-			renderCelestials(world, mc, frame, partialTicks, planetTint, visibility, diskVisibility, hazeStrength);
+			renderCelestials(world, mc, frame, partialTicks, planetTint, visibility, diskVisibility, starVisibility * (1.0F - rain), hazeStrength);
 
 			if(visibility > 0.2F) {
 				SatelliteSkyRenderer.renderSatellites(partialTicks, world, mc, solarAngle, visibility, diskVisibility);
@@ -440,9 +440,10 @@ public class RenderCelestialSky extends IRenderHandler {
 	 * glow, surface, atmosphere and crescent shaders, impact effects and tint. A body whose real
 	 * disk is smaller than a point is drawn as a star-like additive point, sized with the screen via
 	 * {@link SkyView#getScale()}; the textured disk fades in once the real disk is larger than that
-	 * point. Sky lighting controls how visible they are.
+	 * point. Sky lighting controls how visible they are: by day points fade out like the stars, while
+	 * disks stay faintly visible.
 	 */
-	protected void renderCelestials(WorldClient world, Minecraft mc, SkyFrameState frame, float partialTicks, Vec3 planetTint, float visibility, float diskVisibility, float hazeStrength) {
+	protected void renderCelestials(WorldClient world, Minecraft mc, SkyFrameState frame, float partialTicks, Vec3 planetTint, float visibility, float diskVisibility, float pointVisibility, float hazeStrength) {
 		Tessellator tessellator = Tessellator.instance;
 
 		double maxSize = getMaxApparentSize();
@@ -607,7 +608,7 @@ public class RenderCelestialSky extends IRenderHandler {
 				// An unresolved body is just a star-like point at its sky position; drawn after the
 				// body's disk passes so the now-opaque disk cannot cover it
 				if(resolve < 1.0D) {
-					StarFieldRenderer.renderPoint(metric.magnitude - gain, body.color[0], body.color[1], body.color[2], (float) (Math.min(1.0D, (1.0D - resolve) * visibility * diskVisibility * exposureBrightness) * (1.0D - haze)), scale);
+					StarFieldRenderer.renderPoint(metric.magnitude - gain, body.color[0], body.color[1], body.color[2], (float) (Math.min(1.0D, (1.0D - resolve) * visibility * pointVisibility * exposureBrightness) * (1.0D - haze)), scale);
 					// The remaining passes expect the additive blend function
 					OpenGlHelper.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ONE, GL11.GL_ZERO);
 				}
