@@ -246,7 +246,10 @@ public class ItemToolAbility extends ItemTool implements IDepthRockTool, IGUIPro
 		HbmPlayerProps props = HbmPlayerProps.getData(player);
 		if(props.breakingArea || !canUseAbility(world.getBlock(x, y, z), stack, world, x, y, z)) return true;
 
-		ToolPreset preset = getConfiguration(stack).getActivePreset();
+		Configuration config = getConfiguration(stack);
+		if(config.skipMachineCheck) return true;
+
+		ToolPreset preset = config.getActivePreset();
 		if(!preset.areaAbility.allowsHarvest(preset.areaAbilityLevel)) return true; // onDig would already explode
 
 		List<ThreeInts> extraBlocks = new ArrayList<>();
@@ -254,7 +257,7 @@ public class ItemToolAbility extends ItemTool implements IDepthRockTool, IGUIPro
 
 		for(ThreeInts pos : extraBlocks) {
 			if(isMachine(world, pos.x, pos.y, pos.z) && canBreakExtraBlock(world, pos.x, pos.y, pos.z, player, x, y, z)) {
-				return props.confirmAreaBreak(x, y, z, props.lastDigStart);
+				return props.confirmAreaBreak(x, y, z);
 			}
 		}
 
@@ -262,7 +265,7 @@ public class ItemToolAbility extends ItemTool implements IDepthRockTool, IGUIPro
 	}
 
 	/** Whether this is an NTM block with a tile entity. Goes by the block, since most multiblock parts have no tile of their own. */
-	public static boolean isMachine(World world, int x, int y, int z) {
+	private static boolean isMachine(World world, int x, int y, int z) {
 		Block block = world.getBlock(x, y, z);
 		return block.hasTileEntity(world.getBlockMetadata(x, y, z)) && Block.blockRegistry.getNameForObject(block).startsWith(RefStrings.MODID + ":");
 	}
@@ -505,6 +508,8 @@ public class ItemToolAbility extends ItemTool implements IDepthRockTool, IGUIPro
 	public static class Configuration {
 		public List<ToolPreset> presets;
 		public int currentPreset;
+		/** Turns off confirmMachines for this tool */
+		public boolean skipMachineCheck;
 
 		public Configuration() {
 			this.presets = null;
@@ -518,6 +523,7 @@ public class ItemToolAbility extends ItemTool implements IDepthRockTool, IGUIPro
 
 		public void writeToNBT(NBTTagCompound nbt) {
 			nbt.setInteger("ability", currentPreset);
+			nbt.setBoolean("skipMachineCheck", skipMachineCheck);
 
 			NBTTagList nbtPresets = new NBTTagList();
 
@@ -532,6 +538,7 @@ public class ItemToolAbility extends ItemTool implements IDepthRockTool, IGUIPro
 
 		public void readFromNBT(NBTTagCompound nbt) {
 			currentPreset = nbt.getInteger("ability");
+			skipMachineCheck = nbt.getBoolean("skipMachineCheck");
 
 			NBTTagList nbtPresets = nbt.getTagList("abilityPresets", 10);
 			int numPresets = Math.min(nbtPresets.tagCount(), 99);

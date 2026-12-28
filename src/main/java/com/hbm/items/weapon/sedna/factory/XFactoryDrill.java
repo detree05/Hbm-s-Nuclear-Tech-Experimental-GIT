@@ -7,7 +7,6 @@ import com.hbm.blocks.ICustomBlockHighlight;
 import com.hbm.blocks.ModBlocks;
 import com.hbm.config.ServerConfig;
 import com.hbm.config.RunningConfig.ConfigWrapper;
-import com.hbm.extprop.HbmPlayerProps;
 import com.hbm.inventory.fluid.Fluids;
 import com.hbm.items.ModItems;
 import com.hbm.items.tool.ItemToolAbility;
@@ -103,12 +102,10 @@ public class XFactoryDrill {
 				
 				int aoe = player.isSneaking() ? 0 : getModdableAoE(stack, 1);
 				boolean quiet = aoe > 1;
-				if(!hitsMachine(player, mop.blockX, mop.blockY, mop.blockZ, aoe) || HbmPlayerProps.getData(player).confirmAreaBreak(mop.blockX, mop.blockY, mop.blockZ, player.ticksExisted)) {
-					breakExtraBlock(player.worldObj, mop.blockX, mop.blockY, mop.blockZ, player, true, quiet, false);
-					for(int i = -aoe; i <= aoe; i++) for(int j = -aoe; j <= aoe; j++) for(int k = -aoe; k <= aoe; k++) {
-						if(i == 0 && j == 0 && k == 0) continue;
-						breakExtraBlock(player.worldObj, mop.blockX + i, mop.blockY + j, mop.blockZ + k, player, false, quiet, ItemToolAbility.isOnDiagonal(i, j, k));
-					}
+				breakExtraBlock(player.worldObj, mop.blockX, mop.blockY, mop.blockZ, player, true, quiet, false);
+				for(int i = -aoe; i <= aoe; i++) for(int j = -aoe; j <= aoe; j++) for(int k = -aoe; k <= aoe; k++) {
+					if(i == 0 && j == 0 && k == 0) continue;
+					breakExtraBlock(player.worldObj, mop.blockX + i, mop.blockY + j, mop.blockZ + k, player, false, quiet, ItemToolAbility.isOnDiagonal(i, j, k));
 				}
 				
 				didPlink = false;
@@ -121,20 +118,6 @@ public class XFactoryDrill {
 		if(calcWear) ItemGunBaseNT.setWear(stack, index, Math.min(ItemGunBaseNT.getWear(stack, index), ctx.config.getDurability(stack)));
 	}
 	
-	private static boolean hitsMachine(EntityPlayer player, int x, int y, int z, int aoe) {
-		for(int i = -aoe; i <= aoe; i++) for(int j = -aoe; j <= aoe; j++) for(int k = -aoe; k <= aoe; k++) {
-			if(i == 0 && j == 0 && k == 0) continue;
-			if(ItemToolAbility.isMachine(player.worldObj, x + i, y + j, z + k) && canBreak(player, x + i, y + j, z + k)) return true;
-		}
-		return false;
-	}
-
-	private static boolean canBreak(EntityPlayer player, int x, int y, int z) {
-		World world = player.worldObj;
-		Block block = world.getBlock(x, y, z);
-		return block.canHarvestBlock(player, world.getBlockMetadata(x, y, z)) && !(block.getBlockHardness(world, x, y, z) == -1.0F && block.getPlayerRelativeBlockHardness(player, world, x, y, z) == 0.0F) && block != ModBlocks.stone_keyhole;
-	}
-
 	public static boolean didPlink = false;
 
 	public static void breakExtraBlock(World world, int x, int y, int z, EntityPlayer playerEntity, boolean aimed, boolean quiet, boolean diagonal) {
@@ -145,7 +128,7 @@ public class XFactoryDrill {
 		Block block = world.getBlock(x, y, z);
 		int meta = world.getBlockMetadata(x, y, z);
 		
-		if(!canBreak(player, x, y, z)) {
+		if(!block.canHarvestBlock(player, meta) || (block.getBlockHardness(world, x, y, z) == -1.0F && block.getPlayerRelativeBlockHardness(player, world, x, y, z) == 0.0F) || block == ModBlocks.stone_keyhole) {
 			if(!didPlink) {
 				world.playSoundAtEntity(player, NTMSounds.VANILLA_PLINK, 0.5F, 0.8F + world.rand.nextFloat() * 0.6F);
 				didPlink = true;

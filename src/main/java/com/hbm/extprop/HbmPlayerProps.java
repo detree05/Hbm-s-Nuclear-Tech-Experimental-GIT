@@ -90,7 +90,7 @@ public class HbmPlayerProps implements IExtendedEntityProperties {
 	/** Aimed block and tick of the last area break refused by confirmAreaBreak */
 	private ThreeInts refusedBreak;
 	private int refusedBreakTick;
-	/** Longer than the pause between two breaks while the button is held (6 ticks for tools, up to 20 for the drill) */
+	/** Longer than the pause between two breaks while the button is held (6 ticks plus lag) */
 	private static final int CONFIRM_DELAY = 25;
 
 	public HbmPlayerProps(EntityPlayer player) {
@@ -215,13 +215,13 @@ public class HbmPlayerProps implements IExtendedEntityProperties {
 
 	/**
 	 * Double check for area tools about to break NTM machines: refuses the first break of the aimed block with a chat warning,
-	 * allows the next one. Holding the button doesn't confirm, the break has to be started (startTick) CONFIRM_DELAY after the refused one.
+	 * allows the next one. Holding the button doesn't confirm, the digging has to start CONFIRM_DELAY after the refused one.
 	 */
-	public boolean confirmAreaBreak(int x, int y, int z, int startTick) {
+	public boolean confirmAreaBreak(int x, int y, int z) {
 		ThreeInts pos = new ThreeInts(x, y, z);
 		boolean repeated = pos.equals(refusedBreak);
 
-		if(repeated && startTick - refusedBreakTick >= CONFIRM_DELAY) {
+		if(repeated && lastDigStart - refusedBreakTick >= CONFIRM_DELAY) {
 			refusedBreak = null;
 			return true;
 		}

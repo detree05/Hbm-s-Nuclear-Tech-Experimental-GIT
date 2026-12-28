@@ -7015,6 +7015,8 @@ tool.ability.shredder=Auto-Shredder
 tool.ability.silktouch=Silk Touch
 tool.ability.smelter=Auto-Smelter
 tool.areaBreakWarning=There are NTM machines or pipes in the area of effect, you may be breaking your own base by accident! To break the whole area, release the button and break the same block again.
+tool.areaBreakWarning.off=Machine break warning: OFF
+tool.areaBreakWarning.on=Machine break warning: ON
 
 turret.animals=Target Passive: %s
 turret.arty.artillery=§eArtillery Mode$Grace: 250m$Range: 3,000m

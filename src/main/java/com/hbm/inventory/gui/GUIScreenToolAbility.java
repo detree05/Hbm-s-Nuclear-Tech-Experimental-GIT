@@ -17,6 +17,7 @@ import com.hbm.main.MainRegistry;
 import com.hbm.packet.PacketDispatcher;
 import com.hbm.packet.toserver.NBTItemControlPacket;
 import com.hbm.util.Tuple.Pair;
+import com.hbm.util.i18n.I18nUtil;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.audio.PositionedSoundRecord;
@@ -129,6 +130,10 @@ public class GUIScreenToolAbility extends GuiScreen {
 			}
 		}
 
+		// Draw machine check toggle
+		drawTexturedModalRect(extraBtnsX - 15, guiTop + 11, config.skipMachineCheck ? 193 : 202, 9, 9, 9);
+		if(isInAABB(mouseX, mouseY, extraBtnsX - 15, guiTop + 11, 9, 9)) hoverIdxExtraBtn = 7;
+
 		// Draw tooltip
 		String tooltipValue = "";
 
@@ -153,6 +158,7 @@ public class GUIScreenToolAbility extends GuiScreen {
 			case 4: tooltipValue = "Next preset"; break;
 			case 5: tooltipValue = "Previous preset"; break;
 			case 6: tooltipValue = "Close window"; break;
+			case 7: tooltipValue = I18nUtil.resolveKey(config.skipMachineCheck ? "tool.areaBreakWarning.off" : "tool.areaBreakWarning.on"); break;
 			}
 		}
 
@@ -293,6 +299,7 @@ public class GUIScreenToolAbility extends GuiScreen {
 			case 4: doNextPreset(false); break;
 			case 5: doPrevPreset(false); break;
 			case 6: doClose(); break;
+			case 7: config.skipMachineCheck = !config.skipMachineCheck; break;
 			}
 
 			mc.getSoundHandler().playSound(PositionedSoundRecord.func_147674_a(new ResourceLocation("gui.button.press"), 0.5F));
