@@ -50,6 +50,9 @@ import net.minecraft.client.renderer.texture.TextureMap;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.Item;
 import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.network.NetworkManager;
+import net.minecraft.network.Packet;
+import net.minecraft.network.play.server.S35PacketUpdateTileEntity;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.EnumChatFormatting;
 import net.minecraft.util.IIcon;
@@ -146,11 +149,6 @@ public class BlockRebar extends BlockContainer implements ISBRHUniversal {
 					}
 				}
 				
-				if(prevProgress != progress) {
-					worldObj.markTileEntityChunkModified(xCoord, yCoord, zCoord, this);
-					prevProgress = progress;
-				}
-				
 				if(this.progress >= 1_000) {
 					if(concrete != null && ItemRebarPlacer.isValidConk(Item.getItemFromBlock(concrete), concreteMeta)) {
 						worldObj.setBlock(xCoord, yCoord, zCoord, concrete, concreteMeta, 3);
@@ -158,6 +156,13 @@ public class BlockRebar extends BlockContainer implements ISBRHUniversal {
 						worldObj.setBlock(xCoord, yCoord, zCoord, ModBlocks.concrete_rebar);
 					}
 					return;
+				}
+				
+				if(prevProgress != progress) {
+					worldObj.markTileEntityChunkModified(xCoord, yCoord, zCoord, this);
+					prevProgress = progress;
+					// only on change, clients loading the chunk get the progress from the description packet
+					this.networkPackNT(200);
 				}
 				
 				if(this.node == null || this.node.expired) {
@@ -169,8 +174,6 @@ public class BlockRebar extends BlockContainer implements ISBRHUniversal {
 						UniNodespace.createNode(worldObj, this.node);
 					}
 				}
-				
-				this.networkPackNT(100);
 			}
 		}
 		
@@ -189,6 +192,19 @@ public class BlockRebar extends BlockContainer implements ISBRHUniversal {
 
 		@Override public void serialize(ByteBuf buf) { buf.writeInt(progress); }
 		@Override public void deserialize(ByteBuf buf) { this.progress = buf.readInt(); }
+
+		@Override
+		public Packet getDescriptionPacket() {
+			if(this.progress <= 0) return null;
+			NBTTagCompound nbt = new NBTTagCompound();
+			nbt.setInteger("progress", this.progress);
+			return new S35PacketUpdateTileEntity(xCoord, yCoord, zCoord, 0, nbt);
+		}
+
+		@Override
+		public void onDataPacket(NetworkManager net, S35PacketUpdateTileEntity pkt) {
+			this.progress = pkt.func_148857_g().getInteger("progress");
+		}
 
 		@Override
 		public void readFromNBT(NBTTagCompound nbt) {

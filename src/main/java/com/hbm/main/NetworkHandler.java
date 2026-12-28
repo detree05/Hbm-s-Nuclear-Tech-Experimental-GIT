@@ -63,7 +63,10 @@ public class NetworkHandler {
 			else
 				throw new CodecException("Unknown packet codec requested during encoding, expected IMessage/PrecompiledPacket, got " + msg.getClass().getName());
 
-			FMLProxyPacket proxy = new FMLProxyPacket(Unpooled.buffer().writeBytes(outboundBuf), ctx.channel().attr(NetworkRegistry.FML_CHANNEL).get());
+			// FML sends the payload's whole backing array, so it has to be exactly as long as the data
+			byte[] payload = new byte[outboundBuf.readableBytes()];
+			outboundBuf.readBytes(payload);
+			FMLProxyPacket proxy = new FMLProxyPacket(Unpooled.wrappedBuffer(payload), ctx.channel().attr(NetworkRegistry.FML_CHANNEL).get());
 			outboundBuf.release();
 			WeakReference<FMLProxyPacket> ref = ctx.attr(INBOUNDPACKETTRACKER).get().get();
 			FMLProxyPacket old = ref == null ? null : ref.get();
