@@ -11,6 +11,8 @@ import com.hbm.blocks.ModBlocks;
 import com.hbm.blocks.network.BlockConveyorBase;
 import com.hbm.blocks.network.BlockConveyorBendable;
 import com.hbm.blocks.network.BlockCraneBase;
+import com.hbm.handler.HbmKeybinds.EnumKeybind;
+import com.hbm.items.IKeybindReceiver;
 import com.hbm.main.MainRegistry;
 import com.hbm.render.util.RenderOverhead;
 import com.hbm.util.i18n.I18nUtil;
@@ -20,6 +22,7 @@ import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
 import net.minecraft.block.Block;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.settings.KeyBinding;
 import net.minecraft.creativetab.CreativeTabs;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.EntityPlayer;
@@ -40,7 +43,7 @@ import net.minecraftforge.common.ForgeHooks;
 import net.minecraftforge.common.util.ForgeDirection;
 import net.minecraftforge.event.world.BlockEvent;
 
-public class ItemConveyorWand extends Item implements ILookOverlay {
+public class ItemConveyorWand extends Item implements ILookOverlay, IKeybindReceiver {
 
 	public ItemConveyorWand() {
 		setHasSubtypes(true);
@@ -159,23 +162,11 @@ public class ItemConveyorWand extends Item implements ILookOverlay {
 			// Starting placement
 			NBTTagCompound nbt = stack.stackTagCompound = new NBTTagCompound();
 
+			nbt.setInteger("dim", world.provider.dimensionId);
 			nbt.setInteger("x", x);
 			nbt.setInteger("y", y);
 			nbt.setInteger("z", z);
 			nbt.setInteger("side", side);
-
-			int count = 0;
-			if(player.capabilities.isCreativeMode) {
-				count = 256;
-			} else {
-				for(ItemStack inventoryStack : player.inventory.mainInventory) {
-					if(inventoryStack != null && inventoryStack.getItem() == this && inventoryStack.getItemDamage() == stack.getItemDamage()) {
-						count += inventoryStack.stackSize;
-					}
-				}
-			}
-
-			nbt.setInteger("count", count);
 		} else {
 			// Constructing conveyor
 			NBTTagCompound nbt = stack.stackTagCompound;
@@ -184,9 +175,9 @@ public class ItemConveyorWand extends Item implements ILookOverlay {
 			int sy = nbt.getInteger("y");
 			int sz = nbt.getInteger("z");
 			int sSide = nbt.getInteger("side");
-			int count = nbt.getInteger("count");
 
 			if(!world.isRemote) {
+				int count = countConveyors(player, stack);
 				ConveyorType type = getType(stack);
 
 				// pretend to construct, if it doesn't fail, actually construct
@@ -225,7 +216,44 @@ public class ItemConveyorWand extends Item implements ILookOverlay {
 		return true; // always eat interactions
 	}
 
+	private int countConveyors(EntityPlayer player, ItemStack stack) {
+		if(player.capabilities.isCreativeMode) return 256;
+
+		int count = 0;
+		for(ItemStack inventoryStack : player.inventory.mainInventory) {
+			if(inventoryStack != null && inventoryStack.getItem() == this && inventoryStack.getItemDamage() == stack.getItemDamage()) {
+				count += inventoryStack.stackSize;
+			}
+		}
+		return count;
+	}
+
+	// Left click cancels the build
+	@Override
+	public boolean canHandleKeybind(EntityPlayer player, ItemStack stack, EnumKeybind keybind) {
+		return keybind == EnumKeybind.GUN_PRIMARY && stack.hasTagCompound();
+	}
+
+	@Override
+	public void handleKeybind(EntityPlayer player, ItemStack stack, EnumKeybind keybind, boolean state) {
+		if(state) stack.stackTagCompound = null;
+	}
+
+	// Only keeps the click from hitting the block, the cancelled stack is synced by the server
+	@Override
+	@SideOnly(Side.CLIENT)
+	public void handleKeybindClient(EntityPlayer player, ItemStack stack, EnumKeybind keybind, boolean state) {
+		if(!state) return;
+		KeyBinding attack = Minecraft.getMinecraft().gameSettings.keyBindAttack;
+		attack.pressed = false;
+		attack.pressTime = 0;
+	}
+
+	/** Largest preview volume in blocks, the start point may be left far behind */
+	private static final long MAX_PREVIEW_VOLUME = 1L << 22;
+
 	private static MovingObjectPosition lastMop;
+	private static int lastSlot;
 	private static int lastSide;
 	private static float lastYaw;
 
@@ -234,20 +262,23 @@ public class ItemConveyorWand extends Item implements ILookOverlay {
 		if(!(entity instanceof EntityPlayer)) return;
 		EntityPlayer player = (EntityPlayer) entity;
 
-		if(!inHand && stack.hasTagCompound()) {
+		NBTTagCompound nbt = stack.stackTagCompound;
+		if(nbt != null && nbt.getInteger("dim") != world.provider.dimensionId) {
+			stack.stackTagCompound = nbt = null;
+		}
+
+		// the build stays pending in other slots, only its preview is hidden
+		if(world.isRemote && nbt != null) {
 			ItemStack held = player.getHeldItem();
-			if(held == null || held.getItem() != this || held.getItemDamage() != stack.getItemDamage()) {
-				stack.stackTagCompound = null;
-				if(world.isRemote) {
-					RenderOverhead.clearActionPreview();
-					lastMop = null;
-				}
+			if(held == null || held.getItem() != this) {
+				RenderOverhead.clearActionPreview();
+				lastMop = null;
 			}
 		}
 
 		// clientside prediction only
 		if(world.isRemote && inHand) {
-			if(!stack.hasTagCompound()) {
+			if(nbt == null) {
 				RenderOverhead.clearActionPreview();
 				lastMop = null;
 				return;
@@ -279,23 +310,27 @@ public class ItemConveyorWand extends Item implements ILookOverlay {
 				}
 			}
 
-			if(lastMop != null && mop.blockX == lastMop.blockX && mop.blockY == lastMop.blockY && mop.blockZ == lastMop.blockZ && side == lastSide && Math.abs(lastYaw - player.rotationYaw) < 15) return;
+			if(lastMop != null && slot == lastSlot && mop.blockX == lastMop.blockX && mop.blockY == lastMop.blockY && mop.blockZ == lastMop.blockZ && side == lastSide && Math.abs(lastYaw - player.rotationYaw) < 15) return;
 			lastMop = mop;
+			lastSlot = slot;
 			lastYaw = player.rotationYaw;
 			lastSide = side;
-
-			NBTTagCompound nbt = stack.stackTagCompound;
 
 			int sx = nbt.getInteger("x");
 			int sy = nbt.getInteger("y");
 			int sz = nbt.getInteger("z");
 			int sSide = nbt.getInteger("side");
-			int count = nbt.getInteger("count");
+			int count = countConveyors(player, stack);
 
 			// Size has a one block buffer on both sides, for overshooting conveyors
 			int sizeX = Math.abs(sx - x) + 3;
 			int sizeY = Math.abs(sy - y) + 3;
 			int sizeZ = Math.abs(sz - z) + 3;
+
+			if((long) sizeX * sizeY * sizeZ > MAX_PREVIEW_VOLUME) {
+				RenderOverhead.clearActionPreview();
+				return;
+			}
 
 			int minX = Math.min(sx, x) - 1;
 			int minY = Math.min(sy, y) - 1;
@@ -390,6 +425,9 @@ public class ItemConveyorWand extends Item implements ILookOverlay {
 		int x = x1 + dir.offsetX;
 		int y = y1 + dir.offsetY;
 		int z = z1 + dir.offsetZ;
+
+		// out of reach, don't load chunks along the way just to find out
+		if(buildWorld == null && taxiDistance(x, y, z, tx, ty, tz) >= max) return 0;
 
 		if(dir == ForgeDirection.UP || dir == ForgeDirection.DOWN) {
 			dir = getTargetDirection(x, y, z, x2, y2, z2, hasVertical);

@@ -401,6 +401,7 @@ public class RenderOverhead {
 		offsetY = y;
 		offsetZ = z;
 		actionPreviewSuccess = canAction;
+		clearPreview = false;
 	}
 
 	// Prevents thread unsafe null exception
