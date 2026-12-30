@@ -251,6 +251,7 @@ public class ModBlocks {
 	public static Block deco_aluminium;
 	public static Block deco_steel;
 	public static Block cleanroom_plating;
+	public static Block cleanroom_window;
 	public static Block deco_rusty_steel;
 	public static Block deco_lead;
 	public static Block deco_beryllium;
@@ -1464,6 +1465,7 @@ public class ModBlocks {
 		deco_aluminium = new BlockDecoCT(Material.iron).noFortune().setBlockName("deco_aluminium").setCreativeTab(MainRegistry.blockTab).setHardness(5.0F).setResistance(10.0F).setBlockTextureName(RefStrings.MODID + ":deco_aluminium");
 		deco_steel = new BlockDecoCT(Material.iron).noFortune().setBlockName("deco_steel").setCreativeTab(MainRegistry.blockTab).setHardness(5.0F).setResistance(10.0F).setBlockTextureName(RefStrings.MODID + ":deco_steel");
 		cleanroom_plating = new BlockDecoCT(Material.iron).noFortune().setBlockName("cleanroom_plating").setCreativeTab(MainRegistry.blockTab).setHardness(5.0F).setResistance(10.0F).setBlockTextureName(RefStrings.MODID + ":cleanroom_plating");
+		cleanroom_window = new BlockCleanroomWindow(RefStrings.MODID + ":cleanroom_window").setBlockName("cleanroom_window").setStepSound(Block.soundTypeGlass).setCreativeTab(MainRegistry.blockTab).setHardness(5.0F).setResistance(10.0F);
 		deco_rusty_steel = new BlockDecoCT(Material.iron).noFortune().setBlockName("deco_rusty_steel").setCreativeTab(MainRegistry.blockTab).setHardness(5.0F).setResistance(10.0F).setBlockTextureName(RefStrings.MODID + ":deco_rusty_steel");
 		deco_lead = new BlockDecoCT(Material.iron).noFortune().setBlockName("deco_lead").setCreativeTab(MainRegistry.blockTab).setHardness(5.0F).setResistance(10.0F).setBlockTextureName(RefStrings.MODID + ":deco_lead");
 		deco_beryllium = new BlockDecoCT(Material.iron).noFortune().setBlockName("deco_beryllium").setCreativeTab(MainRegistry.blockTab).setHardness(5.0F).setResistance(10.0F).setBlockTextureName(RefStrings.MODID + ":deco_beryllium");
@@ -2672,6 +2674,7 @@ public class ModBlocks {
 		GameRegistry.registerBlock(deco_aluminium, deco_aluminium.getUnlocalizedName());
 		GameRegistry.registerBlock(deco_steel, deco_steel.getUnlocalizedName());
 		GameRegistry.registerBlock(cleanroom_plating, cleanroom_plating.getUnlocalizedName());
+		GameRegistry.registerBlock(cleanroom_window, cleanroom_window.getUnlocalizedName());
 		GameRegistry.registerBlock(deco_rusty_steel, deco_rusty_steel.getUnlocalizedName());
 		GameRegistry.registerBlock(deco_lead, deco_lead.getUnlocalizedName());
 		GameRegistry.registerBlock(deco_beryllium, deco_beryllium.getUnlocalizedName());

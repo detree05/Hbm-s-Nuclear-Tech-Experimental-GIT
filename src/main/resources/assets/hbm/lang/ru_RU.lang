@@ -5202,6 +5202,7 @@ tile.deco_pipe_rim_red.name=Красная стальная труба (Обра
 tile.deco_pipe_rim_marked.name=Газовая труба (Обрамленная)
 tile.deco_steel.name=Стальной декоративный блок
 tile.cleanroom_plating.name=Облицовка чистой комнаты
+tile.cleanroom_window.name=Окно чистой комнаты
 tile.cleanroom_controller.name=Контроллер чистой комнаты
 tile.cleanroom_vent.name=Клапан чистой комнаты
 tile.cleanroom_pipe.name=Труба для чистой комнаты

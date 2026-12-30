@@ -5753,6 +5753,7 @@ tile.deco_pipe_rim_red.name=Red Steel Pipe (Rimmed)
 tile.deco_pipe_rim_marked.name=Gas Pipe (Rimmed)
 tile.deco_steel.name=Steel Deco Block
 tile.cleanroom_plating.name=Cleanroom Plating
+tile.cleanroom_window.name=Cleanroom Window
 tile.cleanroom_controller.name=Cleanroom Controller
 tile.cleanroom_vent.name=Cleanroom Vent
 tile.cleanroom_pipe.name=Cleanroom Pipe

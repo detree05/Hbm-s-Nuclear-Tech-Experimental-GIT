@@ -244,6 +244,8 @@ public class AssemblyMachineRecipes extends GenericRecipes<GenericRecipe> {
 				.inputItems(new OreDictStack(FIBER.ingot(), 2), new OreDictStack(ANY_HARDPLASTIC.ingot(), 1)));
 		this.register(new GenericRecipe("ass.cleanroomplating").setup(100, 100).outputItems(new ItemStack(ModBlocks.cleanroom_plating, 4))
 				.inputItems(new OreDictStack(AL.plate(), 4), new ComparableStack(ModItems.bar_frp, 2)));
+		this.register(new GenericRecipe("ass.cleanroomwindow").setup(100, 100).outputItems(new ItemStack(ModBlocks.cleanroom_window, 4))
+				.inputItems(new OreDictStack(AL.plate(), 4), new ComparableStack(ModItems.bar_frp, 2), new ComparableStack(ModBlocks.reinforced_laminate, 4)));
 		this.register(new GenericRecipe("ass.cleanroomvent").setup(100, 100).outputItems(new ItemStack(ModBlocks.cleanroom_vent, 1))
 				.inputItems(new ComparableStack(ModBlocks.air_vent, 1), new ComparableStack(ModBlocks.cleanroom_plating, 4)));
 		this.register(new GenericRecipe("ass.cleanroomcontroller").setup(200, 100).outputItems(new ItemStack(ModBlocks.cleanroom_controller, 1))
