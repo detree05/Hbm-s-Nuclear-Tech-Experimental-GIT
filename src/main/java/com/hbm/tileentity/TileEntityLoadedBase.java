@@ -3,6 +3,7 @@ package com.hbm.tileentity;
 import com.hbm.blocks.ModBlocks;
 import com.hbm.config.GeneralConfig;
 import com.hbm.handler.threading.PacketThreading;
+import com.hbm.inventory.fluid.FluidType;
 import com.hbm.inventory.fluid.tank.FluidTank;
 import com.hbm.main.NTMSounds;
 import com.hbm.packet.toclient.BufPacket;
@@ -10,6 +11,7 @@ import com.hbm.sound.AudioWrapper;
 import com.hbm.tileentity.TilePort.PortDef;
 import com.hbm.util.NearbyPlayers;
 import com.hbm.util.fauxpointtwelve.BlockPos;
+import com.hbm.util.fauxpointtwelve.DirPos;
 
 import api.hbm.energymk2.IEnergyProviderMK2;
 import api.hbm.energymk2.IEnergyReceiverMK2;
@@ -209,6 +211,23 @@ public class TileEntityLoadedBase extends TileEntity implements ILoadedTile, IBu
 		this.tilted = buf.readBoolean();
 	}
 
+	/** The machine's ports, null if it has none or they aren't of a fixed shape */
+	public PortDef[] getPorts() { return null; }
+
+	/** The ports a duct of this type connects to, for machines whose fluid ports aren't simply getPorts(). If null, any fluid block of the machine will do */
+	public PortDef[] getDuctPorts(FluidType type) { return getPorts(); }
+
+	/** Whether one of the ports for this fluid is at the given side of the machine's block */
+	public boolean hasDuctPort(FluidType type, int x, int y, int z, ForgeDirection side) {
+		PortDef[] ports = getDuctPorts(type);
+		if(ports == null) return true;
+
+		for(PortDef port : ports) for(DirPos con : port.portConnections) {
+			if(con.getDir() == side && con.compare(x + side.offsetX, y + side.offsetY, z + side.offsetZ)) return true;
+		}
+		return false;
+	}
+
 	/** How far from its core a machine may have a duct connected, the largest ones have ports 12 blocks out */
 	private static final int DUCT_RANGE = 13;
 
@@ -226,8 +245,12 @@ public class TileEntityLoadedBase extends TileEntity implements ILoadedTile, IBu
 		if(!(this instanceof IFluidUserMK2)) return;
 
 		int types = 0;
-		for(FluidTank tank : ((IFluidUserMK2) this).getAllTanks()) types = types * 31 + tank.getTankType().getID();
+		FluidTank[] tanks = ((IFluidUserMK2) this).getAllTanks();
+		for(FluidTank tank : tanks) types = types * 31 + tank.getTankType().getID();
 		if(tanksSynced && types == syncedTankTypes) return;
+
+		// machines create their ports on first use, do it here since the chunk mesher asks for them off the main thread
+		for(FluidTank tank : tanks) getDuctPorts(tank.getTankType());
 
 		tanksSynced = true;
 		syncedTankTypes = types;

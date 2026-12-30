@@ -108,20 +108,23 @@ public class Library {
 		if(te instanceof IFluidConnectorMK2) {
 			IFluidConnectorMK2 con = (IFluidConnectorMK2) te;
 
-			if(con.canConnect(type, dir.getOpposite() /* machine's connecting side */) && handlesFluid(con, type))
+			if(con.canConnect(type, dir.getOpposite() /* machine's connecting side */) && handlesFluid(te, con, type, x, y, z, dir.getOpposite()))
 				return true;
 		}
 
 		return false;
 	}
 
-	/** Whether a duct of this type has anything to do at the machine, i.e. one of its input or output tanks is set to the type */
-	public static boolean handlesFluid(IFluidConnectorMK2 machine, FluidType type) {
+	/**
+	 * Whether a duct of this type has anything to do at that side of the machine's block, i.e. there is a port and an input or output tank set to the type.
+	 * The machine is the core or the delegate answering for that block.
+	 */
+	public static boolean handlesFluid(TileEntity core, IFluidConnectorMK2 machine, FluidType type, int x, int y, int z, ForgeDirection side) {
 		boolean receiver = machine instanceof IFluidStandardReceiverMK2;
 		boolean sender = machine instanceof IFluidStandardSenderMK2;
 		if(!receiver && !sender) return true; // ducts and special cases, canConnect is all there is
-		if(machine instanceof TileEntityLoadedBase && !((TileEntityLoadedBase) machine).areTanksKnown()) return true;
-		if(type == Fluids.NONE) return false;
+		if(!(core instanceof TileEntityLoadedBase) || !((TileEntityLoadedBase) core).areTanksKnown()) return true;
+		if(type == Fluids.NONE || !((TileEntityLoadedBase) core).hasDuctPort(type, x, y, z, side)) return false;
 
 		if(receiver) for(FluidTank tank : ((IFluidStandardReceiverMK2) machine).getReceivingTanks()) if(tank.getTankType() == type) return true;
 		if(sender) for(FluidTank tank : ((IFluidStandardSenderMK2) machine).getSendingTanks()) if(tank.getTankType() == type) return true;

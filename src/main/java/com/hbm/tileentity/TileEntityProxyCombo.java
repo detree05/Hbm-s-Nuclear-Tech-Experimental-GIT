@@ -185,13 +185,14 @@ public class TileEntityProxyCombo extends TileEntityProxyBase implements IEnergy
 		if(isLiveWorld(world)) return canConnect(type, dir);
 		if(!this.fluid) return false;
 
-		return canConnectFluid(toCoreObject(findCoreIn(world)), type, dir);
+		return canConnectFluid(findCoreIn(world), type, dir);
 	}
 
-	private static boolean canConnectFluid(Object core, FluidType type, ForgeDirection dir) {
-		if(core instanceof IFluidConnectorMK2) {
-			IFluidConnectorMK2 con = (IFluidConnectorMK2) core;
-			return con.canConnect(type, dir) && Library.handlesFluid(con, type);
+	private boolean canConnectFluid(TileEntity core, FluidType type, ForgeDirection dir) {
+		Object machine = toCoreObject(core);
+		if(machine instanceof IFluidConnectorMK2) {
+			IFluidConnectorMK2 con = (IFluidConnectorMK2) machine;
+			return con.canConnect(type, dir) && Library.handlesFluid(core, con, type, xCoord, yCoord, zCoord, dir);
 		}
 		return true;
 	}
@@ -259,7 +260,7 @@ public class TileEntityProxyCombo extends TileEntityProxyBase implements IEnergy
 	public boolean canConnect(FluidType type, ForgeDirection dir) {
 		if(!this.fluid) return false;
 
-		return canConnectFluid(getCoreObject(), type, dir);
+		return canConnectFluid(getTile(), type, dir);
 	}
 
 	@Override

@@ -10,6 +10,7 @@ import com.hbm.handler.pollution.PollutionHandler.PollutionType;
 import com.hbm.handler.threading.PacketThreading;
 import com.hbm.inventory.RecipesCommon.AStack;
 import com.hbm.inventory.container.ContainerMachineRotaryFurnace;
+import com.hbm.inventory.fluid.FluidType;
 import com.hbm.inventory.fluid.Fluids;
 import com.hbm.inventory.fluid.tank.FluidTank;
 import com.hbm.inventory.gui.GUIMachineRotaryFurnace;
@@ -133,6 +134,13 @@ public class TileEntityMachineRotaryFurnace extends TileEntityMachinePolluting i
 	protected PortDef[] steamPortDef;
 	protected PortDef[] fluidPortDef;
 	protected PortDef[] smokePortDef;
+
+	@Override
+	public PortDef[] getDuctPorts(FluidType type) {
+		if(type == smoke.getTankType()) return getSmokePorts();
+		if(type == tanks[1].getTankType() || type == tanks[2].getTankType()) return getSteamPorts();
+		return getFluidPorts();
+	}
 
 	public PortDef[] getSteamPorts() {
 		if(steamPortDef == null) {

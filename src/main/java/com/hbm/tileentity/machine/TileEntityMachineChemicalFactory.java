@@ -3,10 +3,13 @@ package com.hbm.tileentity.machine;
 import java.util.HashMap;
 import java.util.List;
 
+import org.apache.commons.lang3.ArrayUtils;
+
 import com.hbm.blocks.ModBlocks;
 import com.hbm.interfaces.IControlReceiver;
 import com.hbm.inventory.UpgradeManagerNT;
 import com.hbm.inventory.container.ContainerMachineChemicalFactory;
+import com.hbm.inventory.fluid.FluidType;
 import com.hbm.inventory.fluid.Fluids;
 import com.hbm.inventory.fluid.tank.FluidTank;
 import com.hbm.inventory.gui.GUIMachineChemicalFactory;
@@ -326,6 +329,8 @@ public class TileEntityMachineChemicalFactory extends TileEntityMachineBase impl
 		}
 		return coolantPort;
 	}
+
+	@Override public PortDef[] getDuctPorts(FluidType type) { return ArrayUtils.add(getFluidPorts(), getCoolantPort()); }
 
 	protected PortDef[] fluidPorts;
 	public PortDef[] getFluidPorts() {

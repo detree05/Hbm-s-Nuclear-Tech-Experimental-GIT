@@ -8,6 +8,7 @@ import com.google.common.collect.Sets;
 import com.hbm.blocks.ModBlocks;
 import com.hbm.inventory.UpgradeManagerNT;
 import com.hbm.inventory.container.ContainerMiningLaser;
+import com.hbm.inventory.fluid.FluidType;
 import com.hbm.inventory.fluid.Fluids;
 import com.hbm.inventory.fluid.tank.FluidTank;
 import com.hbm.inventory.gui.GUIMiningLaser;
@@ -112,6 +113,7 @@ public class TileEntityMachineMiningLaser extends TileEntityMachineBase implemen
 	protected PortDef[] cachedSidePorts;
 	protected PortDef[] cachedTopPorts;
 	public PortDef[] getSidePorts() { if(cachedSidePorts == null) cachedSidePorts = TilePortShapes.flare(xCoord, yCoord, zCoord); return cachedSidePorts; }
+	@Override public PortDef[] getDuctPorts(FluidType type) { return getSidePorts(); }
 	public PortDef[] getTopPorts() { if(cachedTopPorts == null) cachedTopPorts = new PortDef[] {PortDef.make(xCoord, yCoord + 1, zCoord, Library.POS_Y)}; return cachedTopPorts; }
 
 	@Override

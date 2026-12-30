@@ -37,6 +37,7 @@ public abstract class TileEntityTurbineBase extends TileEntityLoadedBase impleme
 	protected PortDef[] powerPorts;
 	
 	public abstract PortDef[] getFluidPorts();
+	@Override public PortDef[] getDuctPorts(FluidType type) { return getFluidPorts(); }
 	public abstract PortDef[] getPowerPorts();
 	
 	public void generatePower(long power, int steamConsumed) {

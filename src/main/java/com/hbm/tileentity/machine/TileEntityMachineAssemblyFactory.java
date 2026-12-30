@@ -4,11 +4,14 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Random;
 
+import org.apache.commons.lang3.ArrayUtils;
+
 import com.hbm.blocks.ModBlocks;
 import com.hbm.interfaces.IControlReceiver;
 import com.hbm.interfaces.NotableComments;
 import com.hbm.inventory.UpgradeManagerNT;
 import com.hbm.inventory.container.ContainerMachineAssemblyFactory;
+import com.hbm.inventory.fluid.FluidType;
 import com.hbm.inventory.fluid.Fluids;
 import com.hbm.inventory.fluid.tank.FluidTank;
 import com.hbm.inventory.gui.GUIMachineAssemblyFactory;
@@ -278,6 +281,8 @@ public class TileEntityMachineAssemblyFactory extends TileEntityMachineBase impl
 		}
 		return coolantPort;
 	}
+
+	@Override public PortDef[] getDuctPorts(FluidType type) { return ArrayUtils.add(getFluidPorts(), getCoolantPort()); }
 
 	protected PortDef[] fluidPorts;
 	public PortDef[] getFluidPorts() {

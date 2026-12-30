@@ -8,6 +8,7 @@ import com.hbm.handler.pollution.PollutionHandler;
 import com.hbm.handler.pollution.PollutionHandler.PollutionType;
 import com.hbm.inventory.UpgradeManagerNT;
 import com.hbm.inventory.container.ContainerPyroOven;
+import com.hbm.inventory.fluid.FluidType;
 import com.hbm.inventory.fluid.Fluids;
 import com.hbm.inventory.fluid.tank.FluidTank;
 import com.hbm.inventory.gui.GUIPyroOven;
@@ -82,6 +83,8 @@ public class TileEntityMachinePyroOven extends TileEntityMachinePolluting implem
 	}
 
 	protected PortDef[] smokePorts;
+
+	@Override public PortDef[] getDuctPorts(FluidType type) { return type == smoke.getTankType() ? getSmokePorts() : getPorts(); }
 
 	public PortDef[] getSmokePorts() {
 		if(smokePorts == null) {

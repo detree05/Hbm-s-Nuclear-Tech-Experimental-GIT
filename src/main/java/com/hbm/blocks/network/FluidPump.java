@@ -68,13 +68,14 @@ public class FluidPump extends BlockContainer implements INBTBlockTransformable 
 			this.tank[0] = new FluidTank(Fluids.NONE, bufferSize);
 		}
 
-		protected PortDef cachedPort;
-		public PortDef getPorts() {
-			if(cachedPort == null) {
+		protected PortDef[] cachedPorts;
+		@Override
+		public PortDef[] getPorts() {
+			if(cachedPorts == null) {
 				ForgeDirection dir = ForgeDirection.getOrientation(this.getBlockMetadata()).getRotation(ForgeDirection.DOWN);
-				cachedPort = PortDef.make(xCoord, yCoord, zCoord, dir, dir.getOpposite());
+				cachedPorts = new PortDef[] { PortDef.make(xCoord, yCoord, zCoord, dir, dir.getOpposite()) };
 			}
-			return cachedPort;
+			return cachedPorts;
 		}
 
 		@Override
@@ -82,8 +83,7 @@ public class FluidPump extends BlockContainer implements INBTBlockTransformable 
 
 			if(!worldObj.isRemote) {
 
-				this.setupFluidOutPorts(getSendingTanks(), getPorts());
-				this.setupFluidInPorts(getReceivingTanks(), getPorts());
+				this.setupFluidPorts(getPorts());
 				this.updatePortFIFO();
 
 				// if the capacity were changed directly, any excess buffered fluid would be destroyed
