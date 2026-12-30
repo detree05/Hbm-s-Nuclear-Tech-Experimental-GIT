@@ -2,6 +2,7 @@ package com.hbm.inventory.container;
 
 import com.hbm.inventory.SlotCraftingOutput;
 import com.hbm.inventory.SlotNonRetarded;
+import com.hbm.inventory.SlotUpgrade;
 import com.hbm.items.ModItems;
 import com.hbm.items.machine.ItemMachineUpgrade;
 import com.hbm.util.InventoryUtil;
@@ -23,8 +24,8 @@ public class ContainerMachineEuvLithography extends ContainerBase {
 		// Wafer
 		this.addSlotToContainer(new SlotNonRetarded(euvLithography, 1, 62, 69));
 		// Upgrades
-		this.addSlotToContainer(new SlotNonRetarded(euvLithography, 2, 8, 71));
-		this.addSlotToContainer(new SlotNonRetarded(euvLithography, 3, 118, 71));
+		this.addSlotToContainer(new SlotUpgrade(euvLithography, 2, 8, 71));
+		this.addSlotToContainer(new SlotUpgrade(euvLithography, 3, 118, 71));
 		
 		this.playerInv(invPlayer, 8, 116, 174);
 	}

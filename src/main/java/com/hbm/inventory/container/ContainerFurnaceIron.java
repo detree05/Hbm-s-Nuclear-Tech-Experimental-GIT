@@ -2,6 +2,7 @@ package com.hbm.inventory.container;
 
 import com.hbm.inventory.SlotSmelting;
 import com.hbm.inventory.SlotUpgrade;
+import com.hbm.items.machine.ItemMachineUpgrade;
 import com.hbm.tileentity.machine.TileEntityFurnaceIron;
 
 import net.minecraft.entity.player.EntityPlayer;
@@ -54,7 +55,11 @@ public class ContainerFurnaceIron extends Container {
 				
 				slot.onSlotChange(originalStack, stack);
 				
-			} else if(!this.mergeItemStack(originalStack, 0, 5, false)) {
+			} else if(stack.getItem() instanceof ItemMachineUpgrade) {
+				if(!this.mergeItemStack(originalStack, 4, 5, false)) {
+					return null;
+				}
+			} else if(!this.mergeItemStack(originalStack, 0, 3, false)) {
 				return null;
 			}
 

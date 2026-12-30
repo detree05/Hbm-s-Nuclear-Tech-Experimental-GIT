@@ -1,6 +1,7 @@
 package com.hbm.inventory.container;
 
 import com.hbm.inventory.SlotUpgrade;
+import com.hbm.items.ModItems;
 import com.hbm.tileentity.network.TileEntityCraneUnboxer;
 
 import net.minecraft.entity.player.EntityPlayer;
@@ -50,7 +51,15 @@ public class ContainerCraneUnboxer extends Container {
 				if(!this.mergeItemStack(var5, unboxer.getSizeInventory(), this.inventorySlots.size(), true)) {
 					return null;
 				}
-			} else if(!this.mergeItemStack(var5, 0, unboxer.getSizeInventory(), false)) {
+			} else if(var3.getItem() == ModItems.upgrade_stack) {
+				if(!this.mergeItemStack(var5, 21, 22, false)) {
+					return null;
+				}
+			} else if(var3.getItem() == ModItems.upgrade_ejector) {
+				if(!this.mergeItemStack(var5, 22, 23, false)) {
+					return null;
+				}
+			} else if(!this.mergeItemStack(var5, 0, 21, false)) {
 				return null;
 			}
 

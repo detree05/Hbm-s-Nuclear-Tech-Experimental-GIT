@@ -23,7 +23,7 @@ public class ContainerMachineAssemblyMachine extends ContainerBase {
 		// Schematic
 		this.addSlotToContainer(new SlotNonRetarded(assembler, 1, 35, 126));
 		// Upgrades
-		this.addSlots(assembler, 2, 152, 108, 2, 1);
+		this.addUpgradeSlots(assembler, 2, 152, 108, 2);
 		// Input
 		this.addSlots(assembler, 4, 8, 18, 4, 3);
 		// Output

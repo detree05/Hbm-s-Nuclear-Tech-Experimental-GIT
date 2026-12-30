@@ -1,5 +1,7 @@
 package com.hbm.inventory.container;
 
+import com.hbm.inventory.SlotUpgrade;
+import com.hbm.items.ModItems;
 import com.hbm.tileentity.machine.TileEntityForceField;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.InventoryPlayer;
@@ -19,9 +21,9 @@ public class ContainerForceField extends Container {
 		//Battery
 		this.addSlotToContainer(new Slot(tedf, 0, 26, 53));
 		//Range up
-		this.addSlotToContainer(new Slot(tedf, 1, 89, 35));
+		this.addSlotToContainer(new SlotUpgrade(tedf, 1, 89, 35));
 		//Health up
-		this.addSlotToContainer(new Slot(tedf, 2, 107, 35));
+		this.addSlotToContainer(new SlotUpgrade(tedf, 2, 107, 35));
 		
 		for(int i = 0; i < 3; i++)
 		{
@@ -59,10 +61,19 @@ public class ContainerForceField extends Container {
 					return null;
 				}
 			}
-			else if (!this.mergeItemStack(var5, 1, 3, false))
+			else if (var3.getItem() == ModItems.upgrade_radius)
 			{
-				if (!this.mergeItemStack(var5, 0, 1, false))
+				if (!this.mergeItemStack(var5, 1, 2, false))
 					return null;
+			}
+			else if (var3.getItem() == ModItems.upgrade_health)
+			{
+				if (!this.mergeItemStack(var5, 2, 3, false))
+					return null;
+			}
+			else if (!this.mergeItemStack(var5, 0, 1, false))
+			{
+				return null;
 			}
 			
 			if (var5.stackSize == 0)

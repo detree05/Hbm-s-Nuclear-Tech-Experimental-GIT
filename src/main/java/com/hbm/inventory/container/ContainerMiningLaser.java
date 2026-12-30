@@ -1,6 +1,7 @@
 package com.hbm.inventory.container;
 
 import com.hbm.inventory.SlotUpgrade;
+import com.hbm.items.machine.ItemMachineUpgrade;
 import com.hbm.tileentity.machine.TileEntityMachineMiningLaser;
 
 import net.minecraft.entity.player.EntityPlayer;
@@ -51,10 +52,11 @@ public class ContainerMiningLaser extends Container {
 				{
 					return null;
 				}
-			} else {
-				
-				if (!this.mergeItemStack(var5, 0, 9, false))
+			} else if (var3.getItem() instanceof ItemMachineUpgrade) {
+				if (!this.mergeItemStack(var5, 1, 9, false))
 					return null;
+			} else if (!this.mergeItemStack(var5, 0, 1, false)) {
+				return null;
 			}
 			
 			if (var5.stackSize == 0)

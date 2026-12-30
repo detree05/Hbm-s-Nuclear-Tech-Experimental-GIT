@@ -3,6 +3,7 @@ package com.hbm.inventory.container;
 import com.hbm.inventory.SlotCraftingOutput;
 import com.hbm.inventory.SlotNonRetarded;
 import com.hbm.inventory.SlotTakeOnly;
+import com.hbm.inventory.SlotUpgrade;
 import com.hbm.util.InventoryUtil;
 
 import net.minecraft.entity.player.EntityPlayer;
@@ -103,6 +104,13 @@ public class ContainerBase extends Container {
 			for(int col = 0; col < cols; col++) {
 				this.addSlotToContainer(new SlotNonRetarded(inv, col + row * cols + from, x + col * slotSize, y + row * slotSize));
 			}
+		}
+	}
+	
+	/** Adds a single column of upgrade slots */
+	public void addUpgradeSlots(IInventory inv, int from, int x, int y, int rows) {
+		for(int row = 0; row < rows; row++) {
+			this.addSlotToContainer(new SlotUpgrade(inv, row + from, x, y + row * 18));
 		}
 	}
 	

@@ -22,7 +22,7 @@ public class ContainerMachineChemicalFactory extends ContainerBase {
 		// Battery
 		this.addSlotToContainer(new SlotNonRetarded(chemicalPlant, 0, 224, 88));
 		// Upgrades
-		this.addSlots(chemicalPlant, 1, 206, 125, 3, 1);
+		this.addUpgradeSlots(chemicalPlant, 1, 206, 125, 3);
 		
 		for(int i = 0; i < 4; i++) {
 			// Template

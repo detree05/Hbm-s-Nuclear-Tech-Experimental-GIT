@@ -24,7 +24,7 @@ public class ContainerMachinePUREX extends ContainerBase {
 		// Schematic
 		this.addSlotToContainer(new SlotNonRetarded(chemicalPlant, 1, 35, 126));
 		// Upgrades
-		this.addSlots(chemicalPlant, 2, 152, 108, 2, 1);
+		this.addUpgradeSlots(chemicalPlant, 2, 152, 108, 2);
 		// Solid Input
 		this.addSlots(chemicalPlant, 4, 8, 90, 1, 3);
 		// Solid Output

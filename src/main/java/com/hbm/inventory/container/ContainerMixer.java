@@ -1,6 +1,7 @@
 package com.hbm.inventory.container;
 
 import com.hbm.inventory.SlotNonRetarded;
+import com.hbm.inventory.SlotUpgrade;
 import com.hbm.tileentity.machine.TileEntityMachineMixer;
 
 import net.minecraft.entity.player.InventoryPlayer;
@@ -18,8 +19,8 @@ public class ContainerMixer extends ContainerBase {
 		// Fluid ID
 		this.addSlotToContainer(new SlotNonRetarded(mixer, 2, 126, 72));
 		// Upgrades
-		this.addSlotToContainer(new SlotNonRetarded(mixer, 3, 148, 18));
-		this.addSlotToContainer(new SlotNonRetarded(mixer, 4, 148, 36));
+		this.addSlotToContainer(new SlotUpgrade(mixer, 3, 148, 18));
+		this.addSlotToContainer(new SlotUpgrade(mixer, 4, 148, 36));
 
 		for(int i = 0; i < 3; i++) {
 			for(int j = 0; j < 9; j++) {

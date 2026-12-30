@@ -22,7 +22,7 @@ public class ContainerMachineAssemblyFactory extends ContainerBase {
 		// Battery
 		this.addSlotToContainer(new SlotNonRetarded(assemFac, 0, 234, 112));
 		// Upgrades
-		this.addSlots(assemFac, 1, 214, 149, 3, 1);
+		this.addUpgradeSlots(assemFac, 1, 214, 149, 3);
 		
 		for(int i = 0; i < 4; i++) {
 			// Template

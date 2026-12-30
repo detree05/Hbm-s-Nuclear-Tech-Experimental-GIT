@@ -1,6 +1,7 @@
 package com.hbm.inventory.container;
 
 import com.hbm.inventory.SlotTakeOnly;
+import com.hbm.inventory.SlotUpgrade;
 import com.hbm.items.machine.ItemMachineUpgrade;
 import com.hbm.tileentity.machine.oil.TileEntityOilDrillBase;
 
@@ -29,8 +30,8 @@ public class ContainerMachineOilWell extends Container {
 		// Gas Output
 		this.addSlotToContainer(new SlotTakeOnly(tedf, 4, 130, 58));
 		//Upgrades
-		this.addSlotToContainer(new Slot(tedf, 5, 156, 36));
-		this.addSlotToContainer(new Slot(tedf, 6, 156, 54));
+		this.addSlotToContainer(new SlotUpgrade(tedf, 5, 156, 36));
+		this.addSlotToContainer(new SlotUpgrade(tedf, 6, 156, 54));
 		
 		for(int i = 0; i < 3; i++) {
 			for(int j = 0; j < 9; j++) {
@@ -52,14 +53,14 @@ public class ContainerMachineOilWell extends Container {
 			ItemStack var5 = var4.getStack();
 			var3 = var5.copy();
 
-			if(par2 <= 7) {
-				if(!this.mergeItemStack(var5, 8, this.inventorySlots.size(), true)) {
+			if(par2 <= 6) {
+				if(!this.mergeItemStack(var5, 7, this.inventorySlots.size(), true)) {
 					return null;
 				}
 			} else {
 				
 				if(var5.getItem() instanceof ItemMachineUpgrade) {
-					if(!this.mergeItemStack(var5, 5, 8, true)) {
+					if(!this.mergeItemStack(var5, 5, 7, false)) {
 						return null;
 					}
 				} else {

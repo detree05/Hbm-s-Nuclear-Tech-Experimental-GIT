@@ -63,8 +63,8 @@ public class ContainerMachineCyclotron extends Container {
 			ItemStack stack = slot.getStack();
 			var3 = stack.copy();
 
-			if(index <= 15) {
-				if(!this.mergeItemStack(stack, 16, this.inventorySlots.size(), true)) {
+			if(index <= 11) {
+				if(!this.mergeItemStack(stack, 12, this.inventorySlots.size(), true)) {
 					return null;
 				}
 				

@@ -1,7 +1,10 @@
 package com.hbm.inventory.container;
 
+import com.hbm.inventory.SlotUpgrade;
 import com.hbm.items.ModItems;
+import com.hbm.items.machine.ItemMachineUpgrade;
 import com.hbm.tileentity.turret.TileEntityTurretBaseNT;
+import com.hbm.tileentity.turret.TileEntityTurretMaxwell;
 
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.InventoryPlayer;
@@ -21,7 +24,11 @@ public class ContainerTurretBase extends Container {
 
 		for(int i = 0; i < 3; i++) {
 			for(int j = 0; j < 3; j++) {
-				this.addSlotToContainer(new Slot(te, 1 + i * 3 + j, 80 + j * 18, 63 + i * 18));
+				int id = 1 + i * 3 + j;
+				int x = 80 + j * 18;
+				int y = 63 + i * 18;
+				//the maxwell takes upgrades instead of ammo
+				this.addSlotToContainer(te instanceof TileEntityTurretMaxwell ? new SlotUpgrade(te, id, x, y) : new Slot(te, id, x, y));
 			}
 		}
 		
@@ -57,6 +64,11 @@ public class ContainerTurretBase extends Container {
 			} else if(var5.getItem() == ModItems.turret_chip) {
 				
 				if(!this.mergeItemStack(var5, 0, 1, false))
+					return null;
+				
+			} else if(var5.getItem() instanceof ItemMachineUpgrade) {
+				
+				if(!this.mergeItemStack(var5, 1, 10, false))
 					return null;
 				
 			} else if(!this.mergeItemStack(var5, 1, turret.getSizeInventory(), false)) {

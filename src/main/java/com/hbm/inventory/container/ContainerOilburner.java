@@ -1,7 +1,9 @@
 package com.hbm.inventory.container;
 
 import com.hbm.inventory.SlotTakeOnly;
+import com.hbm.inventory.SlotUpgrade;
 import com.hbm.items.machine.IItemFluidIdentifier;
+import com.hbm.items.machine.ItemMachineUpgrade;
 import com.hbm.tileentity.machine.TileEntityHeaterOilburner;
 
 import net.minecraft.entity.player.EntityPlayer;
@@ -25,7 +27,7 @@ public class ContainerOilburner extends Container {
 		//Fluid ID
 		this.addSlotToContainer(new Slot(tedf, 2, 44, 71));
 		//Upgrades
-		this.addSlotToContainer(new Slot(tedf, 3, 80, 73));
+		this.addSlotToContainer(new SlotUpgrade(tedf, 3, 80, 73));
 		
 		int offset = 37;
 
@@ -49,14 +51,18 @@ public class ContainerOilburner extends Container {
 			ItemStack var5 = var4.getStack();
 			var3 = var5.copy();
 
-			if(par2 <= 2) {
-				if(!this.mergeItemStack(var5, 3, this.inventorySlots.size(), true)) {
+			if(par2 <= 3) {
+				if(!this.mergeItemStack(var5, 4, this.inventorySlots.size(), true)) {
 					return null;
 				}
 			} else {
 				
 				if(var3.getItem() instanceof IItemFluidIdentifier) {
 					if(!this.mergeItemStack(var5, 2, 3, false)) {
+						return null;
+					}
+				} else if(var3.getItem() instanceof ItemMachineUpgrade) {
+					if(!this.mergeItemStack(var5, 3, 4, false)) {
 						return null;
 					}
 				} else {

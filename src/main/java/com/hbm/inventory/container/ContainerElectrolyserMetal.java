@@ -1,6 +1,7 @@
 package com.hbm.inventory.container;
 
 import com.hbm.inventory.SlotCraftingOutput;
+import com.hbm.inventory.SlotUpgrade;
 import com.hbm.items.ModItems;
 import com.hbm.items.machine.ItemMachineUpgrade;
 import com.hbm.tileentity.machine.TileEntityElectrolyser;
@@ -22,8 +23,8 @@ public class ContainerElectrolyserMetal extends Container {
 		//Battery
 		this.addSlotToContainer(new Slot(tedf, 0, 186, 109));
 		//Upgrades
-		this.addSlotToContainer(new Slot(tedf, 1, 186, 140));
-		this.addSlotToContainer(new Slot(tedf, 2, 186, 158));
+		this.addSlotToContainer(new SlotUpgrade(tedf, 1, 186, 140));
+		this.addSlotToContainer(new SlotUpgrade(tedf, 2, 186, 158));
 		//Input
 		this.addSlotToContainer(new Slot(tedf, 14, 10, 22));
 		//Outputs
