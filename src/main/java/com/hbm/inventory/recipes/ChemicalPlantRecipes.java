@@ -316,6 +316,9 @@ public class ChemicalPlantRecipes extends GenericRecipes<GenericRecipe> {
 				.outputFluids(new FluidStack(Fluids.NITRIC_ACID, 1_000)).setPools(GenericRecipes.POOL_PREFIX_ALT + ".birkeland"));
 		
 		this.register(new GenericRecipe("chem.hydrazine").setupNamed(250, 1_000).setIcon(ModItems.canister_full, Fluids.HYDRAZINE.getID()).inputFluids(new FluidStack(Fluids.NITRIC_ACID, 2_000), new FluidStack(Fluids.AMMONIA, 1_000, GeneralConfig.enable528PressurizedRecipes ? 1 : 0)).outputFluids(new FluidStack(Fluids.HYDRAZINE, 800)));
+		this.register(new GenericRecipe("chem.ammonia").setup(50, 100)
+				.inputFluids(new FluidStack(Fluids.NITROGEN, 600), new FluidStack(Fluids.WATER, 1_000))
+				.outputFluids(new FluidStack(Fluids.AMMONIA, 800)));
 		// WARNING: NILERED CHEMISTRY ZONE //
 		this.register(new GenericRecipe("chem.hydrapiss").setupNamed(250, 1_000).setIcon(ModItems.canister_full, Fluids.HYDRAZINE.getID()).inputFluids(new FluidStack(Fluids.NITRIC_ACID, 2000)).inputItems(new ComparableStack(ModItems.rag_piss)).outputFluids(new FluidStack(Fluids.HYDRAZINE, 800)));
 		// this is an emergency recipe, so it should NOT have a required blueprint
