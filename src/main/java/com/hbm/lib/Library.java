@@ -5,13 +5,18 @@ import api.hbm.energymk2.IEnergyConnectorBlock;
 import api.hbm.energymk2.IEnergyConnectorMK2;
 import api.hbm.fluidmk2.IFluidConnectorBlockMK2;
 import api.hbm.fluidmk2.IFluidConnectorMK2;
+import api.hbm.fluidmk2.IFluidStandardReceiverMK2;
+import api.hbm.fluidmk2.IFluidStandardSenderMK2;
 
 import com.hbm.blocks.ModBlocks;
 import com.hbm.entity.mob.EntityHunterChopper;
 import com.hbm.entity.projectile.EntityChopperMine;
 import com.hbm.interfaces.Spaghetti;
 import com.hbm.inventory.fluid.FluidType;
+import com.hbm.inventory.fluid.Fluids;
+import com.hbm.inventory.fluid.tank.FluidTank;
 import com.hbm.items.ModItems;
+import com.hbm.tileentity.TileEntityLoadedBase;
 import com.hbm.tileentity.TileEntityProxyCombo;
 import net.minecraft.block.Block;
 import net.minecraft.entity.Entity;
@@ -103,10 +108,23 @@ public class Library {
 		if(te instanceof IFluidConnectorMK2) {
 			IFluidConnectorMK2 con = (IFluidConnectorMK2) te;
 
-			if(con.canConnect(type, dir.getOpposite() /* machine's connecting side */))
+			if(con.canConnect(type, dir.getOpposite() /* machine's connecting side */) && handlesFluid(con, type))
 				return true;
 		}
 
+		return false;
+	}
+
+	/** Whether a duct of this type has anything to do at the machine, i.e. one of its input or output tanks is set to the type */
+	public static boolean handlesFluid(IFluidConnectorMK2 machine, FluidType type) {
+		boolean receiver = machine instanceof IFluidStandardReceiverMK2;
+		boolean sender = machine instanceof IFluidStandardSenderMK2;
+		if(!receiver && !sender) return true; // ducts and special cases, canConnect is all there is
+		if(machine instanceof TileEntityLoadedBase && !((TileEntityLoadedBase) machine).areTanksKnown()) return true;
+		if(type == Fluids.NONE) return false;
+
+		if(receiver) for(FluidTank tank : ((IFluidStandardReceiverMK2) machine).getReceivingTanks()) if(tank.getTankType() == type) return true;
+		if(sender) for(FluidTank tank : ((IFluidStandardSenderMK2) machine).getSendingTanks()) if(tank.getTankType() == type) return true;
 		return false;
 	}
 

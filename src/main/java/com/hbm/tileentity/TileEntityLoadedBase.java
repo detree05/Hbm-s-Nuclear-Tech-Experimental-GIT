@@ -16,6 +16,7 @@ import api.hbm.energymk2.IEnergyReceiverMK2;
 import api.hbm.energymk2.Nodespace;
 import api.hbm.fluidmk2.IFluidStandardReceiverMK2;
 import api.hbm.fluidmk2.IFluidStandardSenderMK2;
+import api.hbm.fluidmk2.IFluidUserMK2;
 import api.hbm.tile.ILoadedTile;
 import cpw.mods.fml.common.network.NetworkRegistry;
 import io.netty.buffer.ByteBuf;
@@ -206,6 +207,31 @@ public class TileEntityLoadedBase extends TileEntity implements ILoadedTile, IBu
 	public void deserialize(ByteBuf buf) {
 		this.muffled = buf.readBoolean();
 		this.tilted = buf.readBoolean();
+	}
+
+	/** How far from its core a machine may have a duct connected, the largest ones have ports 12 blocks out */
+	private static final int DUCT_RANGE = 13;
+
+	/** Client only: whether a sync arrived yet, and the hash of the tank types it had */
+	private boolean tanksSynced;
+	private int syncedTankTypes;
+
+	/** The client only knows the tank types once the first sync arrived, which machines out of sync range never get */
+	public boolean areTanksKnown() {
+		return tanksSynced || !worldObj.isRemote;
+	}
+
+	/** Client only, called after each sync: ducts connect by tank type, so they have to be redrawn when one changes */
+	public void updateDuctConnections() {
+		if(!(this instanceof IFluidUserMK2)) return;
+
+		int types = 0;
+		for(FluidTank tank : ((IFluidUserMK2) this).getAllTanks()) types = types * 31 + tank.getTankType().getID();
+		if(tanksSynced && types == syncedTankTypes) return;
+
+		tanksSynced = true;
+		syncedTankTypes = types;
+		worldObj.markBlockRangeForRenderUpdate(xCoord - DUCT_RANGE, yCoord - DUCT_RANGE, zCoord - DUCT_RANGE, xCoord + DUCT_RANGE, yCoord + DUCT_RANGE, zCoord + DUCT_RANGE);
 	}
 
 	/** Sends a sync packet that uses ByteBuf for efficient information-cramming */

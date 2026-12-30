@@ -3,6 +3,7 @@ package com.hbm.packet.toclient;
 import com.hbm.main.MainRegistry;
 import com.hbm.packet.threading.PrecompiledPacket;
 import com.hbm.tileentity.IBufPacketReceiver;
+import com.hbm.tileentity.TileEntityLoadedBase;
 
 import cpw.mods.fml.common.network.simpleimpl.IMessage;
 import cpw.mods.fml.common.network.simpleimpl.IMessageHandler;
@@ -57,6 +58,7 @@ public class BufPacket extends PrecompiledPacket {
 			if (te instanceof IBufPacketReceiver) {
 				try {
 					((IBufPacketReceiver) te).deserialize(m.buf);
+					if(te instanceof TileEntityLoadedBase) ((TileEntityLoadedBase) te).updateDuctConnections();
 				} catch(Exception e) { // just in case I fucked up
 					MainRegistry.logger.warn("A ByteBuf packet failed to be read and has thrown an error. This normally means that there was a buffer underflow and more data was read than was actually in the packet.");
 					MainRegistry.logger.warn("Tile: {}", te.getBlockType().getUnlocalizedName());

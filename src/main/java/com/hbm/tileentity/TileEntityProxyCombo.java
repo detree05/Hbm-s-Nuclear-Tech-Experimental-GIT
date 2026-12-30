@@ -19,6 +19,7 @@ import api.hbm.tile.IHeatSource;
 import appeng.api.implementations.tiles.ICraftingMachine;
 import appeng.api.networking.crafting.ICraftingPatternDetails;
 import com.hbm.inventory.material.Mats;
+import com.hbm.lib.Library;
 import com.hbm.util.Compat;
 import cpw.mods.fml.common.Loader;
 import cpw.mods.fml.common.Optional;
@@ -184,9 +185,13 @@ public class TileEntityProxyCombo extends TileEntityProxyBase implements IEnergy
 		if(isLiveWorld(world)) return canConnect(type, dir);
 		if(!this.fluid) return false;
 
-		Object core = toCoreObject(findCoreIn(world));
+		return canConnectFluid(toCoreObject(findCoreIn(world)), type, dir);
+	}
+
+	private static boolean canConnectFluid(Object core, FluidType type, ForgeDirection dir) {
 		if(core instanceof IFluidConnectorMK2) {
-			return ((IFluidConnectorMK2) core).canConnect(type, dir);
+			IFluidConnectorMK2 con = (IFluidConnectorMK2) core;
+			return con.canConnect(type, dir) && Library.handlesFluid(con, type);
 		}
 		return true;
 	}
@@ -254,10 +259,7 @@ public class TileEntityProxyCombo extends TileEntityProxyBase implements IEnergy
 	public boolean canConnect(FluidType type, ForgeDirection dir) {
 		if(!this.fluid) return false;
 
-		if(getCoreObject() instanceof IFluidConnectorMK2) {
-			return ((IFluidConnectorMK2) getCoreObject()).canConnect(type, dir);
-		}
-		return true;
+		return canConnectFluid(getCoreObject(), type, dir);
 	}
 
 	@Override

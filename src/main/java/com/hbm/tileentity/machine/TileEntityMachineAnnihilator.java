@@ -215,6 +215,7 @@ public class TileEntityMachineAnnihilator extends TileEntityMachineBase implemen
 	@Override
 	public void serialize(ByteBuf buf) {
 		super.serialize(buf);
+		this.tank.serialize(buf);
 		ByteBufUtils.writeUTF8String(buf, this.pool == null ? "" : this.pool);
 		byte[] array = this.monitorBigInt.toByteArray();
 		buf.writeInt(array.length);
@@ -224,6 +225,7 @@ public class TileEntityMachineAnnihilator extends TileEntityMachineBase implemen
 	@Override
 	public void deserialize(ByteBuf buf) {
 		super.deserialize(buf);
+		this.tank.deserialize(buf);
 		this.pool = ByteBufUtils.readUTF8String(buf);
 		byte[] array = new byte[buf.readInt()];
 		for(int i = 0 ; i < array.length; i++) array[i] = buf.readByte();
