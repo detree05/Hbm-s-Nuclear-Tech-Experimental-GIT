@@ -30,10 +30,14 @@ public class MachineThermalWell extends BlockDummyable {
 	@Override
 	public int[][] getAllPorts(ForgeDirection dir) {
 		return rotatePorts(new int[][] {
-			{0, 0, 1, ForgeDirection.SOUTH.ordinal()},
-			{0, 0, -1, ForgeDirection.NORTH.ordinal()},
-			{1, 0, 0, ForgeDirection.EAST.ordinal()},
-			{-1, 0, 0, ForgeDirection.WEST.ordinal()}
+			{1, 0, 1, ForgeDirection.EAST.ordinal()},
+			{1, 0, 1, ForgeDirection.SOUTH.ordinal()},
+			{1, 0, -1, ForgeDirection.EAST.ordinal()},
+			{1, 0, -1, ForgeDirection.NORTH.ordinal()},
+			{-1, 0, 1, ForgeDirection.WEST.ordinal()},
+			{-1, 0, 1, ForgeDirection.SOUTH.ordinal()},
+			{-1, 0, -1, ForgeDirection.WEST.ordinal()},
+			{-1, 0, -1, ForgeDirection.NORTH.ordinal()}
 		}, dir);
 	}
 	@Override

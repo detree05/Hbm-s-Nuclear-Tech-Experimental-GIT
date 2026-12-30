@@ -56,7 +56,7 @@ public class TileEntityMachineThermalWell extends TileEntityMachineBase implemen
 
 	protected PortDef[] cachedPorts;
 	public PortDef[] getPorts() {
-		if(cachedPorts == null) cachedPorts = TilePortShapes.flare(xCoord, yCoord, zCoord);
+		if(cachedPorts == null) cachedPorts = TilePortShapes.refinery(xCoord, yCoord, zCoord);
 		return cachedPorts;
 	}
 
