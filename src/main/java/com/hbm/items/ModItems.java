@@ -302,6 +302,8 @@ public class ModItems {
 	public static Item nugget_osmiridium;
 	public static Item plate_lead;
 	public static Item plate_dura_steel;
+	public static Item plate_palladium;
+	public static Item plate_iridium;
 	public static Item nugget_schrabidium;
 	public static Item plate_schrabidium;
 	public static Item plate_copper;
@@ -509,6 +511,8 @@ public class ModItems {
 	public static Item powder_coltan_ore;
 	public static Item powder_coltan;
 	public static Item powder_dirty_osmiridium;
+	public static Item powder_palladium;
+	public static Item powder_iridium;
 	public static Item powder_paleogenite;
 	public static Item powder_paleogenite_tiny;
 	public static Item powder_impure_osmiridium;
@@ -2106,6 +2110,8 @@ public class ModItems {
 		ingot_lead = new Item().setUnlocalizedName("ingot_lead").setCreativeTab(MainRegistry.partsTab).setTextureName(RefStrings.MODID + ":ingot_lead");
 		plate_lead = new Item().setUnlocalizedName("plate_lead").setCreativeTab(MainRegistry.partsTab).setTextureName(RefStrings.MODID + ":plate_lead");
 		plate_dura_steel = new Item().setUnlocalizedName("plate_dura_steel").setCreativeTab(MainRegistry.partsTab).setTextureName(RefStrings.MODID + ":plate_dura_steel");
+		plate_palladium = new Item().setUnlocalizedName("plate_palladium").setCreativeTab(MainRegistry.partsTab).setTextureName(RefStrings.MODID + ":plate_palladium");
+		plate_iridium = new Item().setUnlocalizedName("plate_iridium").setCreativeTab(MainRegistry.partsTab).setTextureName(RefStrings.MODID + ":plate_iridium");
 		ingot_schraranium = new ItemSchraranium().setUnlocalizedName("ingot_schraranium").setCreativeTab(MainRegistry.partsTab).setTextureName(RefStrings.MODID + ":ingot_schraranium");
 		ingot_schrabidium = new ItemCustomLore().setRarity(EnumRarity.rare).setUnlocalizedName("ingot_schrabidium").setCreativeTab(MainRegistry.partsTab).setTextureName(RefStrings.MODID + ":ingot_schrabidium");
 		ingot_schrabeedium = new ItemCustomLore().setRarity(EnumRarity.uncommon).setUnlocalizedName("ingot_schrabeedium").setCreativeTab(MainRegistry.partsTab).setTextureName(RefStrings.MODID + ":ingot_schrabeedium");
@@ -2474,6 +2480,8 @@ public class ModItems {
 		powder_coltan_ore = new Item().setUnlocalizedName("powder_coltan_ore").setCreativeTab(MainRegistry.partsTab).setTextureName(RefStrings.MODID + ":powder_coltan_ore");
 		powder_coltan = new Item().setUnlocalizedName("powder_coltan").setCreativeTab(MainRegistry.partsTab).setTextureName(RefStrings.MODID + ":powder_coltan");
 		powder_dirty_osmiridium = new Item().setUnlocalizedName("powder_dirty_osmiridium").setCreativeTab(MainRegistry.partsTab).setTextureName(RefStrings.MODID + ":powder_dirty_osmiridium");
+		powder_palladium = new Item().setUnlocalizedName("powder_palladium").setCreativeTab(MainRegistry.partsTab).setTextureName(RefStrings.MODID + ":powder_palladium");
+		powder_iridium = new Item().setUnlocalizedName("powder_iridium").setCreativeTab(MainRegistry.partsTab).setTextureName(RefStrings.MODID + ":powder_iridium");
 		powder_paleogenite = new Item().setUnlocalizedName("powder_paleogenite").setCreativeTab(MainRegistry.partsTab).setTextureName(RefStrings.MODID + ":powder_paleogenite");
 		powder_paleogenite_tiny = new Item().setUnlocalizedName("powder_paleogenite_tiny").setCreativeTab(MainRegistry.partsTab).setTextureName(RefStrings.MODID + ":powder_paleogenite_tiny");
 		powder_impure_osmiridium = new Item().setUnlocalizedName("powder_impure_osmiridium").setCreativeTab(MainRegistry.partsTab).setTextureName(RefStrings.MODID + ":powder_impure_osmiridium");
@@ -4549,6 +4557,8 @@ public class ModItems {
 		GameRegistry.registerItem(powder_coltan, powder_coltan.getUnlocalizedName());
 		GameRegistry.registerItem(powder_tantalium, powder_tantalium.getUnlocalizedName());
 		GameRegistry.registerItem(powder_dirty_osmiridium, powder_dirty_osmiridium.getUnlocalizedName());
+		GameRegistry.registerItem(powder_palladium, powder_palladium.getUnlocalizedName());
+		GameRegistry.registerItem(powder_iridium, powder_iridium.getUnlocalizedName());
 		GameRegistry.registerItem(powder_paleogenite, powder_paleogenite.getUnlocalizedName());
 		GameRegistry.registerItem(powder_paleogenite_tiny, powder_paleogenite_tiny.getUnlocalizedName());
 		GameRegistry.registerItem(powder_impure_osmiridium, powder_impure_osmiridium.getUnlocalizedName());
@@ -4750,6 +4760,8 @@ public class ModItems {
 		GameRegistry.registerItem(plate_lead, plate_lead.getUnlocalizedName());
 		GameRegistry.registerItem(plate_copper, plate_copper.getUnlocalizedName());
 		GameRegistry.registerItem(plate_dura_steel, plate_dura_steel.getUnlocalizedName());
+		GameRegistry.registerItem(plate_palladium, plate_palladium.getUnlocalizedName());
+		GameRegistry.registerItem(plate_iridium, plate_iridium.getUnlocalizedName());
 		GameRegistry.registerItem(neutron_reflector, neutron_reflector.getUnlocalizedName());
 		GameRegistry.registerItem(plate_schrabidium, plate_schrabidium.getUnlocalizedName());
 		GameRegistry.registerItem(plate_combine_steel, plate_combine_steel.getUnlocalizedName());

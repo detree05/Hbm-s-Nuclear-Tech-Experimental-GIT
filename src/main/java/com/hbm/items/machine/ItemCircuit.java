@@ -60,6 +60,7 @@ public class ItemCircuit extends ItemEnumMulti {
 		list.add(new ItemStack(item, 1, EnumCircuitType.CONTROLLER_CHASSIS.ordinal()));
 		list.add(new ItemStack(item, 1, EnumCircuitType.CONTROLLER.ordinal()));
 		list.add(new ItemStack(item, 1, EnumCircuitType.CONTROLLER_ADVANCED.ordinal()));
+		list.add(new ItemStack(item, 1, EnumCircuitType.CONTROLLER_AEROSPACE.ordinal()));
 		list.add(new ItemStack(item, 1, EnumCircuitType.CONTROLLER_QUANTUM.ordinal()));
 	}
 
@@ -88,6 +89,7 @@ public class ItemCircuit extends ItemEnumMulti {
 		SILICON_EUV,
 		CHIP_AEROSPACE,
 		AEROSPACE,
+		CONTROLLER_AEROSPACE,
 	}
 	
 	@Override

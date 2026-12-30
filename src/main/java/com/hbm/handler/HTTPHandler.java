@@ -54,7 +54,7 @@ public class HTTPHandler {
 
 				String sub = line.substring(begin + 1, end);
 
-				newVersion = !RefStrings.VERSION.equals(sub);
+				newVersion = !RefStrings.VERSION.startsWith(sub);
 				versionNumber = sub;
 				MainRegistry.logger.info("Found version " + sub);
 				break;

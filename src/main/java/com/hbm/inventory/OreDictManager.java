@@ -431,8 +431,8 @@ public class OreDictManager {
 		ASBESTOS	.asbestos(1F)											.ingot(ingot_asbestos)												.dust(powder_asbestos)											.block(block_asbestos)		.ore(ore_asbestos, ore_gneiss_asbestos, DictFrame.fromOne(ore_basalt, EnumBasaltOreType.ASBESTOS), DictFrame.fromOne(stone_resource, EnumStoneType.ASBESTOS));
 		OSMIRIDIUM	.nugget(nugget_osmiridium)								.ingot(ingot_osmiridium);
 		DIRTY_OSMIRIDIUM	.dust(powder_dirty_osmiridium);
-		PALLADIUM	.ingot(ingot_palladium);
-		IRIDIUM		.ingot(ingot_iridium);
+		PALLADIUM	.ingot(ingot_palladium).dust(powder_palladium).plate(plate_palladium).block(block_palladium);
+		IRIDIUM		.ingot(ingot_iridium).dust(powder_iridium).plate(plate_iridium).block(block_iridium);
 		YHARONITE			.ingot(ingot_yharonite).billet(billet_yharonite);
 
 		/*

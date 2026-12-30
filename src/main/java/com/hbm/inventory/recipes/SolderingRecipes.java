@@ -159,6 +159,18 @@ public class SolderingRecipes extends SerializableRecipe {
 					new AStack[] {
 							new OreDictStack(PB.wireFine(), 24)}
 			));
+			recipes.add(new SolderingRecipe(new ItemStack(ModItems.circuit, 1, EnumCircuitType.CONTROLLER_AEROSPACE.ordinal()), 600, 25_000,
+					new FluidStack(Fluids.PERFLUOROMETHYL, 2_000),
+					new AStack[] {
+							new ComparableStack(ModItems.circuit, 8, EnumCircuitType.AEROSPACE),
+							new ComparableStack(ModItems.circuit, lbsm ? 8 : 32, EnumCircuitType.CAPACITOR_TANTALIUM),
+							new ComparableStack(ModItems.circuit, 4, EnumCircuitType.ATOMIC_CLOCK)},
+					new AStack[] {
+							new ComparableStack(ModItems.circuit, 1, EnumCircuitType.CONTROLLER_CHASSIS),
+							new ComparableStack(ModItems.bar_frp, 8)},
+					new AStack[] {
+							new OreDictStack(PB.wireFine(), 48)}
+			));
 			recipes.add(new SolderingRecipe(new ItemStack(ModItems.circuit, 1, EnumCircuitType.CONTROLLER_QUANTUM.ordinal()), 600, 250_000,
 					new FluidStack(Fluids.PERFLUOROMETHYL_COLD, 6_000),
 					new AStack[] {

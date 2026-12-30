@@ -1,7 +1,7 @@
 {
 	"name": "Palladium",
 	"icon": ["hbm:item.ingot_palladium", 1, 0],
-	"trigger": [["hbm:item.ingot_palladium"], ["hbm:item.wire_fine", 1, 4600]],
+	"trigger": [["hbm:item.ingot_palladium"], ["hbm:item.powder_palladium"], ["hbm:tile.block_palladium"], ["hbm:item.plate_palladium"], ["hbm:item.plate_cast", 1, 4600], ["hbm:item.plate_welded", 1, 4600], ["hbm:item.wire_fine", 1, 4600], ["hbm:item.wire_dense", 1, 4600]],
 	"title": {
 		"en_US": "Palladium",
 		"ru_RU": "Палладий"
