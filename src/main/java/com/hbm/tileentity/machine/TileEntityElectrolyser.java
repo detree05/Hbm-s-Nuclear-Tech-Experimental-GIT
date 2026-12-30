@@ -601,6 +601,7 @@ public class TileEntityElectrolyser extends TileEntityMachineBase implements IEn
 		}
 		if(type == UpgradeType.OVERDRIVE) {
 			info.add(EnumChatFormatting.GREEN + I18nUtil.resolveKey(this.KEY_SPEED, "+" + (level * 200) + "%"));
+			info.add(EnumChatFormatting.RED + I18nUtil.resolveKey(this.KEY_CONSUMPTION, "+" + (level * 200) + "%"));
 		}
 	}
 

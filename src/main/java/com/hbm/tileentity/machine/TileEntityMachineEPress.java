@@ -311,7 +311,7 @@ public class TileEntityMachineEPress extends TileEntityMachineBase implements IE
 	public void provideInfo(UpgradeType type, int level, List<String> info, boolean extendedInfo) {
 		info.add(IUpgradeInfoProvider.getStandardLabel(ModBlocks.machine_epress));
 		if(type == UpgradeType.SPEED) {
-			info.add(EnumChatFormatting.GREEN + I18nUtil.resolveKey(this.KEY_DELAY, "-" + (50 * level / 3) + "%"));
+			info.add(EnumChatFormatting.GREEN + I18nUtil.resolveKey(this.KEY_DELAY, "-" + (level == 3 ? 40 : level == 2 ? 32 : level == 1 ? 10 : 0) + "%"));
 		}
 	}
 
