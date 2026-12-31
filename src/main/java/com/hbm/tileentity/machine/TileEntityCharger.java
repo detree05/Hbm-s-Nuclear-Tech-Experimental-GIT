@@ -7,11 +7,13 @@ import java.util.Random;
 import api.hbm.energymk2.IBatteryItem;
 import api.hbm.energymk2.IEnergyReceiverMK2;
 
+import com.hbm.handler.CompatBaubles;
 import com.hbm.main.NTMSounds;
 import com.hbm.tileentity.IBufPacketReceiver;
 import com.hbm.tileentity.TileEntityLoadedBase;
 import com.hbm.tileentity.TilePort.PortDef;
 
+import cofh.api.energy.IEnergyContainerItem;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
@@ -29,6 +31,11 @@ public class TileEntityCharger extends TileEntityLoadedBase implements IEnergyRe
 	public int usingTicks;
 	public int lastUsingTicks;
 	public static final int delay = 20;
+
+	/** Default rate of the HE to RF converter */
+	private static final int HE_PER_RF = 5;
+	/** RF per tick an item may ask for, a single item gets a fifth of it (see transferPower) */
+	private static final int RF_CHARGE_RATE = 10_000;
 
 	protected PortDef[] cachedPorts;
 
@@ -57,18 +64,8 @@ public class TileEntityCharger extends TileEntityLoadedBase implements IEnergyRe
 
 			charge = 0;
 
-			for(EntityPlayer player : players) {
-
-				for(int i = 0; i < 5; i++) {
-
-					ItemStack stack = player.getEquipmentInSlot(i);
-
-					if(stack != null && stack.getItem() instanceof IBatteryItem) {
-						IBatteryItem battery = (IBatteryItem) stack.getItem();
-						charge += Math.min(battery.getMaxCharge(stack) - battery.getCharge(stack), battery.getChargeRate(stack));
-					}
-				}
-			}
+			for(EntityPlayer player : players)
+				for(ItemStack stack : getItems(player)) charge += getDemand(stack);
 
 			particles = lastOp > 0;
 
@@ -76,8 +73,13 @@ public class TileEntityCharger extends TileEntityLoadedBase implements IEnergyRe
 
 				lastOp--;
 
-				if(worldObj.getTotalWorldTime() % 20 == 0)
+				boolean everySecond = worldObj.getTotalWorldTime() % 20 == 0;
+
+				if(everySecond)
 					worldObj.playSoundEffect(xCoord + 0.5, yCoord + 0.5, zCoord + 0.5, NTMSounds.VANILLA_HISS, 0.2F, 0.5F);
+
+				if(everySecond || lastOp == 0)
+					for(EntityPlayer player : players) CompatBaubles.syncBaubles(player);
 			}
 
 			networkPackNT(50);
@@ -141,23 +143,50 @@ public class TileEntityCharger extends TileEntityLoadedBase implements IEnergyRe
 
 		for(EntityPlayer player : players) {
 
-			for(int i = 0; i < 5; i++) {
+			for(ItemStack stack : getItems(player)) {
 
-				ItemStack stack = player.getEquipmentInSlot(i);
+				// at least one RF, otherwise the last few RF would never fit
+				long toCharge = Math.min(getDemand(stack), Math.min(Math.max(power / 5, HE_PER_RF), power));
+				if(toCharge <= 0) continue;
 
-				if(stack != null && stack.getItem() instanceof IBatteryItem) {
-					IBatteryItem battery = (IBatteryItem) stack.getItem();
-
-					long toCharge = Math.min(battery.getMaxCharge(stack) - battery.getCharge(stack), battery.getChargeRate(stack));
-					toCharge = Math.min(toCharge, Math.max(power / 5, 1));
-					battery.chargeBattery(stack, toCharge);
-					power -= toCharge;
-
-					lastOp = 4;
+				if(stack.getItem() instanceof IBatteryItem) {
+					((IBatteryItem) stack.getItem()).chargeBattery(stack, toCharge);
+				} else {
+					toCharge = (long) ((IEnergyContainerItem) stack.getItem()).receiveEnergy(stack, (int) (toCharge / HE_PER_RF), false) * HE_PER_RF;
 				}
+
+				power -= toCharge;
+				if(toCharge > 0) lastOp = 4;
 			}
 		}
 
 		return power;
+	}
+
+	/** Held item, armor and baubles */
+	private static List<ItemStack> getItems(EntityPlayer player) {
+		List<ItemStack> stacks = new ArrayList<>();
+
+		for(int i = 0; i < 5; i++) {
+			ItemStack stack = player.getEquipmentInSlot(i);
+			if(stack != null) stacks.add(stack);
+		}
+
+		CompatBaubles.addBaubles(player, stacks);
+		return stacks;
+	}
+
+	/** How much HE the item takes this tick, 0 if it can't be charged */
+	private static long getDemand(ItemStack stack) {
+
+		if(stack.getItem() instanceof IBatteryItem) {
+			IBatteryItem battery = (IBatteryItem) stack.getItem();
+			return Math.min(battery.getMaxCharge(stack) - battery.getCharge(stack), battery.getChargeRate(stack));
+		}
+
+		if(stack.getItem() instanceof IEnergyContainerItem)
+			return (long) ((IEnergyContainerItem) stack.getItem()).receiveEnergy(stack, RF_CHARGE_RATE, true) * HE_PER_RF;
+
+		return 0;
 	}
 }

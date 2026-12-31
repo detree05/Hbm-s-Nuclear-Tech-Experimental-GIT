@@ -87,6 +87,7 @@ dependencies {
 	compileOnly("com.github.GTNewHorizons:Angelica:2.1.60:api") { transitive = false }
 	compileOnly("com.github.GTNewHorizons:WDMla:2.8.2:dev") { transitive = false }
 	compileOnly("com.github.GTNewHorizons:Chisel:2.18.6-GTNH:dev") { transitive = false }
+	compileOnly("com.github.GTNewHorizons:Baubles-Expanded:2.3.2-GTNH:dev") { transitive = false }
 
 	ae2Runtime("com.github.GTNewHorizons:Applied-Energistics-2-Unofficial:rv3-beta-1105-GTNH:dev") { transitive = false }
 	ae2Runtime("com.github.GTNewHorizons:GTNHLib:0.12.12:dev") { transitive = false }
