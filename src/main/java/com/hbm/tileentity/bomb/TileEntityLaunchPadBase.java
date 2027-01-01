@@ -36,7 +36,6 @@ import com.hbm.tileentity.IRadarCommandReceiver;
 import com.hbm.tileentity.TileEntityMachineBase;
 import com.hbm.tileentity.TilePort.PortDef;
 import com.hbm.util.ClaimCompat;
-import com.hbm.util.TrackerUtil;
 import com.hbm.util.fauxpointtwelve.BlockPos;
 
 import api.hbm.energymk2.IEnergyReceiverMK2;
@@ -359,7 +358,6 @@ public abstract class TileEntityLaunchPadBase extends TileEntityMachineBase impl
 	
 	public void finalizeLaunch(Entity missile) {
 		worldObj.spawnEntityInWorld(missile);
-		TrackerUtil.setTrackingRange(worldObj, missile, 500);
 		worldObj.playSoundEffect(xCoord + 0.5, yCoord, zCoord + 0.5, "hbm:weapon.missileTakeOff", 2.0F, 1.0F);
 
 		this.power -= 75_000;

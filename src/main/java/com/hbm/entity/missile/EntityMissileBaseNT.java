@@ -99,6 +99,7 @@ public abstract class EntityMissileBaseNT extends EntityThrowableInterp implemen
 	@Override
 	protected void entityInit() {
 		super.entityInit();
+		this.forceSpawn = true;
 		init(ForgeChunkManager.requestTicket(MainRegistry.instance, worldObj, Type.ENTITY));
 		this.dataWatcher.addObject(3, new Byte((byte) 5));
 	}
@@ -123,6 +124,8 @@ public abstract class EntityMissileBaseNT extends EntityThrowableInterp implemen
 		if(velocity < 4) velocity += MathHelper.clamp_double(this.ticksExisted / 60D * 0.05D, 0, 0.05);
 		
 		if(!worldObj.isRemote) {
+
+			if(ticksExisted == 1) TrackerUtil.setTrackingRange(worldObj, this, TrackerUtil.LOD_TRACKING_RANGE);
 
 			if(hasPropulsion()) {
 				this.motionY -= decelY * velocity;
@@ -203,7 +206,7 @@ public abstract class EntityMissileBaseNT extends EntityThrowableInterp implemen
 		}
 	}
 	
-	protected float getContrailScale() {
+	public float getContrailScale() {
 		return 1F;
 	}
 

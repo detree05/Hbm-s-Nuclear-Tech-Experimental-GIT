@@ -56,6 +56,7 @@ import com.hbm.lib.Library;
 import com.hbm.lib.RefStrings;
 import com.hbm.packet.PacketDispatcher;
 import com.hbm.packet.toserver.AuxButtonPacket;
+import com.hbm.particle.FarRocketEffects;
 import com.hbm.particle.ParticleFirefly;
 import com.hbm.qmaw.GuiQMAW;
 import com.hbm.qmaw.QMAWLoader;
@@ -1035,6 +1036,7 @@ public class ModEventHandlerClient {
 
 		Minecraft mc = Minecraft.getMinecraft();
 		ArmorNo9.updateWorldHook(mc.theWorld);
+		if(event.phase == Phase.END && !mc.isGamePaused()) FarRocketEffects.update(mc.theWorld);
 
 		boolean supportsHighRenderDistance = FMLClientHandler.instance().hasOptifine() || Loader.isModLoaded(Compat.MOD_ANG);
 

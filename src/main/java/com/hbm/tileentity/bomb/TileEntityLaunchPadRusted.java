@@ -14,7 +14,6 @@ import com.hbm.items.ModItems;
 import com.hbm.main.MainRegistry;
 import com.hbm.tileentity.IGUIProvider;
 import com.hbm.tileentity.TileEntityMachineBase;
-import com.hbm.util.TrackerUtil;
 import com.hbm.util.fauxpointtwelve.BlockPos;
 
 import api.hbm.item.IDesignatorItem;
@@ -113,7 +112,6 @@ public class TileEntityLaunchPadRusted extends TileEntityMachineBase implements 
 
 					EntityMissileDoomsdayRusted missile = new EntityMissileDoomsdayRusted(worldObj, xCoord + 0.5F, yCoord + 1F, zCoord + 0.5F, targetX, targetZ);
 					worldObj.spawnEntityInWorld(missile);
-					TrackerUtil.setTrackingRange(worldObj, missile, 500);
 					worldObj.playSoundEffect(xCoord + 0.5, yCoord, zCoord + 0.5, "hbm:weapon.missileTakeOff", 2.0F, 1.0F);
 					this.missileLoaded = false;
 					this.decrStackSize(1, 1);

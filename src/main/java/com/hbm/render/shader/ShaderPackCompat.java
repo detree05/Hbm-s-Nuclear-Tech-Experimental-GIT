@@ -4,6 +4,8 @@ import java.lang.invoke.MethodHandle;
 import java.lang.invoke.MethodHandles;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
+import java.util.Optional;
+import java.util.Set;
 import java.util.function.Predicate;
 
 import com.hbm.main.MainRegistry;
@@ -58,6 +60,16 @@ public final class ShaderPackCompat {
 	private static Object originalCullingState;
 	private static float originalSunPathRotation;
 	private static boolean shadowCullingAligned;
+
+	// colortex7 of the mod's pack, see final.fsh
+	private static final int CLOUD_TARGET = 7;
+
+	private static boolean cloudTargetFailed;
+	private static Object cloudPipeline;
+	private static Object cloudRenderTarget;
+	private static Method getFlippedAfterTranslucent;
+	private static Method getMainTexture;
+	private static Method getAltTexture;
 
 	private ShaderPackCompat() { }
 
@@ -133,6 +145,51 @@ public final class ShaderPackCompat {
 			shadowCullingDisabled = true;
 			MainRegistry.logger.warn("Failed to access Angelica's advanced shadow culling, shadow culling stays distance-only", t);
 		}
+	}
+
+	/**
+	 * COMPAT(DistantHorizons): called by the Distant Horizons fork (NtmFarEffectRenderer, by reflection) for what it
+	 * draws after the pack. Returns the GL id of the texture with the soft clouds of this frame, R alpha and G mean
+	 * distance in blocks, or 0 when the mod's own pack is not in use.
+	 */
+	public static int getSoftCloudTexture() {
+		if(cloudTargetFailed || !isShaderPackInUse()) return 0;
+		resolveShadowCulling();
+
+		try {
+			// COMPAT(Angelica): render targets are private to the pipeline, which is rebuilt on every pack or option change
+			Object pipeline = getPipelineNullable.invoke(getPipelineManager.invoke(null));
+			if(pipeline != cloudPipeline) {
+				cloudPipeline = pipeline;
+				cloudRenderTarget = findCloudRenderTarget(pipeline);
+			}
+			if(cloudRenderTarget == null) return 0;
+
+			boolean flipped = ((Set<?>) getFlippedAfterTranslucent.invoke(pipeline)).contains(CLOUD_TARGET);
+			return (int) (flipped ? getAltTexture : getMainTexture).invoke(cloudRenderTarget);
+		} catch(Throwable t) {
+			cloudTargetFailed = true;
+			MainRegistry.logger.error("Failed to access the shaderpack's cloud texture, far effects are drawn over its clouds", t);
+			return 0;
+		}
+	}
+
+	/** Returns null unless the pack is the mod's: other packs keep something else in this target. */
+	private static Object findCloudRenderTarget(Object pipeline) throws Exception {
+		Optional<?> pack = (Optional<?>) getPipelineManager.getDeclaringClass().getMethod("getCurrentPack").invoke(null);
+		if(pipeline == null || !pack.isPresent()) return null;
+		Object options = pack.get().getClass().getMethod("getShaderPackOptions").invoke(pack.get());
+		Object optionSet = options.getClass().getMethod("getOptionSet").invoke(options);
+		if(!(boolean) optionSet.getClass().getMethod("isBooleanOption", String.class).invoke(optionSet, "SOFT_CLOUDS")) return null;
+
+		Field renderTargets = pipeline.getClass().getDeclaredField("renderTargets");
+		renderTargets.setAccessible(true);
+		Object targets = renderTargets.get(pipeline);
+		Object target = targets.getClass().getMethod("get", int.class).invoke(targets, CLOUD_TARGET);
+		getFlippedAfterTranslucent = pipeline.getClass().getMethod("getFlippedAfterTranslucent");
+		getMainTexture = target.getClass().getMethod("getMainTexture");
+		getAltTexture = target.getClass().getMethod("getAltTexture");
+		return target;
 	}
 
 	private static boolean invoke(MethodHandle handle) {

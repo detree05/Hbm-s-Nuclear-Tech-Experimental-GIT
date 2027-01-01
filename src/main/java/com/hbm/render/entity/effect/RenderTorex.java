@@ -37,8 +37,13 @@ public class RenderTorex extends Render {
 	// COMPAT(DistantHorizons): whether a camera-relative point lies beyond the vanilla render distance / far clip plane, i.e. is only visible over DH LODs
 	public static boolean isFar(double dx, double dy, double dz) {
 		double r = Minecraft.getMinecraft().gameSettings.renderDistanceChunks * 16D;
-		double far = 2D * r - 32D;
+		double far = farDistance();
 		return dx * dx + dz * dz >= r * r || dx * dx + dy * dy + dz * dz >= far * far;
+	}
+
+	/** Everything is far from this distance on, just short of the vanilla far plane. */
+	public static double farDistance() {
+		return Minecraft.getMinecraft().gameSettings.renderDistanceChunks * 32D - 32D;
 	}
 
 	@Override

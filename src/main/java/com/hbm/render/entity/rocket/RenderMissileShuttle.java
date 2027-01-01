@@ -3,6 +3,7 @@ package com.hbm.render.entity.rocket;
 import org.lwjgl.opengl.GL11;
 
 import com.hbm.main.ResourceManager;
+import com.hbm.particle.FarRocketEffects;
 
 import net.minecraft.client.renderer.entity.Render;
 import net.minecraft.entity.Entity;
@@ -15,6 +16,8 @@ public class RenderMissileShuttle extends Render {
 	@Override
 	public void doRender(Entity entity, double x, double y, double z, float p_76986_8_, float interp) {
 
+		if(FarRocketEffects.isDrawnByDh(x, y, z)) return;
+
 		GL11.glPushMatrix();
 		GL11.glTranslatef((float) x, (float) y, (float) z);
 		GL11.glRotatef(entity.prevRotationYaw + (entity.rotationYaw - entity.prevRotationYaw) * interp - 90.0F, 0.0F, 1.0F, 0.0F);
@@ -24,6 +27,8 @@ public class RenderMissileShuttle extends Render {
 		bindTexture(ResourceManager.missileShuttle_tex);
 		ResourceManager.missileShuttle.renderAll();
 		GL11.glPopMatrix();
+
+		FarRocketEffects.renderMissileFlare(entity, x, y, z, interp);
 	}
 
 	@Override

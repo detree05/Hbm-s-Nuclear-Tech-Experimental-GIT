@@ -26,8 +26,6 @@ import net.minecraft.world.World;
  */
 public class EntityNukeTorex extends Entity {
 
-	// COMPAT(DistantHorizons): 4096 blocks = the 256-chunk LOD radius, far players must receive the entity so DH can draw the cloud over LODs
-	private static final int TRACKING_RANGE = 4096;
 	public double coreHeight = 3;
 	public double convectionHeight = 3;
 	public double torusWidth = 3;
@@ -664,6 +662,6 @@ public class EntityNukeTorex extends Entity {
 		torex.setPosition(x, y, z);
 		torex.forceSpawn = true;
 		world.spawnEntityInWorld(torex);
-		TrackerUtil.setTrackingRange(world, torex, TRACKING_RANGE);
+		TrackerUtil.setTrackingRange(world, torex, TrackerUtil.LOD_TRACKING_RANGE);
 	}
 }

@@ -8,8 +8,8 @@ import org.lwjgl.opengl.GL11;
 
 import com.hbm.entity.missile.EntityApolloModule;
 import com.hbm.entity.missile.EntityApolloModule.Part;
-import com.hbm.items.weapon.sedna.factory.LegoClient;
 import com.hbm.main.ResourceManager;
+import com.hbm.particle.FarRocketEffects;
 import com.hbm.render.util.SoyuzPronter;
 
 import net.minecraft.client.renderer.entity.Render;
@@ -55,7 +55,7 @@ public class RenderApolloModule extends Render {
 		int burning = EntityApolloModule.burningStage(elapsed, scale);
 
 		if(burning >= 0) {
-			renderTransitFlares(module, partialTicks, burning, nose, burning == 0 ? 2D : 1.5D);
+			renderTransitFlares(module, partialTicks, burning, nose, burning == 0 ? 4.5D : 3D);
 		}
 
 		GL11.glPopMatrix();
@@ -80,14 +80,13 @@ public class RenderApolloModule extends Render {
 	 * Draws a camera-facing flare at each engine of the burning stage. The stack's local rotation is undone around
 	 * the engine so the billboard faces the camera, while the flare still sits at the engine's world position.
 	 */
-	private void renderTransitFlares(EntityApolloModule module, float partialTicks, int burning, double[] nose, double scale) {
+	private void renderTransitFlares(EntityApolloModule module, float partialTicks, int burning, double[] nose, double size) {
 		for(double[] engine : EntityApolloModule.engines(burning)) {
 			GL11.glPushMatrix();
 			GL11.glTranslated(engine[0], EntityApolloModule.engineY(burning), engine[1]);
 			GL11.glRotatef(-module.getStackRotation(), 0F, 1F, 0F);
 			pointAlong(nose, -1D);
-			GL11.glScaled(scale, scale, scale);
-			LegoClient.renderFlare(module, partialTicks, 1F, 0.75F, 0.5F);
+			FarRocketEffects.renderFlare(module, partialTicks, size, false, 1F);
 			GL11.glPopMatrix();
 		}
 	}

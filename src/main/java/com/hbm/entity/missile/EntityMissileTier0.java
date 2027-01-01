@@ -42,7 +42,7 @@ public abstract class EntityMissileTier0 extends EntityMissileBaseNT {
 	}
 
 	@Override
-	protected float getContrailScale() {
+	public float getContrailScale() {
 		return 0.5F;
 	}
 	

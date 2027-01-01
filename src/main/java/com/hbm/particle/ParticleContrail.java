@@ -19,7 +19,7 @@ import net.minecraft.util.ResourceLocation;
 import net.minecraft.world.World;
 
 @SideOnly(Side.CLIENT)
-public class ParticleContrail extends EntityFX {
+public class ParticleContrail extends EntityFX implements IFarParticle {
 
 	private static final ResourceLocation texture = new ResourceLocation(RefStrings.MODID + ":textures/particle/contrail.png");
 	private TextureManager theRenderEngine;
@@ -63,6 +63,13 @@ public class ParticleContrail extends EntityFX {
 
 	public int getFXLayer() {
 		return 3;
+	}
+
+	@Override
+	public void renderFar(Tessellator tess, double camX, double camY, double camZ, float interp, float smokeLight) {
+
+		tess.setColorRGBA_F(particleRed + 0.3F, particleGreen + 0.3F, particleBlue + 0.3F, particleAlpha * 0.6F * FarRocketEffects.fogVisibility(posX - camX, posY - camY, posZ - camZ));
+		FarRocketEffects.tessellate(tess, posX - camX, posY - camY, posZ - camZ, (1F - particleAlpha * 0.5F) * particleScale, FarRocketEffects.MIN_PARTICLE_SIZE);
 	}
 
 	public void renderParticle(Tessellator p_70539_1_, float p_70539_2_, float p_70539_3_, float p_70539_4_, float p_70539_5_, float p_70539_6_, float p_70539_7_) {

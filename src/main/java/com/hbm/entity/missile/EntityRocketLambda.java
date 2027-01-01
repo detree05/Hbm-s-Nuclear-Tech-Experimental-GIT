@@ -12,30 +12,27 @@ public class EntityRocketLambda extends EntityRocketBase {
 		super(world, 0);
 	}
 
-	protected boolean balefireFlame() {
+	public boolean balefireFlame() {
 		return false;
 	}
 	
 	@Override
-	public void onUpdate() {
-		super.onUpdate();
-		
-		if(worldObj.isRemote) {
-			spawnExhaust(posX, posY + 1, posZ);
-		}
-	}
-	
-	private void spawnExhaust(double x, double y, double z) {
+	protected void spawnExhaust(double x, double y, double z) {
 
+		double[] nose = getNose(1F);
 		NBTTagCompound data = new NBTTagCompound();
 		data.setString("type", "exhaust");
 		data.setString("mode", "lambda");
 		data.setBoolean("balefire", balefireFlame());
 		data.setInteger("count", 1);
 		data.setDouble("width", 0);
-		data.setDouble("posX", x);
-		data.setDouble("posY", y);
-		data.setDouble("posZ", z);
+		data.setDouble("posX", x + nose[0]);
+		data.setDouble("posY", y + nose[1]);
+		data.setDouble("posZ", z + nose[2]);
+		data.setDouble("dirX", -nose[0]);
+		data.setDouble("dirY", -nose[1]);
+		data.setDouble("dirZ", -nose[2]);
+		data.setFloat("opacity", getFade());
 		
 		MainRegistry.proxy.effectNT(data);
 		
@@ -45,9 +42,9 @@ public class EntityRocketLambda extends EntityRocketBase {
 			vec.rotateAroundYDeg(45 * this.rand.nextInt(8));
 			double j = 0.5;
 			
-			data.setDouble("posX", posX - vec.xCoord * j);
-			data.setDouble("posY", posY - vec.yCoord * j);
-			data.setDouble("posZ", posZ - vec.zCoord * j);
+			data.setDouble("posX", x - vec.xCoord * j);
+			data.setDouble("posY", y - vec.yCoord * j);
+			data.setDouble("posZ", z - vec.zCoord * j);
 			data.setString("type", "missileContrail");
 			data.setFloat("scale", 1F);
 			data.setDouble("moX", vec.xCoord * 1);

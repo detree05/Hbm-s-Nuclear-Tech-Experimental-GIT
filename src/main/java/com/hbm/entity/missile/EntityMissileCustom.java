@@ -134,15 +134,17 @@ public class EntityMissileCustom extends EntityMissileBaseNT implements IChunkLo
 		nbt.setInteger("thruster", this.dataWatcher.getWatchableObjectInt(12));
 	}
 
+	public FuelType getFuelType() {
+		return (FuelType) ((ItemCustomMissilePart) Item.getItemById(this.dataWatcher.getWatchableObjectInt(10))).attributes[0];
+	}
+
 	@Override
 	protected void spawnContrail() {
 
 		Vec3 v = Vec3.createVectorHelper(motionX, motionY, motionZ).normalize();
 		String smoke = "";
-		ItemCustomMissilePart part = (ItemCustomMissilePart) Item.getItemById(this.dataWatcher.getWatchableObjectInt(10));
-		FuelType type = (FuelType) part.attributes[0];
 
-		switch(type) {
+		switch(getFuelType()) {
 		case BALEFIRE: smoke = "exBalefire"; break;
 		case HYDROGEN: smoke = "exHydrogen"; break;
 		case KEROSENE: smoke = "exKerosene"; break;

@@ -728,6 +728,8 @@ public class ModEventHandlerRenderer {
 	}*/
 
 	public static float lastFogDensity;
+	/** COMPAT(DistantHorizons): all fog the mod adds (atmosphere, weather, soot) as an exponential density, for what is drawn past the vanilla render distance */
+	public static float farFogDensity;
 	public static float lastFogRed;
 	public static float lastFogGreen;
 	public static float lastFogBlue;
@@ -755,6 +757,13 @@ public class ModEventHandlerRenderer {
 	@SubscribeEvent(priority = EventPriority.LOW)
 	public void thickenFog(FogDensity event) {
 		lastFogDensity = 0;
+		farFogDensity = 0;
+		if(event.entity != null) {
+			// snowfall or dust storm: exponential fog 95% thick at the visibility distance
+			float partialTicks = (float) event.renderPartialTicks;
+			WeatherFog weatherFog = WeatherParticles.INSTANCE.fog;
+			farFogDensity = weatherFog.amount(partialTicks) * 3F / weatherFog.visibility(event.entity.worldObj, partialTicks);
+		}
 
 		// Leave vanilla underwater, lava and blindness fog alone instead of replacing it with
 		// the thinner atmosphere fog
@@ -770,15 +779,13 @@ public class ModEventHandlerRenderer {
 					GL11.glFogi(34138, 34139);
 				}
 				GL11.glFogi(GL11.GL_FOG_MODE, GL11.GL_EXP);
-				// snowfall or dust storm on top of the atmosphere fog: exponential fog 95% thick at the visibility distance
-				float partialTicks = (float) event.renderPartialTicks;
-				WeatherFog weatherFog = WeatherParticles.INSTANCE.fog;
-				lastFogDensity += weatherFog.amount(partialTicks) * 3F / weatherFog.visibility(event.entity.worldObj, partialTicks);
+				lastFogDensity += farFogDensity;
 				// COMPAT(Angelica): its fog occlusion culls terrain past GL_FOG_END in every fog mode, and vanilla only sets the end for linear fog,
 				// so joining a world straight into exponential fog (e.g. the Grav hollows in a freshly started client) left it at the GL default of 1
 				// and only the sections around the camera were drawn; e^-5.5 is below 1/255
 				GL11.glFogf(GL11.GL_FOG_END, 5.5F / lastFogDensity);
 				event.density = lastFogDensity;
+				farFogDensity = lastFogDensity;
 				event.setCanceled(true);
 				return;
 			}
@@ -791,6 +798,7 @@ public class ModEventHandlerRenderer {
 			float fogDist = farPlaneDistance / (1 + soot * 5F / (float) RadiationConfig.sootFogDivisor);
 			GL11.glFogf(GL11.GL_FOG_START, 0);
 			GL11.glFogf(GL11.GL_FOG_END, fogDist);
+			farFogDensity += 3F / fogDist - 3F / farPlaneDistance;
 
 			if(GLContext.getCapabilities().GL_NV_fog_distance) {
 				GL11.glFogi(34138, 34139);

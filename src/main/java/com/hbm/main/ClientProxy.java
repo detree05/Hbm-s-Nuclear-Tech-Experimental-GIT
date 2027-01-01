@@ -723,8 +723,8 @@ public class ClientProxy extends ServerProxy {
 		RenderingRegistry.registerEntityRenderingHandler(EntityRocketApollo.class, new RenderApollo());
 		RenderingRegistry.registerEntityRenderingHandler(EntityApolloModule.class, new RenderApolloModule());
 		RenderingRegistry.registerEntityRenderingHandler(EntityDropPod.class, new RenderDropPod());
-		RenderingRegistry.registerEntityRenderingHandler(EntityRocketLambda.class, new RenderLambdaRocket(ResourceManager.lambda_rocket_tex, 1F, 0.75F, 0.5F));
-		RenderingRegistry.registerEntityRenderingHandler(EntityRocketLambdaFtl.class, new RenderLambdaRocket(ResourceManager.lambda_ftl_rocket_tex, 0.5F, 1F, 0.5F));
+		RenderingRegistry.registerEntityRenderingHandler(EntityRocketLambda.class, new RenderLambdaRocket(ResourceManager.lambda_rocket_tex));
+		RenderingRegistry.registerEntityRenderingHandler(EntityRocketLambdaFtl.class, new RenderLambdaRocket(ResourceManager.lambda_ftl_rocket_tex));
 		RenderingRegistry.registerEntityRenderingHandler(EntitySoyuzCapsule.class, new RenderSoyuzCapsule());
 		RenderingRegistry.registerEntityRenderingHandler(EntityParachuteCrate.class, new RenderParachuteCrate());
 		RenderingRegistry.registerEntityRenderingHandler(EntityMissileTaint.class, new RenderMissileTaint());
@@ -947,7 +947,7 @@ public class ClientProxy extends ServerProxy {
 
 		if("ABMContrail".equals(type)) {
 			ParticleContrail contrail = new ParticleContrail(man, world, x, y, z);
-			Minecraft.getMinecraft().effectRenderer.addEffect(contrail);
+			FarRocketEffects.addEffect(contrail);
 		}
 
 		// End MK1 porting.
@@ -964,22 +964,22 @@ public class ClientProxy extends ServerProxy {
 
 		if("exKerosene".equals(type)) {
 			ParticleContrail contrail = new ParticleContrail(man, world, x, y, z, 0F, 0F, 0F, 1F);
-			Minecraft.getMinecraft().effectRenderer.addEffect(contrail);
+			FarRocketEffects.addEffect(contrail);
 		}
 
 		if("exSolid".equals(type)) {
 			ParticleContrail contrail = new ParticleContrail(man, world, x, y, z, 0.3F, 0.2F, 0.05F, 1F);
-			Minecraft.getMinecraft().effectRenderer.addEffect(contrail);
+			FarRocketEffects.addEffect(contrail);
 		}
 
 		if("exHydrogen".equals(type)) {
 			ParticleContrail contrail = new ParticleContrail(man, world, x, y, z, 0.7F, 0.7F, 0.7F, 1F);
-			Minecraft.getMinecraft().effectRenderer.addEffect(contrail);
+			FarRocketEffects.addEffect(contrail);
 		}
 
 		if("exBalefire".equals(type)) {
 			ParticleContrail contrail = new ParticleContrail(man, world, x, y, z, 0.2F, 0.7F, 0.2F, 1F);
-			Minecraft.getMinecraft().effectRenderer.addEffect(contrail);
+			FarRocketEffects.addEffect(contrail);
 		}
 
 		if("radFog".equals(type)) {
@@ -991,7 +991,8 @@ public class ClientProxy extends ServerProxy {
 
 		if("missileContrail".equals(type) || "depress".equals(type)) {
 
-			if(Vec3.createVectorHelper(player.posX - x, player.posY - y, player.posZ - z).lengthVector() > 350) return;
+			// COMPAT(DistantHorizons): no distance limit while DH draws the far particles
+			if(!RenderTorex.dhFarPass && Vec3.createVectorHelper(player.posX - x, player.posY - y, player.posZ - z).lengthVector() > 350) return;
 
 			float scale = data.hasKey("scale") ? data.getFloat("scale") : 1F;
 			double mX = data.getDouble("moX");
@@ -1009,12 +1010,13 @@ public class ClientProxy extends ServerProxy {
 			fx.motionY = mY;
 			fx.motionZ = mZ;
 			if(data.hasKey("maxAge")) fx.setMaxAge(data.getInteger("maxAge"));
+			if(data.hasKey("opacity")) fx.setOpacity(data.getFloat("opacity"));
 			if(data.hasKey("color")) {
 				Color color = new Color(data.getInteger("color"));
 				fx.setCustomColor(color.getRed() / 255F, color.getGreen() / 255F, color.getBlue() / 255F);
 			}
 			if(!"depress".equals(type)) fx.setAtmosphericPressure(pressure);
-			Minecraft.getMinecraft().effectRenderer.addEffect(fx);
+			FarRocketEffects.addEffect(fx);
 		}
 
 		if("smoke".equals(type)) {
@@ -1147,15 +1149,15 @@ public class ClientProxy extends ServerProxy {
 		if("exhaust".equals(type)) {
 			String mode = data.getString("mode");
 			int count = Math.max(1, data.getInteger("count"));
-			double width = data.getDouble("width");
-			if(Vec3.createVectorHelper(player.posX - x, player.posY - y, player.posZ - z).lengthVector() > 350) return;
+			double width = data.getDouble("width") * FarRocketEffects.getExhaustScale(x, y, z);
+			// the flame of a rocket blows along this unit direction
+			double dirX = data.getDouble("dirX");
+			double dirY = data.getDouble("dirY");
+			double dirZ = data.getDouble("dirZ");
+			// COMPAT(DistantHorizons): no distance limit while DH draws the far particles
+			if(!RenderTorex.dhFarPass && Vec3.createVectorHelper(player.posX - x, player.posY - y, player.posZ - z).lengthVector() > 350) return;
 
 			if("soyuz".equals(mode)) {
-				// the flame blows along this unit direction
-				double dirX = data.getDouble("dirX");
-				double dirY = data.getDouble("dirY");
-				double dirZ = data.getDouble("dirZ");
-
 				for(int i = 0; i < count; i++) {
 					// scatter across the nozzle, not along the flame
 					double scatterX = rand.nextGaussian() * width;
@@ -1163,13 +1165,13 @@ public class ClientProxy extends ServerProxy {
 					double scatterZ = rand.nextGaussian() * width;
 					double along = scatterX * dirX + scatterY * dirY + scatterZ * dirZ;
 
-					ParticleRocketFlame fx = new ParticleRocketFlame(man, world, x + scatterX - along * dirX, y + scatterY - along * dirY, z + scatterZ - along * dirZ);
+					ParticleRocketFlame fx = new ParticleRocketFlame(man, world, x + scatterX - along * dirX, y + scatterY - along * dirY, z + scatterZ - along * dirZ).setOpacity(data.getFloat("opacity"));
 					double speed = 0.75 - rand.nextDouble() * 0.5;
 					fx.motionX = dirX * speed;
 					fx.motionY = dirY * speed;
 					fx.motionZ = dirZ * speed;
 
-					Minecraft.getMinecraft().effectRenderer.addEffect(fx);
+					FarRocketEffects.addEffect(fx);
 				}
 			}
 
@@ -1178,10 +1180,13 @@ public class ClientProxy extends ServerProxy {
 				boolean balefire = data.getBoolean("balefire");
 
 				for(int i = 0; i < count; i++) {
-					ParticleRocketFlame fx = new ParticleRocketFlame(man, world, x + rand.nextGaussian() * width, y, z + rand.nextGaussian() * width).setScale(1.5F);
+					ParticleRocketFlame fx = new ParticleRocketFlame(man, world, x + rand.nextGaussian() * width, y, z + rand.nextGaussian() * width).setScale(1.5F).setOpacity(data.getFloat("opacity"));
 					if(balefire) fx.setCustomColor(0.15F, 1F, 0.2F);
-					fx.motionY = -1 + rand.nextDouble() * 0.25;
-					Minecraft.getMinecraft().effectRenderer.addEffect(fx);
+					double speed = 1 - rand.nextDouble() * 0.25;
+					fx.motionX = dirX * speed;
+					fx.motionY = dirY * speed;
+					fx.motionZ = dirZ * speed;
+					FarRocketEffects.addEffect(fx);
 				}
 			}
 
@@ -1189,7 +1194,7 @@ public class ClientProxy extends ServerProxy {
 
 				for(int i = 0; i < count; i++) {
 					ParticleRocketFlame fx = new ParticleRocketFlame(man, world, x + rand.nextGaussian() * width, y + rand.nextGaussian() * width, z + rand.nextGaussian() * width);
-					Minecraft.getMinecraft().effectRenderer.addEffect(fx);
+					FarRocketEffects.addEffect(fx);
 				}
 			}
 		}

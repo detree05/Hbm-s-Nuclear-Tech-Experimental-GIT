@@ -23,13 +23,13 @@ public class RenderApollo extends RenderSoyuz {
 	}
 
 	@Override
-	protected double getFlareScale() {
-		return 2D;
+	protected double getFlareSize() {
+		return 4.5D;
 	}
 
 	@Override
-	protected double getFlareY(Entity entity, float partialTicks) {
-		// Flares are centred on their origin, so shift them down most of the bright core's half-size so the glow sits just under the nozzles; clamp so it never rises above the exits early on
-		return Math.min(0, -Math.min(5D, (entity.ticksExisted + partialTicks - 2D) * 0.5D) * 0.35D * getFlareScale());
+	protected double getFlareY() {
+		// flares are centred on their origin, so the core sits just under the nozzles
+		return -1D;
 	}
 }

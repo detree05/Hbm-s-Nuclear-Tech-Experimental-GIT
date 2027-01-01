@@ -9,7 +9,7 @@ public class EntityRocketLambdaFtl extends EntityRocketLambda {
 	}
 
 	@Override
-	protected boolean balefireFlame() {
+	public boolean balefireFlame() {
 		return true;
 	}
 }

@@ -555,7 +555,7 @@ public class EntityApolloModule extends Entity implements EntityCrewSeat.SlotOwn
 	private void spawnPlumes(int stage, double[] nose) {
 		for(double[] engine : engines(stage)) {
 			double[] offset = TransitFlight.turnFromUp(yaw(engine[0], engineY(stage), engine[1], getStackRotation()), nose);
-			EntityRocketBase.spawnKeroseneExhaust(worldObj, posX + offset[0], posY + offset[1], posZ + offset[2], -nose[0], -nose[1], -nose[2]);
+			EntityRocketBase.spawnKeroseneExhaust(worldObj, posX + offset[0], posY + offset[1], posZ + offset[2], -nose[0], -nose[1], -nose[2], 1F);
 		}
 	}
 

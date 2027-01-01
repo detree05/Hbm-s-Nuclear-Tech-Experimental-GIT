@@ -9,6 +9,7 @@ import com.hbm.explosion.ExplosionLarge;
 import com.hbm.main.MainRegistry;
 import com.hbm.tileentity.machine.TileEntityMachineRadarNT;
 import com.hbm.util.ChunkShapeHelper;
+import com.hbm.util.TrackerUtil;
 
 import api.hbm.entity.IRadarDetectable;
 import api.hbm.entity.IRadarDetectableNT;
@@ -36,6 +37,7 @@ public class EntityMissileAntiBallistic extends EntityThrowableInterp implements
 
 	public EntityMissileAntiBallistic(World world) {
 		super(world);
+		this.forceSpawn = true;
 		this.setSize(1.5F, 1.5F);
 		this.motionY = baseSpeed;
 	}
@@ -61,6 +63,8 @@ public class EntityMissileAntiBallistic extends EntityThrowableInterp implements
 		super.onUpdate();
 
 		if(!worldObj.isRemote) {
+
+			if(ticksExisted == 1) TrackerUtil.setTrackingRange(worldObj, this, TrackerUtil.LOD_TRACKING_RANGE);
 
 			if(velocity < 6) velocity += 0.1;
 

@@ -25,6 +25,8 @@ public class EntityRocketSoyuz extends EntityRocketBase {
 	public int targetX;
 	public int targetZ;
 	boolean memed = false;
+	/** x and z of the pad, satellites start out above it and not where the rocket deploys them. */
+	private double[] launchPos;
 
 	public EntityRocketSoyuz(World world) {
 		super(world, 18);
@@ -37,6 +39,8 @@ public class EntityRocketSoyuz extends EntityRocketBase {
 	
 	@Override
 	public void onUpdate() {
+		if(launchPos == null) launchPos = new double[] { posX, posZ };
+
 		super.onUpdate();
 		
 		if(!worldObj.isRemote) {
@@ -44,14 +48,13 @@ public class EntityRocketSoyuz extends EntityRocketBase {
 		}
 		
 		if(worldObj.isRemote) {
-			spawnKeroseneExhaust(worldObj, posX, posY, posZ);
-			spawnKeroseneExhaust(worldObj, posX + 2.75, posY, posZ);
-			spawnKeroseneExhaust(worldObj, posX - 2.75, posY, posZ);
-			spawnKeroseneExhaust(worldObj, posX, posY, posZ + 2.75);
-			spawnKeroseneExhaust(worldObj, posX, posY, posZ - 2.75);
-
 			updateClientAudio();
 		}
+	}
+
+	@Override
+	protected void spawnExhaust(double x, double y, double z) {
+		spawnKeroseneExhaust(x, y, z, new double[][] { {0, 0}, {2.75, 0}, {-2.75, 0}, {0, 2.75}, {0, -2.75} });
 	}
 	
 	@Override
@@ -92,7 +95,7 @@ public class EntityRocketSoyuz extends EntityRocketBase {
 				}
 			}
 
-			RouteLaunch.deliver(worldObj, satellites, getRocketItem(), routePlate, posX, posY, posZ);
+			RouteLaunch.deliver(worldObj, satellites, getRocketItem(), routePlate, launchPos[0], posY, launchPos[1]);
 		}
 		
 		if(mode == 1) {
@@ -130,6 +133,7 @@ public class EntityRocketSoyuz extends EntityRocketBase {
 		targetX = nbt.getInteger("targetX");
 		targetZ = nbt.getInteger("targetZ");
 		mode = nbt.getInteger("mode");
+		if(nbt.hasKey("launchX")) launchPos = new double[] { nbt.getDouble("launchX"), nbt.getDouble("launchZ") };
 	}
 
 	@Override
@@ -140,5 +144,10 @@ public class EntityRocketSoyuz extends EntityRocketBase {
 		nbt.setInteger("targetX", targetX);
 		nbt.setInteger("targetZ", targetZ);
 		nbt.setInteger("mode", mode);
+
+		if(launchPos != null) {
+			nbt.setDouble("launchX", launchPos[0]);
+			nbt.setDouble("launchZ", launchPos[1]);
+		}
 	}
 }

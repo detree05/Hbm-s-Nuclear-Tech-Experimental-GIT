@@ -5,6 +5,7 @@ import org.lwjgl.opengl.GL11;
 import com.hbm.entity.missile.EntityMissileBaseNT;
 import com.hbm.entity.missile.EntityMissileTier3.*;
 import com.hbm.main.ResourceManager;
+import com.hbm.particle.FarRocketEffects;
 
 import net.minecraft.client.renderer.entity.Render;
 import net.minecraft.entity.Entity;
@@ -17,6 +18,8 @@ public class RenderMissileHuge extends Render {
 
 	@Override
 	public void doRender(Entity entity, double x, double y, double z, float p_76986_8_, float interp) {
+
+		if(FarRocketEffects.isDrawnByDh(x, y, z)) return;
 
 		GL11.glPushMatrix();
 		GL11.glTranslatef((float) x, (float) y, (float) z);
@@ -39,6 +42,8 @@ public class RenderMissileHuge extends Render {
 		ResourceManager.missileHuge.renderAll();
 		GL11.glShadeModel(GL11.GL_FLAT);
 		GL11.glPopMatrix();
+
+		FarRocketEffects.renderMissileFlare(entity, x, y, z, interp);
 	}
 
 	@Override

@@ -11,7 +11,7 @@ import net.minecraft.world.World;
  * The Saturn V climbing out of the atmosphere with its crew. The seats it carries were handed over by the pad's
  * hatch and keep their riders; at the top the crew moves on to an {@link EntityApolloModule} in the orbit dimension.
  */
-public class EntityRocketApollo extends EntityRocketBase implements EntityCrewSeat.CrewVehicle {
+public class EntityRocketApollo extends EntityRocketBase implements EntityCrewSeat.CrewVehicle, EntityCrewSeat.SlotOwner {
 
 	private static final int DW_ROTATION = 8;
 
@@ -40,8 +40,8 @@ public class EntityRocketApollo extends EntityRocketBase implements EntityCrewSe
 
 	/** Takes a seat from the pad's hatch as slot {@code index}; its rider joins the crew. */
 	public void takeSeat(int index, EntityCrewSeat seat, UUID id) {
-		double[] offset = seatOffsetOf(index);
-		seat.setOwner(this, offset[0], offset[1], offset[2]);
+		seat.setOwner(this);
+		seat.setSlot(index);
 		seat.setLocked(true);
 
 		if(this.groundExit != null) seat.setExit(this.groundExit[0], this.groundExit[1], this.groundExit[2]);
@@ -50,8 +50,14 @@ public class EntityRocketApollo extends EntityRocketBase implements EntityCrewSe
 		crew.add(id);
 	}
 
-	private double[] seatOffsetOf(int slot) {
-		return EntityApolloModule.seatOffset(slot, getPadRotation());
+	@Override
+	public double[] getSeatOffset(int slot) {
+		return EntityApolloModule.transitSeatOffset(slot, getPadRotation(), getNose(1F));
+	}
+
+	@Override
+	protected void spawnExhaust(double x, double y, double z) {
+		spawnKeroseneExhaust(x, y, z, new double[][] { {0, 0}, {1.41, 1.41}, {1.41, -1.41}, {-1.41, 1.41}, {-1.41, -1.41} });
 	}
 
 	/** Ground beside the pad, handed over before lift-off; used when a seat or the whole rocket is lost. */
@@ -64,10 +70,6 @@ public class EntityRocketApollo extends EntityRocketBase implements EntityCrewSe
 		super.onUpdate();
 
 		if(worldObj.isRemote) {
-			for(double[] engine : new double[][] { {0, 0}, {1.41, 1.41}, {1.41, -1.41}, {-1.41, 1.41}, {-1.41, -1.41} }) {
-				spawnKeroseneExhaust(worldObj, posX + engine[0], posY, posZ + engine[1]);
-			}
-
 			updateClientAudio();
 			return;
 		}
@@ -83,7 +85,7 @@ public class EntityRocketApollo extends EntityRocketBase implements EntityCrewSe
 
 		// keep the login spot of offline members on the climbing rocket, never at the old pad or in mid-air
 		if(this.ticksExisted % 10 == 0) {
-			double[] offset = seatOffsetOf(0);
+			double[] offset = getSeatOffset(0);
 			crew.rememberOffline(worldObj.provider.dimensionId, posX + offset[0], posY + offset[1], posZ + offset[2]);
 		}
 	}
@@ -94,10 +96,12 @@ public class EntityRocketApollo extends EntityRocketBase implements EntityCrewSe
 			EntityCrewSeat seat = seats[i];
 
 			if(seat == null || seat.isDead) {
-				double[] offset = seatOffsetOf(i);
 				seat = new EntityCrewSeat(worldObj);
 				seats[i] = seat;
-				seat.setOwner(this, offset[0], offset[1], offset[2]);
+				seat.setOwner(this);
+				seat.setSlot(i);
+				double[] offset = getSeatOffset(i);
+				seat.setPosition(posX + offset[0], posY + offset[1], posZ + offset[2]);
 				seat.setLocked(true);
 				if(this.groundExit != null) seat.setExit(this.groundExit[0], this.groundExit[1], this.groundExit[2]);
 				worldObj.spawnEntityInWorld(seat);
@@ -107,8 +111,6 @@ public class EntityRocketApollo extends EntityRocketBase implements EntityCrewSe
 
 	@Override
 	protected void deployPayload() {
-		// EntityRocketBase calls this on both sides, only the server knows the route board and the crew
-		if(worldObj.isRemote) return;
 		if(routePlate == null) return;
 
 		long launchTick = RouteLaunch.nowTick(worldObj);

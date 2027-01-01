@@ -19,6 +19,9 @@ import net.minecraft.world.WorldServer;
 @NotableComments
 public class TrackerUtil {
 
+	// COMPAT(DistantHorizons): 4096 blocks = the 256-chunk LOD radius, far players must receive the entity (which also needs forceSpawn) so DH can draw it over LODs
+	public static final int LOD_TRACKING_RANGE = 4096;
+
 	/** Grabs the tracker entry from the given entity */
 	public static EntityTrackerEntry getTrackerEntry(WorldServer world, int entityId) {
 		EntityTracker entitytracker = world.getEntityTracker();
