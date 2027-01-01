@@ -14,6 +14,8 @@ import java.util.Locale;
 import java.util.Random;
 import java.util.Set;
 
+import codechicken.nei.VisiblityData;
+
 import org.lwjgl.input.Keyboard;
 import org.lwjgl.input.Mouse;
 import org.lwjgl.opengl.GL11;
@@ -38,18 +40,22 @@ import com.hbm.main.ModEventHandlerClient;
 import com.hbm.packet.PacketDispatcher;
 import com.hbm.packet.toserver.NBTControlPacket;
 import com.hbm.render.tileentity.RenderSpaceTerminal;
+import com.hbm.render.util.CelestialBodyIconRenderer;
 import com.hbm.saveddata.StarRingsSavedData;
 import com.hbm.tileentity.machine.TileEntityLaunchpadLambda;
 import com.hbm.tileentity.machine.TileEntityLaunchpadRocket;
 import com.hbm.tileentity.machine.TileEntitySpaceTerminal;
 import com.hbm.util.i18n.I18nUtil;
 
+import cpw.mods.fml.common.Optional;
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.ScaledResolution;
+import net.minecraft.client.gui.inventory.GuiContainer;
 import net.minecraft.client.renderer.RenderHelper;
 import net.minecraft.entity.player.InventoryPlayer;
+import net.minecraft.inventory.Slot;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
@@ -73,6 +79,10 @@ public class GUIScreenSpaceTerminal extends GuiInfoContainer {
 
 	private static final double TICKER_SPEED = 30D;
 
+	private static final int MENU_X = 8;
+	private static final int MENU_Y = 8;
+	private static final int ROW_HEIGHT = 12;
+
 	private final TileEntitySpaceTerminal terminal;
 
 	private CelestialBody start;
@@ -80,6 +90,7 @@ public class GUIScreenSpaceTerminal extends GuiInfoContainer {
 	private CelestialBody target;
 	private final List<CelestialBody> flybys = new ArrayList<CelestialBody>();
 	private final Set<String> visibleBodyIds = new HashSet<String>();
+	private final List<Row> rows = new ArrayList<Row>();
 
 	private RouteResult route;
 	private RouteResult hoverRoute;
@@ -103,10 +114,16 @@ public class GUIScreenSpaceTerminal extends GuiInfoContainer {
 	private ItemStack lastDisk;
 	private int lastGalaxySync;
 
-	private int centerX0;
-	private int centerX1;
-	private int centerY0;
-	private int centerY1;
+	private int menuW;
+	private int menuH;
+	private int listTop;
+	private int rowCount;
+	private int listScroll;
+	private int invX;
+	private int invY;
+	private int mapCenterX;
+	private int mapCenterY;
+	private double mapHalf;
 
 	private double zoom = ZOOM_MIN;
 	private double panX;
@@ -136,23 +153,29 @@ public class GUIScreenSpaceTerminal extends GuiInfoContainer {
 	public GUIScreenSpaceTerminal(InventoryPlayer invPlayer, TileEntitySpaceTerminal terminal) {
 		super(new ContainerSpaceTerminal(invPlayer, terminal));
 		this.terminal = terminal;
-		this.xSize = 256;
-		this.ySize = 256;
 	}
 
 	@Override
 	public void initGui() {
+		menuW = MathHelper.clamp_int(Math.round(width * 0.2F), 110, 154);
+		menuH = height - 2 * MENU_Y;
+		invX = Math.max(width / 2 - 88, MENU_X + menuW + 4);
+		invY = height - 117;
+		mapCenterX = width / 2;
+		mapCenterY = (invY + 4) / 2;
+		mapHalf = Math.min(mapCenterX - menuW - 16, (invY - 12) / 2D);
+
+		// the whole screen counts as inside the GUI, or vanilla would drop the held stack on a click outside the inventory
+		xSize = width;
+		ySize = height;
 		super.initGui();
-		centerX0 = guiLeft + 9;
-		centerX1 = guiLeft + 247;
-		centerY0 = guiTop + 9;
-		centerY1 = guiTop + 134;
+		positionSlots();
 
 		if(start == null) {
 			start = CBT_Temperature.getBodyAt(terminal.getWorldObj(), terminal.xCoord, terminal.zCoord);
 			star = start != null && start.getStar() != null ? start.getStar() : CelestialRegistry.kerbol();
 
-			buildVisibleBodies();
+			buildBodies();
 			target = start;
 			recomputeRoute();
 			if(start != null) {
@@ -163,6 +186,25 @@ public class GUIScreenSpaceTerminal extends GuiInfoContainer {
 		buildGalaxyStars();
 		lastDisk = terminal.disk;
 		lastGalaxySync = StarRingsClient.getSyncCounter();
+
+		listTop = MENU_Y + (galaxyAvailable() ? 26 : 11);
+		rowCount = (MENU_Y + menuH - 10 - listTop) / ROW_HEIGHT;
+	}
+
+	private void positionSlots() {
+		setSlotPosition(0, invX + 134, invY + 8);
+		setSlotPosition(1, invX + 152, invY + 8);
+
+		for(int i = 0; i < 36; i++) {
+			int row = i / 9;
+			setSlotPosition(2 + i, invX + 8 + i % 9 * 18, invY + (row < 3 ? 29 + row * 18 : 87));
+		}
+	}
+
+	private void setSlotPosition(int index, int x, int y) {
+		Slot slot = inventorySlots.getSlot(index);
+		slot.xDisplayPosition = x;
+		slot.yDisplayPosition = y;
 	}
 
 	private boolean galaxyAvailable() {
@@ -262,9 +304,11 @@ public class GUIScreenSpaceTerminal extends GuiInfoContainer {
 				}
 			}
 		}
+
+		buildRows();
 	}
 
-	private void buildVisibleBodies() {
+	private void buildBodies() {
 		visibleBodyIds.clear();
 		visibleBodyIds.add(star.id);
 		if(start != null) visibleBodyIds.add(start.id);
@@ -275,6 +319,44 @@ public class GUIScreenSpaceTerminal extends GuiInfoContainer {
 			if(body.getStar() != star) continue;
 			if(!disk.contains(body.id)) continue;
 			visibleBodyIds.add(body.id);
+		}
+
+		buildRows();
+	}
+
+	private void buildRows() {
+		rows.clear();
+
+		// the system's own sun is a target without a disk, always the first row
+		if(star == start || RoutePlanner.isStarTarget(start, star)) {
+			rows.add(new Row(star, null, 0, -1));
+			addTargetRows(star, 0, 0);
+		}
+
+		// moons whose parent is not on the disk are shown at the top level, never under the hidden parent
+		for(CelestialBody body : CelestialRegistry.all()) {
+			if(body.parent == null || !visibleBodyIds.contains(body.id)) continue;
+			if(body.parent != star && visibleBodyIds.contains(body.parent.id)) continue;
+
+			addBodyRows(body, 0, -1);
+		}
+	}
+
+	private void addBodyRows(CelestialBody body, int depth, int parent) {
+		int index = rows.size();
+		rows.add(new Row(body, null, depth, parent));
+
+		for(CelestialBody child : body.satellites) {
+			if(visibleBodyIds.contains(child.id)) addBodyRows(child, depth + 1, index);
+		}
+
+		addTargetRows(body, depth, index);
+	}
+
+	private void addTargetRows(CelestialBody body, int depth, int parent) {
+		for(int i = 0; i < targets.size(); i++) {
+			TerminalTarget target = targets.get(i);
+			if(body.id.equals(target.bodyId)) rows.add(new Row(null, target, depth + 1, parent));
 		}
 	}
 
@@ -344,6 +426,15 @@ public class GUIScreenSpaceTerminal extends GuiInfoContainer {
 		return null;
 	}
 
+	/** Galaxy list order: Kerbol, the artificial suns, the new sun. */
+	private RenderSpaceTerminal.GalaxyStar galaxyRow(int index) {
+		return index == 0 ? kerbolGalaxyStar : galaxyStars.get(index - 1);
+	}
+
+	private int listSize() {
+		return galaxyMode() ? galaxyStars.size() + 1 : rows.size();
+	}
+
 	private boolean isGalaxySelected(RenderSpaceTerminal.GalaxyStar row) {
 		return row.key.equals(selectedGalaxyKey);
 	}
@@ -409,7 +500,7 @@ public class GUIScreenSpaceTerminal extends GuiInfoContainer {
 		boolean galaxyDirty = false;
 		if(!ItemStack.areItemStacksEqual(disk, lastDisk)) {
 			lastDisk = disk;
-			buildVisibleBodies();
+			buildBodies();
 			recomputeRoute();
 			galaxyDirty = true;
 		}
@@ -429,17 +520,35 @@ public class GUIScreenSpaceTerminal extends GuiInfoContainer {
 		refreshTargets();
 
 		GL11.glColor4f(1F, 1F, 1F, 1F);
-		mc.getTextureManager().bindTexture(SHEET);
-		drawTexturedModalRect(guiLeft, guiTop, 0, 0, 256, 256);
-
 		drawStarfield();
 
 		drawMap(partialTicks);
+		// item icons on the map write depth and would show through the panels
+		GL11.glClear(GL11.GL_DEPTH_BUFFER_BIT);
 
-		if(terminal.disk == null) drawSlotIcon(guiLeft + 8, guiTop + 140, 0);
-		if(terminal.plate == null) drawSlotIcon(guiLeft + 26, guiTop + 140, 16);
+		GL11.glColor4f(1F, 1F, 1F, 1F);
+		mc.getTextureManager().bindTexture(SHEET);
+		drawTexturedModalRect(invX, invY, 0, 0, 176, 109);
+		drawMenuPanel();
 
+		if(terminal.disk == null) drawSlotIcon(inventorySlots.getSlot(0), 0);
+		if(terminal.plate == null) drawSlotIcon(inventorySlots.getSlot(1), 16);
+
+		drawMenu(mouseX, mouseY);
 		drawTicker();
+	}
+
+	/** Nine slices of the sheet's 32 x 32 menu panel, the middle column and row stretched. */
+	private void drawMenuPanel() {
+		drawMenuPanelRow(0, 12, 0, 12);
+		drawMenuPanelRow(12, 8, 12, menuH - 24);
+		drawMenuPanelRow(20, 12, menuH - 12, 12);
+	}
+
+	private void drawMenuPanelRow(int v, int sheetH, int y, int h) {
+		func_152125_a(MENU_X, MENU_Y + y, 0, 112 + v, 12, sheetH, 12, h, 256F, 256F);
+		func_152125_a(MENU_X + 12, MENU_Y + y, 12, 112 + v, 8, sheetH, menuW - 24, h, 256F, 256F);
+		func_152125_a(MENU_X + menuW - 12, MENU_Y + y, 20, 112 + v, 12, sheetH, 12, h, 256F, 256F);
 	}
 
 	private void loadSplashes() {
@@ -487,7 +596,7 @@ public class GUIScreenSpaceTerminal extends GuiInfoContainer {
 
 		if(tickerText == null || tickerX + fontRendererObj.getStringWidth(tickerText) <= 0D) {
 			tickerText = nextSplash();
-			tickerX = 199;
+			tickerX = 118;
 		}
 	}
 
@@ -498,22 +607,21 @@ public class GUIScreenSpaceTerminal extends GuiInfoContainer {
 		ScaledResolution resolution = new ScaledResolution(mc, mc.displayWidth, mc.displayHeight);
 		int sf = resolution.getScaleFactor();
 		GL11.glEnable(GL11.GL_SCISSOR_TEST);
-		GL11.glScissor((guiLeft + 48) * sf, mc.displayHeight - (guiTop + 141 + 14) * sf, 199 * sf, 14 * sf);
+		GL11.glScissor((invX + 9) * sf, mc.displayHeight - (invY + 9 + 14) * sf, 118 * sf, 14 * sf);
 
-		fontRendererObj.drawString(tickerText, guiLeft + 48 + (int)Math.round(tickerX), guiTop + 144, 0x00FF00);
+		fontRendererObj.drawString(tickerText, invX + 9 + (int)Math.round(tickerX), invY + 12, 0x00FF00);
 
 		GL11.glDisable(GL11.GL_SCISSOR_TEST);
 		GL11.glColor4f(1F, 1F, 1F, 1F);
 	}
 
 	private void drawStarfield() {
-		int mapW = centerX1 - centerX0;
-		int mapH = centerY1 - centerY0;
-		double u = MathHelper.clamp_double((1024D - mapW) / 2D - panX * 0.05D, 0D, 1024D - mapW);
-		double v = MathHelper.clamp_double((1024D - mapH) / 2D - panY * 0.05D, 0D, 1024D - mapH);
+		int size = Math.max(1024, width);
+		double u = MathHelper.clamp_double((size - width) / 2D - panX * 0.05D, 0D, size - width);
+		double v = MathHelper.clamp_double((size - height) / 2D - panY * 0.05D, 0D, size - height);
 
 		mc.getTextureManager().bindTexture(STARMAP);
-		func_146110_a(centerX0, centerY0, (float) u, (float) v, mapW, mapH, 1024F, 1024F);
+		func_146110_a(0, 0, (float) u, (float) v, width, height, size, size);
 	}
 
 	@Override
@@ -524,12 +632,12 @@ public class GUIScreenSpaceTerminal extends GuiInfoContainer {
 		else drawMapHover(mouseX, mouseY);
 	}
 
-	private void drawSlotIcon(int x, int y, int u) {
+	private void drawSlotIcon(Slot slot, int u) {
 		GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
 		GL11.glEnable(GL11.GL_BLEND);
 		GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
 		mc.getTextureManager().bindTexture(SLOT_ICONS);
-		func_146110_a(x, y, u, 0, 16, 16, 32, 16);
+		func_146110_a(slot.xDisplayPosition, slot.yDisplayPosition, u, 0, 16, 16, 32, 16);
 		GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
 	}
 
@@ -537,7 +645,7 @@ public class GUIScreenSpaceTerminal extends GuiInfoContainer {
 		if(!insideMap(mouseX, mouseY)) return null;
 
 		return RenderSpaceTerminal.pickBody(star, visibleBodyIds, nowTick, mapScale(),
-			mouseX - (mapCenterX() + panX), mouseY - (mapCenterY() + panY));
+			mouseX - (mapCenterX + panX), mouseY - (mapCenterY + panY));
 	}
 
 	private void drawMapHover(int mouseX, int mouseY) {
@@ -611,14 +719,12 @@ public class GUIScreenSpaceTerminal extends GuiInfoContainer {
 	private void addTargetTooltipLines(List<TooltipLine> out, CelestialBody body, int maxTextW) {
 		for(int i = 0; i < targets.size(); i++) {
 			TerminalTarget target = targets.get(i);
-			if(target.bodyId == null || !target.bodyId.equals(body.id)) continue;
+			if(!target.bodyId.equals(body.id)) continue;
 
 			String label;
 			int color;
 			if(target.station) {
-				label = target.occupied
-					? I18nUtil.resolveKey("gui.space_terminal.target_row_occupied", stationName(target))
-					: stationName(target);
+				label = stationLabel(target);
 				color = target == selectedStation ? 0x8CFF9E : 0x9FD8FF;
 			} else {
 				label = satelliteName(target);
@@ -700,15 +806,10 @@ public class GUIScreenSpaceTerminal extends GuiInfoContainer {
 	}
 
 	private void drawMap(float partialTicks) {
-		ScaledResolution resolution = new ScaledResolution(mc, mc.displayWidth, mc.displayHeight);
-		int sf = resolution.getScaleFactor();
-		GL11.glEnable(GL11.GL_SCISSOR_TEST);
-		GL11.glScissor(centerX0 * sf, mc.displayHeight - centerY1 * sf, (centerX1 - centerX0) * sf, (centerY1 - centerY0) * sf);
-
 		double celestialTicks = OrbitalMechanics.getCelestialTicks(terminal.getWorldObj(), partialTicks);
 
 		GL11.glPushMatrix();
-		GL11.glTranslatef((float)(mapCenterX() + panX), (float)(mapCenterY() + panY), 100F);
+		GL11.glTranslatef((float)(mapCenterX + panX), (float)(mapCenterY + panY), 100F);
 
 		if(galaxyMode()) {
 			RenderSpaceTerminal.renderGalaxyMap(star, galaxyStars, selectedGalaxyKey, galaxyFlights, galaxyScale(), celestialTicks);
@@ -736,20 +837,17 @@ public class GUIScreenSpaceTerminal extends GuiInfoContainer {
 		}
 
 		GL11.glPopMatrix();
-
-		GL11.glDisable(GL11.GL_SCISSOR_TEST);
 	}
 
 	private double galaxyScale() {
-		double half = Math.min((centerX1 - centerX0) / 2.0D, (centerY1 - centerY0) / 2.0D);
-		return half * 13.6D * zoom;
+		return mapHalf * 13.6D * zoom;
 	}
 
 	private RenderSpaceTerminal.GalaxyStar galaxyStarAtMap(int mouseX, int mouseY) {
 		if(!insideMap(mouseX, mouseY)) return null;
 
-		double mapX = mouseX - (mapCenterX() + panX);
-		double mapY = mouseY - (mapCenterY() + panY);
+		double mapX = mouseX - (mapCenterX + panX);
+		double mapY = mouseY - (mapCenterY + panY);
 		double scale = galaxyScale();
 		double radius = RenderSpaceTerminal.GALAXY_SUN_SIZE / 2D;
 		double bestDistSq = radius * radius;
@@ -820,7 +918,6 @@ public class GUIScreenSpaceTerminal extends GuiInfoContainer {
 		for(int i = 0; i < targets.size(); i++) {
 			TerminalTarget target = targets.get(i);
 			if(!target.station && !target.lagrange) continue;
-			if(target.bodyId == null || target.bodyId.isEmpty()) continue;
 			if(!visibleBodyIds.contains(target.bodyId)) continue;
 
 			CelestialBody body = CelestialRegistry.byId(target.bodyId);
@@ -898,8 +995,8 @@ public class GUIScreenSpaceTerminal extends GuiInfoContainer {
 	private TerminalTarget stationAtMap(int mouseX, int mouseY) {
 		if(!insideMap(mouseX, mouseY)) return null;
 
-		double mapX = mouseX - (mapCenterX() + panX);
-		double mapY = mouseY - (mapCenterY() + panY);
+		double mapX = mouseX - (mapCenterX + panX);
+		double mapY = mouseY - (mapCenterY + panY);
 		double radius = Math.max(stationIconSize() / 2D, 4D);
 
 		TerminalTarget best = null;
@@ -950,6 +1047,133 @@ public class GUIScreenSpaceTerminal extends GuiInfoContainer {
 		// drawItemIcon draws the 16 px icon at 0.625 scale (10 px), so -5 centres it on the marker
 		drawItemIcon(rocket, -5, -5);
 		GL11.glPopMatrix();
+	}
+
+	private void drawMenu(int mouseX, int mouseY) {
+		listScroll = MathHelper.clamp_int(listScroll, 0, Math.max(0, listSize() - rowCount));
+
+		if(galaxyAvailable()) {
+			int half = (menuW - 18) / 2;
+			drawTab(MENU_X + 9, half, !galaxyMode(), "gui.space_terminal.tab_system", mouseX, mouseY);
+			drawTab(MENU_X + 9 + half, half, galaxyMode(), "gui.space_terminal.tab_galaxy", mouseX, mouseY);
+		}
+
+		// the textured icons would otherwise clip the text drawn after them
+		GL11.glDisable(GL11.GL_DEPTH_TEST);
+		if(galaxyMode()) drawGalaxyList(mouseX, mouseY);
+		else drawSystemList(mouseX, mouseY);
+		GL11.glColor4f(1F, 1F, 1F, 1F);
+	}
+
+	private void drawTab(int x, int w, boolean active, String key, int mouseX, int mouseY) {
+		boolean hovered = mouseX >= x && mouseX < x + w && insideTabs(mouseX, mouseY);
+		String label = fontRendererObj.trimStringToWidth(I18nUtil.resolveKey(key), w);
+		fontRendererObj.drawString(label, x + (w - fontRendererObj.getStringWidth(label)) / 2, MENU_Y + 12, rowColor(active, false, hovered));
+		drawRect(x, MENU_Y + 22, x + w, MENU_Y + 23, active ? 0xFF8CFF9E : 0xFF404040);
+	}
+
+	private static int rowColor(boolean selected, boolean flyby, boolean hovered) {
+		return selected ? 0x8CFF9E : flyby ? 0xFFD86A : hovered ? 0xFFFFFF : 0xA0A0A0;
+	}
+
+	private void drawRowHighlight(int y, int color) {
+		drawRect(MENU_X + 9, y, MENU_X + menuW - 9, y + ROW_HEIGHT, 0x30000000 | color);
+	}
+
+	private void drawRowLabel(String label, int x, int y, int color) {
+		fontRendererObj.drawString(fontRendererObj.trimStringToWidth(label, MENU_X + menuW - 10 - x), x, y + 2, color);
+	}
+
+	private void drawSystemList(int mouseX, int mouseY) {
+		drawTreeLines();
+
+		int hovered = rowAt(mouseX, mouseY);
+		int end = Math.min(rows.size(), listScroll + rowCount);
+		for(int i = listScroll; i < end; i++) {
+			Row row = rows.get(i);
+			int x = rowX(row.depth);
+			int y = rowY(i);
+
+			if(row.body != null) {
+				boolean selected = row.body == target;
+				boolean flyby = flybys.contains(row.body);
+				if(selected || flyby) drawRowHighlight(y, rowColor(selected, flyby, false));
+
+				CelestialBodyIconRenderer.drawTerminalBodyIcon(row.body, x, y + 2, 8, 1F, 1F, 1F, 1F);
+				drawRowLabel(bodyName(row.body), x + 10, y, rowColor(selected, flyby, i == hovered));
+			} else {
+				drawTargetIcon(row.target, x, y + 1);
+				if(row.target.station) {
+					drawRowLabel(stationLabel(row.target), x + 13, y, rowColor(row.target == selectedStation, false, i == hovered));
+				} else {
+					drawRowLabel(satelliteName(row.target), x + 13, y, 0x606060);
+				}
+			}
+		}
+	}
+
+	private void drawGalaxyList(int mouseX, int mouseY) {
+		int hovered = rowAt(mouseX, mouseY);
+		int end = Math.min(listSize(), listScroll + rowCount);
+		for(int i = listScroll; i < end; i++) {
+			RenderSpaceTerminal.GalaxyStar row = galaxyRow(i);
+			int x = rowX(0);
+			int y = rowY(i);
+			boolean selected = isGalaxySelected(row);
+			if(selected) drawRowHighlight(y, 0x8CFF9E);
+
+			if(row == kerbolGalaxyStar) {
+				CelestialBodyIconRenderer.drawBodyIcon(CelestialRegistry.kerbol(), x, y + 2, 8);
+			} else if(row.tint == null) {
+				CelestialBodyIconRenderer.drawBodyIcon(SolarSystem.kerr, x, y + 2, 8);
+			} else {
+				CelestialBodyIconRenderer.drawTintedStarIcon(x, y + 2, 8, row.tint[0], row.tint[1], row.tint[2]);
+			}
+			drawRowLabel(row.name, x + 10, y, rowColor(selected, false, i == hovered));
+		}
+	}
+
+	private void drawTreeLines() {
+		int listBottom = listTop + rowCount * ROW_HEIGHT;
+
+		for(int i = 0; i < rows.size(); i++) {
+			Row row = rows.get(i);
+			if(row.parent < 0) continue;
+
+			int lineX = rowX(row.depth) - 6;
+			int startY = Math.max(rowY(row.parent) + ROW_HEIGHT, listTop);
+			int endY = Math.min(rowY(i) + 7, listBottom);
+			if(endY > startY) drawRect(lineX, startY, lineX + 1, endY, 0xFF606060);
+
+			if(i >= listScroll && i < listScroll + rowCount) {
+				drawRect(lineX, rowY(i) + 6, lineX + 5, rowY(i) + 7, 0xFF606060);
+			}
+		}
+	}
+
+	private int rowX(int depth) {
+		return MENU_X + 12 + depth * 8;
+	}
+
+	private int rowY(int index) {
+		return listTop + (index - listScroll) * ROW_HEIGHT;
+	}
+
+	/** Index of the list row under the mouse, or -1. */
+	private int rowAt(int mouseX, int mouseY) {
+		if(mouseX < MENU_X + 9 || mouseX >= MENU_X + menuW - 9) return -1;
+		if(mouseY < listTop || mouseY >= listTop + rowCount * ROW_HEIGHT) return -1;
+
+		int index = listScroll + (mouseY - listTop) / ROW_HEIGHT;
+		return index < listSize() ? index : -1;
+	}
+
+	private boolean insideTabs(int mouseX, int mouseY) {
+		return galaxyAvailable() && mouseX >= MENU_X + 9 && mouseX < MENU_X + menuW - 9 && mouseY >= MENU_Y + 9 && mouseY < MENU_Y + 23;
+	}
+
+	private String stationLabel(TerminalTarget target) {
+		return target.occupied ? I18nUtil.resolveKey("gui.space_terminal.target_row_occupied", stationName(target)) : stationName(target);
 	}
 
 	private String stationName(TerminalTarget target) {
@@ -1039,6 +1263,8 @@ public class GUIScreenSpaceTerminal extends GuiInfoContainer {
 
 	@Override
 	protected void mouseClicked(int mouseX, int mouseY, int button) {
+		if((button == 0 || button == 1) && clickMenu(mouseX, mouseY, button)) return;
+
 		if((button == 0 || button == 1) && insideMap(mouseX, mouseY)) {
 			if(galaxyMode()) {
 				RenderSpaceTerminal.GalaxyStar mapStar = galaxyStarAtMap(mouseX, mouseY);
@@ -1066,6 +1292,40 @@ public class GUIScreenSpaceTerminal extends GuiInfoContainer {
 		}
 
 		super.mouseClicked(mouseX, mouseY, button);
+	}
+
+	private boolean clickMenu(int mouseX, int mouseY, int button) {
+		if(insideTabs(mouseX, mouseY)) {
+			boolean galaxy = mouseX >= MENU_X + menuW / 2;
+			if(galaxy != galaxyMode()) {
+				listScroll = 0;
+				centerMap(0D, 0D, galaxy ? zoomMin() : ZOOM_MIN);
+			}
+			return true;
+		}
+
+		int index = rowAt(mouseX, mouseY);
+		if(index < 0) return false;
+
+		if(galaxyMode()) {
+			RenderSpaceTerminal.GalaxyStar row = galaxyRow(index);
+			centerMap(row.x * galaxyScale(), row.y * galaxyScale(), zoom);
+			if(button == 0) applyGalaxyClick(row);
+			return true;
+		}
+
+		Row row = rows.get(index);
+		if(row.body != null) {
+			double[] point = RenderSpaceTerminal.bodyMapPosition(star, row.body, nowTick, mapScale());
+			if(point != null) focusMap(point[0], point[1], point[2]);
+			applyBodyClick(row.body, button);
+			return true;
+		}
+
+		RenderSpaceTerminal.StationMapPos position = RenderSpaceTerminal.stationMapPosition(star, CelestialRegistry.byId(row.target.bodyId), nowTick, mapScale(), row.target.x, row.target.z);
+		if(position != null) focusMap(position.x, position.y, position.orbitRadius * 2D);
+		if(button == 0 && row.target.station) applyStationClick(row.target);
+		return true;
 	}
 
 	private void startPan() {
@@ -1131,7 +1391,6 @@ public class GUIScreenSpaceTerminal extends GuiInfoContainer {
 	}
 
 	private boolean applyBodyClick(CelestialBody body, int button) {
-		if(body == null) return false;
 		if(body == star && !RoutePlanner.isStarTarget(start, star)) return true;
 
 		if(button == 1) {
@@ -1141,8 +1400,6 @@ public class GUIScreenSpaceTerminal extends GuiInfoContainer {
 			}
 			return false;
 		}
-
-		if(button != 0) return false;
 
 		if(Keyboard.isKeyDown(Keyboard.KEY_LSHIFT) || Keyboard.isKeyDown(Keyboard.KEY_RSHIFT)) {
 			if(!canAddFlyby(body)) return true;
@@ -1183,39 +1440,56 @@ public class GUIScreenSpaceTerminal extends GuiInfoContainer {
 
 		if(insideMap(mouseX, mouseY)) {
 			zoomAt(mouseX, mouseY, scroll);
+		} else if(rowAt(mouseX, mouseY) >= 0) {
+			listScroll -= Integer.signum(scroll);
 		}
 	}
 
 	private boolean insideMap(int mouseX, int mouseY) {
-		return mouseX >= centerX0 && mouseX < centerX1
-			&& mouseY >= centerY0 && mouseY < centerY1;
+		boolean menu = mouseX >= MENU_X && mouseX < MENU_X + menuW && mouseY >= MENU_Y && mouseY < MENU_Y + menuH;
+		boolean inventory = mouseX >= invX && mouseX < invX + 176 && mouseY >= invY && mouseY < invY + 109;
+		return !menu && !inventory;
 	}
 
 	private void zoomAt(int mouseX, int mouseY, int scroll) {
-		if(!zoomSmoothing) zoomTarget = zoom;
-
 		double newZoom = scroll > 0 ? zoomTarget * ZOOM_STEP : zoomTarget / ZOOM_STEP;
 		newZoom = MathHelper.clamp_double(newZoom, zoomMin(), ZOOM_MAX);
 		if(newZoom == zoomTarget) return;
 
-		if(zoomCenter && newZoom >= GALAXY_SWITCH) {
-			zoomTarget = newZoom;
+		if(zoom < GALAXY_SWITCH && newZoom >= GALAXY_SWITCH) {
+			centerMap(0D, 0D, newZoom);
 			return;
 		}
 
-		zoomCenter = zoom < GALAXY_SWITCH && newZoom >= GALAXY_SWITCH;
-		if(!zoomCenter) {
-			int cx = mapCenterX();
-			int cy = mapCenterY();
-			zoomAnchorOffsetX = mouseX - cx;
-			zoomAnchorOffsetY = mouseY - cy;
-			zoomAnchorMapX = (zoomAnchorOffsetX - panX) / zoom;
-			zoomAnchorMapY = (zoomAnchorOffsetY - panY) / zoom;
-		}
-
 		zoomTarget = newZoom;
+		if(zoomCenter) return;
+
+		zoomAnchorOffsetX = mouseX - mapCenterX;
+		zoomAnchorOffsetY = mouseY - mapCenterY;
+		zoomAnchorMapX = (zoomAnchorOffsetX - panX) / zoom;
+		zoomAnchorMapY = (zoomAnchorOffsetY - panY) / zoom;
+		startZoomSmoothing();
+	}
+
+	private void startZoomSmoothing() {
 		zoomSmoothing = true;
 		zoomSmoothLast = System.currentTimeMillis();
+	}
+
+	/** Eases the map point (pixels from the map origin at the current zoom) into the middle of the map while zooming. */
+	private void centerMap(double x, double y, double newZoom) {
+		zoomTarget = newZoom;
+		zoomCenter = true;
+		zoomAnchorOffsetX = x + panX;
+		zoomAnchorOffsetY = y + panY;
+		zoomAnchorMapX = x / zoom;
+		zoomAnchorMapY = y / zoom;
+		startZoomSmoothing();
+	}
+
+	/** Centres a body or station of the system map, zoomed so that its surroundings of the given radius fill the view. */
+	private void focusMap(double x, double y, double radius) {
+		centerMap(x, y, MathHelper.clamp_double(zoom * mapHalf * 0.55D / radius, ZOOM_MIN, ZOOM_MAX));
 	}
 
 	private void updateMouseNavigation() {
@@ -1236,24 +1510,21 @@ public class GUIScreenSpaceTerminal extends GuiInfoContainer {
 		double factor = 1D - Math.exp(-dt * 1000D / ZOOM_SMOOTH_MS);
 		zoom += (zoomTarget - zoom) * factor;
 
-		if(Math.abs(zoomTarget - zoom) < 0.0001D) {
+		if(zoomCenter) {
+			zoomAnchorOffsetX -= zoomAnchorOffsetX * factor;
+			zoomAnchorOffsetY -= zoomAnchorOffsetY * factor;
+		}
+
+		boolean centered = !zoomCenter || Math.abs(zoomAnchorOffsetX) < 0.1D && Math.abs(zoomAnchorOffsetY) < 0.1D;
+		if(centered && Math.abs(zoomTarget - zoom) < 0.0001D) {
 			zoom = zoomTarget;
 			zoomSmoothing = false;
 		}
 
-		if(zoomCenter) {
-			panX -= panX * factor;
-			panY -= panY * factor;
-			if(!zoomSmoothing) {
-				panX = 0D;
-				panY = 0D;
-				zoomCenter = false;
-			}
-		} else {
-			panX = zoomAnchorOffsetX - zoomAnchorMapX * zoom;
-			panY = zoomAnchorOffsetY - zoomAnchorMapY * zoom;
-			clampPan();
-		}
+		panX = zoomAnchorOffsetX - zoomAnchorMapX * zoom;
+		panY = zoomAnchorOffsetY - zoomAnchorMapY * zoom;
+		if(!zoomCenter) clampPan();
+		if(!zoomSmoothing) zoomCenter = false;
 	}
 
 	private void cancelZoomSmoothing() {
@@ -1272,32 +1543,19 @@ public class GUIScreenSpaceTerminal extends GuiInfoContainer {
 		return height - Mouse.getY() / (double)resolution.getScaleFactor() - 1D;
 	}
 
-	private int mapCenterX() {
-		return (centerX0 + centerX1) / 2;
-	}
-
-	private int mapCenterY() {
-		return (centerY0 + centerY1) / 2;
-	}
-
 	private double mapScale() {
 		return fitScale() * zoom;
 	}
 
 	private double fitScale() {
-		double halfW = (centerX1 - centerX0) / 2.0D;
-		double halfH = (centerY1 - centerY0) / 2.0D;
-		double half = Math.min(halfW, halfH);
-		return (half - 10.0D) / 2.4D;
+		return (mapHalf - 10.0D) / 2.4D;
 	}
 
 	private void clampPan() {
-		double halfW = (centerX1 - centerX0) / 2.0D;
-		double halfH = (centerY1 - centerY0) / 2.0D;
 		double radius = galaxyMode() ? galaxyScale() * 1.05D : 2.4D * fitScale() * zoom;
 
-		double limitX = halfW + radius;
-		double limitY = halfH + radius;
+		double limitX = width / 2D + radius;
+		double limitY = height / 2D + radius;
 		panX = MathHelper.clamp_double(panX, -limitX, limitX);
 		panY = MathHelper.clamp_double(panY, -limitY, limitY);
 	}
@@ -1327,6 +1585,20 @@ public class GUIScreenSpaceTerminal extends GuiInfoContainer {
 	@Override
 	public boolean doesGuiPauseGame() {
 		return false;
+	}
+
+	@Override
+	@Optional.Method(modid = "NotEnoughItems")
+	public boolean hideItemPanelSlot(GuiContainer gc, int x, int y, int w, int h) {
+		// COMPAT(NEI): NEI deletes or drops a held item clicked over its item/bookmark grids even while they are hidden
+		return true;
+	}
+
+	@Override
+	@Optional.Method(modid = "NotEnoughItems")
+	public VisiblityData modifyVisiblity(GuiContainer gc, VisiblityData vd) {
+		vd.showNEI = false;
+		return vd;
 	}
 
 	private static class TooltipLine {
@@ -1366,5 +1638,20 @@ public class GUIScreenSpaceTerminal extends GuiInfoContainer {
 		boolean occupied;
 		String type = "";
 		ItemStack item;
+	}
+
+	private static class Row {
+		final CelestialBody body;
+		final TerminalTarget target;
+		final int depth;
+		/** Index of the parent row, -1 at the top level. */
+		final int parent;
+
+		Row(CelestialBody body, TerminalTarget target, int depth, int parent) {
+			this.body = body;
+			this.target = target;
+			this.depth = depth;
+			this.parent = parent;
+		}
 	}
 }
