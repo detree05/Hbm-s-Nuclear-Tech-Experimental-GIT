@@ -2,8 +2,8 @@ package com.hbm.inventory.container;
 
 import com.hbm.inventory.SlotTakeOnly;
 import com.hbm.inventory.SlotUpgrade;
+import com.hbm.items.ModItems;
 import com.hbm.items.machine.IItemFluidIdentifier;
-import com.hbm.items.machine.ItemMachineUpgrade;
 import com.hbm.tileentity.machine.TileEntityMachineTurbofan;
 
 import api.hbm.energymk2.IBatteryItem;
@@ -26,7 +26,12 @@ public class ContainerMachineTurbofan extends Container {
 		
 		this.addSlotToContainer(new Slot(tedf, 0, 17, 17));
 		this.addSlotToContainer(new SlotTakeOnly(tedf, 1, 17, 53));
-		this.addSlotToContainer(new SlotUpgrade(tedf, 2, 98, 71));
+		this.addSlotToContainer(new SlotUpgrade(tedf, 2, 98, 71) {
+			@Override
+			public boolean isItemValid(ItemStack stack) {
+				return super.isItemValid(stack) || stack != null && stack.getItem() == ModItems.flame_pony;
+			}
+		});
 		this.addSlotToContainer(new Slot(tedf, 3, 143, 71));
 		this.addSlotToContainer(new Slot(tedf, 4, 44, 71));
 		
@@ -66,7 +71,7 @@ public class ContainerMachineTurbofan extends Container {
 					if(!this.mergeItemStack(stack, 3, 4, false)) return null;
 				} else if(rStack.getItem() instanceof IItemFluidIdentifier) {
 					if(!this.mergeItemStack(stack, 4, 5, false)) return null;
-				} else if(rStack.getItem() instanceof ItemMachineUpgrade ) {
+				} else if(((Slot) this.inventorySlots.get(2)).isItemValid(rStack)) {
 					if(!this.mergeItemStack(stack, 2, 3, false)) return null;
 				} else {
 					if(!this.mergeItemStack(stack, 0, 1, false)) return null;
