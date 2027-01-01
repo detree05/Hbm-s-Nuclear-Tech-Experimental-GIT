@@ -172,6 +172,16 @@
 	"music.recordVortalCombat": {"category": "record", "sounds": [{"name": "music/recordVortalCombat", "stream": true}]},
 	"music.transmission": {"category": "record", "sounds": [{"name": "music/recordGlass", "stream": true}]},
 	"music.altarLoop": {"category": "ambient", "sounds": [{"name": "music/altarLoop", "stream": false}]},
+	"music.game.space": {"category": "music", "sounds": [
+		{"name": "music/spaceBeat", "volume": 0.36, "stream": true},
+		{"name": "music/spaceBreak", "volume": 0.63, "stream": true},
+		{"name": "music/spaceCalm", "volume": 0.54, "stream": true},
+		{"name": "music/spaceEthereal", "stream": true},
+		{"name": "music/spaceGoop", "volume": 0.67, "stream": true},
+		{"name": "music/spaceKoyaanis", "volume": 0.44, "stream": true},
+		{"name": "music/spaceTranscend", "volume": 0.87, "stream": true},
+		{"name": "music/spaceTrill", "volume": 0.40, "stream": true}
+	]},
 
 	"weapon.tauShoot": {"category": "player", "sounds": [{"name": "weapon/tauShoot", "stream": false}]},
     "weapon.tauChargeLoop": {"category": "player", "sounds": [{"name": "weapon/tauChargeLoop", "stream": true}]},

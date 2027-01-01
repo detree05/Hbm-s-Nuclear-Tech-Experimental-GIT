@@ -78,6 +78,7 @@ import com.hbm.sound.MovingSoundCrashing;
 import com.hbm.sound.MovingSoundPlayerLoop;
 import com.hbm.sound.MovingSoundPlayerLoop.EnumHbmSound;
 import com.hbm.sound.SoundLoopGlobal;
+import com.hbm.sound.SpaceMusicTicker;
 import com.hbm.tileentity.bomb.TileEntityNukeCustom;
 import com.hbm.tileentity.bomb.TileEntityNukeCustom.CustomNukeEntry;
 import com.hbm.tileentity.bomb.TileEntityNukeCustom.EnumEntryType;
@@ -755,8 +756,8 @@ public class ModEventHandlerClient {
 			return;
 		}
 
-		// While the Kerr station track is playing, or on the orbit / other planets, take over the vanilla background music
-		if(e.category == SoundCategory.MUSIC && isVanillaMusicMuted(mc.theWorld)) {
+		// On the orbit / other planets SpaceMusicTicker (or the Kerr station track) takes over the vanilla background music
+		if(e.category == SoundCategory.MUSIC && isVanillaMusicMuted(mc.theWorld) && !r.equals(SpaceMusicTicker.LOCATION)) {
 			e.result = null;
 			return;
 		}
@@ -1451,7 +1452,7 @@ public class ModEventHandlerClient {
 			}
 		}
 
-		// Kerr station track and vanilla music takeover
+		// Kerr station track, space music and vanilla music takeover
 		if(event.phase == Phase.START) {
 			EntityPlayer musicPlayer = mc.thePlayer;
 			World musicWorld = mc.theWorld;
@@ -1470,7 +1471,10 @@ public class ModEventHandlerClient {
 				altarLoop = null;
 			}
 
-			if(isVanillaMusicMuted(musicWorld)) {
+			boolean vanillaMuted = isVanillaMusicMuted(musicWorld);
+			if(!mc.isGamePaused()) SpaceMusicTicker.update(mc, vanillaMuted && !kerrStation);
+
+			if(vanillaMuted) {
 				MusicTicker ticker = mc.mcMusicTicker;
 
 				if(ticker != null && ticker.field_147678_c != null && mc.getSoundHandler() != null) {
