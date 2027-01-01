@@ -12,8 +12,10 @@ import com.hbm.inventory.fluid.trait.FluidTraitSimple.FT_Gaseous;
 import com.hbm.inventory.fluid.trait.FluidTraitSimple.FT_Gaseous_ART;
 import com.hbm.items.machine.IItemFluidIdentifier;
 import com.hbm.lib.RefStrings;
+import com.hbm.main.MainRegistry;
 import com.hbm.tileentity.machine.TileEntityAirPump;
 import com.hbm.util.BobMathUtil;
+import com.hbm.util.fauxpointtwelve.BlockPos;
 import com.hbm.util.i18n.I18nUtil;
 
 import cpw.mods.fml.relauncher.Side;
@@ -104,17 +106,19 @@ public class BlockAirPump extends BlockContainer implements ILookOverlay, IBlock
 
 	@Override
 	public boolean onBlockActivated(World world, int x, int y, int z, EntityPlayer player, int side, float hitX, float hitY, float hitZ) {
-		if(world.isRemote) {
-			return true;
-		}
-
 		TileEntity tile = world.getTileEntity(x, y, z);
 
 		if(!(tile instanceof TileEntityAirPump)) return false;
 
 		TileEntityAirPump pump = (TileEntityAirPump) tile;
+		boolean setsType = player.getHeldItem() != null && player.getHeldItem().getItem() instanceof IItemFluidIdentifier;
 
-		if(player.getHeldItem() != null && player.getHeldItem().getItem() instanceof IItemFluidIdentifier) {
+		if(world.isRemote) {
+			if(!setsType && !pump.hasSeal()) MainRegistry.proxy.showRoomLeak(world, new BlockPos(x, y, z));
+			return true;
+		}
+
+		if(setsType) {
 			FluidType type = ((IItemFluidIdentifier) player.getHeldItem().getItem()).getType(world, x, y, z, player.getHeldItem());
 			if(type.hasTrait(FT_Gaseous.class) || type.hasTrait(FT_Gaseous_ART.class)) {
 				pump.tank.setTankType(type);

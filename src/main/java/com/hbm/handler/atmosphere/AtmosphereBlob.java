@@ -10,6 +10,7 @@ import java.util.Map;
 import java.util.Queue;
 import java.util.Set;
 import java.util.Stack;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.RejectedExecutionException;
@@ -58,7 +59,8 @@ public class AtmosphereBlob implements Runnable {
 
 	private static ThreadPoolExecutor pool = new ThreadPoolExecutor(2, 16, 60, TimeUnit.SECONDS, new LinkedBlockingQueue<>(32));
 
-	private static HashMap<Block, Boolean> fullBounds = new HashMap<Block, Boolean>();
+	// Threads: the workers, every dimension thread and the client (RoomLeakFinder)
+	private static final Map<Block, Boolean> fullBounds = new ConcurrentHashMap<>();
 
 
 	// Up is last, so the search tries it first: a leak then reaches the open sky at once. Sideways it would fill

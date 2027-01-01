@@ -1,7 +1,10 @@
 package com.hbm.blocks.machine;
 
+import com.hbm.handler.ThreeInts;
 import com.hbm.lib.RefStrings;
+import com.hbm.main.MainRegistry;
 import com.hbm.tileentity.machine.TileEntityCleanroomController;
+import com.hbm.util.fauxpointtwelve.BlockPos;
 
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
@@ -71,10 +74,18 @@ public class BlockCleanroomController extends BlockContainer implements ICleanro
 	@Override
 	public boolean onBlockActivated(World world, int x, int y, int z, EntityPlayer player, int side, float hitX, float hitY, float hitZ) {
 		if(player.isSneaking()) return false;
+		if(!world.isRemote) world.playSoundAtEntity(player, "hbm:item.techBoop", 1.0F, 1.0F);
+
+		TileEntity tile = world.getTileEntity(x, y, z);
+		if(!(tile instanceof TileEntityCleanroomController)) return true;
+		TileEntityCleanroomController controller = (TileEntityCleanroomController) tile;
+
 		if(!world.isRemote) {
-			world.playSoundAtEntity(player, "hbm:item.techBoop", 1.0F, 1.0F);
-			TileEntity tile = world.getTileEntity(x, y, z);
-			if(tile instanceof TileEntityCleanroomController) ((TileEntityCleanroomController) tile).sendStatus(player);
+			controller.sendStatus(player);
+		} else if(controller.getRoomSize() <= 0) {
+			// The room can be on either side
+			ThreeInts root = controller.getRootPosition();
+			MainRegistry.proxy.showRoomLeak(world, new BlockPos(root.x, root.y, root.z), new BlockPos(2 * x - root.x, y, 2 * z - root.z));
 		}
 		return true;
 	}

@@ -4,6 +4,7 @@ import com.hbm.handler.MultiblockHandlerXR;
 import com.hbm.handler.ThreeInts;
 import com.hbm.interfaces.ICopiable;
 import com.hbm.main.MainRegistry;
+import com.hbm.render.util.RenderOverhead;
 import com.hbm.tileentity.IPersistentNBT;
 import com.hbm.util.Clock;
 import com.hbm.util.EntityDamageUtil;
@@ -39,6 +40,7 @@ import net.minecraftforge.common.util.ForgeDirection;
 import net.minecraft.client.renderer.Tessellator;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
@@ -683,8 +685,7 @@ public abstract class BlockDummyable extends BlockContainer implements ICustomBl
 			// and generates the list of blocks that needs to be highlighted.
 			// Each XL multiblock has the getAllDimensions overridden in its own
 			// class. Each NEEDS it or it will show the incorect shape.
-			List<BlockPos> blocks = new java.util.ArrayList<>();
-			Set<BlockPos> set = new java.util.HashSet<>();
+			Set<BlockPos> blocks = new HashSet<>();
 
 			for(int[] dims : getAllDimensions()) {
 				// Some of the multiblocks have offsets for the placements, so
@@ -705,142 +706,14 @@ public abstract class BlockDummyable extends BlockContainer implements ICustomBl
 				for(int bx = -rot[4] + worldOffX; bx <= rot[5] + worldOffX; bx++) {
 					for(int by = -rot[1] + worldOffY; by <= rot[0] + worldOffY; by++) {
 						for(int bz = -rot[2] + worldOffZ; bz <= rot[3] + worldOffZ; bz++) {
-							BlockPos bp = new BlockPos(MathHelper.floor_double(originX) + bx, MathHelper.floor_double(originY) + by, MathHelper.floor_double(originZ) + bz);
-							blocks.add(bp);
-							set.add(bp);
+							blocks.add(new BlockPos(MathHelper.floor_double(originX) + bx, MathHelper.floor_double(originY) + by, MathHelper.floor_double(originZ) + bz));
 						}
 					}
 
 				}
 			}
-			// This looks for the blocks nearby and draws lines between the
-			// vertexes to make different shaped boxes.
-			// Most of this was taken from Mellow (Thanks mellow) -Wolf
-			for(BlockPos pos : blocks) {
-				boolean px = set.contains(pos.add(1, 0, 0));
-				boolean nx = set.contains(pos.add(-1, 0, 0));
-				boolean ppy = set.contains(pos.add(0, 1, 0));
-				boolean ny = set.contains(pos.add(0, -1, 0));
-				boolean ppz = set.contains(pos.add(0, 0, 1));
-				boolean nz = set.contains(pos.add(0, 0, -1));
+			RenderOverhead.addBlockOutline(tess, blocks, dX, dY, dZ);
 
-				double minX = pos.getX() - dX;
-				double maxX = pos.getX() + 1 - dX;
-				double minY = pos.getY() - dY;
-				double maxY = pos.getY() + 1 - dY;
-				double minZ = pos.getZ() - dZ;
-				double maxZ = pos.getZ() + 1 - dZ;
-
-				if(!ppy) {
-					if(!nx) {
-						tess.addVertex(minX, maxY, minZ);
-						tess.addVertex(minX, maxY, maxZ);
-					}
-					if(!ppz) {
-						tess.addVertex(minX, maxY, maxZ);
-						tess.addVertex(maxX, maxY, maxZ);
-					}
-					if(!px) {
-						tess.addVertex(maxX, maxY, maxZ);
-						tess.addVertex(maxX, maxY, minZ);
-					}
-					if(!nz) {
-						tess.addVertex(maxX, maxY, minZ);
-						tess.addVertex(minX, maxY, minZ);
-					}
-				}
-				if(!ny) {
-					if(!nx) {
-						tess.addVertex(minX, minY, minZ);
-						tess.addVertex(minX, minY, maxZ);
-					}
-					if(!ppz) {
-						tess.addVertex(minX, minY, maxZ);
-						tess.addVertex(maxX, minY, maxZ);
-					}
-					if(!px) {
-						tess.addVertex(maxX, minY, maxZ);
-						tess.addVertex(maxX, minY, minZ);
-					}
-					if(!nz) {
-						tess.addVertex(maxX, minY, minZ);
-						tess.addVertex(minX, minY, minZ);
-					}
-				}
-				if(!nz) {
-					if(!nx) {
-						tess.addVertex(minX, minY, minZ);
-						tess.addVertex(minX, maxY, minZ);
-					}
-					if(!ppy) {
-						tess.addVertex(minX, maxY, minZ);
-						tess.addVertex(maxX, maxY, minZ);
-					}
-					if(!px) {
-						tess.addVertex(maxX, maxY, minZ);
-						tess.addVertex(maxX, minY, minZ);
-					}
-					if(!ny) {
-						tess.addVertex(maxX, minY, minZ);
-						tess.addVertex(minX, minY, minZ);
-					}
-				}
-				if(!ppz) {
-					if(!nx) {
-						tess.addVertex(minX, minY, maxZ);
-						tess.addVertex(minX, maxY, maxZ);
-					}
-					if(!ppy) {
-						tess.addVertex(minX, maxY, maxZ);
-						tess.addVertex(maxX, maxY, maxZ);
-					}
-					if(!px) {
-						tess.addVertex(maxX, maxY, maxZ);
-						tess.addVertex(maxX, minY, maxZ);
-					}
-					if(!ny) {
-						tess.addVertex(maxX, minY, maxZ);
-						tess.addVertex(minX, minY, maxZ);
-					}
-				}
-				if(!nx) {
-					if(!nz) {
-						tess.addVertex(minX, minY, minZ);
-						tess.addVertex(minX, maxY, minZ);
-					}
-					if(!ppy) {
-						tess.addVertex(minX, maxY, minZ);
-						tess.addVertex(minX, maxY, maxZ);
-					}
-					if(!ppz) {
-						tess.addVertex(minX, maxY, maxZ);
-						tess.addVertex(minX, minY, maxZ);
-					}
-					if(!ny) {
-						tess.addVertex(minX, minY, maxZ);
-						tess.addVertex(minX, minY, minZ);
-					}
-				}
-				if(!px) {
-					if(!nz) {
-						tess.addVertex(maxX, minY, minZ);
-						tess.addVertex(maxX, maxY, minZ);
-					}
-					if(!ppy) {
-						tess.addVertex(maxX, maxY, minZ);
-						tess.addVertex(maxX, maxY, maxZ);
-					}
-					if(!ppz) {
-						tess.addVertex(maxX, maxY, maxZ);
-						tess.addVertex(maxX, minY, maxZ);
-					}
-					if(!ny) {
-						tess.addVertex(maxX, minY, maxZ);
-						tess.addVertex(maxX, minY, minZ);
-					}
-				}
-			}
-			
 			// boo-yeah
 			for(double[] extra : this.getAABBExtras()) {
 				if(extra.length > 6) {

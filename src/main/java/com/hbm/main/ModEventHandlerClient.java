@@ -1666,6 +1666,7 @@ public class ModEventHandlerClient {
 		
 		RenderOverhead.renderJetpackCrosshairs(event.partialTicks);
 		RenderOverhead.renderActionPreview(event.partialTicks);
+		RenderOverhead.renderLeak(event.partialTicks);
 	}
 
 	@SubscribeEvent(priority = EventPriority.HIGHEST)

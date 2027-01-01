@@ -47,6 +47,7 @@ import com.hbm.entity.train.*;
 import com.hbm.handler.CasingEjector;
 import com.hbm.handler.HbmKeybinds;
 import com.hbm.handler.HbmKeybinds.EnumKeybind;
+import com.hbm.handler.atmosphere.RoomLeakFinder;
 import com.hbm.handler.imc.IMCHandlerNHNEI;
 import com.hbm.items.ModItems;
 import com.hbm.items.weapon.sedna.factory.GunFactoryClient;
@@ -104,6 +105,7 @@ import com.hbm.tileentity.network.*;
 import com.hbm.tileentity.network.pneumatic.*;
 import com.hbm.tileentity.turret.*;
 import com.hbm.util.BobMathUtil;
+import com.hbm.util.ChatBuilder;
 import com.hbm.util.ColorUtil;
 import com.hbm.util.fauxpointtwelve.BlockPos;
 import com.hbm.util.i18n.I18nClient;
@@ -135,6 +137,7 @@ import net.minecraft.item.Item;
 import net.minecraft.item.ItemBlock;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.util.EnumChatFormatting;
 import net.minecraft.util.MovingObjectPosition;
 import net.minecraft.util.MovingObjectPosition.MovingObjectType;
 import net.minecraft.util.ResourceLocation;
@@ -2058,6 +2061,13 @@ public class ClientProxy extends ServerProxy {
 
 	@Override
 	public void playSound(String sound, Object data) { }
+
+	@Override
+	public void showRoomLeak(World world, BlockPos... roots) {
+		Set<BlockPos> leak = RoomLeakFinder.find(world, roots);
+		RenderOverhead.setLeak(leak);
+		if(leak.isEmpty()) me().addChatMessage(ChatBuilder.startTranslation("atmosphere.noLeak").color(EnumChatFormatting.YELLOW).flush());
+	}
 
 	@Override
 	public void displayTooltip(String msg, int time, int id) {

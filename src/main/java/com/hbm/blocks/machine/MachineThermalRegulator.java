@@ -6,12 +6,15 @@ import java.util.List;
 import com.hbm.blocks.BlockDummyable;
 import com.hbm.blocks.ILookOverlay;
 import com.hbm.handler.atmosphere.IBlockSealable;
+import com.hbm.main.MainRegistry;
 import com.hbm.tileentity.TileEntityProxyCombo;
 import com.hbm.tileentity.machine.TileEntityMachineThermalRegulator;
 import com.hbm.util.BobMathUtil;
+import com.hbm.util.fauxpointtwelve.BlockPos;
 import com.hbm.util.i18n.I18nUtil;
 
 import net.minecraft.block.material.Material;
+import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.EnumChatFormatting;
 import net.minecraft.world.World;
@@ -68,6 +71,22 @@ public class MachineThermalRegulator extends BlockDummyable implements ILookOver
 	@Override
 	public boolean isSealed(int meta) {
 		return false;
+	}
+
+	@Override
+	public boolean onBlockActivated(World world, int x, int y, int z, EntityPlayer player, int side, float hitX, float hitY, float hitZ) {
+		if(player.isSneaking()) return false;
+
+		if(world.isRemote) {
+			int[] pos = this.findCore(world, x, y, z);
+			if(pos == null) return true;
+
+			TileEntity te = world.getTileEntity(pos[0], pos[1], pos[2]);
+			if(te instanceof TileEntityMachineThermalRegulator && !((TileEntityMachineThermalRegulator) te).sealed) {
+				MainRegistry.proxy.showRoomLeak(world, new BlockPos(pos[0], pos[1], pos[2]));
+			}
+		}
+		return true;
 	}
 
 	@Override

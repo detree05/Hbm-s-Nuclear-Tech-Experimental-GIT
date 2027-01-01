@@ -1,10 +1,12 @@
 package com.hbm.render.util;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map.Entry;
+import java.util.Set;
 
 import org.lwjgl.opengl.GL11;
 
@@ -12,6 +14,7 @@ import com.hbm.render.shader.ShaderPackCompat;
 import com.hbm.util.fauxpointtwelve.BlockPos;
 import com.hbm.wiaj.WorldInAJar;
 import com.hbm.extprop.HbmPlayerProps;
+import com.hbm.handler.atmosphere.AtmosphereBlob;
 import com.hbm.items.armor.jetpack.JetpackGuns;
 import com.hbm.items.armor.jetpack.JetpackModular;
 import com.hbm.items.armor.jetpack.JetpackPart;
@@ -385,6 +388,182 @@ public class RenderOverhead {
 			this.label = label;
 			return this;
 		}
+	}
+
+	/**
+	 * Adds the outline of all blocks to a GL_LINES tessellator, with touching blocks merged into one shape.
+	 * Most of this was taken from Mellow (Thanks mellow) -Wolf
+	 */
+	public static void addBlockOutline(Tessellator tess, Set<BlockPos> blocks, double dX, double dY, double dZ) {
+		for(BlockPos pos : blocks) {
+			boolean px = blocks.contains(pos.add(1, 0, 0));
+			boolean nx = blocks.contains(pos.add(-1, 0, 0));
+			boolean ppy = blocks.contains(pos.add(0, 1, 0));
+			boolean ny = blocks.contains(pos.add(0, -1, 0));
+			boolean ppz = blocks.contains(pos.add(0, 0, 1));
+			boolean nz = blocks.contains(pos.add(0, 0, -1));
+
+			double minX = pos.getX() - dX;
+			double maxX = pos.getX() + 1 - dX;
+			double minY = pos.getY() - dY;
+			double maxY = pos.getY() + 1 - dY;
+			double minZ = pos.getZ() - dZ;
+			double maxZ = pos.getZ() + 1 - dZ;
+
+			if(!ppy) {
+				if(!nx) {
+					tess.addVertex(minX, maxY, minZ);
+					tess.addVertex(minX, maxY, maxZ);
+				}
+				if(!ppz) {
+					tess.addVertex(minX, maxY, maxZ);
+					tess.addVertex(maxX, maxY, maxZ);
+				}
+				if(!px) {
+					tess.addVertex(maxX, maxY, maxZ);
+					tess.addVertex(maxX, maxY, minZ);
+				}
+				if(!nz) {
+					tess.addVertex(maxX, maxY, minZ);
+					tess.addVertex(minX, maxY, minZ);
+				}
+			}
+			if(!ny) {
+				if(!nx) {
+					tess.addVertex(minX, minY, minZ);
+					tess.addVertex(minX, minY, maxZ);
+				}
+				if(!ppz) {
+					tess.addVertex(minX, minY, maxZ);
+					tess.addVertex(maxX, minY, maxZ);
+				}
+				if(!px) {
+					tess.addVertex(maxX, minY, maxZ);
+					tess.addVertex(maxX, minY, minZ);
+				}
+				if(!nz) {
+					tess.addVertex(maxX, minY, minZ);
+					tess.addVertex(minX, minY, minZ);
+				}
+			}
+			if(!nz) {
+				if(!nx) {
+					tess.addVertex(minX, minY, minZ);
+					tess.addVertex(minX, maxY, minZ);
+				}
+				if(!ppy) {
+					tess.addVertex(minX, maxY, minZ);
+					tess.addVertex(maxX, maxY, minZ);
+				}
+				if(!px) {
+					tess.addVertex(maxX, maxY, minZ);
+					tess.addVertex(maxX, minY, minZ);
+				}
+				if(!ny) {
+					tess.addVertex(maxX, minY, minZ);
+					tess.addVertex(minX, minY, minZ);
+				}
+			}
+			if(!ppz) {
+				if(!nx) {
+					tess.addVertex(minX, minY, maxZ);
+					tess.addVertex(minX, maxY, maxZ);
+				}
+				if(!ppy) {
+					tess.addVertex(minX, maxY, maxZ);
+					tess.addVertex(maxX, maxY, maxZ);
+				}
+				if(!px) {
+					tess.addVertex(maxX, maxY, maxZ);
+					tess.addVertex(maxX, minY, maxZ);
+				}
+				if(!ny) {
+					tess.addVertex(maxX, minY, maxZ);
+					tess.addVertex(minX, minY, maxZ);
+				}
+			}
+			if(!nx) {
+				if(!nz) {
+					tess.addVertex(minX, minY, minZ);
+					tess.addVertex(minX, maxY, minZ);
+				}
+				if(!ppy) {
+					tess.addVertex(minX, maxY, minZ);
+					tess.addVertex(minX, maxY, maxZ);
+				}
+				if(!ppz) {
+					tess.addVertex(minX, maxY, maxZ);
+					tess.addVertex(minX, minY, maxZ);
+				}
+				if(!ny) {
+					tess.addVertex(minX, minY, maxZ);
+					tess.addVertex(minX, minY, minZ);
+				}
+			}
+			if(!px) {
+				if(!nz) {
+					tess.addVertex(maxX, minY, minZ);
+					tess.addVertex(maxX, maxY, minZ);
+				}
+				if(!ppy) {
+					tess.addVertex(maxX, maxY, minZ);
+					tess.addVertex(maxX, maxY, maxZ);
+				}
+				if(!ppz) {
+					tess.addVertex(maxX, maxY, maxZ);
+					tess.addVertex(maxX, minY, maxZ);
+				}
+				if(!ny) {
+					tess.addVertex(maxX, minY, maxZ);
+					tess.addVertex(maxX, minY, minZ);
+				}
+			}
+		}
+	}
+
+	private static final long LEAK_DURATION = 15_000;
+
+	private static Set<BlockPos> leak = Collections.emptySet();
+	private static long leakExpire;
+
+	public static void setLeak(Set<BlockPos> blocks) {
+		leak = blocks;
+		leakExpire = Clock.get_ms() + LEAK_DURATION;
+	}
+
+	/** Outlines the blocks an unsealed room leaks through, visible through walls, until they are plugged or time is up */
+	public static void renderLeak(float partialTicks) {
+		if(leak.isEmpty()) return;
+
+		if(Clock.get_ms() > leakExpire) {
+			leak.clear();
+			return;
+		}
+
+		EntityPlayer player = Minecraft.getMinecraft().thePlayer;
+		leak.removeIf(pos -> AtmosphereBlob.isBlockSealed(player.worldObj, pos.getX(), pos.getY(), pos.getZ()));
+
+		double x = player.prevPosX + (player.posX - player.prevPosX) * partialTicks;
+		double y = player.prevPosY + (player.posY - player.prevPosY) * partialTicks;
+		double z = player.prevPosZ + (player.posZ - player.prevPosZ) * partialTicks;
+
+		GL11.glPushMatrix();
+		GL11.glDisable(GL11.GL_LIGHTING);
+		GL11.glDisable(GL11.GL_TEXTURE_2D);
+		GL11.glDisable(GL11.GL_DEPTH_TEST);
+		GL11.glLineWidth(2.0F);
+
+		Tessellator tess = Tessellator.instance;
+		tess.startDrawing(GL11.GL_LINES);
+		tess.setBrightness(240);
+		// Pulses like the placement preview
+		tess.setColorOpaque((int) (255 * (Math.sin((Clock.get_ms() % (1000D * Math.PI)) / 250D) * 0.25 + 0.75)), 0, 0);
+		addBlockOutline(tess, leak, x, y, z);
+		tess.draw();
+
+		GL11.glEnable(GL11.GL_DEPTH_TEST);
+		GL11.glEnable(GL11.GL_TEXTURE_2D);
+		GL11.glPopMatrix();
 	}
 
 	private static WorldInAJar actionPreviewWorld;
